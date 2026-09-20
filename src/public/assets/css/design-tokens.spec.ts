@@ -5,7 +5,7 @@ import {describe, expect, it} from 'vitest';
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
 const tokensCss = read('./design-tokens.css');
-const styleCss = read('./style.css');
+const scheduleCss = read('./schedule.css');
 
 function rootDeclarations(): string {
   const match = /:root\s*{([\s\S]*?)}/.exec(tokensCss);
@@ -39,7 +39,7 @@ describe('design tokens — app-wide type family and color-scheme', () => {
   });
 
   it('keeps the condensed face scoped to the edit date cells only', () => {
-    expect(styleCss)
-      .toMatch(/\.edit-redesign \.date-cell,\s*\n\s*\.edit-redesign \.date-num\s*\{\s*font-family: var\(--font-condensed\);/);
+    expect(scheduleCss)
+      .toMatch(/\.edit-redesign\s*\{[\s\S]*?\.date-cell,\s*\n\s*\.date-num\s*\{\s*font-family: var\(--font-condensed\);/);
   });
 });

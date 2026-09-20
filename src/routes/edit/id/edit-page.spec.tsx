@@ -99,7 +99,7 @@ describe('EditPage single-line header', () => {
     const html = renderToString(EditPage(baseProps()));
 
     expect(html)
-      .toMatch(/<h1 class="max center-align"[^>]*>\s*<span class="redesign-headline">/);
+      .toMatch(/<h1 class="site-header__title"[^>]*>\s*<span class="redesign-headline">/);
     expect(html)
       .toContain('Home Team vs Guest Team');
     expect(html)
@@ -135,7 +135,7 @@ describe('EditPage bookmark toast', () => {
     const html = renderToString(EditPage(baseProps({organizerPassword: 'pw-123'})));
 
     expect(html)
-      .toContain('<div class="toast primary white-text top" role="status">');
+      .toContain('<div class="bookmark-toast" role="status">');
     expect(html)
       .toContain('Bookmark this page');
     expect(html)

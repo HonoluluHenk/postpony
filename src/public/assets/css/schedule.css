@@ -1,0 +1,877 @@
+/* ==========================================================================
+   Scheduling UI — the proposed-dates experience shared by the organizer
+   (edit), opponent-captain (opponent) and participant (join/vote) pages:
+   the dense date rail, chips, vote dots, tallies, sort control, sidebar
+   blocks and the generator form. Uses native CSS nesting to group a
+   component's rules under its root selector.
+   ========================================================================== */
+
+@layer design {
+  /* ------------------------------------------------------------------
+     Page surface
+     ------------------------------------------------------------------ */
+  .edit-redesign {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--font-size-md);
+    line-height: 1.5;
+    padding-block-end: var(--space-7);
+
+    h2,
+    h3,
+    h4 {
+      color: var(--ink);
+    }
+
+    a:not(.button) {
+      color: var(--primary);
+    }
+
+    /* Condensed, tabular date numerals so the day/month/time block reads as
+       one tight, aligned unit. */
+    .date-cell,
+    .date-num {
+      font-family: var(--font-condensed);
+      font-feature-settings: 'tnum';
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .muted {
+    color: var(--ink-soft);
+  }
+
+  /* The one-time "bookmark this page" callout on the edit page. Intended to
+     be noticed but not shout: a light card with a primary accent, rather than
+     the full-bleed BeerCSS `.toast primary`. */
+  .bookmark-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    max-width: var(--edit-max-width);
+    margin-inline: auto;
+    margin-block-end: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--primary);
+    border-inline-start-width: 4px;
+    border-radius: var(--radius-md);
+    background: var(--surface-container-lowest);
+    box-shadow: var(--shadow-sm);
+
+    > i {
+      color: var(--primary);
+      font-size: var(--font-size-xl);
+      flex: 0 0 auto;
+    }
+
+    .max {
+      min-width: 0;
+    }
+
+    p {
+      margin: 0 0 var(--space-1);
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Layout: week rail + sticky sidebar
+     ------------------------------------------------------------------ */
+  .edit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+    max-width: var(--edit-max-width);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4-5) 0;
+  }
+
+  .edit-sidebar {
+    /* ponytail: container query for the generate-controls grid, which must
+       stack when the sidebar is narrower than the ~504px 3-column row it
+       would otherwise force. The viewport is often wider than the sidebar,
+       so a viewport media query can't see this overflow. */
+    container-type: inline-size;
+  }
+
+  .edit-rail {
+    min-width: 0;
+
+    h2 {
+      font-size: var(--font-size-lg);
+      margin: 0 0 var(--space-1);
+      font-weight: 600;
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Week / band dividers
+     ------------------------------------------------------------------ */
+  .week-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-3-5) 0 var(--space-1-5);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink-soft);
+
+    .week-range {
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Availability-band tooltips: same pattern as the vote tooltips. The label
+     is the positioned trigger; beer reveals .tooltip on :hover of it, and
+     :focus-within reveals it for keyboard users who tab to the heading. */
+  .week-head-label {
+    position: relative;
+
+    > .tooltip {
+      white-space: normal;
+      inline-size: max-content;
+      max-inline-size: min(16rem, 80vw);
+    }
+
+    &:focus-within > .tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Dense date row — a card per proposed date.
+     ------------------------------------------------------------------ */
+  .date-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2) var(--space-4-5);
+    align-items: start;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-container-lowest);
+    box-shadow: var(--shadow-sm);
+
+    + .date-row {
+      margin-block-start: var(--space-3);
+    }
+  }
+
+  .date-cell {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1-5);
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .date-num {
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+  }
+
+  .date-day {
+    font-size: var(--font-size-sm);
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .date-time {
+    font-size: var(--font-size-md);
+    color: var(--ink);
+  }
+
+  .date-year {
+    font-size: var(--font-size-xs);
+    color: var(--ink-soft);
+  }
+
+  .date-main {
+    min-width: 0;
+  }
+
+  /* ------------------------------------------------------------------
+     Chips — clashes / venue occupancy / clean / unchecked.
+     ------------------------------------------------------------------ */
+  .date-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+    margin-bottom: var(--space-2-5);
+
+    .chip,
+    .venue-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: var(--font-size-xs);
+      padding: var(--space-0-5) var(--space-2);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--surface-container-lowest);
+    }
+
+    .chip--clean {
+      color: var(--chip-clean-fg);
+      border-color: var(--primary);
+      background: var(--chip-clean-bg);
+    }
+
+    .chip--warn {
+      color: var(--chip-warn-fg);
+      border-color: var(--warning);
+      background: var(--chip-warn-bg);
+    }
+
+    .chip--error {
+      color: var(--chip-error-fg);
+      border-color: var(--error);
+      background: var(--chip-error-bg);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Inline per-player vote dots
+     ------------------------------------------------------------------ */
+  .vote-dots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .vote-dots-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+
+  .vote-dots-label {
+    font-size: var(--font-size-xs);
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .vote-dot {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--line);
+    background: transparent;
+    flex: 0 0 auto;
+
+    &--yes {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    &--no {
+      background: var(--error);
+      border-color: var(--error);
+    }
+
+    &--ifnecessary {
+      background: var(--warning);
+      border-color: var(--warning);
+    }
+
+    &--none {
+      background: var(--paper);
+    }
+  }
+
+  .vote-dot-count {
+    font-size: var(--font-size-xs);
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* ------------------------------------------------------------------
+     Per-date team tallies: `Team: available (yes/if/no)`.
+     ------------------------------------------------------------------ */
+  .team-tallies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--ink);
+  }
+
+  .team-tally {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* ------------------------------------------------------------------
+     Sort control (Date / Availability)
+     ------------------------------------------------------------------ */
+  .sort-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+    font-size: var(--font-size-sm);
+
+    .sort-label {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+  }
+
+  /* WCAG 2.5.8 target size: the wrapped label is the click target for the
+     sort radios and the votable toggle, so pin both label boxes to the
+     24x24 CSS px floor; the native control alone is taller than it is wide. */
+  .sort-option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 24px;
+    min-height: 24px;
+    cursor: pointer;
+  }
+
+  /* ------------------------------------------------------------------
+     Collapsible availability bands (rows > BAND_COLLAPSE_THRESHOLD)
+     ------------------------------------------------------------------ */
+  details.availability-band {
+    border: 1px solid var(--line);
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-md);
+    margin-block-start: var(--space-3);
+
+    > summary {
+      cursor: pointer;
+      padding: var(--space-2-5) var(--space-4);
+      border-radius: var(--radius-md);
+      background: var(--surface-container-lowest);
+
+      /* BeerCSS kills the summary outline; restore a visible focus ring so
+         keyboard users can find the toggle. */
+      &:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: -2px;
+      }
+
+      /* The native disclosure marker is hidden by BeerCSS; re-add a chevron
+         that points right collapsed and rotates down when open. */
+      &::before {
+        content: '';
+        display: inline-block;
+        width: 0.35em;
+        height: 0.35em;
+        margin-inline-end: var(--space-2-5);
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform var(--motion-fast) ease;
+      }
+
+      /* The `.week-head` is the band's summary heading; drop its standalone
+         padding so the disclosure owns the card chrome. */
+      .week-head {
+        display: inline;
+        margin: 0;
+        padding: 0;
+      }
+    }
+
+    &[open] > summary::before {
+      transform: rotate(45deg);
+    }
+
+    /* Rows inside the card keep the rail's row chrome but respect the card
+       padding, so they never touch the disclosure border. */
+    .date-row {
+      margin-inline: var(--space-4);
+      margin-block: var(--space-2);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Vote tables, collapsed into disclosures
+     ------------------------------------------------------------------ */
+  .edit-votes {
+    margin-block-start: var(--space-5);
+
+    details {
+      border: 1px solid var(--line);
+      background: var(--surface-container-lowest);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      margin-bottom: var(--space-3);
+
+      > summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: var(--font-size-md);
+
+        h3 {
+          display: inline;
+          margin: 0;
+          font-size: var(--font-size-md);
+        }
+      }
+    }
+
+    table {
+      width: 100%;
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Date actions
+     ------------------------------------------------------------------ */
+  .date-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    margin-block-start: var(--space-3);
+
+    .action {
+      font-family: inherit;
+      font-size: var(--font-size-sm);
+      padding: var(--space-1-5) var(--space-3-5);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--surface-container-lowest);
+      color: var(--ink);
+
+      &--primary {
+        background: var(--primary);
+        color: var(--on-primary);
+        border-color: var(--primary);
+        font-weight: 600;
+      }
+
+      &--outline {
+        &:hover {
+          border-color: var(--error);
+          color: var(--error);
+        }
+      }
+
+      &--votable {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1-5);
+        min-width: 24px;
+        min-height: 24px;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Sidebar blocks
+     ------------------------------------------------------------------ */
+  .side-block {
+    border: 1px solid var(--line);
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+    box-shadow: var(--shadow-sm);
+
+    h3 {
+      margin: 0 0 var(--space-2-5);
+      font-size: var(--font-size-md);
+      font-weight: 600;
+    }
+
+    details > summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: var(--font-size-md);
+    }
+
+    .field label {
+      color: var(--ink-soft);
+    }
+  }
+
+  /* BeerCSS hides the native disclosure marker; re-add a chevron that points
+     right when collapsed and rotates down when open. */
+  details.side-block > summary::before {
+    content: '';
+    display: inline-block;
+    width: 0.35em;
+    height: 0.35em;
+    margin-inline-end: var(--space-2-5);
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform var(--motion-fast) ease;
+  }
+
+  details.side-block[open] > summary::before {
+    transform: rotate(45deg);
+  }
+
+  /* Workflow steps are long prose; break overlong lines instead of
+     overflowing the sidebar block. */
+  .workflow-instructions {
+    summary,
+    li,
+    p {
+      overflow-wrap: anywhere;
+    }
+
+    /* The workflow steps are prose, not menu rows: BeerCSS `.list > li` forces
+       a 3.5rem min-block-size. Let the steps take their natural height. */
+    ol.list > li {
+      min-block-size: 0;
+      padding-block: var(--space-1);
+      white-space: normal;
+    }
+  }
+
+  .invite {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4-5);
+    font-size: var(--font-size-md);
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1-5);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-pill);
+    padding: var(--space-0-5) var(--space-2);
+    font-size: var(--font-size-xs);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  /* ------------------------------------------------------------------
+     Generate proposed dates form: grid for From/To/Venue row.
+     ------------------------------------------------------------------ */
+  .generate-controls {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    /* ponytail: --space-5 (the .mt-4 standard), not the smaller --space-4:
+       at 1rem the open row time-picker popup crowds the From picker button
+       and fails the WCAG 2.2 target-offset check. 1.5rem keeps it green. */
+    margin-bottom: var(--space-5);
+
+    > .field {
+      /* BeerCSS `.field + .field` adds a block-start margin to the 2nd/3rd
+         grid items; in a grid that margin shifts the To and Venue fields down.
+         Zero it so the From/To/Venue row is vertically centred as one unit. */
+      margin-block-start: 0;
+    }
+
+    .date-field {
+      width: 9rem;
+    }
+
+    .venue-field {
+      width: 12.5rem;
+    }
+  }
+
+  /* Time inputs in the generate form: constrain to ~80px. */
+  .generate-time-row .time-field {
+    width: 9rem;
+  }
+
+  /* Weekday labels have different natural widths, so in the flex row the time
+     inputs start at a different x per row. Give the label a fixed width so
+     every time input lines up in one column. */
+  .generate-time-row > label {
+    flex: 0 0 2.5rem;
+  }
+
+  /* ------------------------------------------------------------------
+     Confirm-clash warning: a persistent, high-visual-weight banner. Solid
+     error surface with on-error text makes it the strongest thing on the
+     edit card; it stays in place until the next partial swap instead of
+     flashing once.
+     ------------------------------------------------------------------ */
+  .confirm-clash-warning {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: var(--error);
+    color: var(--on-error);
+    font-weight: 600;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-xs);
+  }
+
+  /* ------------------------------------------------------------------
+     Venue-occupancy tooltip: the count chip's popup listing the conflicting
+     matches. Hidden by default; JS toggles `.is-open` on the host on hover,
+     keyboard focus, or tap, and dismisses on pointer leave, focus loss, or
+     Escape. Positioned above the chip so it never reflows the row.
+     ------------------------------------------------------------------ */
+  .venue-occupancy {
+    position: relative;
+    display: inline-block;
+
+    &.is-open .occupancy-tooltip {
+      display: block;
+    }
+  }
+
+  /* Occupancy warning chip: a busy venue paints the count trigger amber —
+     informational, never blocks — kept distinct from the --error clash tint. */
+  .venue-occupancy__trigger {
+    background: var(--warning-container);
+    color: var(--on-warning-container);
+    border-color: transparent;
+  }
+
+  .occupancy-tooltip {
+    display: none;
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-2));
+    inset-inline-start: 0;
+    z-index: var(--z-tooltip);
+    min-width: 13rem;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-xs);
+    background: var(--inverse-surface);
+    color: var(--inverse-on-surface);
+    box-shadow: var(--shadow-pop);
+
+    &__title {
+      display: block;
+      font-weight: 600;
+      margin-bottom: var(--space-1);
+    }
+
+    &__list {
+      margin: 0;
+      padding-inline-start: var(--space-4);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Refresh-schedule-check tooltip: same pattern as the vote and
+     availability-band tooltips. The wrapper is the positioned trigger; beer
+     reveals .tooltip on :hover of it, and :focus-within reveals it for
+     keyboard users who tab to the button.
+     ------------------------------------------------------------------ */
+  .refresh-check-tooltip {
+    position: relative;
+    display: inline-block;
+
+    > .tooltip {
+      white-space: normal;
+      inline-size: max-content;
+      max-inline-size: min(16rem, 80vw);
+    }
+
+    &:focus-within > .tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Vote page: horizontal Yes/Maybe/No row per date + sticky Set-all bar.
+     ------------------------------------------------------------------ */
+  .vote-radio-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+
+    .radio {
+      padding-block: var(--space-3);
+      min-width: 24px;
+      min-height: 24px;
+    }
+  }
+
+  /* Vote tooltips: beer.css shows .tooltip only on :hover of its parent. Each
+     .vote-option wrapper sits in the vote form; a positioned ancestor is
+     required because .tooltip is absolutely placed. Radio wrappers stay
+     inline so the horizontal row is kept. */
+  .vote-option {
+    position: relative;
+    display: inline-block;
+
+    > .tooltip {
+      white-space: normal;
+      inline-size: max-content;
+      max-inline-size: min(16rem, 80vw);
+    }
+
+    &:focus-within > .tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+    }
+  }
+
+  /* No-JS save: buffer the fallback submit control below the date list. It
+     only renders inside <noscript>, so JS users never see it. */
+  .vote-save-actions {
+    margin-block-start: var(--space-4);
+  }
+
+  /* Set-all stays in reach: on a long vote list the fieldset pins to the top
+     of the vote region while the Participant scrolls. `sticky` is
+     position-in-flow when the list is too short to scroll, and reduced-motion
+     (below) forces it fully in-flow. The solid surface keeps the overlapping
+     date rows from showing through. */
+  .vote-set-all {
+    position: sticky;
+    inset-block-start: var(--space-2);
+    z-index: 1;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  /* ------------------------------------------------------------------
+     Responsive: desktop two-column sticky sidebar, phone single column.
+     Nested media queries keep each breakpoint next to its component.
+     ------------------------------------------------------------------ */
+  @media (min-width: 993px) {
+    .edit-grid {
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+      grid-template-areas: 'sidebar rail';
+    }
+
+    .edit-sidebar {
+      grid-area: sidebar;
+      position: sticky;
+      inset-block-start: var(--space-4);
+      align-self: start;
+    }
+
+    .edit-rail {
+      grid-area: rail;
+    }
+
+    .date-row {
+      grid-template-columns: var(--date-cell-width) minmax(0, 1fr);
+    }
+
+    .date-cell {
+      flex-direction: column;
+      gap: var(--space-0-5);
+    }
+  }
+
+  @media (max-width: 992px) {
+    .edit-grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'rail' 'sidebar';
+    }
+
+    .edit-sidebar {
+      grid-area: sidebar;
+    }
+
+    .edit-rail {
+      grid-area: rail;
+    }
+
+    .date-cell {
+      flex-wrap: wrap;
+    }
+
+    .date-year {
+      display: none;
+    }
+  }
+
+  /* The single-date add form's input + venue select sit side by side in a
+     nowrap BeerCSS row; on a narrow phone the input field collapses and its
+     picker button obscures the input, tripping axe target-size. Stack the two
+     fields so the input keeps a full-width, unobscured touch target. */
+  @media (max-width: 599px) {
+    .edit-rail form > .row {
+      flex-wrap: wrap;
+
+      > .field {
+        flex-basis: 100%;
+      }
+    }
+
+    /* The weekday time grid goes two fields per row on phones. The list's
+       1rem leading padding is dropped so the two columns use the card width,
+       and the row gap shrinks so label + field fit a half-width cell. */
+    .generate-time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+      padding-inline-start: 0;
+
+      .generate-time-row {
+        margin-block-start: 0;
+        gap: var(--space-2);
+
+        .time-field {
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+      }
+    }
+  }
+
+  /* The From/To/Venue generator grid is 3 columns wide (~504px), but it lives
+     in the 300px edit sidebar, which is narrower than the viewport. Stack the
+     fields full-width whenever the sidebar itself is too narrow for the row
+     (container query, not a viewport media query). */
+  @container (max-width: 599px) {
+    .generate-controls {
+      grid-template-columns: 1fr;
+
+      .date-field,
+      .venue-field {
+        width: 100%;
+      }
+    }
+  }
+
+  /* Reduced motion: the sticky Set-all bar degrades to in-flow so nothing
+     moves or repositions while a Participant scrolls the vote list. */
+  @media (prefers-reduced-motion: reduce) {
+    .vote-set-all {
+      position: static;
+    }
+
+    .vote-option > .tooltip,
+    .refresh-check-tooltip > .tooltip,
+    .week-head-label > .tooltip,
+    details.availability-band > summary::before {
+      transition: none;
+    }
+  }
+}

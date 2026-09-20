@@ -1,4 +1,11 @@
-/* Self-hosted IBM Plex (OFL) in vendor/fonts/. */
+/* ==========================================================================
+   Base + shared styles. Font-faces are unlayered (they must win over any
+   layer); everything else lives in @layer design so it overrides BeerCSS's
+   vendor layer. The scheduling UI (edit / opponent / vote pages) lives in
+   the sibling `schedule.css`.
+   ========================================================================== */
+
+/* ---- Self-hosted IBM Plex (OFL) in vendor/fonts/. ---- */
 @font-face {
   font-family: 'IBM Plex Sans';
   font-style: normal;
@@ -48,28 +55,64 @@
 }
 
 @layer design {
-  /* Base Styles */
+  /* ------------------------------------------------------------------
+     Base
+     ------------------------------------------------------------------ */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   body {
     margin: 0;
     display: flex;
     flex-direction: column;
     min-height: 100vh;
     touch-action: manipulation;
+    font-family: var(--font);
+    /* No line-height override here: BeerCSS body sets a fixed `line-height:
+       1.5rem` (24px), which is exactly the WCAG 2.5.8 touch-target floor for
+       inline text links. A unitless ratio would shrink lines to ~21px and
+       trip the axe `target-size` rule. */
+  }
+
+  /* BeerCSS turns every <article> into a card (bg, padding, radius, shadow).
+     Most pages wrap their content in <article> AND a <section class="…card">,
+     which produced an unwanted double-panel. Neutralise the element here and
+     let each page opt into a card surface explicitly (see schedule.css). */
+  article {
+    background: none;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin-block-start: 0;
+  }
+
+  /* BeerCSS styles a <header> nested in a padded container as its own card,
+     which doubled the card chrome on content pages that already use one
+     surface. A header here is a page label, not a card; the app's chrome bar
+     opts back in via .site-header. */
+  header {
+    background: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
   }
 
   .skip-link {
     position: absolute;
-    top: -100px;
-    left: 0;
+    inset-block-start: -100px;
     background: var(--primary);
     color: var(--on-primary);
     padding: var(--space-2) var(--space-4);
-    z-index: 100;
-    transition: top 0.2s;
-  }
+    z-index: var(--z-dialog);
+    transition: inset-block-start var(--motion-normal);
 
-  .skip-link:focus {
-    top: 0;
+    &:focus {
+      inset-block-start: 0;
+    }
   }
 
   .container {
@@ -84,18 +127,57 @@
 
   /* BeerCSS gives `main.responsive` `overflow-x: hidden`, which turns it into
      a scroll container and silently breaks `position: sticky` for every
-     sticky descendant (the edit sidebar AND the vote "Set all" bar): they pin
-     to main's non-scrolling box instead of the viewport. `clip` clamps the
-     same horizontal overflow without creating a scroll container, so sticky
-     elements pin to the viewport again. */
+     sticky descendant (the edit sidebar AND the vote "Set all" bar). `clip`
+     clamps the same horizontal overflow without creating a scroll container,
+     so sticky elements pin to the viewport again. */
   main.responsive {
     overflow-x: clip;
   }
 
-  /* Headings: Beer.css defaults (h1 = 3.5625rem) are oversized for this app.
-     Pin h1 to a clamp between a phone size and 2rem (desktop) and derive the
-     rest from a modular scale via calc(), exposing each computed size as its
-     own var for easy per-heading overrides. */
+  /* ------------------------------------------------------------------
+     Header chrome
+     ------------------------------------------------------------------ */
+  header.site-header {
+    border-block-end: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+
+    /* Below 600px the header wraps so the page title drops onto its own line
+       instead of being clipped between the logo and the language select. */
+    @media (max-width: 599px) {
+      flex-wrap: wrap;
+    }
+  }
+
+  .site-header__logo {
+    flex: 0 0 auto;
+  }
+
+  .site-header__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+
+    @media (max-width: 599px) {
+      flex-basis: 100%;
+      order: 3;
+    }
+  }
+
+  .site-header__lang {
+    flex: 0 0 auto;
+  }
+
+  /* ------------------------------------------------------------------
+     Headings — pin to the app scale (BeerCSS h1 = 3.56rem is oversized).
+     ------------------------------------------------------------------ */
   h1 {
     font-size: var(--h1-size);
     text-wrap: balance;
@@ -132,7 +214,9 @@
     color: var(--on-surface);
   }
 
-  /* Utility Classes */
+  /* ------------------------------------------------------------------
+     Utilities
+     ------------------------------------------------------------------ */
   .visually-hidden {
     position: absolute;
     width: 1px;
@@ -145,14 +229,9 @@
     border: 0;
   }
 
-  /* Numeric cells and count labels (vote counts, voted column, edit-rail
-     team tallies): tabular numerals so columns line up for at-a-glance
-     comparison, right-aligned. In the stacked mobile layout the cell stays
-     display:block, so the label and value both align to the end — still
-     readable as a labelled card. */
-  .num,
-  .team-tally,
-  .vote-dot-count {
+  /* Tabular numerals so numeric columns line up for at-a-glance comparison,
+     right-aligned. (Team tallies / vote dots add their own in schedule.css.) */
+  .num {
     font-variant-numeric: tabular-nums;
     text-align: end;
   }
@@ -162,35 +241,34 @@
   }
 
   .mt-2 {
-    margin-top: var(--space-3);
+    margin-block-start: var(--space-3);
   }
 
   .mt-4 {
-    margin-top: var(--space-5);
+    margin-block-start: var(--space-5);
   }
 
-  /* List rows inherit BeerCSS `white-space: nowrap`, which stops long
+  /* BeerCSS list rows inherit `white-space: nowrap`, which stops long
      proposed-date strings and player names from wrapping. Let the flex
-     `.max` box shrink and wrap so it stays inside its row instead of
-     pushing the row's switch out of view. `overflow-wrap: anywhere` breaks
-     long unbreakable names (e.g. a 60-character name) mid-word. */
+     `.max` box shrink and wrap so it stays inside its row instead of pushing
+     the row's control out of view. `overflow-wrap: anywhere` breaks long
+     unbreakable names (e.g. a 60-character name) mid-word. */
   .list .max {
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  /* BeerCSS `.list > li` is `flex-wrap: nowrap`; when a long proposed date
-     and the "votable" switch cannot share one line, let the row
-     wrap so the switch drops below the date instead of overlapping it. */
   .list li {
     flex-wrap: wrap;
   }
 
-  /* Below 993px tables stack into labeled cards instead of overflowing.
-     The header row is visually hidden (clip pattern) but keeps real
-     table semantics for screen readers; each cell prints its column label
-     above its value via data-label. */
+  /* ------------------------------------------------------------------
+     Responsive tables: below 993px they stack into labelled cards. The
+     header row is visually hidden (clip pattern) but keeps real table
+     semantics; each cell prints its column label above its value via
+     data-label.
+     ------------------------------------------------------------------ */
   @media (max-width: 992px) {
     table:has(td[data-label]) > thead {
       position: absolute;
@@ -217,18 +295,19 @@
       content: attr(data-label);
       display: block;
       color: var(--on-surface-variant);
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
     }
 
-    /* Row headers (player names) in the per-player results table stack the
-       same way, so the name sits above its votes instead of staying an
-       orphaned table-cell. */
+    /* Row headers (player names) stack the same way, so the name sits above
+       its votes instead of staying an orphaned table-cell. */
     table:has(td[data-label]) th[scope="row"] {
       display: block;
     }
   }
 
-  /* Global loading spinner */
+  /* ------------------------------------------------------------------
+     Global loading spinner
+     ------------------------------------------------------------------ */
   .global-spinner {
     position: fixed;
     inset: 0;
@@ -237,33 +316,33 @@
     justify-content: center;
     gap: var(--space-3);
     background: var(--spinner-overlay);
-    z-index: 1000;
+    z-index: var(--z-spinner);
     pointer-events: none;
-  }
 
-  .global-spinner.is-active {
-    display: flex;
+    &.is-active {
+      display: flex;
+    }
+
+    &__circle {
+      width: var(--spinner-size);
+      height: var(--spinner-size);
+      border-radius: 50%;
+      border: var(--spinner-border-width) solid rgb(255 255 255 / 0.4);
+      border-top-color: var(--primary);
+      animation: global-spinner-rotate var(--spinner-speed) linear infinite;
+    }
+
+    &__label {
+      background: var(--spinner-label-bg);
+      padding: 0.2em 0.6em;
+      border-radius: var(--radius-xs);
+      color: #fff;
+      font-weight: 600;
+    }
   }
 
   body.is-loading {
     cursor: progress;
-  }
-
-  .global-spinner__circle {
-    width: var(--spinner-size);
-    height: var(--spinner-size);
-    border-radius: 50%;
-    border: var(--spinner-border-width) solid rgba(255, 255, 255, 0.4);
-    border-top-color: var(--primary);
-    animation: global-spinner-rotate var(--spinner-speed) linear infinite;
-  }
-
-  .global-spinner__label {
-    background: var(--spinner-label-bg);
-    padding: 0.2em 0.6em;
-    border-radius: var(--border-radius);
-    color: #fff;
-    font-weight: 600;
   }
 
   @keyframes global-spinner-rotate {
@@ -272,56 +351,28 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .global-spinner__circle {
-      animation: none;
-    }
-
-    .skip-link {
-      transition: none;
-    }
-
-    /* Reduced motion: the sticky Set-all bar degrades to in-flow so nothing
-       moves or repositions while a Participant scrolls the vote list. */
-    .vote-set-all {
-      position: static;
-    }
-
-    .vote-option > .tooltip {
-      transition: none;
-    }
-
-    .refresh-check-tooltip > .tooltip {
-      transition: none;
-    }
-
-    .week-head-label > .tooltip {
-      transition: none;
-    }
-
-    details.availability-band > summary::before {
-      transition: none;
-    }
-  }
-
-  /* Delete-confirmation dialogs. BeerCSS's `dialog` runs an entrance
+  /* ------------------------------------------------------------------
+     Delete-confirmation dialogs. BeerCSS runs an entrance
      `transition: all` with `visibility:hidden`, which at showModal() time
      leaves the subtree non-focusable and strands focus on <body>; killing the
      transition lets the browser's native focus steps land inside the dialog
-     and engage the focus trap. */
+     and engage the focus trap.
+     ------------------------------------------------------------------ */
   dialog {
     border: 1px solid var(--outline-variant);
     transition: none;
     overscroll-behavior: contain;
+
+    &::backdrop {
+      background: var(--spinner-overlay);
+    }
   }
 
-  dialog::backdrop {
-    background: var(--spinner-overlay);
-  }
-
-  /* Radio groups: BeerCSS .radio is inline-flex, so radios in a fieldset
+  /* ------------------------------------------------------------------
+     Radio groups. BeerCSS .radio is inline-flex, so radios in a fieldset
      render side-by-side. Stack them vertically for readability and a11y
-     target size. Override .field's fixed height which is meant for inputs. */
+     target size. Override .field's fixed height meant for inputs.
+     ------------------------------------------------------------------ */
   .radio-group {
     display: flex;
     flex-direction: column;
@@ -330,89 +381,56 @@
     height: auto;
   }
 
-  /* Vote radio group: horizontal Yes/Maybe/No row that wraps on narrow
-     screens. Each .vote-option wraps one label + its tooltip; the block
-     padding on the label gives it a >=44px touch target, and the explicit
-     24x24 minimum covers the WCAG 2.5.8 target-size floor. */
-  .vote-radio-group {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--space-4);
+  /* ------------------------------------------------------------------
+     BeerCSS floating-label fields: hide the placeholder when empty and
+     unfocused so it doesn't overlap the label. Shows while typing/focused.
+     ------------------------------------------------------------------ */
+  .field.label input:not(:focus):placeholder-shown {
+    color: transparent;
+
+    &::placeholder {
+      color: transparent;
+    }
   }
 
-  .vote-radio-group .radio {
-    padding-block: var(--space-3);
-    min-width: 24px;
-    min-height: 24px;
-  }
-
-  /* Vote tooltips: beer.css shows .tooltip only on :hover of its parent. Each
-     .vote-option wrapper (radio choice or set-all button) sits in the vote
-     form; a positioned ancestor is required because .tooltip is absolutely
-     placed. Radio wrappers stay inline so the horizontal Yes/Maybe/No row is
-     kept. */
-  .vote-option {
+  /* ------------------------------------------------------------------
+     Picker buttons inline inside field wrappers (air-datepicker triggers).
+     ------------------------------------------------------------------ */
+  .field:has(.picker-btn) {
     position: relative;
-    display: inline-block;
+
+    > input,
+    > select {
+      padding-inline-end: 3rem;
+      position: relative;
+      z-index: 0;
+    }
   }
 
-  .vote-option > .tooltip {
-    white-space: normal;
-    inline-size: max-content;
-    max-inline-size: min(16rem, 80vw);
-  }
-
-  /* No-JS save: buffer the fallback submit control below the date list. It
-     only renders inside <noscript>, so JS users never see it. */
-  .vote-save-actions {
-    margin-block-start: var(--space-4);
-  }
-
-  /* Set-all stays in reach: on a long vote list the fieldset pins to the top
-     of the vote region while the Participant scrolls, so they can re-bulk
-     without scrolling back up. `sticky` is position-in-flow when the list is
-     too short to scroll, and reduced-motion (below) forces it fully in-flow.
-     The solid surface keeps the overlapping date rows from showing through. */
-  .vote-set-all {
-    position: sticky;
-    top: var(--space-2);
+  .picker-btn {
+    position: absolute;
+    inset-inline-end: 0.25rem;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 0;
+    min-width: auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: transparent;
+    border: none;
+    color: var(--ink);
     z-index: 1;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--border-radius);
-    padding: var(--space-2) var(--space-4);
+
+    > i {
+      font-size: var(--font-size-xl);
+    }
   }
 
-  /* Beer's hover-only trigger would strand keyboard users: focus shows the
-     tooltip for both radio wrappers and the set-all buttons. */
-  .vote-option:focus-within > .tooltip {
-    visibility: visible;
-    opacity: 1;
-    transform: translate(-50%, -100%) scale(1);
-  }
-
-  /* Refresh-schedule-check tooltip: same BeerCSS pattern as the vote and
-     availability-band tooltips. The wrapper is the positioned trigger; beer
-     reveals .tooltip on :hover of it, and :focus-within reveals it for
-     keyboard users who tab to the button. */
-  .refresh-check-tooltip {
-    position: relative;
-    display: inline-block;
-  }
-
-  .refresh-check-tooltip > .tooltip {
-    white-space: normal;
-    inline-size: max-content;
-    max-inline-size: min(16rem, 80vw);
-  }
-
-  .refresh-check-tooltip:focus-within > .tooltip {
-    visibility: visible;
-    opacity: 1;
-    transform: translate(-50%, -100%) scale(1);
-  }
-
-  /* air-datepicker themed to the BeerCSS/Material palette (design layer beats vendor). */
+  /* ------------------------------------------------------------------
+     air-datepicker themed to the BeerCSS/Material palette
+     (design layer beats vendor).
+     ------------------------------------------------------------------ */
   .air-datepicker {
     --adp-background-color: var(--surface);
     --adp-background-color-hover: var(--surface-container-high);
@@ -425,12 +443,12 @@
     --adp-color-disabled: var(--on-surface-variant);
     --adp-border-color: var(--outline-variant);
     --adp-border-color-inner: var(--outline-variant);
-    --adp-border-radius: var(--border-radius);
+    --adp-border-radius: var(--radius-xs);
     --adp-nav-arrow-color: var(--on-surface-variant);
     --adp-nav-color-secondary: var(--on-surface-variant);
     --adp-day-name-color: var(--primary);
     --adp-day-name-color-hover: var(--primary);
-    --adp-cell-border-radius: var(--border-radius);
+    --adp-cell-border-radius: var(--radius-xs);
     --adp-cell-background-color-hover: var(--surface-container-high);
     --adp-cell-background-color-selected: var(--primary);
     --adp-cell-background-color-selected-hover: var(--primary);
@@ -449,792 +467,22 @@
      target-size/target-offset; grow the rows and the gap between them. */
   .air-datepicker-time--row {
     height: 24px;
-  }
 
-  .air-datepicker-time--row:first-child {
-    margin-bottom: 24px;
-  }
-
-  /* Picker buttons inline inside field wrappers */
-  .field:has(.picker-btn) {
-    position: relative;
-  }
-
-  .field:has(.picker-btn) > input,
-  .field:has(.picker-btn) > select {
-    padding-right: 3rem;
-    position: relative;
-    z-index: 0;
-  }
-
-  .picker-btn {
-    position: absolute;
-    right: 0.25rem;
-    top: 50%;
-    transform: translateY(-50%);
-    margin: 0;
-    padding: 0;
-    min-width: auto;
-    width: 2.5rem;
-    height: 2.5rem;
-    background: transparent;
-    border: none;
-    color: var(--ink);
-    z-index: 1;
-  }
-
-  .picker-btn > i {
-    font-size: 1.5rem;
-  }
-
-  /* Confirm-clash warning: a persistent, high-visual-weight banner (vs the
-     throwaway red `.error` text it used to be). Solid error surface with the
-     on-error text makes it the strongest thing on the edit card; it stays in
-     place until the next partial swap instead of flashing once. */
-  .confirm-clash-warning {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    background: var(--error);
-    color: var(--on-error);
-    font-weight: 600;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--border-radius);
-  }
-
-  /* BeerCSS floating-label fields: hide placeholder when empty & unfocused
-     so it doesn't overlap the label. Shows when typing or focused. */
-  .field.label input:not(:focus):placeholder-shown {
-    color: transparent;
-  }
-
-  .field.label input:not(:focus):placeholder-shown::placeholder {
-    color: transparent;
-  }
-
-  /* Venue-occupancy tooltip: the count chip's popup listing the conflicting
-     matches. Hidden by default; JS toggles `.is-open` on the host on hover,
-     keyboard focus, or tap, and dismisses on pointer leave, focus loss, or
-     Escape. Positioned above the chip (bottom: 100%) so it never reflows the
-     row. */
-  .venue-occupancy {
-    position: relative;
-    display: inline-block;
-  }
-
-  /* Occupancy warning chip: a busy venue (Venue Occupancy > 0) paints the
-     count trigger amber — informational, never blocks — kept distinct from
-     the --error clash tint. */
-  .venue-occupancy__trigger {
-    background: var(--warning-container);
-    color: var(--on-warning-container);
-    border-color: transparent;
-  }
-
-  .occupancy-tooltip {
-    display: none;
-    position: absolute;
-    bottom: calc(100% + var(--space-2));
-    left: 0;
-    z-index: 10;
-    min-width: 13rem;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--border-radius);
-    background: var(--inverse-surface);
-    color: var(--inverse-on-surface);
-    box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-  }
-
-  .venue-occupancy.is-open .occupancy-tooltip {
-    display: block;
-  }
-
-  .occupancy-tooltip__title {
-    display: block;
-    font-weight: 600;
-    margin-bottom: var(--space-1);
-  }
-
-  .occupancy-tooltip__list {
-    margin: 0;
-    padding-inline-start: var(--space-4);
-  }
-
-  /* Generate proposed dates form: grid layout for From/To/Venue row. */
-  .generate-controls {
-    display: grid;
-    grid-template-columns: auto auto 1fr;
-    align-items: center;
-    gap: var(--space-2);
-    /* ponytail: --space-5 (the .mt-4 standard), not the smaller --space-4:
-       at 1rem the open row time-picker popup crowds the From picker button
-       and fails the WCAG 2.2 target-offset check. 1.5rem keeps it green. */
-    margin-bottom: var(--space-5);
-  }
-
-  .generate-controls > .field {
-    /* BeerCSS `.field + .field` adds a block-start margin to the 2nd/3rd grid
-       items; in a grid that margin (with `align-items: center`) shifts the To
-       and Venue fields down relative to From. Zero the block-start margin so
-       the From/To/Venue row is vertically centred as one unit. */
-    margin-block-start: 0;
-  }
-
-  .generate-controls .date-field {
-    width: 9rem;
-  }
-
-  .generate-controls .venue-field {
-    width: 12.5rem;
-  }
-
-  /* Time inputs in generate form: constrain to ~80px. */
-  .generate-time-row .time-field {
-    width: 9rem;
-  }
-
-  /* Weekday labels ("Mo", "We", …) have different natural widths, so in the
-     flex row the time inputs start at a different x per row. Give the label a
-     fixed width so every time input lines up in one column. */
-  .generate-time-row > label {
-    flex: 0 0 2.5rem;
-  }
-
-  /* Below 600px: the header row may wrap so the page title drops onto its
-     own line instead of being clipped between the logo and the language
-     buttons; and the From/To/Venue generator grid (three columns wide,
-     ~500px) stacks its fields full-width so it never overflows the viewport. */
-  @media (max-width: 599px) {
-    header > .row.no-wrap {
-      flex-wrap: wrap;
-    }
-
-    header > .row.no-wrap > h1 {
-      flex-basis: 100%;
-    }
-
-    /* The weekday time grid goes two fields per row on phones. The list's
-       1rem leading padding is dropped so the two columns use the card width,
-       and the row gap shrinks so label + field fit a half-width cell. At
-       600px and wider the grid stays the default one-per-row list. */
-    .generate-time-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--space-2);
-      padding-inline-start: 0;
-    }
-
-    .generate-time-grid .generate-time-row {
-      margin-top: 0;
-      gap: var(--space-2);
-    }
-
-    .generate-time-grid .generate-time-row .time-field {
-      width: auto;
-      flex: 1 1 auto;
-      min-width: 0;
+    &:first-child {
+      margin-bottom: 24px;
     }
   }
 
-  /* The From/To/Venue generator grid is 3 columns wide (~504px), but it lives
-     in the 300px edit sidebar, which is narrower than the viewport. Stack the
-     fields full-width whenever the sidebar itself is too narrow for the row
-     (container query, not a viewport media query). */
-  @container (max-width: 599px) {
-    .generate-controls {
-      grid-template-columns: 1fr;
+  /* ------------------------------------------------------------------
+     Reduced motion
+     ------------------------------------------------------------------ */
+  @media (prefers-reduced-motion: reduce) {
+    .global-spinner__circle {
+      animation: none;
     }
 
-    .generate-controls .date-field,
-    .generate-controls .venue-field {
-      width: 100%;
-    }
-  }
-
-  /* ===================== Edit-page redesign =====================
-     Absorbed from the former edit-redesign.css prototype. Page-scoped rules
-     stay under `.edit-redesign`; the page-headline rules are unscoped because
-     the headline renders in the shared layout header, outside that wrapper. */
-  /* Single-line page header (rendered in the Layout h1). */
-  .redesign-headline {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2-5);
-    flex-wrap: wrap;
-    font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  .redesign-headline .redesign-headline-sep {
-    color: var(--line);
-  }
-
-  .edit-redesign {
-    font-family: var(--font-sans);
-    background: var(--paper);
-    color: var(--ink);
-    font-size: var(--font-size-base);
-    line-height: 1.5;
-    padding: 0 0 var(--space-7);
-  }
-
-  .edit-redesign *,
-  .edit-redesign *::before,
-  .edit-redesign *::after {
-    box-sizing: border-box;
-  }
-
-  .edit-redesign h2,
-  .edit-redesign h3,
-  .edit-redesign h4 {
-    font-family: var(--font-sans);
-    color: var(--ink);
-  }
-
-  .edit-redesign a:not(.button) {
-    color: var(--primary);
-  }
-
-  .edit-redesign .date-cell,
-  .edit-redesign .date-num {
-    font-family: var(--font-condensed);
-    font-feature-settings: 'tnum';
-    font-variant-numeric: tabular-nums;
-  }
-
-  .edit-redesign .muted {
-    color: var(--ink-soft);
-  }
-
-  /* ---- Layout: week rail + sticky sidebar. ---- */
-  .edit-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
-    align-items: start;
-    max-width: var(--edit-max-width);
-    margin: 0 auto;
-    padding: var(--space-4) var(--space-4-5) 0;
-  }
-
-  .edit-sidebar {
-    /* ponytail: container query for the generate-controls grid, which must
-       stack when the sidebar is narrower than the ~504px 3-column row it
-       would otherwise force. The viewport is often wider than the sidebar,
-       so a viewport media query can't see this overflow. */
-    container-type: inline-size;
-  }
-
-  .edit-rail {
-    min-width: 0;
-  }
-
-  .edit-rail h2 {
-    font-size: var(--font-size-lg);
-    margin: 0 0 var(--space-1);
-    font-weight: 600;
-  }
-
-  /* ---- Week dividers. ---- */
-  .week-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin: 0;
-    padding: var(--space-3-5) 0 var(--space-1-5);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: var(--ink-soft);
-  }
-
-  .week-head .week-range {
-    font-weight: 500;
-  }
-
-  /* Availability-band tooltips: same BeerCSS pattern as the vote tooltips. The
-     label is the positioned trigger; beer reveals .tooltip on :hover of it,
-     and :focus-within reveals it for keyboard users who tab to the heading. */
-  .week-head-label {
-    position: relative;
-  }
-
-  .week-head-label > .tooltip {
-    white-space: normal;
-    inline-size: max-content;
-    max-inline-size: min(16rem, 80vw);
-  }
-
-  .week-head-label:focus-within > .tooltip {
-    visibility: visible;
-    opacity: 1;
-    transform: translate(-50%, -100%) scale(1);
-  }
-
-  /* ---- Dense date row. ---- */
-  .date-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-2) var(--space-4-5);
-    align-items: start;
-    padding: var(--space-3-5) 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .date-row:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .date-cell {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-1-5);
-    line-height: 1.15;
-    white-space: nowrap;
-  }
-
-  .date-num {
-    font-size: var(--font-size-xl);
-    font-weight: 600;
-  }
-
-  .date-day {
-    font-size: var(--font-size-sm);
-    color: var(--ink-soft);
-    font-weight: 500;
-  }
-
-  .date-time {
-    font-size: var(--font-size-md);
-    color: var(--ink);
-  }
-
-  .date-year {
-    font-size: var(--font-size-xs);
-    color: var(--ink-soft);
-  }
-
-  .date-main {
-    min-width: 0;
-  }
-
-  /* ---- Chips (clashes / venue occupancy / clean / unchecked). ---- */
-  .date-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1-5);
-    margin-bottom: var(--space-2-5);
-  }
-
-  .date-chips .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--font-size-xs);
-    padding: var(--space-0-5) var(--space-2);
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    background: var(--surface-container-lowest);
-  }
-
-  .date-chips .chip--clean {
-    color: var(--chip-clean-fg);
-    border-color: var(--primary);
-    background: var(--chip-clean-bg);
-  }
-
-  .date-chips .chip--warn {
-    color: var(--chip-warn-fg);
-    border-color: var(--warning);
-    background: var(--chip-warn-bg);
-  }
-
-  .date-chips .chip--error {
-    color: var(--chip-error-fg);
-    border-color: var(--error);
-    background: var(--chip-error-bg);
-  }
-
-  /* ---- Inline per-player vote dots. ---- */
-  .vote-dots {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  .vote-dots-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1-5);
-  }
-
-  .vote-dots-label {
-    font-size: var(--font-size-xs);
-    color: var(--ink-soft);
-    font-weight: 500;
-  }
-
-  .vote-dot {
-    width: 0.85rem;
-    height: 0.85rem;
-    border-radius: var(--radius-pill);
-    border: 1.5px solid var(--line);
-    background: transparent;
-    flex: 0 0 auto;
-  }
-
-  .vote-dot--yes {
-    background: var(--primary);
-    border-color: var(--primary);
-  }
-
-  .vote-dot--no {
-    background: var(--error);
-    border-color: var(--error);
-  }
-
-  .vote-dot--ifnecessary {
-    background: var(--warning);
-    border-color: var(--warning);
-  }
-
-  .vote-dot--none {
-    background: var(--paper);
-  }
-
-  .vote-dot-count {
-    font-size: var(--font-size-xs);
-    color: var(--ink-soft);
-  }
-
-  /* ---- Per-date team tallies: `Team: available (yes/if/no)`. ---- */
-  .team-tallies {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    margin-bottom: var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--ink);
-  }
-
-  .team-tally {
-    white-space: nowrap;
-  }
-
-  /* ---- Sort control (Date / Availability). ---- */
-  .sort-control {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2) var(--space-4);
-    margin: var(--space-3) 0 0;
-    padding: 0;
-    border: 0;
-    font-size: var(--font-size-sm);
-  }
-
-  .sort-control .sort-label {
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--ink-soft);
-  }
-
-  /* WCAG 2.5.8 target size: the wrapped label is the click target for the
-     sort radios and the votable toggle, so pin both label boxes to the
-     24x24 CSS px floor; the native control alone is taller than it is wide. */
-  .sort-option {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 24px;
-    min-height: 24px;
-    cursor: pointer;
-  }
-
-  /* ---- Collapsible availability bands (rows > BAND_COLLAPSE_THRESHOLD). ---- */
-  details.availability-band {
-    border: 1px solid var(--line);
-    background: var(--surface-container-lowest);
-    border-radius: var(--radius-card);
-    margin-top: var(--space-3);
-  }
-
-  details.availability-band > summary {
-    cursor: pointer;
-    padding: var(--space-2-5) var(--space-4);
-    border-radius: var(--radius-card);
-    background: var(--surface-container-lowest);
-  }
-
-  /* BeerCSS kills the summary outline (`summary:focus { outline: none }`);
-     restore a visible focus ring so keyboard users can find the toggle. */
-  details.availability-band > summary:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: -2px;
-  }
-
-  /* The native disclosure marker is hidden by BeerCSS; re-add a chevron that
-     points right collapsed and rotates down when open (matches
-     `details.side-block`). */
-  details.availability-band > summary::before {
-    content: '';
-    display: inline-block;
-    width: .35em;
-    height: .35em;
-    margin-inline-end: var(--space-2-5);
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform 150ms ease;
-  }
-
-  details.availability-band[open] > summary::before {
-    transform: rotate(45deg);
-  }
-
-  /* The `.week-head` is the band's summary heading; drop its standalone
-     padding so the disclosure owns the card chrome. */
-  details.availability-band > summary .week-head {
-    display: inline;
-    margin: 0;
-    padding: 0;
-  }
-
-  /* Rows inside the card keep the rail's row chrome but respect the card
-     padding, so they never touch the disclosure border. */
-  details.availability-band .date-row {
-    padding-inline: var(--space-4);
-  }
-
-  /* ---- Vote tables, collapsed into disclosures. ---- */
-  .edit-votes {
-    margin-top: var(--space-5);
-  }
-
-  .edit-votes details {
-    border: 1px solid var(--line);
-    background: var(--surface-container-lowest);
-    border-radius: var(--radius-card);
-    padding: var(--space-4);
-    margin-bottom: var(--space-3);
-  }
-
-  .edit-votes details > summary {
-    cursor: pointer;
-    font-weight: 600;
-    font-size: var(--font-size-md);
-  }
-
-  .edit-votes details > summary h3 {
-    display: inline;
-    margin: 0;
-    font-size: var(--font-size-md);
-  }
-
-  .edit-votes table {
-    width: 100%;
-  }
-
-  /* ---- Date actions. ---- */
-  .date-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
-    margin-top: var(--space-3);
-  }
-
-  .date-actions .action {
-    font-family: inherit;
-    font-size: var(--font-size-sm);
-    padding: var(--space-1-5) var(--space-3-5);
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-    border: 1px solid var(--line);
-    background: var(--surface-container-lowest);
-    color: var(--ink);
-  }
-
-  .date-actions .action--primary {
-    background: var(--primary);
-    color: var(--on-primary);
-    border-color: var(--primary);
-    font-weight: 600;
-  }
-
-  .date-actions .action--outline {
-    background: var(--surface-container-lowest);
-  }
-
-  .date-actions .action--outline:hover {
-    border-color: var(--error);
-    color: var(--error);
-  }
-
-  .date-actions .action--votable {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    min-width: 24px;
-    min-height: 24px;
-  }
-
-  /* ---- Sidebar blocks. ---- */
-  .side-block {
-    border: 1px solid var(--line);
-    background: var(--surface-container-lowest);
-    border-radius: var(--radius-card);
-    padding: var(--space-4);
-    margin-bottom: var(--space-4);
-  }
-
-  .side-block h3 {
-    margin: 0 0 var(--space-2-5);
-    font-size: var(--font-size-md);
-    font-weight: 600;
-  }
-
-  .side-block details > summary {
-    cursor: pointer;
-    font-weight: 600;
-    font-size: var(--font-size-md);
-  }
-
-  /* BeerCSS hides the native disclosure marker
-     (`summary { list-style-type: none }` + `::-webkit-details-marker`). Re-add
-     a chevron that points right when collapsed and rotates down when open. */
-  details.side-block > summary::before {
-    content: '';
-    display: inline-block;
-    width: .35em;
-    height: .35em;
-    margin-inline-end: var(--space-2-5);
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform 150ms ease;
-  }
-
-  details.side-block[open] > summary::before {
-    transform: rotate(45deg);
-  }
-
-  .side-block .field label {
-    color: var(--ink-soft);
-  }
-
-  /* The workflow steps are long prose; break overlong lines instead of
-     overflowing the sidebar block. */
-  .workflow-instructions summary,
-  .workflow-instructions li,
-  .workflow-instructions p {
-    overflow-wrap: anywhere;
-  }
-
-  /* The workflow steps are prose, not menu rows: BeerCSS `.list > li` forces a
-     3.5rem min-block-size, padding each step with empty space. Let the steps
-     take their natural height. */
-  .workflow-instructions ol.list > li {
-    min-block-size: 0;
-    padding-block: var(--space-1);
-    /* BeerCSS `.list > li` forces `white-space: nowrap`, which defeats the
-       `overflow-wrap: anywhere` above and lets long prose overflow the block. */
-    white-space: normal;
-  }
-
-  .invite {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4-5);
-    font-size: var(--font-size-md);
-  }
-
-  .invite a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    overflow-wrap: anywhere;
-  }
-
-  .invite .copy-btn {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--line);
-    background: var(--surface-container-lowest);
-    border-radius: var(--radius-pill);
-    padding: var(--space-0-5) var(--space-2);
-    font-size: var(--font-size-xs);
-    color: var(--ink-soft);
-    cursor: pointer;
-  }
-
-  /* ---- Desktop: two-column, sticky sidebar. ---- */
-  @media (min-width: 993px) {
-    .edit-grid {
-      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-      grid-template-areas: 'sidebar rail';
-    }
-
-    .edit-sidebar {
-      grid-area: sidebar;
-      position: sticky;
-      top: var(--space-4);
-      align-self: start;
-    }
-
-    .edit-rail {
-      grid-area: rail;
-    }
-
-    .date-row {
-      grid-template-columns: var(--date-cell-width) minmax(0, 1fr);
-    }
-
-    .date-cell {
-      flex-direction: column;
-      gap: var(--space-0-5);
-    }
-  }
-
-  /* ---- Phone: rail first, sidebar below; compact one-line date. ---- */
-  @media (max-width: 992px) {
-    .edit-grid {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'rail' 'sidebar';
-    }
-
-    .edit-sidebar {
-      grid-area: sidebar;
-    }
-
-    .edit-rail {
-      grid-area: rail;
-    }
-
-    .date-cell {
-      flex-wrap: wrap;
-    }
-
-    .date-year {
-      display: none;
-    }
-  }
-
-  /* The single-date add form's input + venue select sit side by side in a
-     nowrap BeerCSS row; on a narrow phone the input field collapses and its
-     picker button obscures the input, tripping axe target-size. Stack the two
-     fields so the input keeps a full-width, unobscured touch target. */
-  @media (max-width: 599px) {
-    .edit-rail form > .row {
-      flex-wrap: wrap;
-    }
-
-    .edit-rail form > .row > .field {
-      flex-basis: 100%;
+    .skip-link {
+      transition: none;
     }
   }
 }

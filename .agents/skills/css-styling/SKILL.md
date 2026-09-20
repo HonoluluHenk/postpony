@@ -12,29 +12,36 @@ This project uses a layered CSS architecture: **Beer.css** (Material Design 3) f
 ```
 beer.min.css        —  vendor: MD3 components, theme, grid, reset
 air-datepicker.css  —  vendor: calendar + time sliders
-design-tokens.css   —  design: custom properties (brand, warning, layout, typography, spacing, radius, spinner)
-style.css           —  app selectors (@layer design) + self-hosted @font-face rules (unlayered)
+design-tokens.css   —  design: all custom properties (color, type, space, radius, shadow, layout, motion, z-index)
+style.css           —  design: base + shared shell (article/header card neutralisation, header chrome,
+                       headings, utilities, spinner, dialogs, radio groups, picker buttons, air-datepicker theme)
+schedule.css        —  design: the scheduling UI shared by edit/opponent/vote (date rail, chips, vote dots,
+                       tallies, sort control, sidebar blocks, generator form, vote options)
 ```
 
 ### Cascade order (`@layer`)
 
-Declared in `src/routes/layouts/main.tsx`:
+Declared in `src/routes/layouts/main.tsx`; `style.css` and `schedule.css` are each linked after it:
 
 ```css
 @import url('/assets/vendor/css/beer.min.css') layer(vendor);
 @import url('/assets/vendor/css/air-datepicker.css') layer(vendor);
 @layer design;
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="stylesheet" href="/assets/css/schedule.css">
 ```
 
-`vendor` < `design` < unlayered (none currently). The `design` layer overrides `vendor` defaults — this is why `--primary: #1a237e` beats beer.css's default `#6750a4`, and why the air-datepicker theme block in `style.css` wins over the vendored picker CSS.
+`vendor` < `design` < unlayered. The `design` layer overrides `vendor` defaults — this is why `--primary: #1a237e` beats beer.css's default `#6750a4`, and why the air-datepicker theme block in `style.css` wins over the vendored picker CSS.
 
 ### File structure
 
 ```
 src/public/assets/css/
   design-tokens.css   — all :root custom properties, wrapped in @layer design
-  style.css           — app selectors (incl. the edit-page redesign section), wrapped in
-                        @layer design; six unlayered @font-face declarations above the layer
+  style.css           — base + shared shell, wrapped in @layer design; six unlayered
+                        @font-face declarations above the layer
+  schedule.css        — the scheduling UI (edit/opponent/vote), wrapped in @layer design
 src/public/assets/vendor/css/
   beer.min.css        — BeerCSS framework, loaded into @layer vendor
   air-datepicker.css  — air-datepicker v3, loaded into @layer vendor
@@ -42,7 +49,7 @@ src/public/assets/vendor/fonts/
   IBMPlexSans-*.woff2, IBMPlexSansCondensed-*.woff2  — self-hosted IBM Plex faces (OFL)
 ```
 
-Only these two stylesheets and the token file are app-authored. The former prototype stylesheet is gone; its live rules now live in the edit-page section of `style.css` (see below).
+Only these three stylesheets and the token file are app-authored. The former prototype stylesheet is gone; its live rules now live in `schedule.css` (the `.edit-redesign` page surface). A component's rules are grouped with **native CSS nesting** under its root selector, with `&` for the self/state/variant selectors and nested `@media`/`@container` next to the component they affect.
 
 ## Design Token Catalog
 
@@ -77,22 +84,22 @@ All tokens live in `design-tokens.css` under `@layer design { :root { ... } }`.
 | `--heading-scale`           | `0.875` (modular scale factor)                  |
 | `--h1-size`                 | `clamp(1.5rem, 5vw, 2rem)` (base)               |
 | `--h2-size` ... `--h6-size` | `calc(var(--hN-1-size) * var(--heading-scale))` |
-| `--monospace-font`          | `ui-monospace, SFMono-Regular, …`               |
-| `--font-sans`               | `'IBM Plex Sans', system-ui, …`                 |
-| `--font-condensed`          | `'IBM Plex Sans Condensed', …`                  |
+| `--monospace-font`          | → `--font-mono` (`ui-monospace, SFMono-Regular, …`) |
+| `--font-sans`               | `var(--font)` (`'IBM Plex Sans', …`)         |
+| `--font-condensed`          | `'IBM Plex Sans Condensed', …`              |
 
-BeerCSS defaults (`h1: 3.5625rem`) are oversized for this app, so the heading scale is pinned explicitly. The six `@font-face` rules for `--font-sans` / `--font-condensed` live at the top of `style.css`, above the `@layer design` block.
+BeerCSS defaults (`h1: 3.5625rem`) are oversized for this app, so the heading scale is pinned explicitly. The six `@font-face` rules for `--font` / `--font-condensed` live at the top of `style.css`, above the `@layer design` block.
 
 ### Type scale
 
 | Token              | rem   | px (approx) |
 |--------------------|-------|-------------|
 | `--font-size-xs`   | 0.75  | 12          |
-| `--font-size-sm`   | 0.85  | 13.6        |
-| `--font-size-md`   | 0.9   | 14.4        |
-| `--font-size-base` | 1     | 16          |
-| `--font-size-lg`   | 1.1   | 17.6        |
-| `--font-size-xl`   | 1.3   | 20.8        |
+| `--font-size-sm`   | 0.875 | 14          |
+| `--font-size-md`   | 1     | 16          |
+| `--font-size-lg`   | 1.15  | ~18         |
+| `--font-size-xl`   | 1.4   | ~22         |
+| `--font-size-2xl`  | 1.6   | ~26         |
 
 ### Spacing
 
@@ -108,17 +115,29 @@ BeerCSS defaults (`h1: 3.5625rem`) are oversized for this app, so the heading sc
 | `--space-4`   | 1     | 16          |
 | `--space-4-5` | 1.25  | 20          |
 | `--space-5`   | 1.5   | 24          |
-| `--space-6`   | 3     | 48          |
+| `--space-6`   | 2     | 32          |
 | `--space-7`   | 4     | 64          |
 
-### Borders
+### Radius
 
-| Token             | Value   |
-|-------------------|---------|
-| `--border-radius` | `4px`   |
-| `--radius-sm`     | `6px`   |
-| `--radius-card`   | `8px`   |
-| `--radius-pill`   | `999px` |
+| Token           | Value  |
+|-----------------|--------|
+| `--radius-xs`   | `4px`  |
+| `--radius-sm`   | `6px`  |
+| `--radius-md`   | `8px`  |
+| `--radius-lg`   | `12px` |
+| `--radius-pill` | `999px` |
+
+### Elevation / motion / z-index
+
+| Token          | Value |
+|----------------|-------|
+| `--shadow-sm`  | `0 1px 2px rgb(0 0 0 / .05)` |
+| `--shadow-md`  | `0 2px 6px rgb(0 0 0 / .07)` |
+| `--shadow-pop` | `0 4px 12px rgb(0 0 0 / .18)` |
+| `--motion-fast` / `--motion-normal` | `150ms` / `200ms` |
+| `--z-header` / `--z-tooltip` / `--z-dialog` / `--z-spinner` | `20` / `40` / `100` / `1000` |
+| `--bp-phone` / `--bp-tablet` / `--bp-desktop` | `599px` / `992px` / `993px` (documentation only — custom properties can't be used inside `@media`) |
 
 ### Chips
 
@@ -176,19 +195,21 @@ BeerCSS provides MD3-themed classes for nearly everything. Use them first; reach
 
 - `.surface-variant`, `.primary`, `.error`, `.success`, `.transparent`, `.light`, `.dark`
 
-### Edit-page section (`style.css`)
+### Scheduling UI section (`schedule.css`)
 
-The redesigned edit page's rules are grouped under a commented `Edit-page redesign` section inside `@layer design`. Page-scoped rules stay under the `.edit-redesign` wrapper; the page-headline rules (`.redesign-headline`) are unscoped because the headline renders in the shared layout header. The edit page uses the framework's `993px`/`992px` medium breakpoint, matching the rest of `style.css`.
+The shared proposed-dates experience (edit, opponent and vote pages) lives in `schedule.css`, grouped under the `.edit-redesign` page surface and its `.date-row` / `.side-block` / `.vote-*` components, with native nesting. The page-headline rules (`.redesign-headline`) stay unscoped because the headline renders in the shared layout header. The scheduling UI uses the framework's `993px`/`992px` breakpoints.
 
 ## Conventions for Adding Styles
 
 1. **BeerCSS first.** If BeerCSS has a class for it, use it. Don't write custom CSS for what the framework provides.
-2. **Token, not literal.** If you need a value BeerCSS doesn't expose (e.g., a custom spacing, monospace font, border-radius), define a token in `design-tokens.css` and reference it. Hardcode nothing.
+2. **Token, not literal.** If you need a value BeerCSS doesn't expose, define a token in `design-tokens.css` and reference it. Hardcode nothing.
 3. **One repetition → token.** If the same value appears twice, extract a token.
-4. **New selectors go in `style.css`** inside the existing `@layer design { ... }` block. Only create a new CSS file if the concern is genuinely separate (e.g., a print stylesheet).
-5. **Use BeerCSS theme variables** instead of hardcoded colors: `var(--primary)`, `var(--on-primary)`, `var(--surface-variant)`, `var(--on-surface-variant)`, `var(--error)`, `var(--overlay)`, etc.
-6. **Spacing** — prefer `var(--space-N)` over ad-hoc values. If the exact gap you need isn't in the scale, consider whether it should be added to the scale.
-7. **No inline `style=""` attributes in templates.** All styling goes through class names (BeerCSS or app-defined).
+4. **New selectors go in the right file** — shared shell/global in `style.css`, scheduling UI in `schedule.css` — inside `@layer design { ... }`. Only create a new CSS file if the concern is genuinely separate (e.g., a print stylesheet).
+5. **Nest component rules** under their root selector (`&` for self/state/variant selectors, nested `@media`/`@container` next to the component) so a component reads as one unit.
+6. **Use BeerCSS theme variables** instead of hardcoded colors: `var(--primary)`, `var(--on-primary)`, `var(--surface-variant)`, `var(--on-surface-variant)`, `var(--error)`, `var(--overlay)`, etc.
+7. **Spacing** — prefer `var(--space-N)` over ad-hoc values. If the exact gap you need isn't in the scale, consider whether it should be added to the scale.
+8. **No inline `style=""` attributes in templates.** All styling goes through class names (BeerCSS or app-defined).
+9. **Don't fight BeerCSS's element cards** — BeerCSS turns `article`/`header`/`section` into cards. The app neutralises `article` and `header` in `style.css` so content pages control their own surface; opt into a card via a class (`.side-block`, `.date-row`).
 
 ## Accessibility (WCAG 2.2 AA)
 
@@ -233,7 +254,7 @@ The global spinner (`#global-spinner`) uses `role="status"` and `aria-live="poli
 
 Add to `design-tokens.css` when:
 
-- A BeerCSS variable doesn't exist for the value (`--border-radius`, `--monospace-font`)
+- A BeerCSS variable doesn't exist for the value (`--radius-xs`, `--font-mono`, `--shadow-sm`)
 - The value is specific to this app's brand (`--primary: #1a237e`)
 - The value repeats across selectors and is not covered by BeerCSS
 - You need a named constant for a component configuration (spinner dimensions, animation speed)
@@ -242,8 +263,7 @@ Add to `design-tokens.css` when:
 
 - BeerCSS declares `--primary` with `#6750a4` (its default). Our `design-tokens.css` overrides it via the `@layer` cascade (`design` > `vendor`), so `var(--primary)` resolves to `#1a237e` everywhere.
 - The heading size chain uses `calc()` on top of a `clamp()` base — `--h6-size` expands to a nested `calc()` string in DevTools but resolves to `~1.0258rem` once `--h1-size` hits its `2rem` ceiling.
-- `--space-5` (`1.5rem`) is aliased as `.mt-4` margin-top utility for backward compatibility with templates.
-- `--chip-warn-bg` / `--chip-warn-fg` point at `--warning-container` / `--on-warning-container`; retheming the warning pair moves the chip with it.
+- `--space-5` (`1.5rem`) is aliased as `.mt-4` margin-top utility for backward compatibility with templates.- `--chip-warn-bg` / `--chip-warn-fg` point at `--warning-container` / `--on-warning-container`; retheming the warning pair moves the chip with it.
 - `--overlay` from BeerCSS is `rgb(0 0 0 / .5)`; the spinner uses custom `--spinner-overlay` at `0.25` opacity because the default is too heavy for a loading overlay.
 
 ## Relative paths

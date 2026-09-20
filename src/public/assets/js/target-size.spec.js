@@ -2,6 +2,7 @@ import {beforeAll, describe, expect, it} from 'vitest';
 import beerCss from '../vendor/css/beer.min.css?raw';
 import tokensCss from '../css/design-tokens.css?raw';
 import styleCss from '../css/style.css?raw';
+import scheduleCss from '../css/schedule.css?raw';
 
 // WCAG 2.5.8 Target Size (Minimum): the click target is the whole wrapped
 // label, so every radio/checkbox label must be at least 24x24 CSS px.
@@ -19,6 +20,7 @@ function injectAppStyles() {
     '@layer design;',
     tokensCss,
     styleCss,
+    scheduleCss,
   ].join('\n');
   document.head.append(style);
 }

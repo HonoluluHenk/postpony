@@ -37,23 +37,24 @@ export function Layout(props: LayoutProps): JSX.Element {
         <script type="module" src="/assets/js/main.js"></script>
         <link rel="stylesheet" href="/assets/css/design-tokens.css"/>
         <link rel="stylesheet" href="/assets/css/style.css"/>
+        <link rel="stylesheet" href="/assets/css/schedule.css"/>
       </head>
       <body class="light">
       <a href="#main-content" class="skip-link">{props.t('skip_to_main')}</a>
       <div class="container" hx-boost="true" hx-target="#main-content">
-        <header class="padding">
-          <div class="row no-wrap">
-            <a href="/" class="shrink" aria-label="PostPony home">
+        <header class="site-header">
+          <div class="site-header__inner">
+            <a href="/" class="site-header__logo" aria-label="PostPony home">
               <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155"/>
             </a>
             {/* ponytail: no aria-label override on the heading: the visible
                 headingTitle now renders Intl reading-format dates, so the
                 accessible name must be the visible text itself, not the title
                 string (which embeds the token-format match datetime). */}
-            <h1 class="max center-align">
+            <h1 class="site-header__title">
               {props.headingTitle ?? props.title}
             </h1>
-            <nav class="row no-wrap shrink" aria-label={props.t('language_selection')}>
+            <nav class="site-header__lang" aria-label={props.t('language_selection')}>
               <form class="no-margin">
                 <label class="visually-hidden" for="language-select">{props.t('language_selection')}</label>
                 <select id="language-select" aria-label={props.t('language_selection')}

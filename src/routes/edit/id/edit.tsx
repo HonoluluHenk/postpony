@@ -172,8 +172,8 @@ export function EditPage(props: EditPageProps): JSX.Element {
   const content = (
     <div class="edit-redesign">
       {!props.isPartial ? (
-        <div class="toast primary white-text top" role="status">
-          <i aria-hidden="true">info</i>
+        <div class="bookmark-toast" role="status">
+          <i aria-hidden="true">bookmark</i>
           <div class="max">
             <p><strong>{props.t('bookmark_edit_title')}</strong></p>
             <p>{props.t('bookmark_edit_hint')}</p>

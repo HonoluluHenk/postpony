@@ -1,21 +1,62 @@
+/* ==========================================================================
+   Design tokens — the single source of truth for every visual value.
+   Loaded first, wrapped in @layer design so it overrides the BeerCSS vendor
+   layer (`vendor` < `design`) and re-themes the framework from one place.
+
+   Conventions:
+   - Only custom properties live here; no selectors other than :root.
+   - Semantic tokens (--surface, --on-surface, --error …) come from BeerCSS;
+     this file adds brand + app-specific values and the ones BeerCSS lacks.
+   - Reference BeerCSS tokens (var(--surface), var(--primary)) rather than
+     re-declaring raw hex, so a theme change propagates everywhere.
+   ========================================================================== */
+
 @layer design {
   :root {
-    /* Brand */
+    /* ------------------------------------------------------------------
+       Brand
+       ------------------------------------------------------------------ */
     --primary: #1a237e;
 
-    /* Warning — amber (MD3 amber-200). Informational "hall busy" signal,
-       deliberately distinct from the pink error/tertiary family; contrast
-       vs --on-warning-container is 10.5:1 (WCAG AA). */
+    /* ------------------------------------------------------------------
+       App surfaces (edit/opponent/vote pages). Cool paper background,
+       light line for hairline borders, near-black ink for text.
+       ------------------------------------------------------------------ */
+    --paper: #f4f6f9;
+    --line: #d8dee7;
+    --ink: #0f1216;
+    --ink-soft: #55606e;
+    --warning: #b26a00;
+
+    /* ------------------------------------------------------------------
+       Semantics — informational "hall busy" amber. Deliberately distinct
+       from the pink error/tertiary family; contrast vs --on-warning-container
+       is 10.5:1 (WCAG AA). Paired container/on-container so the chip keeps
+       contrast through a theme change.
+       ------------------------------------------------------------------ */
     --warning-container: #ffe082;
     --on-warning-container: #3d2b00;
 
-    /* Layout */
-    --container-max-width: 75rem;
-    --sidebar-width: 300px;
-    --date-cell-width: 11rem;
-    --edit-max-width: 72rem;
+    /* ------------------------------------------------------------------
+       Typography — family
+       ------------------------------------------------------------------ */
+    --font: 'IBM Plex Sans', 'Inter', 'Roboto', 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', 'Noto Sans', 'Arial', sans-serif;
+    --font-sans: var(--font);
+    --font-condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 
-    /* Typography — modular scale */
+    /* ------------------------------------------------------------------
+       Typography — scale
+       ------------------------------------------------------------------ */
+    --font-size-xs: 0.75rem;   /* 12px — captions, chips, micro labels */
+    --font-size-sm: 0.875rem;  /* 14px — secondary text */
+    --font-size-md: 1rem;      /* 16px — body */
+    --font-size-lg: 1.15rem;   /* ~18px — sub-headings */
+    --font-size-xl: 1.4rem;    /* ~22px — prominent numbers */
+    --font-size-2xl: 1.6rem;
+
+    /* Headings: pinned to a modest clamp (BeerCSS's 3.56rem default is
+       oversized for this app) and a modular scale for the rest. */
     --heading-scale: 0.875;
     --h1-size: clamp(1.5rem, 5vw, 2rem);
     --h2-size: calc(var(--h1-size) * var(--heading-scale));
@@ -23,39 +64,76 @@
     --h4-size: calc(var(--h3-size) * var(--heading-scale));
     --h5-size: calc(var(--h4-size) * var(--heading-scale));
     --h6-size: calc(var(--h5-size) * var(--heading-scale));
-    --monospace-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-    /* Typography — one self-hosted family app-wide, two widths. --font is the
-       plain text family for every page; the BeerCSS/Inter stack stays as an
-       exhausted fallback. --font-condensed stays scoped to the edit date cells. */
-    --font: 'IBM Plex Sans', 'Inter', 'Roboto', 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', 'Noto Sans', 'Arial', sans-serif;
-    --font-sans: var(--font);
-    --font-condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+    /* ------------------------------------------------------------------
+       Spacing — 4px-based scale.
+       ------------------------------------------------------------------ */
+    --space-0-5: 0.125rem; /*  2px */
+    --space-1: 0.25rem;    /*  4px */
+    --space-1-5: 0.375rem; /*  6px */
+    --space-2: 0.5rem;     /*  8px */
+    --space-2-5: 0.625rem; /* 10px */
+    --space-3: 0.75rem;    /* 12px */
+    --space-3-5: 0.875rem; /* 14px */
+    --space-4: 1rem;       /* 16px */
+    --space-4-5: 1.25rem;  /* 20px */
+    --space-5: 1.5rem;     /* 24px */
+    --space-6: 2rem;       /* 32px */
+    --space-7: 4rem;       /* 64px */
 
-    /* Theme — single light scheme. Declaring color-scheme keeps native
-       scrollbars, selects and date-picker dialogs light on dark-mode OSes; no
-       dark palette is defined. --theme-color feeds the theme-color meta and
-       resolves to the BeerCSS .light --surface on the body. */
-    --theme-color: var(--surface);
-    color-scheme: light;
+    /* ------------------------------------------------------------------
+       Radius
+       ------------------------------------------------------------------ */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-pill: 999px;
 
-    /* Type scale — edit-page redesign */
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.85rem;
-    --font-size-md: 0.9rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.1rem;
-    --font-size-xl: 1.3rem;
+    /* ------------------------------------------------------------------
+       Elevation — soft, low-opacity shadows for cards that need to lift
+       off the page background without shouting.
+       ------------------------------------------------------------------ */
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+    --shadow-md: 0 2px 6px rgb(0 0 0 / 0.07);
+    --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.18);
 
-    /* Palette — cool paper, light line, near-black ink. Reuses --primary,
-       --error and --warning-container from BeerCSS; no new accent. */
-    --paper: #f4f6f9;
-    --line: #d8dee7;
-    --ink: #0f1216;
-    --ink-soft: #55606e;
-    --warning: #b26a00;
+    /* ------------------------------------------------------------------
+       Layout
+       ------------------------------------------------------------------ */
+    --container-max-width: 75rem;
+    --edit-max-width: 72rem;
+    --sidebar-width: 300px;
+    --date-cell-width: 11rem;
 
-    /* Chips — semantic tints (values as rendered by the edit-page redesign) */
+    /* ------------------------------------------------------------------
+       Motion
+       ------------------------------------------------------------------ */
+    --motion-fast: 150ms;
+    --motion-normal: 200ms;
+    --spinner-size: 3rem;
+    --spinner-border-width: 4px;
+    --spinner-speed: 0.8s;
+
+    /* ------------------------------------------------------------------
+       Layer order (z-index)
+       ------------------------------------------------------------------ */
+    --z-header: 20;
+    --z-tooltip: 40;
+    --z-dialog: 100;
+    --z-spinner: 1000;
+
+    /* ------------------------------------------------------------------
+       Spinner overlay
+       ------------------------------------------------------------------ */
+    --spinner-overlay: rgb(0 0 0 / 0.25);
+    --spinner-label-bg: rgb(0 0 0 / 0.65);
+
+    /* ------------------------------------------------------------------
+       Chips — semantic tint pairs (edit/opponent rail + vote page).
+       The warn pair reuses the MD3 warning container so it survives a
+       theme change and meets WCAG AA.
+       ------------------------------------------------------------------ */
     --chip-clean-bg: #eef1fb;
     --chip-clean-fg: var(--primary);
     --chip-warn-bg: var(--warning-container);
@@ -63,31 +141,22 @@
     --chip-error-bg: #fdecec;
     --chip-error-fg: var(--error);
 
-    /* Spacing scale */
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.5rem;
-    --space-6: 3rem;
-    --space-0-5: 0.125rem;
-    --space-1-5: 0.375rem;
-    --space-2-5: 0.625rem;
-    --space-3-5: 0.875rem;
-    --space-4-5: 1.25rem;
-    --space-7: 4rem;
+    /* ------------------------------------------------------------------
+       Theme — single light scheme. color-scheme keeps native scrollbars,
+       selects and date-picker dialogs light on dark-mode OSes; no dark
+       palette is defined. --theme-color feeds the theme-color meta and
+       resolves to the BeerCSS .light --surface on the body.
+       ------------------------------------------------------------------ */
+    --theme-color: var(--surface);
+    color-scheme: light;
 
-    /* Borders */
-    --border-radius: 4px;
-    --radius-pill: 999px;
-    --radius-card: 8px;
-    --radius-sm: 6px;
-
-    /* Spinner */
-    --spinner-size: 3rem;
-    --spinner-border-width: 4px;
-    --spinner-speed: 0.8s;
-    --spinner-overlay: rgba(0, 0, 0, 0.25);
-    --spinner-label-bg: rgba(0, 0, 0, 0.65);
+    /* ------------------------------------------------------------------
+       Breakpoints. CSS custom properties cannot be used inside @media
+       queries, so these are documentation + the values used literally
+       in the media/container queries below. Keep them in sync.
+       ------------------------------------------------------------------ */
+    --bp-phone: 599px;   /* @media (max-width: 599px)  — stack to one column */
+    --bp-tablet: 992px;  /* @media (max-width: 992px)  — rail stacks below sidebar */
+    --bp-desktop: 993px; /* @media (min-width: 993px)  — two-column rail + sticky sidebar */
   }
 }
