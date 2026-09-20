@@ -91,6 +91,12 @@
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "computedHash": "2449db6ab1ded9581f69fcc56c1f64818112d05e271fd4c5da23c6523f9d3d9d"
     },
+    "modern-css": {
+      "source": "caidanw/skills",
+      "sourceType": "github",
+      "skillPath": "modern-css/SKILL.md",
+      "computedHash": "c392d7cc40521a352e81b729472aa44b5de4fbd694a9d4f9858f56bbc8ad80bd"
+    },
     "ponytail": {
       "source": "dietrichgebert/ponytail",
       "sourceType": "github",
