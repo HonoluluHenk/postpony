@@ -5,7 +5,7 @@ import { createApp } from '../../../lib/__test-utils__/create-app';
 import { fetchClubId, fetchPlayers, fetchVenues } from '../../../lib/click-tt-scraper';
 import { hashPassword, comparePassword } from '../../../lib/crypto-utils';
 import { ClickTTError } from '../../../lib/errors';
-import { DEFAULT_CLUB_ID } from '../../../lib/models';
+import { DEFAULT_CLUB_ID, type Postponement } from '../../../lib/models';
 import { handleScrapeMatchPost } from './match-post';
 
 vi.mock('../../../lib/click-tt-scraper', () => ({
@@ -29,11 +29,11 @@ const MATCH = {
   opponentTeamtable: '',
 };
 
-async function storedSession(app: App): Promise<ReturnType<App['store']['get']>> {
+async function storedSession(app: App): Promise<Postponement | undefined> {
   const response = await handleScrapeMatchPost(app);
   const location = response.headers.get('Location') ?? '';
   const id = /\/edit\/([^?]+)/.exec(location)?.[1] ?? '';
-  return app.store.get(id);
+  return (await app.store.get(id))?.session;
 }
 
 describe('handleScrapeMatchPost', () => {
@@ -331,13 +331,13 @@ describe('handleScrapeMatchPost ignores leftover change parameters', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp({body: {...MATCH, teamName: 'Thun', sessionId: session.id, organizerPassword}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleScrapeMatchPost(app);
     const location = response.headers.get('Location') ?? '';
     const mintedId = /\/edit\/([^?]+)/.exec(location)?.[1] ?? '';
 
-    const existing = await app.store.get(session.id);
+    const existing = (await app.store.get(session.id))?.session;
     // The referenced Postponement is untouched.
     expect(existing)
       .toMatchObject({
@@ -352,7 +352,7 @@ describe('handleScrapeMatchPost ignores leftover change parameters', () => {
     expect(existing?.players)
       .toEqual(session.players);
 
-    const minted = await app.store.get(mintedId);
+    const minted = (await app.store.get(mintedId))?.session;
     // A brand-new Postponement was minted with a new id.
     expect(minted?.id)
       .toBeDefined();
@@ -373,14 +373,14 @@ describe('handleScrapeMatchPost ignores leftover change parameters', () => {
   test('a wrong organizer password does not block the mint', async () => {
     const session = aSession({organizerCaptainPasswordHash: await hashPassword('real-pw')});
     const app = createApp({body: {...MATCH, teamName: 'Thun', sessionId: session.id, organizerPassword: 'wrong'}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const minted = await storedSession(app);
 
     expect(minted?.id)
       .not
       .toBe(session.id);
-    const existing = await app.store.get(session.id);
+    const existing = (await app.store.get(session.id))?.session;
     expect(existing?.name)
       .toBe(session.name);
   });

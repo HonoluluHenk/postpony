@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_MATCH_FORMAT, type Postponement } from './models';
-import { MemorySessionStore, SqliteSessionStore, normalize } from './session-store';
+import {
+  CURRENT_SCHEMA_VERSION,
+  MemorySessionStore,
+  SqliteSessionStore,
+  normalize,
+} from './session-store';
 
 function tempDbUrl(): string {
   const dir = mkdtempSync(path.join(tmpdir(), 'postpony-'));
@@ -34,6 +39,40 @@ function legacySession(overrides: Record<string, unknown> = {}): Record<string, 
     createdAt: '2025-01-01T00:00:00.000Z',
     ...overrides,
   };
+}
+
+function currentSession(id = 'current-1'): Postponement {
+  return {
+    id,
+    clubId: 'test-club',
+    name: 'Current Session',
+    matchFormat: DEFAULT_MATCH_FORMAT,
+    organizerCaptainPasswordHash: 'h-org-captain',
+    opponentCaptainPasswordHash: 'h-opp-captain',
+    homePlayerPasswordHash: 'h-home-player',
+    awayPlayerPasswordHash: 'h-away-player',
+    opponentCaptainPassword: 'opp-captain-pw',
+    homePlayerPassword: 'home-player-pw',
+    awayPlayerPassword: 'away-player-pw',
+    status: 'Voting',
+    organizerTeam: 'away',
+    reopenCount: 1,
+    confirmedProposedDateId: 'pd-1',
+    players: [],
+    venues: [],
+    proposedDates: [],
+    votes: [],
+    createdAt: '2025-01-01T00:00:00.000Z',
+  };
+}
+
+/** Seeds a v0-schema row exactly as a pre-migration write would look. */
+async function seedStaleSqlite(url: string, raw: Record<string, unknown>): Promise<void> {
+  const client = createClient({url});
+  await client.execute({
+    sql: 'INSERT INTO sessions (id, club_id, version, schema_version, data) VALUES (?, ?, ?, ?, ?)',
+    args: [String(raw['id']), String(raw['clubId']), 0, 0, JSON.stringify(raw)],
+  });
 }
 
 describe('normalize', () => {
@@ -345,22 +384,100 @@ describe('normalize', () => {
   });
 });
 
-describe('SqliteSessionStore', () => {
-  test('migrates, saves, and normalizes a legacy session on read', async () => {
-    const store = new SqliteSessionStore(tempDbUrl());
+describe('SqliteSessionStore migrate()', () => {
+  test('creates a fresh table with the version columns', async () => {
+    const url = tempDbUrl();
+    const store = new SqliteSessionStore(url);
     await store.migrate();
-    await store.save(legacySession() as unknown as Postponement);
 
-    const session = await store.get('legacy-1');
+    const info = await createClient({url})
+      .execute('PRAGMA table_info(sessions)');
+    const columns = (info.rows as Record<string, unknown>[]).map((row) => String(row['name']));
+    expect(columns)
+      .toEqual(expect.arrayContaining(['id', 'club_id', 'version', 'schema_version', 'data']));
+  });
 
-    expect(session?.status)
+  test('upgrades a pre-existing-shape table by adding the version columns', async () => {
+    const url = tempDbUrl();
+    const client = createClient({url});
+    await client.execute(
+      'CREATE TABLE sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, data TEXT NOT NULL)',
+    );
+
+    const store = new SqliteSessionStore(url);
+    await store.migrate();
+
+    const info = await client.execute('PRAGMA table_info(sessions)');
+    const columns = (info.rows as Record<string, unknown>[]).map((row) => String(row['name']));
+    expect(columns)
+      .toEqual(expect.arrayContaining(['version', 'schema_version']));
+    // Existing rows must NOT be stamped current: a legacy blob must still migrate.
+    const stale = legacySession();
+    await client.execute({
+      sql: 'INSERT INTO sessions (id, club_id, data) VALUES (?, ?, ?)',
+      args: [String(stale['id']), String(stale['clubId']), JSON.stringify(stale)],
+    });
+    const stored = await store.get(stale['id'] as string);
+    expect(stored?.session.status)
       .toBe('Voting');
-    expect(session?.organizerTeam)
-      .toBe('home');
-    expect(session?.reopenCount)
-      .toBe(0);
-    expect(session?.proposedDates[0]?.votable)
+    expect(stored?.session.proposedDates[0]?.votable)
       .toBe(true);
+  });
+
+  test('migrate() is idempotent', async () => {
+    const url = tempDbUrl();
+    const store = new SqliteSessionStore(url);
+    await store.migrate();
+    await store.migrate();
+  });
+});
+
+describe('SqliteSessionStore', () => {
+  test('migrates a stale row once on get and persists it', async () => {
+    const url = tempDbUrl();
+    const store = new SqliteSessionStore(url);
+    await store.migrate();
+    await seedStaleSqlite(url, legacySession());
+
+    const stored = await store.get('legacy-1');
+
+    expect(stored?.session.status)
+      .toBe('Voting');
+    expect(stored?.session.organizerTeam)
+      .toBe('home');
+    expect(stored?.session.reopenCount)
+      .toBe(0);
+    expect(stored?.session.proposedDates[0]?.votable)
+      .toBe(true);
+
+    const client = createClient({url});
+    const row = (await client.execute({
+      sql: 'SELECT schema_version, data FROM sessions WHERE id = ?',
+      args: ['legacy-1'],
+    })).rows[0] as Record<string, unknown>;
+    expect(Number(row['schema_version']))
+      .toBe(CURRENT_SCHEMA_VERSION);
+    const persisted = JSON.parse(row['data'] as string) as Record<string, unknown>;
+    // the migrated current shape is what got persisted
+    expect(persisted['status'])
+      .toBe('Voting');
+    expect(persisted['organizerCaptainPasswordHash'])
+      .toBe('h-organizer');
+  });
+
+  test('reads a migrated row straight on the second get', async () => {
+    const url = tempDbUrl();
+    const store = new SqliteSessionStore(url);
+    await store.migrate();
+    await seedStaleSqlite(url, legacySession());
+
+    await store.get('legacy-1');
+    const second = await store.get('legacy-1');
+
+    expect(second?.session.status)
+      .toBe('Voting');
+    expect(second?.version)
+      .toBe(0);
   });
 
   test('returns undefined for a missing id', async () => {
@@ -386,54 +503,47 @@ describe('SqliteSessionStore', () => {
       .resolves
       .toBeUndefined();
   });
+
+  test('keeps a fresh row version 0 and bumps it on each real write', async () => {
+    const store = new SqliteSessionStore(tempDbUrl());
+    await store.migrate();
+
+    const session = currentSession('v-1');
+    await store.save(session, 0);
+    expect((await store.get('v-1'))?.version)
+      .toBe(0);
+    await store.save({...session, name: 'second write'}, 0);
+    expect((await store.get('v-1'))?.session.name)
+      .toBe('second write');
+    expect((await store.get('v-1'))?.version)
+      .toBe(1);
+  });
 });
 
 describe('MemorySessionStore.get', () => {
-  test('normalizes a legacy-shaped stored row on read', async () => {
-    const store = new MemorySessionStore();
-    await store.save(legacySession() as unknown as Postponement);
-
-    const session = await store.get('legacy-1');
-
-    expect(session?.status)
-      .toBe('Voting');
-    expect(session?.organizerTeam)
-      .toBe('home');
-    expect(session?.reopenCount)
-      .toBe(0);
-    expect(session?.proposedDates[0]?.votable)
-      .toBe(true);
-  });
-
   test('returns a current-shaped session unchanged on read', async () => {
     const store = new MemorySessionStore();
-    const session: Postponement = {
-      id: 'current-1',
-      clubId: 'test-club',
-      name: 'Current Session',
-      matchFormat: DEFAULT_MATCH_FORMAT,
-      organizerCaptainPasswordHash: 'h-org-captain',
-      opponentCaptainPasswordHash: 'h-opp-captain',
-      homePlayerPasswordHash: 'h-home-player',
-      awayPlayerPasswordHash: 'h-away-player',
-      opponentCaptainPassword: 'opp-captain-pw',
-      homePlayerPassword: 'home-player-pw',
-      awayPlayerPassword: 'away-player-pw',
-      status: 'Voting',
-      organizerTeam: 'away',
-      reopenCount: 1,
-      confirmedProposedDateId: 'pd-1',
-      players: [],
-      venues: [],
-      proposedDates: [],
-      votes: [],
-      createdAt: '2025-01-01T00:00:00.000Z',
-    };
-    await store.save(session);
+    await store.save(currentSession(), 0);
 
     const stored = await store.get('current-1');
 
-    expect(stored)
-      .toEqual(session);
+    expect(stored?.session)
+      .toEqual(currentSession());
+    expect(stored?.version)
+      .toBe(0);
+  });
+
+  test('migrates a seeded stale row on get without bumping version', async () => {
+    const store = new MemorySessionStore();
+    store.seedStaleRow('legacy-1', legacySession());
+
+    const stored = await store.get('legacy-1');
+
+    expect(stored?.session.status)
+      .toBe('Voting');
+    expect(stored?.session.proposedDates[0]?.votable)
+      .toBe(true);
+    expect(stored?.version)
+      .toBe(0);
   });
 });

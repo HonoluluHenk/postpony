@@ -57,22 +57,24 @@ export function requireTeam(app: App): Team {
 export interface JoinContext {
   id: string;
   session: Postponement;
+  version: number;
   token: string;
 }
 
 export async function requireSessionAndToken(app: App, team: Team): Promise<JoinContext> {
   const id = app.requireParam('id');
-  const session = await app.store.get(id);
-  if (!session) {
+  const stored = await app.store.get(id);
+  if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
+  const {session, version} = stored;
 
   const token = app.query('token') ?? '';
   const ownHash = team === 'home' ? session.homePlayerPasswordHash : session.awayPlayerPasswordHash;
   const otherHash = team === 'home' ? session.awayPlayerPasswordHash : session.homePlayerPasswordHash;
 
   if (token && await comparePassword(token, ownHash)) {
-    return {id, session, token};
+    return {id, session, version, token};
   }
   if (token && await comparePassword(token, otherHash)) {
     app.failure(app.t('join_wrong_team_token'), 403);

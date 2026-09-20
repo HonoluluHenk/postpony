@@ -18,7 +18,7 @@ describe('renderVoteStep date visibility', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -45,7 +45,7 @@ describe('renderVoteStep date visibility', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -73,7 +73,7 @@ describe('renderVoteStep date visibility', () => {
       proposedDates: [aProposedDate({votable: false})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -104,7 +104,7 @@ describe('renderVoteStep', () => {
       votes: [aVote({participantId: 'player-1', proposedDateId: 'proposed-date-1', type: 'Yes'})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -137,7 +137,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -166,7 +166,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp({locale: 'de-CH'});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -193,7 +193,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -235,7 +235,7 @@ describe('renderVoteStep', () => {
         proposedDates: [aProposedDate({id: 'date-1', votable: true})],
       });
       const app = createApp({locale});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = renderVoteStep(app, {session, team: 'home', token: 'token', player});
       const body = await response.text();
@@ -260,7 +260,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: false})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -283,7 +283,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({id: 'date-1', votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -317,7 +317,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({id: 'date-1', votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -343,7 +343,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({id: 'date-1', votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -381,7 +381,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp({locale});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -403,7 +403,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({id: 'date-1', votable: true})],
     });
     const app = createApp({headers: {'HX-Request': 'true'}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -434,7 +434,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp({headers: {'HX-Request': 'true'}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -464,7 +464,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -498,7 +498,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -527,7 +527,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp({locale: 'de-CH'});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -576,7 +576,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -602,7 +602,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -634,7 +634,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -671,7 +671,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -709,7 +709,7 @@ describe('renderVoteStep', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -731,7 +731,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -755,7 +755,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: false})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -778,7 +778,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -807,7 +807,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp({headers: {'HX-Request': 'true'}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -831,7 +831,7 @@ describe('renderVoteStep', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -858,7 +858,7 @@ describe('renderVoteStep availability description', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -900,7 +900,7 @@ describe('renderVoteStep availability description', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp({locale: 'de-CH'});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -934,7 +934,7 @@ describe('renderVoteStep availability description', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp({headers: {'HX-Request': 'true'}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -962,7 +962,7 @@ describe('renderVoteStep availability description', () => {
       proposedDates: [aProposedDate({votable: false})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1000,7 +1000,7 @@ describe('renderVoteStep hides clash info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1036,7 +1036,7 @@ describe('renderVoteStep hides clash info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1059,7 +1059,7 @@ describe('renderVoteStep hides clash info', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1089,7 +1089,7 @@ describe('renderVoteStep hides clash info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1140,7 +1140,7 @@ describe('renderVoteStep venue occupancy info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1186,7 +1186,7 @@ describe('renderVoteStep venue occupancy info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1216,7 +1216,7 @@ describe('renderVoteStep venue occupancy info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1256,7 +1256,7 @@ describe('renderVoteStep venue occupancy info', () => {
       ],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1284,7 +1284,7 @@ describe('renderVoteStep venue occupancy info', () => {
       proposedDates: [aProposedDate({votable: true})],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1331,7 +1331,7 @@ describe('renderVoteStep venue occupancy info', () => {
       ],
     });
     const app = createApp({locale: 'de-CH'});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1414,7 +1414,7 @@ describe('renderConfirmedInfo', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
       session,
@@ -1505,7 +1505,7 @@ describe('renderVoteStep week grouping', () => {
 
   async function voteBody(session: ReturnType<typeof weekSession>): Promise<string> {
     const app = createApp();
-    await app.store.save(session);
+    await app.store.save(session, 0);
     const player = session.players[0];
     if (!player) {
       throw new Error('expected a player');

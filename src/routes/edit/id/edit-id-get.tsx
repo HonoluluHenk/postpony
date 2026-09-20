@@ -8,10 +8,11 @@ import { currentSortParam } from '../../partials/sort-control';
 
 export const handleEditGet = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
-  const session = await app.store.get(id);
-  if (!session) {
+  const stored = await app.store.get(id);
+  if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
+  const {session} = stored;
   await requireOrganizerCaptain(app, session);
 
   const organizerPassword = organizerPasswordFromRequest(app) || undefined;

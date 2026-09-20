@@ -22,7 +22,7 @@ describe('handleEditIcalGet', () => {
       ],
     });
     const app = createApp({params: {id: session.id}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleEditIcalGet(app);
 
@@ -56,7 +56,7 @@ describe('handleEditIcalGet', () => {
       proposedDates: [aProposedDate({id: 'pd-confirmed'})],
     });
     const app = createApp({params: {id: session.id}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleEditIcalGet(app);
 
@@ -75,7 +75,7 @@ describe('handleEditIcalGet', () => {
       proposedDates: [aProposedDate({id: 'pd-1'})],
     });
     const app = createApp({params: {id: session.id}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleEditIcalGet(app);
     const body = await response.text();

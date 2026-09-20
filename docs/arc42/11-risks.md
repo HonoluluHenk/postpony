@@ -26,6 +26,12 @@ All creation depends on click-tt.ch HTML structure. The scraper already carries 
 
 The three shareable secrets — opponent-captain, home-player, away-player — are persisted plaintext on the `Postponement` so the share links can render (the organizer team's link on the edit page, the opponent team's link on the opponent-captain page). Risk: any read of the session JSON exposes working credentials. Accepted trade-off; documented here for awareness. The organizer-captain plaintext is never persisted.
 
+### R6 — Conflicts are detected, not merged
+
+Optimistic locking (ADR-0028) turns a concurrent overwrite into a `ConflictError` and a "reload and retry" notice; it does not replay or merge the two edits. Risk: on a real race the second writer loses their in-flight change and must resubmit. Accepted for v1 (the two writers are rare and disjoint); the auto-replay/merge retry loop is the documented upgrade path.
+
+- **Evidence:** `save(ConflictError)` in `src/lib/session-store.ts`; `conflict_reload` notice via `classifyError` in `src/build-app.tsx`.
+
 ## 11.2 Technical debt (documentation and code drift)
 
 | Item                                  | Detail                                                                             | Ticket                         |

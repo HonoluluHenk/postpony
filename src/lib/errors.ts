@@ -51,3 +51,19 @@ export class ClickTTError extends AppError {
   }
 }
 
+/**
+ * A guarded `SessionStore.save` that lost its optimistic-lock race: the row was
+ * modified by another writer since it was loaded, so the caller must reload and
+ * retry. Rendered through the existing error path (out-of-band `#error-container`
+ * on partials, the 409 error page on full requests).
+ */
+export class ConflictError extends AppError {
+  constructor(
+    message = 'Concurrent change; reload and retry',
+  )
+  {
+    super(message, 409);
+    this.name = 'ConflictError';
+  }
+}
+

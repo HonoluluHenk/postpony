@@ -46,10 +46,11 @@ function resolveDerived<T>(value: Derived<T> | undefined, updated: Postponement)
  */
 export async function runEditCommand(app: App, command: EditCommand): Promise<Response> {
   const id = app.requireParam('id');
-  const session = await app.store.get(id);
-  if (!session) {
+  const stored = await app.store.get(id);
+  if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
+  const {session, version} = stored;
   await requireOrganizerCaptain(app, session);
 
   const updated = await command.apply(new PostponementRules(), session);
@@ -57,7 +58,7 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
     return updated;
   }
   if (updated !== session) {
-    await app.store.save(updated);
+    await app.store.save(updated, version);
   }
 
   if (app.isPartial || command.alwaysRender === true) {

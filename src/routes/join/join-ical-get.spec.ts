@@ -28,7 +28,7 @@ describe('handleJoinIcalGet', () => {
   test('throws 403 when the invitation token is wrong', async () => {
     const session = await seedSession();
     const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: 'nope'}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     await expect(handleJoinIcalGet(app))
       .rejects
@@ -38,7 +38,7 @@ describe('handleJoinIcalGet', () => {
   test('throws 400 when the team parameter is invalid', async () => {
     const session = await seedSession();
     const app = createApp({params: {id: session.id, team: 'spectators'}, queries: {token: TOKEN}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     await expect(handleJoinIcalGet(app))
       .rejects
@@ -51,7 +51,7 @@ describe('handleJoinIcalGet', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}});
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
 
@@ -82,7 +82,7 @@ describe('handleJoinIcalGet', () => {
       params: {id: session.id, team: 'home'},
       queries: {token: TOKEN, playerId: 'player-1'},
     });
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
     const raw = await response.text();
@@ -115,7 +115,7 @@ describe('handleJoinIcalGet', () => {
       params: {id: session.id, team: 'home'},
       queries: {token: TOKEN},
     });
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
     const body = (await response.text()).replace(/\r\n /g, '');
@@ -138,7 +138,7 @@ describe('handleJoinIcalGet', () => {
       params: {id: session.id, team: 'home'},
       queries: {token: TOKEN, playerId: 'ghost'},
     });
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
     const body = (await response.text()).replace(/\r\n /g, '');
@@ -161,7 +161,7 @@ describe('handleJoinIcalGet', () => {
       params: {id: session.id, team: 'home'},
       queries: {token: TOKEN, playerId: 'away-1'},
     });
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
     const body = (await response.text()).replace(/\r\n /g, '');

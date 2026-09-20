@@ -36,10 +36,10 @@ sequenceDiagram
     participant R as PostponementRules
     participant DB as SessionStore
     B ->> H: POST /edit/:id/…
-    H ->> H: requireParam('id'), store.get(id) → 404 guard, verify organizer-captain password → 403
+    H ->> H: requireParam('id'), store.get(id) → {session, version} + 404 guard, verify organizer-captain password → 403
     H ->> R: command.apply(rules, session)
     R -->> H: new session
-    H ->> DB: save only if identity changed
+    H ->> DB: save(updated, version) only if identity changed
 alt partial / alwaysRender
 H -->> B: renderEditPartials (#edit-grid fragment + OOB error/status; full page when not HTMX)
     else
@@ -48,6 +48,8 @@ end
 ```
 
 The organizer-captain password is verified on every edit GET and POST (`edit-auth.ts`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message.
+
+The `save(updated, version)` above is optimistic-locked: it writes only when the stored `version` still equals the one this request loaded, and bumps it. If a rival writer saved in between, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice out-of-band into `#error-container` (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
 
 Proposing dates branches on `generate === 'tuple'` (single date vs generator). Both paths end in `withClashCheck`, which scrapes both teams' schedules and the home club's meetings, computes clashes + venue occupancy, and auto-deselects newly-added clashing dates (ADR-0023). A failed scrape degrades silently: dates are saved clash-free.
 

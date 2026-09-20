@@ -81,11 +81,11 @@ describe('edit handlers', () => {
     test('adds a player to a session that has none', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, body: {playerName: 'Alice'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleEditPlayersPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players)
         .toHaveLength(1);
       expect(stored?.players[0]?.name)
@@ -97,11 +97,11 @@ describe('edit handlers', () => {
     test('appends to the existing players', async () => {
       const session = seedSession({players: [aPlayer()]});
       const app = editApp({params: {id: session.id}, body: {playerName: 'Bob'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleEditPlayersPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players.map((p) => p.name))
         .toEqual(['Test Player', 'Bob']);
       expect(stored?.players[1]?.name)
@@ -111,11 +111,11 @@ describe('edit handlers', () => {
     test('redirects without adding a player when the name is missing', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, body: {}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players)
         .toHaveLength(0);
       expect(response.status)
@@ -127,11 +127,11 @@ describe('edit handlers', () => {
     test('adds a proposed date to the session', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2025 08:00 pm'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(1);
       const proposedDate = stored?.proposedDates[0];
@@ -148,11 +148,11 @@ describe('edit handlers', () => {
     test('accepts a tolerant en-US input (no leading zeros, no space before pm) and normalizes to ISO on save', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, body: {proposedDateTime: '9/1/2025 8:00pm'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(1);
       expect(stored?.proposedDates[0]?.dateTimeRange.start.toString())
@@ -162,11 +162,11 @@ describe('edit handlers', () => {
     test('appends to the existing proposed dates', async () => {
       const session = seedSession({proposedDates: [aProposedDate()]});
       const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/02/2025 06:30 pm'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
         .toEqual(['2025-09-01T20:00:00', '2025-09-02T18:30:00']);
     });
@@ -174,11 +174,11 @@ describe('edit handlers', () => {
     test('moves a Draft session to Voting when the first date is added', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2025 08:00 pm'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Voting');
       expect(stored?.proposedDates[0]?.votable)
@@ -188,11 +188,11 @@ describe('edit handlers', () => {
     test('redirects without adding when the datetime is invalid', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, body: {proposedDateTime: 'not-a-date'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(response.status)
@@ -225,11 +225,11 @@ describe('edit handlers', () => {
           params: {id: session.id},
           body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '2'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(1);
         expect(stored?.proposedDates[0]?.venueNumber)
@@ -243,13 +243,13 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '3'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
         const html = await response.text();
         expect(response.status)
           .toBe(400);
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(0);
         expect(html)
@@ -267,11 +267,11 @@ describe('edit handlers', () => {
           params: {id: session.id},
           body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '10'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(1);
         expect(stored?.proposedDates[0]?.venueNumber)
@@ -285,12 +285,12 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '11'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
         expect(response.status)
           .toBe(400);
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(0);
       });
@@ -301,11 +301,11 @@ describe('edit handlers', () => {
           params: {id: session.id},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(1);
         expect(stored?.proposedDates[0]?.venueNumber)
@@ -319,7 +319,7 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '2'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
         const html = await response.text();
@@ -366,11 +366,11 @@ describe('edit handlers', () => {
             toDate: TO_TOKEN_ANCHOR,
           },
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates.length)
           .toBeGreaterThan(0);
         for (const proposedDate of stored?.proposedDates ?? []) {
@@ -397,13 +397,13 @@ describe('edit handlers', () => {
             toDate: TO_TOKEN_ANCHOR,
           },
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
         const html = await response.text();
         expect(response.status)
           .toBe(400);
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(0);
         expect(stored?.status)
@@ -448,11 +448,11 @@ describe('edit handlers', () => {
             toDate: TO_TOKEN_ANCHOR,
           },
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         // the same-datetime/same-venue duplicate is skipped, so only the
         // remaining 4 weekdays are added to the existing date
         expect(stored?.proposedDates.filter((d) => d.dateTimeRange.start === existingDateIso))
@@ -476,11 +476,11 @@ describe('edit handlers', () => {
             toDate: TO_TOKEN_ANCHOR,
           },
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         // the same datetime at venue 2 is a distinct date, so all 5 weekdays
         // are added alongside the existing venue-1 date
         expect(stored?.proposedDates.filter((d) => d.dateTimeRange.start === existingDateIso))
@@ -538,7 +538,7 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const expected = generateProposedDates({
         fromIso: '2026-08-25T08:00',
@@ -552,7 +552,7 @@ describe('edit handlers', () => {
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
         .toEqual(expected.added);
       expect(stored?.status)
@@ -585,7 +585,7 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       // time[0] -> weekday 1 (Mon), time[2] -> weekday 3 (Wed); time[1] is empty.
       const expected = generateProposedDates({
@@ -603,7 +603,7 @@ describe('edit handlers', () => {
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
         .toEqual(expected.added);
       expect(html)
@@ -626,13 +626,13 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status)
         .toBe(400);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(stored?.originalMatchDateTime)
@@ -671,11 +671,11 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
-      const before = await app.store.get(session.id);
+      const before = (await app.store.get(session.id))?.session;
       const html = await (await handleEditProposedDatesPost(app)).text();
-      const after = await app.store.get(session.id);
+      const after = (await app.store.get(session.id))?.session;
 
       expect(before)
         .toEqual(after);
@@ -701,13 +701,13 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status)
         .toBe(400);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
@@ -729,7 +729,7 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_TODAY,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const expected = generateProposedDates({
         fromIso: '2026-08-25T08:00',
@@ -743,7 +743,7 @@ describe('edit handlers', () => {
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
         .toEqual(expected.added);
       expect(html)
@@ -764,11 +764,11 @@ describe('edit handlers', () => {
           toDate: '08/26/2026',
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
-      const before = await app.store.get(session.id);
+      const before = (await app.store.get(session.id))?.session;
       const html = await (await handleEditProposedDatesPost(app)).text();
-      const after = await app.store.get(session.id);
+      const after = (await app.store.get(session.id))?.session;
 
       expect(before)
         .toEqual(after);
@@ -793,11 +793,11 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
@@ -816,13 +816,13 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status)
         .toBe(400);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
@@ -847,13 +847,13 @@ describe('edit handlers', () => {
           toDate: '',
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status)
         .toBe(400);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
@@ -877,7 +877,7 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
@@ -894,7 +894,7 @@ describe('edit handlers', () => {
       });
       expect(expected.added.length)
         .toBeGreaterThan(0);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
         .toEqual(expected.added);
     });
@@ -910,13 +910,13 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
       expect(response.status)
         .toBe(302);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
     });
@@ -933,13 +933,13 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
       expect(response.status)
         .toBe(302);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
     });
@@ -965,7 +965,7 @@ describe('edit handlers', () => {
           toDate: TO_TOKEN_ANCHOR,
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const expected = generateProposedDates({
         fromIso: '2026-08-25T08:00',
@@ -977,7 +977,7 @@ describe('edit handlers', () => {
 
       await handleEditProposedDatesPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
         .toEqual([existingDateIso, ...expected.added]);
       expect(stored?.proposedDates[0]?.id)
@@ -994,13 +994,13 @@ describe('edit handlers', () => {
           // deliberately omit 'time[]'
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status)
         .toBe(400);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
@@ -1018,13 +1018,13 @@ describe('edit handlers', () => {
           proposedDateTime: '09/05/2025 08:00 pm',
         },
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status)
         .toBe(400);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(stored?.status)
@@ -1059,7 +1059,7 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         const html = await (await handleEditProposedDatesPost(app)).text();
@@ -1070,7 +1070,7 @@ describe('edit handlers', () => {
           .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
         expect(mockFetchMatches)
           .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates[0]?.clashes)
           .toEqual({
             home: [{opponent: 'Guest Team', start: '2025-09-01T19:00'}],
@@ -1118,14 +1118,14 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: FROM_TOKEN, toDate: TO_TOKEN_ANCHOR},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         await handleEditProposedDatesPost(app);
 
         expect(mockFetchMatches)
           .toHaveBeenCalledTimes(2);
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates.map((pd) => pd.clashes))
           .toEqual(expected.added.map((start) => ({
             home: [{opponent: 'Guest Team', start}],
@@ -1145,11 +1145,11 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(1);
         expect(stored?.proposedDates[0]?.votable)
@@ -1171,11 +1171,11 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(1);
         expect(stored?.proposedDates[0]?.votable)
@@ -1221,11 +1221,11 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {generate: 'tuple', 'time[]': ['8:00 pm', '8:00 pm'], fromDate: FROM_TOKEN, toDate: TO_TOKEN_ANCHOR},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates
           .map((pd) => pd.votable))
           .toEqual(expected.added.map((start) => start !== clashStart));
@@ -1255,11 +1255,11 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(3);
         expect(stored?.proposedDates.find((pd) => pd.id === 'pd-open')?.votable)
@@ -1279,12 +1279,12 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates)
           .toHaveLength(1);
         expect(stored?.proposedDates[0]?.clashes)
@@ -1308,11 +1308,11 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.clashDataStale)
           .toBe(true);
         expect(stored?.proposedDates[0]?.clashes)
@@ -1331,11 +1331,11 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.clashDataStale)
           .toBeUndefined();
         expect(html)
@@ -1354,12 +1354,12 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: FROM_TOKEN, toDate: TO_TOKEN_ANCHOR},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         await handleEditProposedDatesPost(app);
 
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates.length)
           .toBeGreaterThan(0);
         expect(stored?.proposedDates.every((pd) => pd.clashes === undefined))
@@ -1375,14 +1375,14 @@ describe('edit handlers', () => {
           headers: {'HX-Request': 'true'},
           body: {proposedDateTime: '09/01/2025 08:00 pm'},
         });
-        await app.store.save(session);
+        await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
         expect(mockFetchMatches)
           .not
           .toHaveBeenCalled();
-        const stored = await app.store.get(session.id);
+        const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates[0]?.clashes)
           .toBeUndefined();
         expect(stored?.proposedDates[0]?.votable)
@@ -1414,7 +1414,7 @@ describe('edit handlers', () => {
             headers: {'HX-Request': 'true'},
             body: {proposedDateTime: '09/01/2025 08:00 pm'},
           });
-          await app.store.save(session);
+          await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
@@ -1424,7 +1424,7 @@ describe('edit handlers', () => {
             .toHaveBeenCalledTimes(1);
           expect(mockFetchClubMeetings)
             .toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
-          const stored = await app.store.get(session.id);
+          const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates)
             .toHaveLength(1);
           expect(stored?.proposedDates[0]?.venueOccupancy)
@@ -1450,12 +1450,12 @@ describe('edit handlers', () => {
             headers: {'HX-Request': 'true'},
             body: {proposedDateTime: '09/01/2025 08:00 pm'},
           });
-          await app.store.save(session);
+          await app.store.save(session, 0);
           const saveSpy = vi.spyOn(app.store, 'save');
 
           await handleEditProposedDatesPost(app);
 
-          const stored = await app.store.get(session.id);
+          const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates)
             .toHaveLength(1);
           expect(stored?.proposedDates[0]?.venueOccupancy)
@@ -1477,14 +1477,14 @@ describe('edit handlers', () => {
             headers: {'HX-Request': 'true'},
             body: {proposedDateTime: '09/01/2025 08:00 pm'},
           });
-          await app.store.save(session);
+          await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
           expect(mockFetchClubMeetings)
             .not
             .toHaveBeenCalled();
-          const stored = await app.store.get(session.id);
+          const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toBeUndefined();
           // clashes still attach: the session has team identities
@@ -1513,11 +1513,11 @@ describe('edit handlers', () => {
             headers: {'HX-Request': 'true'},
             body: {proposedDateTime: '09/01/2025 08:00 pm'},
           });
-          await app.store.save(session);
+          await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
-          const stored = await app.store.get(session.id);
+          const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toEqual({count: 0, matches: []});
           expect(html)
@@ -1535,14 +1535,14 @@ describe('edit handlers', () => {
             headers: {'HX-Request': 'true'},
             body: {proposedDateTime: '09/01/2025 08:00 pm'},
           });
-          await app.store.save(session);
+          await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
           expect(mockFetchClubMeetings)
             .not
             .toHaveBeenCalled();
-          const stored = await app.store.get(session.id);
+          const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toBeUndefined();
           expect(stored?.proposedDates[0]?.clashes)
@@ -1564,13 +1564,13 @@ describe('edit handlers', () => {
         // deliberately omit 'time[]'
       },
     });
-    await app.store.save(session);
+    await app.store.save(session, 0);
 
     const response = await handleEditProposedDatesPost(app);
 
     expect(response.status)
       .toBe(302);
-    const stored = await app.store.get(session.id);
+    const stored = (await app.store.get(session.id))?.session;
     expect(stored?.proposedDates)
       .toHaveLength(0);
   });
@@ -1587,7 +1587,7 @@ describe('edit handlers', () => {
         headers: {'HX-Request': 'true'},
         body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '08/01/2026', toDate: '09/15/2026'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
@@ -1596,7 +1596,7 @@ describe('edit handlers', () => {
         .toContain('Date must be today or later');
       expect(html)
         .toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(0);
     });
@@ -1608,7 +1608,7 @@ describe('edit handlers', () => {
         headers: {'HX-Request': 'true'},
         body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '09/01/2026', toDate: '09/01/2026'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
@@ -1626,7 +1626,7 @@ describe('edit handlers', () => {
         headers: {'HX-Request': 'true'},
         body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '09/01/2026', toDate: '10/15/2026'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
@@ -1642,7 +1642,7 @@ describe('edit handlers', () => {
         headers: {'HX-Request': 'true'},
         body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '09/01/2026', toDate: '10/15/2026'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
@@ -1657,7 +1657,7 @@ describe('edit handlers', () => {
         params: {id: session.id},
         body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '08/01/2026', toDate: '09/15/2026'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
@@ -1678,7 +1678,7 @@ describe('edit handlers', () => {
         headers: partialHeaders,
         body: {playerName: 'Alice'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditPlayersPost(app)).text();
 
@@ -1706,7 +1706,7 @@ describe('edit handlers', () => {
     test('players: renders the error-container and keeps the invalid input on failure', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: ''}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
@@ -1727,7 +1727,7 @@ describe('edit handlers', () => {
     test('players: a missing player name is rendered as an empty field on a partial failure', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
@@ -1748,7 +1748,7 @@ describe('edit handlers', () => {
         headers: partialHeaders,
         body: {proposedDateTime: '09/01/2025 08:00 pm'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
@@ -1777,7 +1777,7 @@ describe('edit handlers', () => {
         headers: partialHeaders,
         body: {proposedDateTime: 'not-a-date'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
@@ -1805,11 +1805,11 @@ describe('edit handlers', () => {
         proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
       });
       const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleConfirmDatePost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Confirmed');
       expect(stored?.confirmedProposedDateId)
@@ -1822,11 +1822,11 @@ describe('edit handlers', () => {
         proposedDates: [aProposedDate({id: 'pd-1', votable: false})],
       });
       const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleConfirmDatePost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Voting');
       expect(stored?.confirmedProposedDateId)
@@ -1840,11 +1840,11 @@ describe('edit handlers', () => {
         proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
       });
       const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleConfirmDatePost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Confirmed');
       expect(stored?.confirmedProposedDateId)
@@ -1868,11 +1868,11 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Confirmed');
       expect(stored?.confirmedProposedDateId)
@@ -1905,7 +1905,7 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
@@ -1939,11 +1939,11 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-clean'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.confirmedProposedDateId)
         .toBe('pd-clean');
       expect(html)
@@ -1961,7 +1961,7 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
@@ -1987,12 +1987,12 @@ describe('edit handlers', () => {
         proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
       });
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Voting');
       expect(stored?.confirmedProposedDateId)
@@ -2014,12 +2014,12 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Voting');
       expect(stored?.confirmedProposedDateId)
@@ -2044,11 +2044,11 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Voting');
       expect(stored?.confirmedProposedDateId)
@@ -2069,11 +2069,11 @@ describe('edit handlers', () => {
         votes: [aVote({proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes'})],
       });
       const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleProposedDateDeletePost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((pd) => pd.id))
         .toEqual(['pd-2']);
       expect(stored?.votes)
@@ -2093,7 +2093,7 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleProposedDateDeletePost(app)).text();
 
@@ -2117,12 +2117,12 @@ describe('edit handlers', () => {
         proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
       });
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleProposedDateDeletePost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates)
         .toHaveLength(1);
       expect(saveSpy)
@@ -2143,11 +2143,11 @@ describe('edit handlers', () => {
         params: {id: session.id},
         queries: {proposedDateId: 'pd-1', votable: 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleProposedDateVisibilityPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.votable)
         .toBe(true);
     });
@@ -2161,11 +2161,11 @@ describe('edit handlers', () => {
         params: {id: session.id},
         queries: {proposedDateId: 'pd-1', votable: 'false'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleProposedDateVisibilityPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.votable)
         .toBe(false);
     });
@@ -2180,7 +2180,7 @@ describe('edit handlers', () => {
         queries: {proposedDateId: 'pd-1', votable: 'true'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
@@ -2204,11 +2204,11 @@ describe('edit handlers', () => {
         queries: {votable: 'false'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.votable)
         .toBe(true);
       expect(html)
@@ -2229,11 +2229,11 @@ describe('edit handlers', () => {
         votes: [aVote({proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes'})],
       });
       const app = editApp({params: {id: session.id}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await handleReopenPost(app);
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status)
         .toBe('Voting');
       expect(stored?.reopenCount)
@@ -2254,7 +2254,7 @@ describe('edit handlers', () => {
         proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
       });
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleReopenPost(app)).text();
 
@@ -2299,7 +2299,7 @@ describe('edit handlers', () => {
         {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
       ]);
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleRefreshClashesPost(app)).text();
@@ -2310,7 +2310,7 @@ describe('edit handlers', () => {
         .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
       expect(mockFetchMatches)
         .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.clashes)
         .toEqual({
           home: [{opponent: 'Guest Team', start: '2025-09-01T19:00'}],
@@ -2336,12 +2336,12 @@ describe('edit handlers', () => {
       const session = checkedSession();
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.clashes)
         .toEqual({home: [{opponent: 'Old Opp', start: '2025-09-01T08:00'}], away: []});
       // The stale flag is the only change, so the session is written once.
@@ -2367,11 +2367,11 @@ describe('edit handlers', () => {
         {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
       ]);
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.clashDataStale)
         .toBeUndefined();
       expect(html)
@@ -2382,7 +2382,7 @@ describe('edit handlers', () => {
     test('hand-entered session: never fetches and renders no failure notice', async () => {
       const session = seedSession({proposedDates: [aProposedDate()]});
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
@@ -2404,7 +2404,7 @@ describe('edit handlers', () => {
       });
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
@@ -2440,7 +2440,7 @@ describe('edit handlers', () => {
         },
       ]);
       const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
@@ -2448,7 +2448,7 @@ describe('edit handlers', () => {
         .toHaveBeenCalledTimes(1);
       expect(mockFetchClubMeetings)
         .toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
-      const stored = await app.store.get(session.id);
+      const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.venueOccupancy)
         .toEqual({
           count: 1,
@@ -2553,7 +2553,7 @@ describe('edit handlers', () => {
     test('handleEditGet defaults to date grouping without a sort query', async () => {
       const session = seedSession({proposedDates: sortDates});
       const app = editApp({params: {id: session.id}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
@@ -2566,7 +2566,7 @@ describe('edit handlers', () => {
     test('handleEditGet renders availability grouping when ?sort=availability', async () => {
       const session = seedSession({proposedDates: sortDates});
       const app = editApp({params: {id: session.id}, queries: {sort: 'availability'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
@@ -2583,7 +2583,7 @@ describe('edit handlers', () => {
         queries: {sort: 'availability'},
         headers: {'HX-Request': 'true'},
       });
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
@@ -2648,7 +2648,7 @@ describe('edit handlers', () => {
     test('handleEditGet renders the original match datetime when the session has one', async () => {
       const session = seedSession({proposedDates: sortDates, originalMatchDateTime: '2026-09-01T20:00'});
       const app = editApp({params: {id: session.id}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
@@ -2661,7 +2661,7 @@ describe('edit handlers', () => {
     test('a bare edit GET without the password is refused with a 403', async () => {
       const session = seedSession();
       const app = createApp({params: {id: session.id}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await expectForbidden(handleEditGet(app));
     });
@@ -2669,7 +2669,7 @@ describe('edit handlers', () => {
     test('an edit GET with a wrong password is refused with a 403', async () => {
       const session = seedSession();
       const app = createApp({params: {id: session.id}, queries: {organizerPassword: 'wrong'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await expectForbidden(handleEditGet(app));
     });
@@ -2677,7 +2677,7 @@ describe('edit handlers', () => {
     test('a bare edit POST without the password is refused with a 403', async () => {
       const session = seedSession();
       const app = createApp({params: {id: session.id}, body: {playerName: 'Alice'}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       await expectForbidden(handleEditPlayersPost(app));
     });
@@ -2685,7 +2685,7 @@ describe('edit handlers', () => {
     test('an edit GET with the correct password renders the edit page', async () => {
       const session = seedSession();
       const app = editApp({params: {id: session.id}});
-      await app.store.save(session);
+      await app.store.save(session, 0);
 
       const response = await handleEditGet(app);
 

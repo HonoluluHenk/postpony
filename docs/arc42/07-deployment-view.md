@@ -53,7 +53,7 @@ flowchart TB
 
 ## 7.4 Data layer
 
-Single table `sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, data TEXT NOT NULL)`; the whole `Postponement` is stored as JSON. `get()` reads by `id` only (no `club_id` filter — single-tenant). `normalize()` back-fills legacy fields at read time. Migration runner: `npm run db:migrate` (`scripts/run-migration.ts`).
+Single table `sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, schema_version INTEGER NOT NULL DEFAULT <current>, data TEXT NOT NULL)`; the whole `Postponement` is stored as JSON. `get()` reads by `id` only (no `club_id` filter — single-tenant) and returns `{session, version}`. `version` is an optimistic lock: `save(session, version)` runs a guarded upsert that only writes when the stored version matches, increments it on success, and throws `ConflictError` (409) on a lost race. `schema_version` drives a migrate-once forward migration on read: a stale blob passes through `normalize()` once, is persisted back under a guarded `UPDATE ... AND schema_version = ?` (never bumping `version`), and later reads parse straight. `migrate()` creates the versioned table and `ALTER`s the two columns onto a pre-existing table (existing rows keep `schema_version 0` so their legacy blob still migrates). Migration runner: `npm run db:migrate` (`scripts/run-migration.ts`).
 
 ## 7.5 CI
 

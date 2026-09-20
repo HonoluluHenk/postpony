@@ -2,7 +2,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { App } from './app';
 import { aiTxt, isBotUserAgent, isCrawlerAllowedPath, robotsTxt } from './lib/crawl-policy';
-import { AppError, ClickTTError } from './lib/errors';
+import { AppError, ClickTTError, ConflictError } from './lib/errors';
 import { factory, handleAppRequest } from './lib/hono-factory';
 import { logger } from './lib/logger';
 import { languageMiddleware } from './lib/middleware/language';
@@ -32,6 +32,11 @@ export interface ClassifiedError {
 export function classifyError(err: unknown, t: (key: TranslationKeys) => string): ClassifiedError {
   if (err instanceof ClickTTError) {
     return {status: 400, message: t('scrape_error_click_tt'), logMessage: err.message};
+  }
+  if (err instanceof ConflictError) {
+    // A lost optimistic-lock race is a retryable user condition: explain it in
+    // the UI language, keep the raw message for the log.
+    return {status: 409, message: t('conflict_reload'), logMessage: err.message};
   }
   if (err instanceof AppError) {
     return {status: err.status, message: err.message};

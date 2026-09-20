@@ -8,10 +8,11 @@ import { buildIcal, icalFilename, icalResponseHeaders } from '../../../lib/ical'
  */
 export const handleEditIcalGet = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
-  const session = await app.store.get(id);
-  if (!session) {
+  const stored = await app.store.get(id);
+  if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
+  const {session} = stored;
 
   const body = buildIcal(session, {
     baseUrl: app.view.baseUrl,

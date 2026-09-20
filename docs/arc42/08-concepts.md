@@ -14,7 +14,7 @@ Valibot schemas at every trust boundary (`MatchSchema`, `PlayerSchema`, `buildSi
 
 ## 8.4 Persistence / Session store seam
 
-`SessionStore` interface (`migrate`/`get`/`save`) with `MemorySessionStore` (tests) and `SqliteSessionStore` (dev/prod). Injected once into Hono context in `buildApp`. Whole `Postponement` as JSON in `sessions(id, club_id, data)`. The libSQL client is chosen lazily by URL scheme (non-literal import) to keep the node client out of the Worker bundle.
+`SessionStore` interface (`migrate`/`get`/`save`) with `MemorySessionStore` (tests) and `SqliteSessionStore` (dev/prod). Injected once into Hono context in `buildApp`. `get(id)` returns `{session, version}`; `save(session, version)` is a guarded upsert that throws `ConflictError` (409) when the stored `version` moved on — the two concurrent-writer case (organizer edits vs opponent captain accepts) becomes a visible, retryable conflict instead of a silent last-write-wins (ADR-0028). The whole `Postponement` stays JSON in `sessions(id, club_id, version, schema_version, data)`: `version` is the lock, `schema_version` drives a migrate-once forward migration on read (`normalize()` becomes the v0 → current step, applied once and persisted; the write never bumps `version`). Both stores share the same contract, exercised by `session-store-contract.spec.ts`. The libSQL client is chosen lazily by URL scheme (non-literal import) to keep the node client out of the Worker bundle.
 
 ## 8.5 HTMX / partial rendering
 

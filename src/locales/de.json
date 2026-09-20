@@ -35,6 +35,7 @@
   "confirmed_date_label": "Bestätigter Termin",
   "confirmed_date_title": "Verschiebung bestätigt",
   "confirmed_view_info": "Die Abstimmung ist beendet. Der Termin ist festgelegt.",
+  "conflict_reload": "In der Zwischenzeit wurde eine andere Änderung gespeichert. Lade die Seite neu und versuch es erneut.",
   "control_with_date": "<%= it.control %> · <%= it.date %>",
   "copied_to_clipboard": "In die Zwischenablage kopiert",
   "copy_edit_url": "Seitenadresse kopieren",

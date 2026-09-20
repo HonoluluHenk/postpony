@@ -1,7 +1,7 @@
 import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it } from 'vitest';
 import { buildApp, classifyError } from './build-app';
-import { AppError, ClickTTError } from './lib/errors';
+import { AppError, ClickTTError, ConflictError } from './lib/errors';
 import { createApp } from './lib/__test-utils__/create-app';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
@@ -25,7 +25,7 @@ class RecordingStore implements SessionStore {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-empty-function -- mock impl
-  async save(): Promise<void> {
+  async save(_session: unknown, _version: number): Promise<void> {
   }
 }
 
@@ -189,6 +189,15 @@ describe('classifyError', () => {
       });
   });
 
+  it('maps a ConflictError to a 409 plus the localized reload-and-retry message', () => {
+    expect(classifyError(new ConflictError('row was updated by another writer'), t))
+      .toEqual({
+        status: 409,
+        message: 'Another change was saved in the meantime. Reload the page and try your change again.',
+        logMessage: 'row was updated by another writer',
+      });
+  });
+
   it('maps an AppError to its own status and message', () => {
     expect(classifyError(new AppError('nope', 409), t))
       .toEqual({status: 409, message: 'nope', logMessage: undefined});
@@ -248,6 +257,26 @@ describe('buildApp error handling', () => {
       .toContain('nope');
     expect(html)
       .toContain('id="error-container"');
+  });
+
+  it('maps a ConflictError to a 409 with the localized message for partial requests', async () => {
+    const app = appWithProbe('/boom-conflict', () => {
+      throw new ConflictError('row was updated by another writer');
+    });
+
+    const res = await app.request('/boom-conflict', {headers: {'HX-Request': 'true', 'Accept-Language': 'en-US'}});
+
+    expect(res.status)
+      .toBe(409);
+    const html = await res.text();
+    expect(html)
+      .toContain('Another change was saved in the meantime. Reload the page and try your change again.');
+    expect(html)
+      .toContain('id="error-container"');
+    // The raw internal message must never leak into the UI.
+    expect(html)
+      .not
+      .toContain('row was updated by another writer');
   });
 
   it('maps an HTTPException to its status and message on a full page', async () => {
