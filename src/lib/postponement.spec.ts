@@ -1,7 +1,14 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from './__test-utils__/builders';
 import { DEFAULT_CLUB_ID, DEFAULT_MATCH_FORMAT, type ProposedDate, type Vote } from './models';
-import { type AvailabilityGroup, type AvailabilityGroupKind, type CreatePostponementInput, derivePostponementName, PostponementRules, sortedProposedDates } from './postponement';
+import {
+  type AvailabilityGroup,
+  type AvailabilityGroupKind,
+  type CreatePostponementInput,
+  derivePostponementName,
+  PostponementRules,
+  sortedProposedDates,
+} from './postponement';
 
 /**
  * Deterministic PostponementRules for assertions: overrides the `newId` and `now` seams so ids
@@ -198,7 +205,10 @@ describe('postponement', () => {
 
   describe('proposeDate', () => {
     test('adds a proposed date with matching start and end, votable by default', () => {
-      const {session, proposedDate} = new FakePostponementRules().proposeDate(aSession(), '2025-09-01T20:00', 'organizer');
+      const {
+        session,
+        proposedDate,
+      } = new FakePostponementRules().proposeDate(aSession(), '2025-09-01T20:00', 'organizer');
 
       expect(proposedDate.dateTimeRange.start)
         .toBe(proposedDate.dateTimeRange.end);
@@ -1089,7 +1099,9 @@ describe('postponement', () => {
     }
 
     function dateIds(groups: AvailabilityGroup[], kind: AvailabilityGroupKind): string[] {
-      return groups.find((group) => group.kind === kind)?.dates.map((pd) => pd.id) ?? [];
+      return groups.find((group) => group.kind === kind)
+        ?.dates
+        .map((pd) => pd.id) ?? [];
     }
 
     test('uses the closed union of the four group kinds', () => {

@@ -318,7 +318,8 @@ export class PostponementRules {
     changed: boolean
   }
   {
-    const votableIds = new Set(this.pollDates(session, team).map((pd) => pd.id));
+    const votableIds = new Set(this.pollDates(session, team)
+      .map((pd) => pd.id));
     let updated = session;
     let changed = false;
     for (const {dateId, value} of submitted) {
