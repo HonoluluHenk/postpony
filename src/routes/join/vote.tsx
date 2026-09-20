@@ -225,14 +225,14 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                </noscript>
              </form>
 
-           <section aria-labelledby="vote-summary-title">
-             <VoteTally
-               proposedDates={props.proposedDates}
-               t={props.t}
-               headingLevel={3}
-               titleId="vote-summary-title"
-             />
-           </section>
+            <section aria-labelledby="vote-summary-title" class="vote-summary">
+              <VoteTally
+                proposedDates={props.proposedDates}
+                t={props.t}
+                headingLevel={3}
+                titleId="vote-summary-title"
+              />
+            </section>
          </>
        )}
     </div>
