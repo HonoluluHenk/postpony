@@ -1,12 +1,5 @@
 name: CI
 
-# Verify gate + deploy jobs, ADR-0028. Runs the full gate (lint → test with
-# 90 % per-file coverage → build → e2e) plus the Worker bundle dry-run on every
-# push (any branch or tag), pull request, and manual dispatch. The production
-# target is Cloudflare Workers (ADR-0018); E2E runs in the canonical Docker
-# image. `deploy-staging` feeds the shared staging slot on main merges and
-# manual dispatch; `deploy-prod` promotes to production (`spielverlegung.date`)
-# only when a `v*` release tag is pushed.
 on:
   push:
   pull_request:
@@ -16,11 +9,6 @@ on:
 permissions:
   contents: read
 
-# ponytail: the checkout → mise → npm ci provisioning block is duplicated per
-# job (four here; the unit gate also installs Playwright). With the fourth copy
-# landed, the named upgrade path — extract one local composite action reusing
-# this block with a `uses:` per job — is now worth it; deferred here to keep
-# this ticket scoped to the deploy path and its tag/version guard.
 jobs:
   unit:
     runs-on: ubuntu-latest
