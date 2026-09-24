@@ -15,6 +15,7 @@ A web-based application for postponing sports matches as quick and easy as the P
 - **Node.js**: v26.1.0 or later (required for native `Temporal` API support)
 - **npm**: v10+
 - **mise-en-place**: Recommended for managing tools and environments.
+- **Docker**: Required for the canonical E2E commands.
 
 ## Getting Started
 
@@ -54,6 +55,7 @@ A web-based application for postponing sports matches as quick and easy as the P
    ```bash
    npm install
    ```
+   Docker is used by the canonical E2E commands; no host Playwright browser installation is required for them.
 
 5. **Run Development Server**:
    ```bash
@@ -87,8 +89,9 @@ npm run verify
 - `npm run lint`: Run TypeScript type checking on source code.
 - `npm run lint:e2e`: Run TypeScript type checking on E2E tests.
 - `npm test`: Run unit tests using Vitest.
-- `npm run e2e`: Run end-to-end tests using Playwright (includes accessibility audits).
-- `npm run e2e-baseline`: Build and run Playwright while regenerating all screenshot baselines for local maintenance; review the image diff before committing.
+- `npm run e2e`: Build the current `node:26-bookworm` image and run the complete Playwright suite over HTTPS (includes accessibility audits).
+- `npm run e2e-baseline`: Run the same containerized Playwright suite while regenerating all screenshot baselines for local maintenance; review every image before committing.
+- `npm run e2e:host` / `npm run e2e-baseline:host`: Explicit host-only debugging escape hatches.
 - `npm run clean`: Remove build and test artifacts.
 
 ### Watch Mode

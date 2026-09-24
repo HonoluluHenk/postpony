@@ -1,0 +1,28 @@
+FROM node:26-bookworm
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    CAROOT=/opt/postpony-e2e-certs
+
+WORKDIR /workspace
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends --yes ca-certificates libnss3-tools mkcert \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+RUN npm ci \
+    && npx playwright install --with-deps chromium
+
+RUN mkdir -p "$CAROOT" \
+    && mkcert -install \
+    && mkcert \
+      -cert-file "$CAROOT/game-scheduler.localhost.pem" \
+      -key-file "$CAROOT/game-scheduler.localhost.key" \
+      game-scheduler.localhost \
+    && mkdir -p /opt/postpony-e2e-home/.pki/nssdb \
+    && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -N --empty-password \
+    && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -A -n postpony-e2e -t C,, -i "$CAROOT/rootCA.pem"
+
+ENV APP_TLS_CERT_DIR=/opt/postpony-e2e-certs \
+    HOME=/opt/postpony-e2e-home \
+    NODE_EXTRA_CA_CERTS=/opt/postpony-e2e-certs/rootCA.pem

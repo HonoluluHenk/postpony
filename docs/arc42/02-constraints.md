@@ -2,18 +2,19 @@
 
 ## 2.1 Technical Constraints
 
-| Constraint                                         | Rationale                                        | Source                                                                          |
-|----------------------------------------------------|--------------------------------------------------|---------------------------------------------------------------------------------|
-| TypeScript, strict + extra strictness              | type safety for scheduling logic                 | `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, …) |
-| `jsx: react-jsx`, `jsxImportSource: hono/jsx`      | JSX views are Hono components                    | `tsconfig.json`, ADR-0019                                                       |
-| Hono (SSR) + HTMX, no SPA framework                | hypermedia-driven, minimal client JS             | ADR-0003, ADR-0009                                                              |
-| SQLite via `@libsql/client` (Turso in prod)        | one JSON-blob document per session               | ADR-0007/0014, ADR-0018                                                         |
-| Cloudflare Workers + Workers Assets                | production compute + static assets               | ADR-0018                                                                        |
-| Node ≥ 26 (native `Temporal`)                      | date/time handling without a polyfill at runtime | `mise.toml`, `package.json` (`engines.node`), README                            |
-| Single toolchain via mise (Node 26, mkcert, turso) | same runtime across local and CI, no drift       | `mise.toml`, `.github/workflows/ci.yml` (ADR-0028)                              |
-| Web Crypto only (PBKDF2-SHA256)                    | password hashing portable to Workers             | `src/lib/crypto-utils.ts`                                                       |
-| No traditional accounts / login                    | players join via token link                      | ADR-0002, ADR-0013                                                              |
-| Valibot for input validation                       | tree-shakeable schema validation                 | ADR-0012                                                                        |
+| Constraint                                           | Rationale                                                                      | Source                                                                          |
+|------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| TypeScript, strict + extra strictness                | type safety for scheduling logic                                               | `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, …) |
+| `jsx: react-jsx`, `jsxImportSource: hono/jsx`        | JSX views are Hono components                                                  | `tsconfig.json`, ADR-0019                                                       |
+| Hono (SSR) + HTMX, no SPA framework                  | hypermedia-driven, minimal client JS                                           | ADR-0003, ADR-0009                                                              |
+| SQLite via `@libsql/client` (Turso in prod)          | one JSON-blob document per session                                             | ADR-0007/0014, ADR-0018                                                         |
+| Cloudflare Workers + Workers Assets                  | production compute + static assets                                             | ADR-0018                                                                        |
+| Node ≥ 26 (native `Temporal`)                        | date/time handling without a polyfill at runtime                               | `mise.toml`, `package.json` (`engines.node`), README                            |
+| Single toolchain via mise (Node 26, mkcert, turso)   | same runtime across local and CI, no drift                                     | `mise.toml`, `.github/workflows/ci.yml` (ADR-0028)                              |
+| Canonical E2E runs in local `node:26-bookworm` image | same Node, Chromium, TLS, locale, timezone, and fixtures for local runs and CI | `Dockerfile.e2e`, `scripts/docker-e2e.sh`                                       |
+| Web Crypto only (PBKDF2-SHA256)                      | password hashing portable to Workers                                           | `src/lib/crypto-utils.ts`                                                       |
+| No traditional accounts / login                      | players join via token link                                                    | ADR-0002, ADR-0013                                                              |
+| Valibot for input validation                         | tree-shakeable schema validation                                               | ADR-0012                                                                        |
 
 ## 2.2 Organisational Constraints
 

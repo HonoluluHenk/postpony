@@ -29,6 +29,10 @@ try {
 const E2E_HOSTNAME = 'game-scheduler.localhost';
 const E2E_PORT = readEnv('E2E_APP_PORT') ?? '3001';
 const E2E_BASE_URL = `https://${E2E_HOSTNAME}:${E2E_PORT}`;
+// Host runs keep the historical self-signed-certificate escape hatch. The
+// container recipe sets this to false because its mkcert CA is installed in the
+// image trust store, so certificate failures must remain visible there.
+const E2E_IGNORE_HTTPS_ERRORS = readEnv('E2E_IGNORE_HTTPS_ERRORS') !== 'false';
 
 //noinspection JSUnusedGlobalSymbols
 export default defineConfig({
@@ -65,7 +69,7 @@ export default defineConfig({
     // e2e-tests/viewports.ts.
     viewport: {width: 1280, height: 720},
     trace: 'on-first-retry',
-    ignoreHTTPSErrors: true,
+    ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
   },
   expect: {
     toHaveScreenshot: {
@@ -87,7 +91,7 @@ export default defineConfig({
       // site so the scraping flow can be tested offline and deterministically.
       APP_CLICK_TT_FIXTURES_DIR: './src/lib/__fixtures__',
     },
-    ignoreHTTPSErrors: true,
+    ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
     command: 'npm run start',
     url: E2E_BASE_URL,
     reuseExistingServer: false,

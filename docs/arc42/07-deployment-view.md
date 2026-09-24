@@ -2,13 +2,23 @@
 
 ```mermaid
 flowchart TB
-    subgraph Dev["Local development"]
-        NODE["@hono/node-server<br/>src/index.ts"]
-        CERTS["self-signed TLS<br/>developer-local-settings/conf/certs/"]
-        SQLITE[("SQLite file<br/>./data/postpony.db")]
-        NODE --> CERTS
-        NODE --> SQLITE
-    end
+     subgraph Dev["Local development"]
+         NODE["@hono/node-server<br/>src/index.ts"]
+         CERTS["self-signed TLS<br/>developer-local-settings/conf/certs/"]
+         SQLITE[("SQLite file<br/>./data/postpony.db")]
+         NODE --> CERTS
+         NODE --> SQLITE
+     end
+     subgraph E2E["Canonical local E2E"]
+         IMAGE["Dockerfile.e2e<br/>node:26-bookworm"]
+         E2E_CERTS["baked mkcert CA +<br/>game-scheduler.localhost cert"]
+         E2E_DB[("ephemeral SQLite<br/>/tmp/postpony-e2e.db")]
+         E2E_RUN["mounted workspace +<br/>anonymous node_modules volume"]
+         IMAGE --> E2E_CERTS
+         IMAGE --> E2E_DB
+         IMAGE --> E2E_RUN
+     end
+
     subgraph Pipeline["GitHub Actions — ci.yml (ADR-0028)"]
         UNIT["unit — lint · test · build · worker:build"]
         E2E["e2e — Playwright over HTTPS"]
@@ -46,6 +56,22 @@ flowchart TB
 - An absolute `APP_TLS_CERT_DIR` lets containerized E2E use certificates from a mounted runtime directory without copying private key material into the workspace. Missing certificate or key files report their effective path.
 - Plain-HTTP mode (`APP_TLS_ENABLED=false`) is for running behind a reverse proxy or Cloudflare's edge TLS.
 
+### 7.1.1 Canonical containerized E2E
+
+`npm run e2e` and `npm run e2e-baseline` invoke `scripts/docker-e2e.sh`, which pulls the current
+`node:26-bookworm` base, builds `Dockerfile.e2e`, and runs the same Playwright suite in that image. The
+recipe installs `package-lock.json` dependencies with `npm ci`, the locked Playwright Chromium build
+and its system libraries, and an image-only mkcert CA plus `game-scheduler.localhost` certificate.
+The certificate directory is selected with `APP_TLS_CERT_DIR=/opt/postpony-e2e-certs`; no private key
+is written to the host workspace. The container runs as the host UID, mounts the workspace, uses an
+anonymous `/workspace/node_modules` volume, and writes reports, traces, and screenshots through the
+workspace mount. Explicit container environment values force HTTPS, click-tt fixtures, UTC/English
+browser settings, and `file:/tmp/postpony-e2e.db`; they override any mounted `.env`.
+`npm run e2e:host` and `npm run e2e-baseline:host` are explicit debugging escape hatches. Host runs
+retain the historical `ignoreHTTPSErrors` default, while the container sets
+`E2E_IGNORE_HTTPS_ERRORS=false` so its trusted certificate path is tested without suppressing TLS
+failures.
+
 ## 7.2 Cloudflare Workers (production and staging)
 
 `wrangler.jsonc` holds both Workers — the top-level **`postpony`** production config and an **`env.staging`** block (name `postpony-staging`) — from one `worker.ts` and one asset directory. `wrangler` is an npm `devDependency` (see `package.json`); `npm run worker:build` / `worker:deploy` resolve it via `node_modules/.bin`, so an `npm ci`/`npm install` is all that's needed to get it.
@@ -58,17 +84,17 @@ flowchart TB
 
 ## 7.3 Configuration surface (convict)
 
-| Key                   | Env                         | Default                    |
-|-----------------------|-----------------------------|----------------------------|
-| env                   | `NODE_ENV`                  | development                |
-| port                  | `APP_PORT`                  | 3000                       |
-| hostname              | `APP_HOSTNAME`              | `game-scheduler.localhost` |
-| base-url              | `APP_BASE_URL`              | `''`                       |
-| use-fixtures          | `APP_USE_FIXTURES`          | false                      |
-| click-tt-fixtures-dir | `APP_CLICK_TT_FIXTURES_DIR` | `''`                       |
-| db-url                | `APP_DB_URL`                | `file:./data/postpony.db`  |
-| db-auth-token         | `APP_DB_AUTH_TOKEN`         | `''`                       |
-| tls-enabled           | `APP_TLS_ENABLED`           | true                       |
+| Key                   | Env                         | Default                               |
+|-----------------------|-----------------------------|---------------------------------------|
+| env                   | `NODE_ENV`                  | development                           |
+| port                  | `APP_PORT`                  | 3000                                  |
+| hostname              | `APP_HOSTNAME`              | `game-scheduler.localhost`            |
+| base-url              | `APP_BASE_URL`              | `''`                                  |
+| use-fixtures          | `APP_USE_FIXTURES`          | false                                 |
+| click-tt-fixtures-dir | `APP_CLICK_TT_FIXTURES_DIR` | `''`                                  |
+| db-url                | `APP_DB_URL`                | `file:./data/postpony.db`             |
+| db-auth-token         | `APP_DB_AUTH_TOKEN`         | `''`                                  |
+| tls-enabled           | `APP_TLS_ENABLED`           | true                                  |
 | tls-cert-dir          | `APP_TLS_CERT_DIR`          | `developer-local-settings/conf/certs` |
 
 `config.validate({allowed:'strict'})` runs at import. `E2E_APP_PORT` (default 3001) and `CI` are read by Playwright, not convict.
@@ -84,7 +110,7 @@ Single table `sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, data TEXT NO
 - **`unit`** (`ubuntu-latest`): `jdx/mise-action` installs the mise toolchain from `mise.toml` (Node 26, mkcert, turso), then `npm ci`, Playwright Chromium (for the vitest `browser` project), `npm run lint`, `npm run test` (unit + browser, 90 % per-file coverage), `npm run build`, and — as a separate step — `npm run worker:build` (wrangler `--dry-run` bundle validation, deliberately not part of `npm run verify`).
 - **`e2e`**: same provisioning, plus `/etc/hosts` maps `game-scheduler.localhost` to loopback (RFC 6761 resolution is not guaranteed on the runner) and `scripts/create-certs.sh` regenerates the self-signed TLS cert (mkcert) before `npm run e2e`. The suite runs over HTTPS with the click-tt fixtures — the same shape as local development.
 
-`npm run verify` (lint → test → build → e2e) remains the manual local gate. Visual baseline regeneration is also local-only: `npm run e2e-baseline` builds and runs Playwright with `--update-snapshots all`; CI and `verify` compare against committed baselines and never rewrite them. `npm run check:actionlint` runs `actionlint` over the workflow YAML but is deliberately not wired into `verify` or CI — the script is named `check:` instead of a `lint:actionlint` so the repo's `lint:*` run-all wildcard cannot auto-wire it into the gate. The workflow is validated by running it, not by linting it in the gate (ADR-0028).
+`npm run verify` (lint → test → build → containerized e2e) remains the manual local gate. Visual baseline regeneration is also local-only: `npm run e2e-baseline` builds and runs Playwright in the same image with `--update-snapshots all`; CI and `verify` compare against committed baselines and never rewrite them. `npm run check:actionlint` runs `actionlint` over the workflow YAML but is deliberately not wired into `verify` or CI — the script is named `check:` instead of a `lint:actionlint` so the repo's `lint:*` run-all wildcard cannot auto-wire it into the gate. The workflow is validated by running it, not by linting it in the gate (ADR-0028).
 
 - **`deploy-staging`** (needs `unit` + `e2e`, only `main` merges and `workflow_dispatch`): credentials from GitHub secrets — `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (account id treated as a secret, never committed to `wrangler.jsonc`). It dry-runs the staging bundle (`wrangler deploy --dry-run --env staging`), refreshes the staging Worker's `TURSO_DB_AUTH_TOKEN` secret from the GitHub secret (fail-loud if missing), then `npm run worker:deploy -- --env staging` → `postpony-staging`.
 - **`deploy-prod`** (needs `unit` + `e2e`, only `v*` tag pushes): the Cloudflare credentials (`CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`) are the same GitHub secrets as staging; the Turso token comes from `TURSO_DB_AUTH_TOKEN` (staging uses `TURSO_DB_AUTH_TOKEN_STAGING`). The tag/version guard first refuses the deploy (exit non-zero, before any account operation) unless the pushed tag equals `v${npm_package_version}` at the tagged commit — belt-and-suspenders against the release script, which produces matching tag/manifest pairs from its side. On match it refreshes the production Worker's `TURSO_DB_AUTH_TOKEN` secret from the GitHub secret (fail-loud if missing) and runs `npm run worker:deploy` (no `--env` → the top-level `postpony` config, custom domain `spielverlegung.date`). No migration step: the worker migrates lazily on first request (§7.2).
