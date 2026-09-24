@@ -46,7 +46,7 @@ if (tlsEnabled) {
 
   if (!(existsSync(certPath) && existsSync(keyPath))) {
     const missingFile = !existsSync(certPath) ? certPath : keyPath;
-    throw new Error(`TLS certificate or key file is missing: ${missingFile}. Run 'npm run certs' to generate certificates.`);
+    throw new Error(`TLS certificate or key file is missing: ${missingFile}. Expected both files in ${certDir}.`);
   }
 
   server = serve({

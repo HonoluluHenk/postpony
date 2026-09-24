@@ -73,7 +73,6 @@ const config = convict({
     format: String,
     default: 'developer-local-settings/conf/certs',
     env: 'APP_TLS_CERT_DIR',
-    arg: 'tls-cert-dir',
   },
 });
 
