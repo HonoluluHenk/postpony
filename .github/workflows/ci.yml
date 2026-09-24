@@ -2,9 +2,9 @@ name: CI
 
 # Verify gate + deploy jobs, ADR-0028. Runs the full gate (lint → test with
 # 90 % per-file coverage → build → e2e) plus the Worker bundle dry-run on every
-# push (any branch or tag), pull request, and manual dispatch. Consistent with
-# the Cloudflare Workers target (ADR-0018) — there is no Docker/Coolify
-# anywhere. `deploy-staging` feeds the shared staging slot on main merges and
+# push (any branch or tag), pull request, and manual dispatch. The production
+# target is Cloudflare Workers (ADR-0018); E2E runs in the canonical Docker
+# image. `deploy-staging` feeds the shared staging slot on main merges and
 # manual dispatch; `deploy-prod` promotes to production (`spielverlegung.date`)
 # only when a `v*` release tag is pushed.
 on:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 # ponytail: the checkout → mise → npm ci provisioning block is duplicated per
-# job (four here; the gate jobs add playwright-install). With the fourth copy
+# job (four here; the unit gate also installs Playwright). With the fourth copy
 # landed, the named upgrade path — extract one local composite action reusing
 # this block with a `uses:` per job — is now worth it; deferred here to keep
 # this ticket scoped to the deploy path and its tag/version guard.
@@ -64,29 +64,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install toolchain (mise)
-        uses: jdx/mise-action@v4
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      # The e2e server (and Playwright) use hostname game-scheduler.localhost.
-      # RFC-6761 loopback resolution is not guaranteed on the runner, so map it
-      # explicitly before anything binds.
-      - name: Map game-scheduler.localhost to loopback
-        run: echo "127.0.0.1 game-scheduler.localhost" | sudo tee -a /etc/hosts > /dev/null
-
-      # developer-local-settings/ is gitignored, so the self-signed TLS cert is
-      # regenerated on the runner (mkcert installed by mise above). Playwright
-      # already sets ignoreHTTPSErrors for the self-signed cert.
-      - name: Generate local TLS certificate
-        run: ./scripts/create-certs.sh
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run e2e suite (HTTPS with fixtures)
-        run: npm run e2e
+      - name: Run e2e suite (canonical HTTPS container)
+        run: ./scripts/docker-e2e.sh npm run e2e:host --
 
       - name: Upload screenshots
         if: '!cancelled()'

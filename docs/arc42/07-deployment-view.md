@@ -21,7 +21,7 @@ flowchart TB
 
     subgraph Pipeline["GitHub Actions — ci.yml (ADR-0028)"]
         UNIT["unit — lint · test · build · worker:build"]
-        E2E["e2e — Playwright over HTTPS"]
+        E2E["e2e — canonical Docker HTTPS"]
         STAGE_JOB["deploy-staging<br/>main merge / workflow_dispatch"]
         PROD_JOB["deploy-prod<br/>v* tag push (tag = version)"]
         UNIT --> STAGE_JOB
@@ -109,7 +109,7 @@ Single table `sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, data TEXT NO
 `ci.yml` (`.github/workflows/`, ADR-0028) runs the full Verify Gate on every push (any branch or tag), pull request, and `workflow_dispatch`, as two parallel jobs — `unit` and `e2e` are the required status checks on `main` (repo-admin step, ticket 01). Neither job uses secrets.
 
 - **`unit`** (`ubuntu-latest`): `jdx/mise-action` installs the mise toolchain from `mise.toml` (Node 26, mkcert, turso), then `npm ci`, Playwright Chromium (for the vitest `browser` project), `npm run lint`, `npm run test` (unit + browser, 90 % per-file coverage), `npm run build`, and — as a separate step — `npm run worker:build` (wrangler `--dry-run` bundle validation, deliberately not part of `npm run verify`).
-- **`e2e`**: retains existing runner provisioning, then invokes the canonical containerized `npm run e2e`; the container supplies its own HTTPS certificate trust and click-tt fixtures. The job still uses no secrets.
+- **`e2e`**: checks out the repository and invokes `./scripts/docker-e2e.sh npm run e2e:host --` directly. The canonical container supplies Node, dependencies, Playwright, HTTPS certificate trust, click-tt fixtures, deterministic browser settings, and an ephemeral database; no host E2E provisioning or secrets are used.
 
 `npm run verify` (lint → test → build → containerized e2e) remains the manual local gate. Visual baseline regeneration is also local-only: `npm run e2e-baseline` builds and runs Playwright in the same image with `--update-snapshots all`; CI and `verify` compare against committed baselines and never rewrite them. `npm run check:actionlint` runs `actionlint` over the workflow YAML but is deliberately not wired into `verify` or CI — the script is named `check:` instead of a `lint:actionlint` so the repo's `lint:*` run-all wildcard cannot auto-wire it into the gate. The workflow is validated by running it, not by linting it in the gate (ADR-0028).
 
