@@ -10,14 +10,15 @@ test.describe('Start Page', () => {
       .goto();
   });
 
-  test('should have the correct title and heading', async ({checkA11y}) => {
+  test('should have the correct title and heading', async ({page}) => {
     await expect(startPage.welcomeHeading)
       .toContainText('Welcome to PostPony');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should display the main action links', async ({page, checkA11y}) => {
+  test('should display the main action links', async ({page}) => {
     // These navigate, so they must be links (not buttons) for correct semantics.
     // The scrape wizard is the single creation path; the edit path was removed —
     // an edit page is only reachable via the created postponement's edit link.
@@ -28,10 +29,11 @@ test.describe('Start Page', () => {
     await expect(page.getByRole('link', {name: /create a new postponement/i}))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should render an accessible, initially-hidden loading overlay', async ({checkA11y}) => {
+  test('should render an accessible, initially-hidden loading overlay', async ({page}) => {
     await expect(startPage.spinner)
       .toHaveAttribute('role', 'status');
     await expect(startPage.spinner)
@@ -39,17 +41,19 @@ test.describe('Start Page', () => {
     await expect(startPage.spinner)
       .toBeHidden();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should have a descriptive welcome message', async ({checkA11y}) => {
+  test('should have a descriptive welcome message', async ({page}) => {
     await expect(startPage.welcomeText)
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should have a favicon', async ({page, checkA11y}) => {
+  test('should have a favicon', async ({page}) => {
     await expect(startPage.favicon)
       .toHaveAttribute('href', '/assets/logos/favicon.svg');
 
@@ -59,10 +63,11 @@ test.describe('Start Page', () => {
     expect(response.headers()['content-type'])
       .toContain('image/svg+xml');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should display the brand logo linking home', async ({page, checkA11y}) => {
+  test('should display the brand logo linking home', async ({page}) => {
     await expect(startPage.logoLink)
       .toHaveAttribute('href', '/');
     await expect(startPage.logoImage)
@@ -74,11 +79,13 @@ test.describe('Start Page', () => {
     expect(response.headers()['content-type'])
       .toContain('image/svg+xml');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should not have any automatically detectable accessibility violations', async ({checkA11y}) => {
-    await checkA11y();
+  test('should not have any automatically detectable accessibility violations', async ({page}) => {
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('client-side spec files are not fetchable', async ({page}) => {
@@ -87,7 +94,7 @@ test.describe('Start Page', () => {
       .toBe(404);
   });
 
-  test('accessibility landmarks check', async ({page, checkA11y}) => {
+  test('accessibility landmarks check', async ({page}) => {
     // 1. Check for main landmark
     await expect(startPage.main)
       .toBeVisible();
@@ -104,7 +111,8 @@ test.describe('Start Page', () => {
     await expect(startPage.contentinfo)
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
     await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('start.png', {fullPage: true});

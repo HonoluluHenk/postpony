@@ -126,11 +126,12 @@ test.describe('Responsive Layout', () => {
       .toHaveCSS('max-width', '1200px');
   });
 
-  test('phone viewport: vote-dot page stays accessible', async ({page, checkA11y}) => {
+  test('phone viewport: vote-dot page stays accessible', async ({page}) => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await EditPage.createSession(page, ['2026-03-05T20:00']);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });
 
@@ -138,14 +139,15 @@ test.describe('Responsive Layout', () => {
 // breakpoint; nothing may push the page wider than the viewport.
 test.describe('Edit page horizontal overflow', () => {
   for (const name of viewportNames) {
-    test(`edit page has no horizontal overflow at the ${name} viewport`, async ({page, checkA11y}) => {
+    test(`edit page has no horizontal overflow at the ${name} viewport`, async ({page}) => {
       await setViewport(page, name);
       await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
 
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
         .toBe(true);
 
-      await checkA11y();
+      await expect(page)
+        .toBeAccessible();
     });
   }
 });
@@ -156,7 +158,7 @@ test.describe('Edit page horizontal overflow', () => {
 test.describe('Vote-dot count on phone', () => {
   test('phone viewport: the vote-dot count of the first row is fully inside the viewport', async ({
                                                                                                     page,
-                                                                                                    checkA11y,
+
                                                                                                   }) => {
     await setViewport(page, 'phone');
     const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
@@ -171,7 +173,8 @@ test.describe('Vote-dot count on phone', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });
 
@@ -179,7 +182,7 @@ test.describe('Vote-dot count on phone', () => {
 // (clash chip), so one session covers both chip states.
 test.describe('Proposed date row full visibility', () => {
   for (const name of ['tablet', 'phone'] as const) {
-    test(`proposed date row shows the full date and all chips at the ${name} viewport`, async ({page, checkA11y}) => {
+    test(`proposed date row shows the full date and all chips at the ${name} viewport`, async ({page}) => {
       await setViewport(page, name);
       const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-12-04T18:00']);
 
@@ -210,7 +213,8 @@ test.describe('Proposed date row full visibility', () => {
         .toBeVisible();
       await expectFullyWithin(clashRow, clashRow.locator('.chip--error'));
 
-      await checkA11y();
+      await expect(page)
+        .toBeAccessible();
     });
   }
 });
@@ -220,7 +224,7 @@ test.describe('Proposed date row full visibility', () => {
 // the copy icon drop onto its own line, so the invariant is reachability + no
 // horizontal overflow rather than a shared vertical band.
 test.describe('Invitation link row on phone', () => {
-  test('copy buttons stay reachable and nothing overflows the viewport', async ({page, checkA11y}) => {
+  test('copy buttons stay reachable and nothing overflows the viewport', async ({page}) => {
     await setViewport(page, 'phone');
     const {editPage} = await EditPage.createSession(page);
 
@@ -241,6 +245,7 @@ test.describe('Invitation link row on phone', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

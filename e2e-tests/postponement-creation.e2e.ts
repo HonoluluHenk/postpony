@@ -10,7 +10,7 @@ test.describe('Postponement Creation', () => {
       .goto();
   });
 
-  test('scrapes a Match, mints a Postponement, and lands on its edit page', async ({page, checkA11y}) => {
+  test('scrapes a Match, mints a Postponement, and lands on its edit page', async ({page}) => {
     // 1. The start page offers the scrape wizard as the single creation path.
     await expect(startPage.scrapeLink)
       .toBeVisible();
@@ -53,19 +53,22 @@ test.describe('Postponement Creation', () => {
     await expect(page.getByText('Invite participants using these links'))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should pass accessibility on start, scrape, and edit pages', async ({page, checkA11y}) => {
+  test('should pass accessibility on start, scrape, and edit pages', async ({page}) => {
     // Start page
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
 
     // Scrape wizard (league selection)
     const scrapePage = await new ScrapePage(page)
       .goto();
     await expect(scrapePage.heading)
       .toBeVisible();
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
     await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('scrape-leagues.png', {fullPage: true});
@@ -84,6 +87,7 @@ test.describe('Postponement Creation', () => {
     const editPage = new EditPage(page);
     await expect(editPage.heading)
       .toBeVisible();
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

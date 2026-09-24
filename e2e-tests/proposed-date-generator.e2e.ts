@@ -71,8 +71,10 @@ function isoDate(offsetDays: number): string {
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + offsetDays);
   const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  const m = String(d.getMonth() + 1)
+    .padStart(2, '0');
+  const day = String(d.getDate())
+    .padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
@@ -83,7 +85,7 @@ test.describe('Proposed Date Generator', () => {
   test('generates the matching datetimes, dedupes re-submissions, and keeps deletion in sync',
     async ({
              page,
-             checkA11y,
+
            }) => {
       // The heaviest test in the suite: scrape session + three a11y scans + two
       // submissions + a deletion. Runs ~8s of the default 10s budget in
@@ -99,7 +101,8 @@ test.describe('Proposed Date Generator', () => {
 
       // Open generator form: a11y green before any submission so regressions in
       // the new section surface first.
-      await checkA11y();
+      await expect(page)
+        .toBeAccessible();
 
       // The fixed Monday–Sunday grid ships as seven time inputs (each with a
       // time-only picker trigger), the two From/To picker buttons, and exactly
@@ -190,7 +193,8 @@ test.describe('Proposed Date Generator', () => {
       await expect(editPage.status)
         .toContainText('Voting');
 
-      await checkA11y();
+      await expect(page)
+        .toBeAccessible();
 
       // Re-submitting the same tuples dedupes against existingStarts: no DB
       // write, list unchanged, inline empty-result message rendered, no toast.
@@ -214,9 +218,9 @@ test.describe('Proposed Date Generator', () => {
     });
 
   test('lays the weekday grid two-per-row on phones, fitting the viewport, and one-per-row on desktop', async ({
-                                                                                                                                     page,
-                                                                                                                                     checkA11y,
-                                                                                                                                   }) => {
+                                                                                                                 page,
+
+                                                                                                               }) => {
     // Two viewport resizes + a scrape + two a11y scans: tripled to survive
     // full-suite parallel contention, as with the main generator test.
     test.slow();
@@ -264,7 +268,8 @@ test.describe('Proposed Date Generator', () => {
     await expect(editPage.proposedDateRows)
       .not
       .toHaveCount(0);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
 
     // Desktop: each of the seven fields keeps its own row (seven distinct tops).
     await setViewport(page, 'desktop');
@@ -275,7 +280,7 @@ test.describe('Proposed Date Generator', () => {
       .toBe(7);
   });
 
-  test('hides the single-date add form and shows the reopen control once a date is confirmed', async ({page, checkA11y}) => {
+  test('hides the single-date add form and shows the reopen control once a date is confirmed', async ({page}) => {
     const {editPage, session} = await EditPage.createSession(page, ['2026-09-20T20:00']);
 
     // In a votable state the generator grid is present with all seven rows.
@@ -305,7 +310,8 @@ test.describe('Proposed Date Generator', () => {
     await expect(editPage.generateForm.locator('input[name="time[]"]'))
       .toHaveCount(7);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('valid from/to range generates dates within the window', async ({page}) => {
@@ -319,7 +325,7 @@ test.describe('Proposed Date Generator', () => {
     await editPage.generateProposedDates([...TUPLES]);
 
     const successToast = page.locator('.toast.success')
-        .filter({hasText: /\d+ dates? added/});
+      .filter({hasText: /\d+ dates? added/});
     await expect(successToast)
       .toBeVisible();
 
@@ -439,7 +445,7 @@ test.describe('Proposed Date Generator', () => {
     await editPage.generateProposedDates([...TUPLES]);
 
     const successToast = page.locator('.toast.success')
-        .filter({hasText: /\d+ dates? added/});
+      .filter({hasText: /\d+ dates? added/});
     await expect(successToast)
       .toBeVisible();
 
@@ -463,7 +469,7 @@ test.describe('Proposed Date Generator', () => {
       .toEqual([3, 6]);
   });
 
-  test('row time pickers open via their buttons, step 15 minutes, and write the locale token', async ({page, checkA11y}) => {
+  test('row time pickers open via their buttons, step 15 minutes, and write the locale token', async ({page}) => {
     const {editPage} = await EditPage.createSession(page);
 
     // Focusing a row input never opens a picker — free typing stays available.
@@ -509,7 +515,8 @@ test.describe('Proposed Date Generator', () => {
       .toHaveValue(/^\d{1,2}:\d{2} (am|pm)$/);
 
     // The open picker's time sliders carry the patched localized aria-labels.
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('row inputs stay plain text: typed off-grid times are untouched by the picker', async ({page}) => {
@@ -529,7 +536,7 @@ test.describe('Proposed Date Generator', () => {
       .toHaveValue('19:37');
   });
 
-  test('proposes dates with a chosen venue and shows the venue badge in the list', async ({page, checkA11y}) => {
+  test('proposes dates with a chosen venue and shows the venue badge in the list', async ({page}) => {
     // Scrape + generate + an a11y scan: tripled to survive full-suite parallel
     // contention, as with the main generator test.
     test.slow();
@@ -540,7 +547,7 @@ test.describe('Proposed Date Generator', () => {
     await editPage.generateProposedDates([...TUPLES]);
 
     const successToast = page.locator('.toast.success')
-        .filter({hasText: /\d+ dates? added/});
+      .filter({hasText: /\d+ dates? added/});
     await expect(successToast)
       .toBeVisible();
 
@@ -553,12 +560,14 @@ test.describe('Proposed Date Generator', () => {
     // (The row's clash/clean chips also carry the generic .chip class, so read
     // the first chip per row.)
     for (let i = 0; i < count; i++) {
-      await expect(items.nth(i).locator('.date-chips .chip')
+      await expect(items.nth(i)
+        .locator('.date-chips .chip')
         .first())
         .toContainText('(2)');
     }
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('remembers the slate across reload, reformats on locale switch, and survives a votable-toggle swap',

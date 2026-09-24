@@ -15,7 +15,7 @@ function extractVoteLink(body: string, choice: 'Yes' | 'IfNecessary' | 'No'): st
 }
 
 test.describe('Join and Voting', () => {
-  test('shows inline validation error when submitting empty join form', async ({page, checkA11y}) => {
+  test('shows inline validation error when submitting empty join form', async ({page}) => {
     const {session} = await EditPage.createSession(page);
 
     // Submit empty form with no name selection
@@ -29,10 +29,11 @@ test.describe('Join and Voting', () => {
     await expect(error)
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('lets a new player join, cast and change a vote', async ({page, checkA11y}) => {
+  test('lets a new player join, cast and change a vote', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     // Step 1: identify with a brand-new name.
@@ -70,12 +71,13 @@ test.describe('Join and Voting', () => {
       .not
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('restores focus to the changed radio after the save swap without scrolling', async ({
                                                                                              page,
-                                                                                             checkA11y,
+
                                                                                            }) => {
     await page.setViewportSize({width: 1024, height: 400});
     const dates = [
@@ -111,10 +113,11 @@ test.describe('Join and Voting', () => {
     // Wait for the focused choice's tooltip fade before measuring contrast.
     await expect(page.getByRole('tooltip', {name: 'I don\'t have time'}))
       .toHaveCSS('opacity', '1');
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('set-all buttons fill every date, overwrite earlier picks, and save directly', async ({page, checkA11y}) => {
+  test('set-all buttons fill every date, overwrite earlier picks, and save directly', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
 
     const joinPage = await new JoinPage(page)
@@ -162,12 +165,13 @@ test.describe('Join and Voting', () => {
         .toHaveText('1'); // no
     }
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('announces the set-all buttons by their full accessible name and the save as a status', async ({
                                                                                                         page,
-                                                                                                        checkA11y,
+
                                                                                                       }) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
 
@@ -201,7 +205,8 @@ test.describe('Join and Voting', () => {
       .filter({hasText: 'Your votes have been saved!'}))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('keyboard focus reveals a date choice\'s tooltip', async ({page}) => {
@@ -232,7 +237,7 @@ test.describe('Join and Voting', () => {
       .toBeHidden();
   });
 
-  test('remembers the player on return visits via localStorage', async ({page, checkA11y}) => {
+  test('remembers the player on return visits via localStorage', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -245,10 +250,11 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.voteHeading)
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('lets a participant switch to vote as someone else', async ({page, checkA11y}) => {
+  test('lets a participant switch to vote as someone else', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -283,10 +289,11 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.switchPlayerLink)
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('offers no switch control once the session is confirmed', async ({page, checkA11y}) => {
+  test('offers no switch control once the session is confirmed', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const editPage = new EditPage(page);
@@ -309,10 +316,11 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.switchPlayerLink)
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('shows a message when no dates are proposed yet', async ({page, checkA11y}) => {
+  test('shows a message when no dates are proposed yet', async ({page}) => {
     const {session} = await EditPage.createSession(page);
 
     const joinPage = await new JoinPage(page)
@@ -324,10 +332,11 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.setAllControls)
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('rejects an invalid invitation token', async ({page, checkA11y}) => {
+  test('rejects an invalid invitation token', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home?token=WRONG`);
@@ -338,10 +347,11 @@ test.describe('Join and Voting', () => {
     await expect(page.getByRole('alert'))
       .toContainText('Invalid or missing invitation token');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('rejects an invalid team parameter', async ({page, checkA11y}) => {
+  test('rejects an invalid team parameter', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const response = await page.goto(`/join/${session.id}/spectator?token=${session.homeToken}`);
@@ -350,10 +360,11 @@ test.describe('Join and Voting', () => {
     await expect(page.getByRole('alert'))
       .toContainText('Invalid team');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('rejects the other team\'s password on the home path', async ({page, checkA11y}) => {
+  test('rejects the other team\'s password on the home path', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home?token=${session.awayToken}`);
@@ -362,10 +373,11 @@ test.describe('Join and Voting', () => {
     await expect(page.getByRole('alert'))
       .toContainText('This link is for the other team');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('an away player joins and votes with the away password', async ({page, checkA11y}) => {
+  test('an away player joins and votes with the away password', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -376,10 +388,11 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.voteRadio('Yes'))
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('both teams see only the votable dates', async ({page, checkA11y}) => {
+  test('both teams see only the votable dates', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
 
     // Close the second date: it disappears from every poll, home and away alike.
@@ -402,13 +415,14 @@ test.describe('Join and Voting', () => {
     await expect(homeJoinPage.voteForm.getByRole('radio'))
       .toHaveCount(3);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   // ponytail: EditPage.createSession() navigates to the scrape wizard first, so
   // if page was on the editUrl it will navigate away. Call goto() on editPage
   // before asserting.
-  test('vote tally shows only own-team votes', async ({page, checkA11y}) => {
+  test('vote tally shows only own-team votes', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const editPage = new EditPage(page);
@@ -467,26 +481,29 @@ test.describe('Join and Voting', () => {
       .nth(3))
       .toHaveText('1'); // no
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('join and vote steps are accessible', async ({page, checkA11y}) => {
+  test('join and vote steps are accessible', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await expect(joinPage.heading)
       .toBeVisible();
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
     await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('join.png', {fullPage: true});
 
     await joinPage.join('Dora');
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('shows the pre-proposal empty state to either team when no dates are votable', async ({page, checkA11y}) => {
+  test('shows the pre-proposal empty state to either team when no dates are votable', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     // Close the only date; both teams land on the pre-proposal empty state.
@@ -512,10 +529,11 @@ test.describe('Join and Voting', () => {
     await expect(homeJoinPage.voteSummarySection())
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('full happy path: propose, both teams vote, confirm, confirmed-info view', async ({page, checkA11y}) => {
+  test('full happy path: propose, both teams vote, confirm, confirmed-info view', async ({page}) => {
     // Scrape + four joins/votes + two navigations + three a11y scans: tripled
     // to survive full-suite parallel contention.
     test.slow();
@@ -589,12 +607,13 @@ test.describe('Join and Voting', () => {
     await expect(confirmedPage.voteForm)
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('blocks registration after confirm: join link renders the confirmed view, no register form', async ({
                                                                                                              page,
-                                                                                                             checkA11y,
+
                                                                                                            }) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
@@ -622,12 +641,13 @@ test.describe('Join and Voting', () => {
     await expect(page.getByLabel('Or enter your name'))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });
 
 test.describe('Click-to-vote from the calendar export', () => {
-  test('happy path: an IfNecessary link in the personalized .ics casts the vote', async ({page, checkA11y}) => {
+  test('happy path: an IfNecessary link in the personalized .ics casts the vote', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -684,12 +704,13 @@ test.describe('Click-to-vote from the calendar export', () => {
       .not
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('error path: a link without playerId routes through who-are-you and still lands the vote', async ({
                                                                                                            page,
-                                                                                                           checkA11y,
+
                                                                                                          }) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
@@ -737,7 +758,8 @@ test.describe('Click-to-vote from the calendar export', () => {
       .not
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });
 

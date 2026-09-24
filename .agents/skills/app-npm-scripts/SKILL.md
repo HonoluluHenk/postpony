@@ -56,7 +56,7 @@ Use this skill whenever you need to:
   `npm run playwright:ui`. Placement and conventions: see the `testing` skill.
 - `npm run e2e-baseline` builds the app and regenerates **all** screenshot baselines. Review every PNG diff and commit only intentional changes. It is local maintenance only; `npm run e2e` and `npm run verify` compare against committed baselines.
 - `-n` means the baseline E2E task still starts if the build task fails. Check the aggregate command's exit status, then run `npm run verify` before finishing.
-- A11y checks are wired into Playwright via the `checkA11y` fixture in
+- A11y checks use the `expect(page).toBeAccessible()` matcher in
   `e2e-tests/fixtures.ts` — no separate script is needed.
 
 ### Type-checking / linting
