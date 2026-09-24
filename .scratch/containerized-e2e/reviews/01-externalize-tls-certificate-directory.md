@@ -1,10 +1,10 @@
 # Code review: 01 externalize TLS certificate directory
 
-Reviewed `437c218` against `29ac98b` on 2026-09-24.
+Reviewed implementation commits `437c218` and `43319cc` against `29ac98b` on 2026-09-24.
 
 ## Standards
 
-- Fixed: the arc42 verification commit now names the reviewed implementation commit `437c218`.
+- Fixed: the arc42 verification commit names `43319cc`, the reviewed implementation follow-up.
 - Not applicable: the review requested E2E coverage for `src/index.ts`, but that entry point is intentionally excluded from unit coverage because importing it boots a live server; this ticket's agreed seam is Convict configuration, covered by focused tests. Existing E2E behavior remains unchanged and is exercised by the broader E2E suite.
 - No baseline smell findings.
 
