@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+# ponytail: checkout → mise → npm ci provisioning remains duplicated across
+# unit and deployment jobs; extract one composite action when this ticket scope
+# permits.
 jobs:
   unit:
     runs-on: ubuntu-latest
