@@ -5,8 +5,6 @@ project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 image="postpony-e2e:local"
 container_user="$(id -u):$(id -g)"
 
-# Rootless Docker cannot map an arbitrary host UID into the container. Its
-# bind mounts still map container root to the host user, so use root there.
 if [[ "$(docker info --format '{{json .SecurityOptions}}')" == *'"name=rootless"'* ]]; then
   container_user=0:0
 fi

@@ -21,7 +21,8 @@ RUN mkdir -p "$CAROOT" \
       game-scheduler.localhost \
     && mkdir -p /opt/postpony-e2e-home/.pki/nssdb \
     && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -N --empty-password \
-    && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -A -n postpony-e2e -t C,, -i "$CAROOT/rootCA.pem"
+    && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -A -n postpony-e2e -t C,, -i "$CAROOT/rootCA.pem" \
+    && chmod -R a+rX "$CAROOT" /opt/postpony-e2e-home
 
 ENV APP_TLS_CERT_DIR=/opt/postpony-e2e-certs \
     HOME=/opt/postpony-e2e-home \
