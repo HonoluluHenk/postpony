@@ -40,12 +40,13 @@ const tlsEnabled = config.get('tls-enabled');
 let server: ReturnType<typeof serve>;
 const scheme = tlsEnabled ? 'https' : 'http';
 if (tlsEnabled) {
-  const certPath = path.join(process.cwd(), `developer-local-settings/conf/certs/${hostname}.pem`);
-  const keyPath = path.join(process.cwd(), `developer-local-settings/conf/certs/${hostname}.key`);
+  const certDir = path.resolve(config.get('tls-cert-dir'));
+  const certPath = path.join(certDir, `${hostname}.pem`);
+  const keyPath = path.join(certDir, `${hostname}.key`);
 
   if (!(existsSync(certPath) && existsSync(keyPath))) {
     const missingFile = !existsSync(certPath) ? certPath : keyPath;
-    throw new Error(`SSL certificate file is missing: ${missingFile}. Run 'npm run certs' to generate certificates.`);
+    throw new Error(`TLS certificate or key file is missing: ${missingFile}. Run 'npm run certs' to generate certificates.`);
   }
 
   server = serve({
