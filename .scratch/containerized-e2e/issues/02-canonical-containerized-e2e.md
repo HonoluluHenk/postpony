@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Externalize TLS certificate directory)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A floating `node:26-bookworm` E2E image installs locked npm dependencies, the Playwright Chromium build and its system libraries, plus a test-only mkcert trust store and certificate generated during image build.
 - [x] Every container run pulls the current base image and uses the same Docker build recipe locally; no E2E image is published or shared as a production artifact.
@@ -16,3 +16,6 @@
 - [x] All Playwright tests pass in the container over HTTPS, including behavioral, accessibility, and visual suites.
 - [x] Every committed screenshot baseline is regenerated through the canonical container command and manually inspected; CI never updates baselines automatically.
 - [x] `npm run verify` passes through the canonical containerized E2E path.
+
+## Comments
+- Commits `ff38d47`, `f942037`, and `3e6558a`: added canonical containerized HTTPS E2E, host escape hatches, baked mkcert trust, generated baselines, and arc42 documentation; full verification and screenshot inspection pass.
