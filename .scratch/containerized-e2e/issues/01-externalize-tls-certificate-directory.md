@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `APP_TLS_CERT_DIR` optionally selects the directory containing `<hostname>.pem` and `<hostname>.key`.
 - [x] Without `APP_TLS_CERT_DIR`, the server keeps using the current developer-local certificate directory and local HTTPS setup remains unchanged.
@@ -12,3 +12,6 @@
 - [x] A missing certificate or key reports the effective certificate location clearly.
 - [x] Automated coverage verifies the default and overridden configuration behavior.
 - [x] `npm run lint` and `npm run test` pass with coverage thresholds intact.
+
+## Comments
+- Commits `437c218` and `43319cc`: externalized the Node TLS certificate directory via `APP_TLS_CERT_DIR`, preserved the local default, documented the configuration, and added default/override coverage.
