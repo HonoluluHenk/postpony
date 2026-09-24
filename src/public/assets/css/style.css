@@ -360,8 +360,8 @@
     white-space: normal;
     inline-size: max-content;
     max-inline-size: min(16rem, 80vw);
-    background-color: #313033;
-    color: #f4eff4;
+    background-color: var(--inverse-surface);
+    color: var(--inverse-on-surface);
   }
 
   /* No-JS save: buffer the fallback submit control below the date list. It
