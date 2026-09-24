@@ -17,4 +17,4 @@ Reviewed `437c218` against `29ac98b` on 2026-09-24.
 
 ## Result
 
-No unresolved findings. The implementation commit was amended through a review-fix commit; no amend was used.
+No unresolved findings. The implementation was corrected through a review-fix commit; no amend was used.
