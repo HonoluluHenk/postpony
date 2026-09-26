@@ -21,7 +21,7 @@ import { isoToLocaleTokens } from './pages/locale-tokens';
 test.describe('Clash checks', () => {
   test('scrape-created match shows clash lines and the clean state on the edit page only', async ({
                                                                                                     page,
-                                                                                                    checkA11y,
+
                                                                                                   }) => {
     // 1. Scrape the Thun vs Ostermundigen match (fixture mode) — organizer
     // claims the guest side (Ostermundigen), Thun keeps the home side.
@@ -90,10 +90,11 @@ test.describe('Clash checks', () => {
     await expect(joinPage.voteForm.getByText('No other games'))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('scrape-created match shows the venue occupancy count on the edit page', async ({page, checkA11y}) => {
+  test('scrape-created match shows the venue occupancy count on the edit page', async ({page}) => {
     // 1. Scrape the return match (14.01.2027) where Ostermundigen is the home
     // team: the session then carries Ostermundigen's real club id (33282), so
     // the occupancy check fires against the club-meetings fixture.
@@ -151,6 +152,7 @@ test.describe('Clash checks', () => {
     await expect(joinPage.voteForm.getByRole('button', {name: '1 other game at this venue'}))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

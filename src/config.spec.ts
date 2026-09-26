@@ -23,11 +23,14 @@ describe('loadDotEnv', () => {
   it('loads .env values into process.env', async () => {
     writeFileSync(join(dir, '.env'), 'POSTPONY_TEST_LOAD_DOT_ENV=loaded123\n');
     await loadDotEnv();
-    expect(process.env['POSTPONY_TEST_LOAD_DOT_ENV']).toBe('loaded123');
+    expect(process.env['POSTPONY_TEST_LOAD_DOT_ENV'])
+      .toBe('loaded123');
   });
 
   it('is a no-op when no .env exists', async () => {
-    await expect(loadDotEnv()).resolves.toBeUndefined();
+    await expect(loadDotEnv())
+      .resolves
+      .toBeUndefined();
   });
 });
 
@@ -62,21 +65,39 @@ describe('config required-field validation', () => {
     vi.stubEnv('APP_DB_URL', 'libsql://example.turso.io');
     vi.stubEnv('APP_DB_AUTH_TOKEN', 'secret');
     const {default: config} = await freshConfig();
-    expect(config.get('db-url')).toBe('libsql://example.turso.io');
+    expect(config.get('db-url'))
+      .toBe('libsql://example.turso.io');
   });
 
   it('defaults the fixtures dir when use-fixtures is set without one', async () => {
     vi.stubEnv('APP_USE_FIXTURES', 'true');
     vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '');
     const {default: config} = await freshConfig();
-    expect(config.get('click-tt-fixtures-dir')).toBe('./src/lib/__fixtures__');
+    expect(config.get('click-tt-fixtures-dir'))
+      .toBe('./src/lib/__fixtures__');
   });
 
   it('switches use-fixtures on when a fixtures dir is set without the flag', async () => {
     vi.stubEnv('APP_USE_FIXTURES', 'false');
     vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '/tmp/custom-fixtures');
     const {default: config} = await freshConfig();
-    expect(config.get('use-fixtures')).toBe(true);
-    expect(config.get('click-tt-fixtures-dir')).toBe('/tmp/custom-fixtures');
+    expect(config.get('use-fixtures'))
+      .toBe(true);
+    expect(config.get('click-tt-fixtures-dir'))
+      .toBe('/tmp/custom-fixtures');
+  });
+
+  it('defaults the TLS certificate directory to developer-local settings', async () => {
+    vi.stubEnv('APP_TLS_CERT_DIR', undefined);
+    const {default: config} = await freshConfig();
+    expect(config.get('tls-cert-dir'))
+      .toBe('developer-local-settings/conf/certs');
+  });
+
+  it('uses the configured absolute TLS certificate directory', async () => {
+    vi.stubEnv('APP_TLS_CERT_DIR', '/container/certs');
+    const {default: config} = await freshConfig();
+    expect(config.get('tls-cert-dir'))
+      .toBe('/container/certs');
   });
 });

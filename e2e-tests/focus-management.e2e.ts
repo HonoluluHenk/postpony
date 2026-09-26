@@ -2,45 +2,54 @@ import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 
 test.describe('Focus management after HTMX swaps', () => {
-  test('should move focus to the section heading after adding a player', async ({page, checkA11y}) => {
+  test('should move focus to the section heading after adding a player', async ({page}) => {
     const editPage = new EditPage(page);
     await EditPage.createSession(page);
     await editPage.addPlayer('Alice');
 
     // The whole edit grid swaps and the roster sidebar disclosure collapses the
     // added player's row; focus falls back to the rail section heading.
-    await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
-    await checkA11y();
+    await expect(page.locator('#proposed-dates-management h2'))
+      .toBeFocused();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should keep focus on the add-date form after adding a proposed date', async ({page, checkA11y}) => {
+  test('should keep focus on the add-date form after adding a proposed date', async ({page}) => {
     const editPage = new EditPage(page);
     await EditPage.createSession(page);
     await editPage.addProposedDate('2026-03-05T20:00');
 
-    await expect(editPage.addProposedDateButton).toBeFocused();
-    await checkA11y();
+    await expect(editPage.addProposedDateButton)
+      .toBeFocused();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should move focus to heading after boosted navigation', async ({page, checkA11y}) => {
+  test('should move focus to heading after boosted navigation', async ({page}) => {
     await page.goto('/');
-    await page.getByRole('link', {name: 'Find your match (click-tt.ch)'}).click();
+    await page.getByRole('link', {name: 'Find your match (click-tt.ch)'})
+      .click();
     await page.waitForURL('/create/scrape');
 
-    await expect(page.getByRole('heading', {name: 'Choose your league', level: 2})).toBeFocused();
-    await checkA11y();
+    await expect(page.getByRole('heading', {name: 'Choose your league', level: 2}))
+      .toBeFocused();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should keep focus on the votable switch after toggling', async ({page, checkA11y}) => {
+  test('should keep focus on the votable switch after toggling', async ({page}) => {
     const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
 
     await editPage.toggleVotable(1);
 
-    await expect(editPage.votableCheckbox(1)).toBeFocused();
-    await checkA11y();
+    await expect(editPage.votableCheckbox(1))
+      .toBeFocused();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should move focus to the section heading after confirming a date', async ({page, checkA11y}) => {
+  test('should move focus to the section heading after confirming a date', async ({page}) => {
     const {editPage, session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
 
     // The opponent captain accepts the second date before the
@@ -54,22 +63,26 @@ test.describe('Focus management after HTMX swaps', () => {
 
     // Confirming locks the session, so the per-row confirm controls are gone;
     // focus falls back to the rail section heading rather than <body>.
-    await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
-    await checkA11y();
+    await expect(page.locator('#proposed-dates-management h2'))
+      .toBeFocused();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should move focus to the section heading after deleting a row', async ({page, checkA11y}) => {
+  test('should move focus to the section heading after deleting a row', async ({page}) => {
     const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
 
     await editPage.deleteProposedDate(1);
 
     // Deleting removes the row and its control, so focus falls back to the
     // section heading (the rail h2) rather than <body>.
-    await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
-    await checkA11y();
+    await expect(page.locator('#proposed-dates-management h2'))
+      .toBeFocused();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should not scroll the page when toggling the votable switch', async ({page, checkA11y}) => {
+  test('should not scroll the page when toggling the votable switch', async ({page}) => {
     await page.setViewportSize({width: 1024, height: 600});
     const {editPage} = await EditPage.createSession(page, [
       '2026-03-05T20:00',
@@ -82,12 +95,16 @@ test.describe('Focus management after HTMX swaps', () => {
     const lastRow = editPage.proposedDateRows.nth(4);
     await lastRow.scrollIntoViewIfNeeded();
     const scrollYBefore = await page.evaluate(() => window.scrollY);
-    expect(scrollYBefore).toBeGreaterThan(0);
+    expect(scrollYBefore)
+      .toBeGreaterThan(0);
 
     await editPage.toggleVotable(4);
 
-    await expect(editPage.votableCheckbox(4)).toBeFocused();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollYBefore);
-    await checkA11y();
+    await expect(editPage.votableCheckbox(4))
+      .toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY))
+      .toBe(scrollYBefore);
+    await expect(page)
+      .toBeAccessible();
   });
 });

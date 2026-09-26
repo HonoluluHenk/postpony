@@ -2,6 +2,7 @@ import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
 import type { SessionFixture } from './test-session';
+import { waitForIdle } from './wait-for-idle';
 
 test.describe('Postponement Editing', () => {
   let session: SessionFixture;
@@ -21,7 +22,7 @@ test.describe('Postponement Editing', () => {
       .toContainText('Invalid organizer password');
   });
 
-  test('should add players to the home team', async ({page, checkA11y}) => {
+  test('should add players to the home team', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addPlayer('John Doe');
 
@@ -38,10 +39,11 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.playerItem('Jane Smith'))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should add proposed postponement dates', async ({page, checkA11y}) => {
+  test('should add proposed postponement dates', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-03-05T20:00');
 
@@ -58,14 +60,16 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
+    await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('edit-with-dates.png', {fullPage: true});
   });
 
   test('should render proposed dates chronologically on the edit and vote pages regardless of the order they were added', async ({
                                                                                                                                    page,
-                                                                                                                                   checkA11y,
+
                                                                                                                                  }) => {
     const {session} = await EditPage.createSession(page, [
       '2026-03-12T18:30',
@@ -91,10 +95,11 @@ test.describe('Postponement Editing', () => {
       .nth(1))
       .toContainText('Mar 12');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should group proposed dates into one week header per ISO week', async ({page, checkA11y}) => {
+  test('should group proposed dates into one week header per ISO week', async ({page}) => {
     // 2026-03-05 (ISO week 10) and 2026-03-12 (ISO week 11) fall in two weeks.
     await EditPage.createSession(page, [
       '2026-03-05T20:00',
@@ -109,10 +114,11 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.weekHeads.nth(1))
       .toContainText('Week 11');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should show vote dots on the edit page', async ({page, checkA11y}) => {
+  test('should show vote dots on the edit page', async ({page}) => {
     const editPage = new EditPage(page);
     // Add proposed dates
     await editPage.addProposedDate('2026-06-01T20:00');
@@ -153,12 +159,14 @@ test.describe('Postponement Editing', () => {
     await expect(secondRow.locator('.vote-dot--ifnecessary'))
       .toHaveCount(1);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
+    await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('edit-with-votes.png', {fullPage: true});
   });
 
-  test('should show an empty vote as unvoted dots and a 0/M count', async ({page, checkA11y}) => {
+  test('should show an empty vote as unvoted dots and a 0/M count', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -174,10 +182,11 @@ test.describe('Postponement Editing', () => {
     await expect(row.locator('.vote-dot--yes, .vote-dot--no, .vote-dot--ifnecessary'))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should toggle voting visibility on proposed dates', async ({page, checkA11y}) => {
+  test('should toggle voting visibility on proposed dates', async ({page}) => {
     const editPage = new EditPage(page);
     // Add a proposed date
     await editPage.addProposedDate('2026-03-05T20:00');
@@ -204,10 +213,11 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.votableCheckbox(0))
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should show own-team per-player votes and the N/M voted count in the edit view', async ({page, checkA11y}) => {
+  test('should show own-team per-player votes and the N/M voted count in the edit view', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -258,10 +268,11 @@ test.describe('Postponement Editing', () => {
     await expect(secondRow.locator('.vote-dot--no'))
       .toHaveAttribute('aria-label', 'John Doe: No');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should show the inline team tallies with the availability count after a vote', async ({page, checkA11y}) => {
+  test('should show the inline team tallies with the availability count after a vote', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -282,12 +293,13 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.teamTallies(0))
       .toHaveText(['Ostermundigen: 1 (1/0/0)', 'Thun: 0 (0/0/0)']);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should rank dates into the four match-format groups and keep the sort across a mutation', async ({
                                                                                                            page,
-                                                                                                           checkA11y,
+
                                                                                                          }) => {
     const {session} = await EditPage.createSession(page, [
       '2026-06-01T20:00',
@@ -394,12 +406,13 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.groupHeads)
       .toHaveCount(5);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should render the three vote tables collapsed and expand the own-team detail on demand', async ({
                                                                                                           page,
-                                                                                                          checkA11y,
+
                                                                                                         }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
@@ -440,10 +453,11 @@ test.describe('Postponement Editing', () => {
     await expect(ownVotes.getByRole('cell', {name: 'Yes'}))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('opens the players disclosure with Enter and Space on its summary', async ({page, checkA11y}) => {
+  test('opens the players disclosure with Enter and Space on its summary', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(page.locator('.toast.success')
@@ -479,7 +493,8 @@ test.describe('Postponement Editing', () => {
     await expect(playersDetails)
       .toHaveAttribute('open');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('collapses the workflow instructions and remembers it across reloads', async ({page}) => {
@@ -518,16 +533,18 @@ test.describe('Postponement Editing', () => {
       .toHaveAttribute('open', '');
   });
 
-  test('should maintain accessibility on the editing interface', async ({page, checkA11y}) => {
-    await checkA11y();
+  test('should maintain accessibility on the editing interface', async ({page}) => {
+    await expect(page)
+      .toBeAccessible();
     // Language selector is a ≥24px tap target with explicit colors.
     await expect(page.locator('#language-select'))
       .toHaveCSS('min-height', '24px');
+    await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('edit-empty.png', {fullPage: true});
   });
 
-  test('maintains accessibility on the edit page with votes visible', async ({page, checkA11y}) => {
+  test('maintains accessibility on the edit page with votes visible', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(page.locator('.toast.success')
@@ -548,10 +565,11 @@ test.describe('Postponement Editing', () => {
     await joinPage.castVote(1, 'No');
 
     await page.goto(editUrl);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should show clean and clash chips on the right date rows', async ({page, checkA11y}) => {
+  test('should show clean and clash chips on the right date rows', async ({page}) => {
     // A clean date sorts first, a clashing date second (clash vs Burgdorf), so
     // one session covers both chip states.
     await EditPage.createSession(page, [
@@ -572,10 +590,11 @@ test.describe('Postponement Editing', () => {
     await expect(clashRow.locator('.date-chips .chip--error'))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should confirm a proposed date, lock the session, and show the reopen control', async ({page, checkA11y}) => {
+  test('should confirm a proposed date, lock the session, and show the reopen control', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -611,12 +630,14 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.workflowInstructions.locator('li'))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
+    await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('edit-confirmed.png', {fullPage: true});
   });
 
-  test('confirming a non-accepted date is a no-op until the opponent accepts it', async ({page, checkA11y}) => {
+  test('confirming a non-accepted date is a no-op until the opponent accepts it', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -644,12 +665,13 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.status)
       .toContainText('Confirmed');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('confirming a date the opponent made non-votable is refused until it is turned back on', async ({
                                                                                                          page,
-                                                                                                         checkA11y,
+
                                                                                                        }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
@@ -679,10 +701,11 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.status)
       .toContainText('Confirmed');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should reopen a confirmed postponement; new dates stay votable', async ({page, checkA11y}) => {
+  test('should reopen a confirmed postponement; new dates stay votable', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -717,10 +740,11 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.votableCheckbox(1))
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should delete a proposed date after confirming in a dialog, removing its votes', async ({page, checkA11y}) => {
+  test('should delete a proposed date after confirming in a dialog, removing its votes', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -769,7 +793,8 @@ test.describe('Postponement Editing', () => {
       .locator('.vote-dot--no'))
       .toHaveCount(1);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should cancel deleting a proposed date, leaving the list untouched', async ({page}) => {
@@ -791,7 +816,7 @@ test.describe('Postponement Editing', () => {
       .toHaveCount(0);
   });
 
-  test('cancelling a proposed-date delete must not leave the global spinner stuck', async ({page, checkA11y}) => {
+  test('cancelling a proposed-date delete must not leave the global spinner stuck', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
@@ -815,7 +840,8 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('deleting a proposed date clears the spinner once the htmx swap completes', async ({page}) => {
@@ -833,7 +859,7 @@ test.describe('Postponement Editing', () => {
       .toBeHidden();
   });
 
-  test('edit page shows the referenced Match read-only with no change action', async ({page, checkA11y}) => {
+  test('edit page shows the referenced Match read-only with no change action', async ({page}) => {
     const editPage = new EditPage(page);
 
     // The scraped match (Ostermundigen vs Thun, 14.01.2027) is shown in the
@@ -850,6 +876,7 @@ test.describe('Postponement Editing', () => {
     await expect(page.getByRole('link', {name: 'Find the match on click-tt.ch instead'}))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

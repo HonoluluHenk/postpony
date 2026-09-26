@@ -14,32 +14,35 @@ import {
  */
 
 test.describe('Semantic structure', () => {
-  test('start page', async ({page, checkA11y}) => {
+  test('start page', async ({page}) => {
     await new StartPage(page)
       .goto();
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('scrape page (league selection)', async ({page, checkA11y}) => {
+  test('scrape page (league selection)', async ({page}) => {
     await page.goto('/create/scrape');
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('edit page (organizer)', async ({page, checkA11y}) => {
+  test('edit page (organizer)', async ({page}) => {
     await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('edit page with votes', async ({page, checkA11y}) => {
+  test('edit page with votes', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-06-01T20:00', '2026-06-15T18:30']);
 
     const editPage = new EditPage(page);
@@ -66,10 +69,11 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('join page', async ({page, checkA11y}) => {
+  test('join page', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -80,10 +84,11 @@ test.describe('Semantic structure', () => {
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
     await expectNoRequiredRadios(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('vote page', async ({page, checkA11y}) => {
+  test('vote page', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -95,10 +100,11 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('scrape flow (league → group → team → meetings)', async ({page, checkA11y}) => {
+  test('scrape flow (league → group → team → meetings)', async ({page}) => {
     const scrapePage = await new ScrapePage(page)
       .goto();
     await scrapePage.pickLeague('MTTV 2026/27');
@@ -110,16 +116,18 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('error page', async ({page, checkA11y}) => {
+  test('error page', async ({page}) => {
     await page.goto('/edit/non-existent-id');
     await expect(page.getByRole('heading', {name: 'Error', level: 2}))
       .toBeVisible();
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

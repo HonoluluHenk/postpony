@@ -68,6 +68,12 @@ const config = convict({
     env: 'APP_TLS_ENABLED',
     arg: 'tls-enabled',
   },
+  'tls-cert-dir': {
+    doc: 'Directory containing the TLS certificate and key files.',
+    format: String,
+    default: 'developer-local-settings/conf/certs',
+    env: 'APP_TLS_CERT_DIR',
+  },
 });
 
 // Perform validation

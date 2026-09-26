@@ -3,7 +3,7 @@ import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
 
 test.describe('Opponent Captain', () => {
-  test('manages the own roster, votable and accepted flags within the scoped view', async ({page, checkA11y}) => {
+  test('manages the own roster, votable and accepted flags within the scoped view', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const opponentPage = await new OpponentPage(page)
@@ -54,7 +54,8 @@ test.describe('Opponent Captain', () => {
     await expect(page.getByText('Allow voting'))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('shows the workflow instructions and remembers their collapsed state across reloads', async ({page}) => {
@@ -86,7 +87,7 @@ test.describe('Opponent Captain', () => {
       .toHaveAttribute('open');
   });
 
-  test('sorts the proposed dates by availability and keeps the sort across a mutation', async ({page, checkA11y}) => {
+  test('sorts the proposed dates by availability and keeps the sort across a mutation', async ({page}) => {
     const {session} = await EditPage.createSession(page, [
       '2026-03-05T20:00',
       '2026-03-12T20:00',
@@ -158,10 +159,11 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.sortRadio('Date'))
       .toBeChecked();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('takes a date out of the opponent team\'s vote view and restores it', async ({page, checkA11y}) => {
+  test('takes a date out of the opponent team\'s vote view and restores it', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     // The opponent player joins and sees the date in their vote view.
@@ -196,10 +198,11 @@ test.describe('Opponent Captain', () => {
     await expect(joinPage.voteGroup(0))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('shows the own clash lines and clean chip while hiding organizer-side info', async ({page, checkA11y}) => {
+  test('shows the own clash lines and clean chip while hiding organizer-side info', async ({page}) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
     const {session, editPage} = await EditPage.createSession(page);
@@ -301,10 +304,11 @@ test.describe('Opponent Captain', () => {
     await expect(page.getByRole('group', {name: 'No other games'}))
       .toHaveCount(2);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('refreshes the own clash snapshot without touching the organizer side', async ({page, checkA11y}) => {
+  test('refreshes the own clash snapshot without touching the organizer side', async ({page}) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
     const {session, editPage} = await EditPage.createSession(page);
@@ -372,6 +376,7 @@ test.describe('Opponent Captain', () => {
         .toBeChecked();
     }
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

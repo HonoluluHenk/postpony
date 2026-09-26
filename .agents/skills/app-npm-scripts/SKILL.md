@@ -20,23 +20,28 @@ Use this skill whenever you need to:
 
 ## Quick Reference
 
-| Script                    | Command                                       | Purpose                                                                                          |
-|---------------------------|-----------------------------------------------|--------------------------------------------------------------------------------------------------|
-| `npm run dev`             | `NODE_ENV=development tsx watch src/index.ts` | Start the Hono server in watch mode for local development.                                       |
-| `npm run dev:test`        | `vitest`                                      | Run Vitest in interactive watch mode for unit tests.                                             |
-| `npm run dev:lint`        | `tsc --noEmit --watch`                        | Continuously type-check `src/` (no JS emitted).                                                  |
-| `npm run clean`           | `rimraf dist playwright-report test-results`  | Remove build output and Playwright reports.                                                      |
-| `npm start`               | `node dist/index.js`                          | Run the built server (requires `npm run build` first).                                           |
-| `npm run lint`            | `run-s -l lint:*`                             | Aggregator: runs every `lint:*` script in sequence (`lint:source` + `lint:e2e` + `lint:eslint`). |
-| `npm run lint:source`     | `tsc --noEmit`                                | Type-check application code (`tsconfig.json`).                                                   |
-| `npm run lint:e2e`        | `tsc -p tsconfig.e2e.json --noEmit`           | Type-check the Playwright e2e test code (`tsconfig.e2e.json`).                                   |
-| `npm run lint:eslint`     | `eslint .`                                    | Run ESLint (flat config `eslint.config.js`); warnings-as-errors is enforced in the config.       |
-| `npm run lint:eslint:fix` | `eslint . --fix`                              | Auto-fix ESLint issues where possible (not run by the `lint` aggregator).                        |
-| `npm test`                | `vitest run`                                  | Run Vitest once (CI-style, non-watch). Covers `*.spec.ts` files.                                 |
-| `npm run build`           | `vite build`                                  | Produce a production bundle in `dist/`.                                                          |
-| `npm run e2e`             | `playwright test e2e-tests`                   | Run Playwright tests in `e2e-tests/` (`*.e2e.ts`).                                               |
-| `npm run verify`          | `npm-run-all lint test build e2e`             | Full verification pipeline. Run this before submitting any change.                               |
-| `npm run playwright:ui`   | `playwright test --ui`                        | Open Playwright's interactive UI runner (local debugging only).                                  |
+| Script                      | Command                                                             | Purpose                                                                                                                                                                                                                                                               |
+|-----------------------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `npm run dev`               | `NODE_ENV=development tsx watch src/index.ts`                       | Start the Hono server in watch mode for local development.                                                                                                                                                                                                            |
+| `npm run dev:test`          | `vitest`                                                            | Run Vitest in interactive watch mode for unit tests.                                                                                                                                                                                                                  |
+| `npm run dev:lint`          | `tsc --noEmit --watch`                                              | Continuously type-check `src/` (no JS emitted).                                                                                                                                                                                                                       |
+| `npm run check:actionlint`  | `actionlint`                                                        | MANUAL-only lint of `.github/workflows/*.yml` (via `@kjanat/actionlint`). Deliberately outside the `lint:*` wildcard, so `npm run lint`/`verify` never run it.                                                                                                        |
+| `npm run clean`             | `rimraf dist playwright-report test-results`                        | Remove build output and Playwright reports.                                                                                                                                                                                                                           |
+| `npm start`                 | `node dist/index.js`                                                | Run the built server (requires `npm run build` first).                                                                                                                                                                                                                |
+| `npm run lint`              | `run-s -l lint:*`                                                   | Aggregator: runs every `lint:*` script in sequence (`lint:source` + `lint:e2e` + `lint:eslint`).                                                                                                                                                                      |
+| `npm run lint:source`       | `tsc --noEmit`                                                      | Type-check application code (`tsconfig.json`).                                                                                                                                                                                                                        |
+| `npm run lint:e2e`          | `tsc -p tsconfig.e2e.json --noEmit`                                 | Type-check the Playwright e2e test code (`tsconfig.e2e.json`).                                                                                                                                                                                                        |
+| `npm run lint:eslint`       | `eslint .`                                                          | Run ESLint (flat config `eslint.config.js`); warnings-as-errors is enforced in the config.                                                                                                                                                                            |
+| `npm run lint:eslint:fix`   | `eslint . --fix`                                                    | Auto-fix ESLint issues where possible (not run by the `lint` aggregator).                                                                                                                                                                                             |
+| `npm test`                  | `vitest run`                                                        | Run Vitest once (CI-style, non-watch). Covers `*.spec.ts` files.                                                                                                                                                                                                      |
+| `npm run build`             | `vite build`                                                        | Produce a production bundle in `dist/`.                                                                                                                                                                                                                               |
+| `npm run e2e`               | `./scripts/docker-e2e.sh npm run e2e:host --`                       | Run the canonical Playwright suite in the HTTPS E2E container.                                                                                                                                                                                                        |
+| `npm run e2e:host`          | `npm run build && playwright test e2e-tests`                        | Run Playwright directly on the host; explicit debugging escape hatch.                                                                                                                                                                                                 |
+| `npm run e2e-baseline`      | `./scripts/docker-e2e.sh npm run e2e-baseline:host --`              | Regenerate screenshot baselines through the canonical E2E container; local maintenance only.                                                                                                                                                                          |
+| `npm run e2e-baseline:host` | `npm run build && playwright test e2e-tests --update-snapshots all` | Regenerate baselines directly on the host; explicit debugging escape hatch.                                                                                                                                                                                           |
+| `npm run verify`            | `npm-run-all lint test build e2e`                                   | Full verification pipeline. Run this before submitting any change.                                                                                                                                                                                                    |
+| `npm run release`           | `node scripts/release.mjs`                                          | Release bookkeeping for the tag-driven prod deploys: fails on a dirty tree / existing tag / non-`-dev` version, runs `npm run verify`, bumps to the release `X.Y.Z`, commits, annotated `vX.Y.Z` tag, bumps back to `X.Y.0-dev`, prints push commands — never pushes. |
+| `npm run playwright:ui`     | `playwright test --ui`                                              | Open Playwright's interactive UI runner (local debugging only).                                                                                                                                                                                                       |
 
 ## Detailed Guidance
 
@@ -49,9 +54,11 @@ Use this skill whenever you need to:
 ### Tests
 
 - Unit tests use **Vitest** — run them with `npm test` (one shot) or `npm run dev:test` (watch).
-- E2E tests use **Playwright** — run them with `npm run e2e`; for interactive debugging use
-  `npm run playwright:ui`. Placement and conventions: see the `testing` skill.
-- A11y checks are wired into Playwright via the `checkA11y` fixture in
+- E2E tests use **Playwright**. `npm run e2e` runs the canonical HTTPS container recipe; use
+  `npm run e2e:host` only for explicit host debugging. Placement and conventions: see the
+  `testing` skill.
+- `npm run e2e-baseline` regenerates **all** screenshot baselines through the canonical container. Review every PNG diff and commit only intentional changes. It is local maintenance only; `npm run e2e` and `npm run verify` compare against committed baselines. Use `npm run e2e-baseline:host` only for explicit host debugging.
+- A11y checks use the `expect(page).toBeAccessible()` matcher in
   `e2e-tests/fixtures.ts` — no separate script is needed.
 
 ### Type-checking / linting
@@ -87,11 +94,12 @@ itself fans out to `lint:source` + `lint:e2e`). Treat any failure as blocking �
 
 ## Conventions and Gotchas
 
-- Node.js is pinned to **v26** via `mise.toml`; run `mise install` if your local Node version is wrong.
+- Node.js is pinned to **v26** via `mise.toml`; run `mise install` if your local Node version is wrong. `package.json` documents the floor as `"engines": { "node": ">=26" }`.
+- Manual-only scripts that must never join `npm run lint`/`verify` get a **non-`lint:` name** (e.g. `check:actionlint`): the `lint:*` aggregator wildcard matches every single-level `lint:<name>` script, so a `lint:actionlint` name would silently be wired into `verify` and CI.
+- `npm run release` is a **shell-out seam, deliberately not unit-tested** (spec "Testing Decisions" exempts it from the vitest coverage surface; it lives in `scripts/`, outside the `src/` coverage include). Its mechanics are exercised by the manual first-release run pushed as a `v*` tag.
 - `tsx` is used as the dev runner; production runs plain `node` on the Vite output.
 - `npm test` runs Vitest **once**. Use `npm run dev:test` for watch mode.
-- `npm run e2e` requires Playwright browsers; if they are missing run
-  `npx playwright install` once.
+- `npm run e2e` installs its locked dependencies, Playwright Chromium, system libraries, and test TLS trust in the E2E image. Host escape hatches require the host toolchain and Playwright browser.
 - HTTPS in dev requires local certs — see AGENTS.md "HTTPS & certificates".
 - Local config comes from a `.env` file at the repo root (loaded by
   `src/config.ts` at startup). On a fresh checkout, copy `.env-template` to

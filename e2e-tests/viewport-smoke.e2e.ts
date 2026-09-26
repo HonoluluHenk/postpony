@@ -16,25 +16,27 @@ async function expectInsideViewportWidth(locator: Locator): Promise<void> {
 
 test.describe('Edit page viewport smoke', () => {
   for (const name of viewportNames) {
-    test(`edit page is accessible at the ${name} viewport`, async ({page, checkA11y}) => {
+    test(`edit page is accessible at the ${name} viewport`, async ({page}) => {
       await setViewport(page, name);
       await EditPage.createSession(page, ['2026-03-05T20:00']);
-      await checkA11y();
+      await expect(page)
+        .toBeAccessible();
     });
   }
 });
 
 test.describe('Vote page viewport smoke', () => {
-  test('vote page is accessible at the phoneSmall viewport', async ({page, checkA11y}) => {
+  test('vote page is accessible at the phoneSmall viewport', async ({page}) => {
     await setViewport(page, 'phoneSmall');
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('set-all row wraps and every radio label is a 44px target on a 360px phone', async ({page, checkA11y}) => {
+  test('set-all row wraps and every radio label is a 44px target on a 360px phone', async ({page}) => {
     await setViewport(page, 'phoneSmall');
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
@@ -48,7 +50,9 @@ test.describe('Vote page viewport smoke', () => {
 
     // Every Yes / if necessary / No label is a >=44px touch target and stays
     // fully inside the viewport.
-    const labels = joinPage.voteForm.locator('.vote-radio-group').first().locator('label');
+    const labels = joinPage.voteForm.locator('.vote-radio-group')
+      .first()
+      .locator('label');
     await expect(labels)
       .toHaveCount(3);
     for (const label of await labels.all()) {
@@ -61,39 +65,46 @@ test.describe('Vote page viewport smoke', () => {
       await expectInsideViewportWidth(label);
     }
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('longer German radio labels stay inside a 360px phone', async ({page, checkA11y}) => {
+  test('longer German radio labels stay inside a 360px phone', async ({page}) => {
     await setViewport(page, 'phoneSmall');
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
     await joinPage.switchLanguage('de-CH');
 
-    const labels = page.locator('.vote-radio-group').first().locator('label');
+    const labels = page.locator('.vote-radio-group')
+      .first()
+      .locator('label');
     await expect(labels)
       .toHaveCount(3);
     for (const label of await labels.all()) {
       await expectInsideViewportWidth(label);
     }
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('desktop keeps each date\'s Yes / if necessary / No on one row', async ({page, checkA11y}) => {
+  test('desktop keeps each date\'s Yes / if necessary / No on one row', async ({page}) => {
     await setViewport(page, 'desktop');
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
-    const labels = joinPage.voteForm.locator('.vote-radio-group').first().locator('label');
+    const labels = joinPage.voteForm.locator('.vote-radio-group')
+      .first()
+      .locator('label');
     await expect(labels)
       .toHaveCount(3);
     const tops = await labels.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
     expect(new Set(tops).size)
       .toBe(1);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

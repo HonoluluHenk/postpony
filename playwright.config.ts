@@ -29,6 +29,7 @@ try {
 const E2E_HOSTNAME = 'game-scheduler.localhost';
 const E2E_PORT = readEnv('E2E_APP_PORT') ?? '3001';
 const E2E_BASE_URL = `https://${E2E_HOSTNAME}:${E2E_PORT}`;
+const E2E_IGNORE_HTTPS_ERRORS = readEnv('E2E_IGNORE_HTTPS_ERRORS') !== 'false';
 
 //noinspection JSUnusedGlobalSymbols
 export default defineConfig({
@@ -56,8 +57,16 @@ export default defineConfig({
   // machines / under contention.
   use: {
     baseURL: E2E_BASE_URL,
+    colorScheme: 'light',
+    contextOptions: {reducedMotion: 'no-preference'},
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    // Explicit desktop default so the committed screenshot baselines have a
+    // documented, stable width dependency. Keep in sync with `desktop` in
+    // e2e-tests/viewports.ts.
+    viewport: {width: 1280, height: 720},
     trace: 'on-first-retry',
-    ignoreHTTPSErrors: true,
+    ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
   },
   expect: {
     toHaveScreenshot: {
@@ -79,7 +88,7 @@ export default defineConfig({
       // site so the scraping flow can be tested offline and deterministically.
       APP_CLICK_TT_FIXTURES_DIR: './src/lib/__fixtures__',
     },
-    ignoreHTTPSErrors: true,
+    ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
     command: 'npm run start',
     url: E2E_BASE_URL,
     reuseExistingServer: false,

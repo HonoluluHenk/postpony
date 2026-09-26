@@ -4,7 +4,10 @@ import { EditPage, JoinPage } from './pages';
 
 async function assertCalendarDownload(
   page: Page,
-  link: { click(): Promise<void>; getAttribute(name: string): Promise<string | null> },
+  link: {
+    click(): Promise<void>;
+    getAttribute(name: string): Promise<string | null>
+  },
 ): Promise<void> {
   const href = (await link.getAttribute('href')) ?? '';
   expect(href)
@@ -40,28 +43,30 @@ async function assertCalendarDownload(
 }
 
 test.describe('Calendar export', () => {
-  test('edit page serves a downloadable .ics when dates are votable', async ({page, checkA11y}) => {
+  test('edit page serves a downloadable .ics when dates are votable', async ({page}) => {
     await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const editPage = new EditPage(page);
     await expect(editPage.exportCalendarLink)
       .toBeVisible();
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
 
     await assertCalendarDownload(page, editPage.exportCalendarLink);
   });
 
-  test('edit page hides the export link when no dates are proposed', async ({page, checkA11y}) => {
+  test('edit page hides the export link when no dates are proposed', async ({page}) => {
     await EditPage.createSession(page);
 
     const editPage = new EditPage(page);
     await expect(editPage.exportCalendarLink)
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('join vote page serves the same downloadable .ics', async ({page, checkA11y}) => {
+  test('join vote page serves the same downloadable .ics', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
@@ -72,12 +77,13 @@ test.describe('Calendar export', () => {
 
     await expect(joinPage.exportCalendarLink)
       .toBeVisible();
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
 
     await assertCalendarDownload(page, joinPage.exportCalendarLink);
   });
 
-  test('join calendar export rejects a bad invitation token', async ({page, checkA11y}) => {
+  test('join calendar export rejects a bad invitation token', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home/calendar.ics?token=WRONG`);
@@ -86,16 +92,18 @@ test.describe('Calendar export', () => {
     await expect(page.getByRole('alert'))
       .toContainText('Invalid or missing invitation token');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('join calendar export returns 404 for an unknown session', async ({page, checkA11y}) => {
+  test('join calendar export returns 404 for an unknown session', async ({page}) => {
     const response = await page.goto('/join/nonexistent/home/calendar.ics?token=whatever');
     expect(response?.status())
       .toBe(404);
     await expect(page.getByRole('heading', {name: 'Error', level: 2}))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 });

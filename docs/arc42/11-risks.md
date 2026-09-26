@@ -12,11 +12,9 @@ The system is single-club by design (`DEFAULT_CLUB_ID`). `club_id` is retained a
 
 - **Evidence:** `src/lib/models.ts` `DEFAULT_CLUB_ID`; `session-store.ts` `get()` filters by `id` only.
 
-### R3 — No CI, no machine-enforced coverage
+### R3 — Resolved: no CI (verify gate was manual)
 
-`.github/workflows` does not exist; ADR-0010 is superseded. `npm run verify` is a manual gate. Risk: regressions and coverage erosion go unnoticed.
-
-- **Ticket:** `.scratch/ci-pipeline/`.
+Historical: `.github/workflows` did not exist; coverage was machine-enforced (vitest `thresholds`, §02.2) but the full `npm run verify` gate only ran locally, so regressions could be caught late. Resolved by the GitHub Actions gate (ADR-0028, §7.5): every push/PR/dispatch now runs lint → test → build → e2e as the `unit` and `e2e` checks. Kept here as history, per the R1/R2 pattern.
 
 ### R4 — Scrape coupling to a third-party site
 
@@ -34,14 +32,13 @@ Optimistic locking (ADR-0028) turns a concurrent overwrite into a `ConflictError
 
 ## 11.2 Technical debt (documentation and code drift)
 
-| Item                                  | Detail                                                                             | Ticket                         |
-|---------------------------------------|------------------------------------------------------------------------------------|--------------------------------|
-| Unenforced coverage thresholds        | no vitest `thresholds` block                                                       | `.scratch/ci-pipeline/`        |
-| README drift                          | Eta, `npm run certs`, `npm run test:e2e`, stale multi-tenancy claims             | fixed this pass                |
-| Stale ADR statuses                    | 0003/0009/0010/0011 were `Proposed` and described Firestore/Docker                 | fixed this pass                |
-| Worker observability                  | console logger only (pino can't bundle)                                            | accepted                       |
-| `.spec.` files under asset root       | blocked by a path filter instead of moved out                                      | accepted                       |
-| libSQL node client kept out of bundle | lazy non-literal import (`session-store.ts`)                                       | accepted                       |
+| Item                                  | Detail                                                               | Ticket                  |
+|---------------------------------------|----------------------------------------------------------------------|-------------------------|
+| README drift                          | Eta, `npm run certs`, `npm run test:e2e`, stale multi-tenancy claims | fixed this pass         |
+| Stale ADR statuses                    | 0003/0009/0010/0011 were `Proposed` and described Firestore/Docker   | fixed this pass         |
+| Worker observability                  | console logger only (pino can't bundle)                              | accepted                |
+| `.spec.` files under asset root       | blocked by a path filter instead of moved out                        | accepted                |
+| libSQL node client kept out of bundle | lazy non-literal import (`session-store.ts`)                         | accepted                |
 
 ## 11.3 Known ceilings (ponytail markers)
 

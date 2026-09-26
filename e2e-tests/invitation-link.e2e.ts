@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 
 test.describe('Invitation Link', () => {
-  test('should display absolute join links with tokens for both teams', async ({page, baseURL, checkA11y}) => {
+  test('should display absolute join links with tokens for both teams', async ({page, baseURL}) => {
     // 1. Mint a new postponing-session via the scrape wizard (Ostermundigen
     //    hosts Thun on the return fixture match, so the organizer claims home).
     const {editPage, session} = await EditPage.createSession(page);
@@ -53,12 +53,13 @@ test.describe('Invitation Link', () => {
     await expect(opponentPage.teamInviteLink)
       .toHaveText('My team invitation link (Thun)');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should announce "Copied to clipboard" via the status element when a copy button is pressed', async ({
                                                                                                               page,
-                                                                                                              checkA11y,
+
                                                                                                             }) => {
     const {editPage} = await EditPage.createSession(page);
 
@@ -72,12 +73,13 @@ test.describe('Invitation Link', () => {
     await expect(editPage.clipboardStatus)
       .toHaveText('');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should announce "Copied to clipboard" when the opponent team invite copy button is pressed', async ({
                                                                                                               page,
-                                                                                                              checkA11y,
+
                                                                                                             }) => {
     const {session} = await EditPage.createSession(page);
 
@@ -92,12 +94,13 @@ test.describe('Invitation Link', () => {
     await expect(opponentPage.announcement)
       .toHaveText('');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should announce "Copied to clipboard" when the bookmark copy button is pressed', async ({
                                                                                                   page,
-                                                                                                  checkA11y,
+
                                                                                                 }) => {
     const {editPage} = await EditPage.createSession(page);
 
@@ -109,7 +112,8 @@ test.describe('Invitation Link', () => {
     await expect(editPage.clipboardStatus)
       .toHaveText('Copied to clipboard');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should use APP_BASE_URL environment variable if provided', async () => {

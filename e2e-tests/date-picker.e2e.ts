@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { EditPage } from './pages';
 
 test.describe('Proposed date picker', () => {
-  test('opens via the explicit button and writes locale-format tokens', async ({page, checkA11y}) => {
+  test('opens via the explicit button and writes locale-format tokens', async ({page}) => {
     await EditPage.createSession(page);
 
     const editPage = new EditPage(page);
@@ -34,17 +34,19 @@ test.describe('Proposed date picker', () => {
     // wait for it to settle before the axe scan — a mid-transition tone can sit
     // just under the 4.5:1 contrast bar and flake the scan.
     await expect.poll(async () => {
-      const sample = (): Promise<string> =>
-        picker.locator('.air-datepicker-body--day-name')
-          .first()
-          .evaluate((el) => getComputedStyle(el).color);
-      const first = await sample();
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      const second = await sample();
-      return first === second ? first : '';
-    }).toBeDefined();
+        const sample = (): Promise<string> =>
+          picker.locator('.air-datepicker-body--day-name')
+            .first()
+            .evaluate((el) => getComputedStyle(el).color);
+        const first = await sample();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        const second = await sample();
+        return first === second ? first : '';
+      })
+      .toBeDefined();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
 
     // The edit page pre-fills the input with the original match datetime, so
     // the picker opens on that month — click any in-month day rather than
@@ -77,12 +79,15 @@ test.describe('Proposed date picker', () => {
       .toBeVisible();
   });
 
-  test('From and To pickers open via their buttons and write locale tokens', async ({page, checkA11y}) => {
+  test('From and To pickers open via their buttons and write locale tokens', async ({page}) => {
     const {editPage} = await EditPage.createSession(page);
 
     // Each of the generator's From/To fields gets its own explicit calendar
     // button with a distinct accessible name.
-    const pickers: {button: Locator; input: Locator}[] = [
+    const pickers: {
+      button: Locator;
+      input: Locator
+    }[] = [
       {button: editPage.fromDatePickerButton, input: editPage.fromDateInput},
       {button: editPage.toDatePickerButton, input: editPage.toDateInput},
     ];
@@ -108,18 +113,20 @@ test.describe('Proposed date picker', () => {
       // The Material dynamic-color theme applies its tonal palette
       // asynchronously; wait for it to settle before the axe scan.
       await expect.poll(async () => {
-        const sample = (): Promise<string> =>
-          picker.locator('.air-datepicker-body--day-name')
-            .first()
-            .evaluate((el) => getComputedStyle(el).color);
-        const first = await sample();
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        const second = await sample();
-        return first === second ? first : '';
-      }).toBeDefined();
+          const sample = (): Promise<string> =>
+            picker.locator('.air-datepicker-body--day-name')
+              .first()
+              .evaluate((el) => getComputedStyle(el).color);
+          const first = await sample();
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          const second = await sample();
+          return first === second ? first : '';
+        })
+        .toBeDefined();
 
       // An open From/To picker passes the accessibility check.
-      await checkA11y();
+      await expect(page)
+        .toBeAccessible();
 
       // Click an in-month day (exclude -other-month- filler cells); From/To
       // prefill to today/this week's range, so an in-month day exists.

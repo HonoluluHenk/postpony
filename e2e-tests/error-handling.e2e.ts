@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { EditPage } from './pages';
 
 test.describe('Error Handling', () => {
-  test('should show 404 error page for non-existent session', async ({page, checkA11y}) => {
+  test('should show 404 error page for non-existent session', async ({page}) => {
     const response = await page.goto('/edit/non-existent-id');
     expect(response?.status())
       .toBe(404);
@@ -14,7 +14,8 @@ test.describe('Error Handling', () => {
     await expect(page.getByRole('link', {name: 'Return to Home'}))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('should show validation error for a scrape submission without match details', async ({page}) => {
@@ -35,7 +36,7 @@ test.describe('Error Handling', () => {
       .toContain('error');
   });
 
-  test('should show a retryable inline error when a wizard scrape fails (boosted flow)', async ({page, checkA11y}) => {
+  test('should show a retryable inline error when a wizard scrape fails (boosted flow)', async ({page}) => {
     await page.goto('/create/scrape');
     await expect(page.getByRole('heading', {name: 'Choose your league', level: 2}))
       .toBeVisible();
@@ -66,10 +67,11 @@ test.describe('Error Handling', () => {
     await expect(page.getByRole('link', {name: 'Back'}))
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should show HTMX error for invalid updates in edit page', async ({page, checkA11y}) => {
+  test('should show HTMX error for invalid updates in edit page', async ({page}) => {
     // 1. Create a session first
     await EditPage.createSession(page);
 
@@ -90,14 +92,13 @@ test.describe('Error Handling', () => {
       .last())
       .toContainText('Session not found');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('error page should be accessible', async ({page, makeAxeBuilder}) => {
+  test('error page should be accessible', async ({page}) => {
     await page.goto('/edit/non-existent-id');
-    const accessibilityScanResults = await makeAxeBuilder()
-      .analyze();
-    expect(accessibilityScanResults.violations)
-      .toEqual([]);
+    await expect(page)
+      .toBeAccessible();
   });
 });

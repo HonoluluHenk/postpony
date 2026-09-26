@@ -94,10 +94,9 @@ await editPage.addProposedDate('2026-03-05T20:00');
 
 ## Playwright / a11y tests
 
-- Import `test`/`expect` from `./fixtures` (not `@playwright/test`) to get the
-  `checkA11y` fixture. Every test in the suite calls `await checkA11y()` at a stable UI state; it runs axe with the full WCAG 2.0/2.1/2.2 A+AA tag set and fails on any violation.
-- Add `{page, checkA11y}` to the test's destructured parameters when you need `page` for a page object or a direct assertion. Use `{checkA11y}` only if the test uses no `page` at all.
-- Call `checkA11y()` after all assertions have settled (modals closed, HTMX swaps complete, scroll done) — it captures whatever is on screen.
+- Import `test`/`expect` from `./fixtures` (not `@playwright/test`) to get the `toBeAccessible` matcher. Every test in the suite calls `await expect(page).toBeAccessible()` at a stable UI state; it runs axe with the full WCAG 2.0/2.1/2.2 A+AA tag set and fails on any violation.
+- Add `{page}` to the test's destructured parameters when you need a page for a page object or direct assertion. The matcher always receives the current page.
+- Call `expect(page).toBeAccessible()` after all assertions have settled (modals closed, HTMX swaps complete, scroll done) — it captures whatever is on screen.
 - **Prefer a11y selectors everywhere.** Use `getByRole`, `getByLabel`,
   `getByAltText` and `getByTitle` over CSS/id locators.
 
@@ -142,7 +141,7 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 
 ### Coverage report gotcha
 
-- The coverage gate is **>= 80% for all metrics** (statements, branches, functions, lines) on a full `npm run test`. When a change drops a metric below the gate, close the gap with tests for the changed code before committing — not by chasing unrelated legacy files.
+- The coverage gate is **>= 90% for all metrics** (statements, branches, functions, lines) on a full `npm run test`. When a change drops a metric below the gate, close the gap with tests for the changed code before committing — not by chasing unrelated legacy files.
 - Judge per-file coverage from a **full** `npm run test` (v8/lcov/HTML report). The istanbul **text** reporter silently drops subdirectory groups that are fully covered in a single file (e.g. `src/lib/middleware/language.ts` at 100% vanished from the text table but shows in `coverage/lcov.info` and the HTML report). The `lcov` and `html` reporters are authoritative.
 - A `--coverage` run limited to one spec reports a misleading global percentage (coverage `all` semantics) — don't infer per-file coverage from it.
 
@@ -151,19 +150,19 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 Visual regression via `toHaveScreenshot()` guards against unintended UI/CSS drift.
 
 - **When to use**: adding or updating a visual regression assertion, or regenerating baselines after a deliberate visual change (CSS, BeerCSS, markup).
-- **Pattern**: insert the assertion at the right state checkpoint in an existing test, after all HTMX swaps and `checkA11y()` have settled:
+- **Pattern**: insert the assertion at the right state checkpoint in an existing test, after all HTMX swaps and `expect(page).toBeAccessible()` have settled:
 
   ```ts
-  await checkA11y();
+  await expect(page).toBeAccessible();
   await expect(page).toHaveScreenshot('edit-with-dates.png', {fullPage: true});
   ```
 
 - **Co-location**: assertions live in the existing behavioural test files (e.g. `postponement-editing.e2e.ts`), **not** in a separate `e2e-tests/screenshots/` directory.
 - **Config**: `maxDiffPixelRatio: 0.02` in `playwright.config.ts` under `expect.toHaveScreenshot` — tune the tolerance in one place.
-- **Baseline management**: `npx playwright test --update-snapshots` generates/regenerates baselines. They are written to `e2e-tests/<file>.e2e.ts-snapshots/*.png`, live alongside test results, and are committed to git.
+- **Baseline management**: `npm run e2e-baseline` builds the app, runs the E2E suite, and regenerates all baselines with Playwright's `--update-snapshots all`. Baselines live in `e2e-tests/<file>.e2e.ts-snapshots/*.png` and are committed to git.
 - **Naming convention**: `name` encodes page + state (e.g. `edit-empty`, `edit-with-dates`, `join`).
 - **Full-page**: always pass `fullPage: true` to capture below-fold layout.
-- **Update baselines after CSS/BeerCSS changes**: run `--update-snapshots`, visually verify the diff, then commit.
+- **Update baselines after CSS/BeerCSS changes**: run `npm run e2e-baseline`, visually verify every PNG diff, then commit only intentional changes. Normal verification remains `npm run e2e` / `npm run verify`; CI never regenerates baselines.
 
 ## Conventions
 

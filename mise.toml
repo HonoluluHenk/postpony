@@ -3,4 +3,3 @@ mkcert = "1"
 node = "26"
 sqlite = "latest"
 turso = "latest"
-wrangler = { version = "4", allow_builds = ["esbuild", "sharp", "workerd"] }

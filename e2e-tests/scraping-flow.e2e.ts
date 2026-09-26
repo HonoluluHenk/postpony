@@ -20,7 +20,7 @@ test.describe('Scraping Flow', () => {
       .goto();
   });
 
-  test('should list the concrete leagues from the start-page fixture', async ({checkA11y}) => {
+  test('should list the concrete leagues from the start-page fixture', async ({page}) => {
     await expect(scrapePage.heading)
       .toBeVisible();
 
@@ -34,10 +34,11 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.listItems)
       .toHaveCount(12);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should drill down through league, group, team and create a postponement', async ({page, checkA11y}) => {
+  test('should drill down through league, group, team and create a postponement', async ({page}) => {
     // 1. Leagues → pick a league
     await scrapePage.pickLeague('MTTV 2026/27');
 
@@ -158,10 +159,11 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.homePlayerList)
       .toContainText('Nemeth, Philippe-Janos');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should create with organizerTeam home when the organizer claims the home side', async ({page, checkA11y}) => {
+  test('should create with organizerTeam home when the organizer claims the home side', async ({page}) => {
     await scrapePage.pickLeague('MTTV 2026/27');
     await scrapePage.pickGroup('O40 1. Liga');
     await scrapePage.pickTeam('Ostermundigen');
@@ -194,10 +196,11 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.awayPlayerList)
       .toContainText('Nemeth, Philippe-Janos');
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('edit page shows the referenced Match read-only and no change action', async ({page, checkA11y}) => {
+  test('edit page shows the referenced Match read-only and no change action', async ({page}) => {
     await scrapePage.pickLeague('MTTV 2026/27');
     await scrapePage.pickGroup('O40 1. Liga');
     await scrapePage.pickTeam('Ostermundigen');
@@ -227,10 +230,11 @@ test.describe('Scraping Flow', () => {
     await expect(page.getByRole('link', {name: 'Find the match on click-tt.ch instead'}))
       .toHaveCount(0);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should navigate back from groups to leagues', async ({checkA11y}) => {
+  test('should navigate back from groups to leagues', async ({page}) => {
     await scrapePage.pickLeague('MTTV 2026/27');
     await expect(scrapePage.groupsHeading)
       .toBeVisible();
@@ -239,10 +243,11 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.heading)
       .toBeVisible();
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('a scrape submission carrying leftover change parameters behaves as a fresh mint', async ({page, checkA11y}) => {
+  test('a scrape submission carrying leftover change parameters behaves as a fresh mint', async ({page}) => {
     // Mint a Postponement first; its match is Ostermundigen vs Thun (the
     // createSession fixture drilldown picks the 14.01.2027 return match).
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
@@ -324,10 +329,12 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 
-    await checkA11y();
+    await expect(page)
+      .toBeAccessible();
   });
 
-  test('should not have any automatically detectable accessibility violations', async ({checkA11y}) => {
-    await checkA11y();
+  test('should not have any automatically detectable accessibility violations', async ({page}) => {
+    await expect(page)
+      .toBeAccessible();
   });
 });
