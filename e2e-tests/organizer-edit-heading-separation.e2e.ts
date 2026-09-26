@@ -6,8 +6,11 @@ const MATCHUP = 'Ostermundigen vs Thun';
 const ORIGINAL_DATE_TIME = /Jan 14, 2027.*\d{1,2}:\d{2}\s?[AP]M/;
 const HEADING_NAME = /Ostermundigen vs Thun.*Jan 14, 2027.*\d{1,2}:\d{2}\s?[AP]M/;
 
-async function expectMatchAndDateSeparated(editPage: EditPage): Promise<void> {
+async function expectEditHeading(editPage: EditPage): Promise<void> {
   const heading = editPage.heading;
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toHaveAccessibleName(HEADING_NAME);
+
   const matchup = heading.getByText(MATCHUP, {exact: true});
   const separator = heading.getByText('·', {exact: true});
   const originalDateTime = heading.getByText(ORIGINAL_DATE_TIME);
@@ -33,13 +36,9 @@ test('keeps the matchup and original date/time distinct in the edit heading at d
   await setViewport(page, 'desktop');
   const {editPage} = await EditPage.createSession(page);
 
-  await expect(page.getByRole('heading', {level: 1})).toHaveCount(1);
-  await expect(editPage.heading).toHaveAccessibleName(HEADING_NAME);
-  await expectMatchAndDateSeparated(editPage);
+  await expectEditHeading(editPage);
 
   await setViewport(page, 'phone');
-  await expect(page.getByRole('heading', {level: 1})).toHaveCount(1);
-  await expect(editPage.heading).toHaveAccessibleName(HEADING_NAME);
-  await expectMatchAndDateSeparated(editPage);
+  await expectEditHeading(editPage);
   await expect(page).toBeAccessible();
 });
