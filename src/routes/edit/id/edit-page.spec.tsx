@@ -130,6 +130,24 @@ describe('EditPage single-line header', () => {
   });
 });
 
+describe('EditPage reduced-strength player range', () => {
+  it('shows the match-format range in the workflow tip and band tooltip', () => {
+    const session = buildSession({
+      matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5},
+      votes: [
+        aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'p1', type: 'Yes'}),
+        aVote({id: 'v2', proposedDateId: 'pd-1', participantId: 'p2', type: 'Yes'}),
+      ],
+    });
+    const html = renderToString(EditPage({...baseProps({session}), sort: 'availability'}));
+
+    expect(html)
+      .toContain('reduced strength (2-4 players)');
+    expect(html)
+      .toContain('short-handed (2-4 players).');
+  });
+});
+
 describe('EditPage bookmark toast', () => {
   it('announces the bookmark hint as a status with a copy button for the current URL', () => {
     const html = renderToString(EditPage(baseProps({organizerPassword: 'pw-123'})));

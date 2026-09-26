@@ -786,7 +786,7 @@ describe('ProposedDatesRail sort control', () => {
     for (const [kind, tooltip] of [
       ['fullStrength', 'Enough firm Yes votes to field a full-strength side.'],
       ['withIfNecessary', 'Full strength only if the if-necessary votes come through.'],
-      ['reducedStrength', 'Below full strength, but enough to play short-handed.'],
+      ['reducedStrength', 'Below full strength, but enough to play short-handed (2 players).'],
       ['notPlayable', 'Not enough available players, or a date you closed.'],
     ] as const)
     {
@@ -820,7 +820,7 @@ describe('ProposedDatesRail sort control', () => {
     for (const tooltip of [
       'Genug feste Ja-Stimmen für volle Besetzung.',
       'Volle Stärke nur, wenn die Notfall-Stimmen mitmachen.',
-      'Unter voller Stärke, aber in reduzierter Besetzung spielbar.',
+      'Unter voller Stärke, aber in reduzierter Besetzung spielbar (2 Spieler).',
       'Zu wenige verfügbare Spieler, oder ein geschlossenes Datum.',
     ])
     {
@@ -962,32 +962,48 @@ describe('ProposedDatesRail availability band collapse', () => {
     proposedDates: Array.from({length: n}, (_, index) => aProposedDate({
       id: `pd-${index}`,
       dateTimeRange: {
-        start: `2026-09-${String(index + 1).padStart(2, '0')}T20:00`,
-        end: `2026-09-${String(index + 1).padStart(2, '0')}T22:00`,
+        start: `2026-09-${String(index + 1)
+          .padStart(2, '0')}T20:00`,
+        end: `2026-09-${String(index + 1)
+          .padStart(2, '0')}T22:00`,
       },
       votable: true,
       venueNumber: 1,
     })),
     votes: voted
            ? Array.from({length: n}, (_, index) => [
-      aVote({id: `v-${index}-1`, proposedDateId: `pd-${index}`, participantId: 'p1', type: 'Yes'}),
-      aVote({id: `v-${index}-2`, proposedDateId: `pd-${index}`, participantId: 'p2', type: 'Yes'}),
-      aVote({id: `v-${index}-3`, proposedDateId: `pd-${index}`, participantId: 'p3', type: 'Yes'}),
-    ])
-          .flat()
+          aVote({id: `v-${index}-1`, proposedDateId: `pd-${index}`, participantId: 'p1', type: 'Yes'}),
+          aVote({id: `v-${index}-2`, proposedDateId: `pd-${index}`, participantId: 'p2', type: 'Yes'}),
+          aVote({id: `v-${index}-3`, proposedDateId: `pd-${index}`, participantId: 'p3', type: 'Yes'}),
+        ])
+             .flat()
            : [],
   });
 
-  it('renders a band at the threshold as a plain section, unchanged', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(6, false), {sort: 'availability'})));
+  it('renders a playable band at the threshold as a plain section', () => {
+    const html = renderToString(ProposedDatesRail(railProps(nDates(6, true), {sort: 'availability'})));
 
     expect(html)
       .not
       .toContain('availability-band');
     expect(html)
-      .toContain('<span>Not playable (6)</span>');
+      .toContain('<span>Full strength (6)</span>');
     expect(html)
       .toContain('class="date-row"');
+  });
+
+  it('collapses Not playable even when its row count is below the threshold', () => {
+    const html = renderToString(ProposedDatesRail(railProps(nDates(4, false), {sort: 'availability'})));
+
+    expect(html)
+      .toContain('<details class="availability-band">');
+    expect(html)
+      .not
+      .toContain('<details class="availability-band" open="">');
+    expect(html)
+      .toContain('<span>Not playable (4)</span>');
+    expect(html.match(/class="date-row"/g))
+      .toHaveLength(4);
   });
 
   it('collapses a band over the threshold into a closed disclosure with the band heading', () => {

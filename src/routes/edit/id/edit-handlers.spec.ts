@@ -2611,6 +2611,16 @@ describe('edit handlers', () => {
         .toContain('<span>Not playable (2)</span>');
     });
 
+    test('renderEditPartials includes the match-format range in the OOB workflow tip', () => {
+      const session = seedSession({matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5}});
+      const app = editApp({headers: {'HX-Request': 'true'}});
+
+      const html = renderEditPartials(app, session, {renderWorkflowInstructions: true});
+
+      expect(html)
+        .toContain('reduced strength (2-4 players)');
+    });
+
     test('renderEditPartials defaults to date grouping without the header', () => {
       const session = seedSession({proposedDates: sortDates});
       const app = editApp();

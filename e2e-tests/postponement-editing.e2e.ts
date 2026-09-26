@@ -358,6 +358,15 @@ test.describe('Postponement Editing', () => {
       .toHaveAccessibleName('Reduced strength (1)');
     await expect(editPage.groupHeads.nth(3))
       .toHaveAccessibleName('Not playable (1)');
+    const notPlayableDate = editPage.proposedDateRows.filter({hasText: 'June 15'});
+    await expect(notPlayableDate)
+      .toHaveCount(1);
+    await expect(notPlayableDate)
+      .toBeHidden();
+    await editPage.groupHeads.nth(3)
+      .click();
+    await expect(notPlayableDate)
+      .toBeVisible();
     // June 8 (three firm Yes) leads, then June 1 (two Yes + one if-necessary),
     // June 22 (two available) and June 15 (one available).
     await expect(editPage.proposedDateDisplays())
@@ -388,6 +397,8 @@ test.describe('Postponement Editing', () => {
       .toHaveAccessibleName('Reduced strength (1)');
     await expect(editPage.groupHeads.nth(3))
       .toHaveAccessibleName('Not playable (2)');
+    await expect(notPlayableDate)
+      .toBeHidden();
 
     // Switching back restores the ISO-week grouping.
     await editPage.sortBy('Date');

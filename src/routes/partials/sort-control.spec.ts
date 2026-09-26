@@ -8,6 +8,7 @@ import {
   currentSortParam,
   groupByAvailabilityBands,
   groupByWeek,
+  reducedStrengthPlayerRange,
   sortedRows,
 } from './sort-control';
 
@@ -65,17 +66,31 @@ describe('availabilityGroupLabel', () => {
   });
 });
 
+describe('reducedStrengthPlayerRange', () => {
+  test('formats the reduced-strength counts from minPlayers through maxPlayers minus one', () => {
+    const {t} = translationApp();
+
+    expect(reducedStrengthPlayerRange({minPlayers: 2, maxPlayers: 3}, t))
+      .toBe('2 players');
+    expect(reducedStrengthPlayerRange({minPlayers: 2, maxPlayers: 5}, t))
+      .toBe('2-4 players');
+    expect(reducedStrengthPlayerRange({minPlayers: 1, maxPlayers: 2}, t))
+      .toBe('1 player');
+  });
+});
+
 describe('availabilityGroupTooltip', () => {
   test('maps each domain band kind to its translated explanation', () => {
     const {t} = translationApp();
+    const matchFormat = {minPlayers: 2, maxPlayers: 3};
 
-    expect(availabilityGroupTooltip('fullStrength', t))
+    expect(availabilityGroupTooltip('fullStrength', t, matchFormat))
       .toBe('Enough firm Yes votes to field a full-strength side.');
-    expect(availabilityGroupTooltip('withIfNecessary', t))
+    expect(availabilityGroupTooltip('withIfNecessary', t, matchFormat))
       .toBe('Full strength only if the if-necessary votes come through.');
-    expect(availabilityGroupTooltip('reducedStrength', t))
-      .toBe('Below full strength, but enough to play short-handed.');
-    expect(availabilityGroupTooltip('notPlayable', t))
+    expect(availabilityGroupTooltip('reducedStrength', t, matchFormat))
+      .toBe('Below full strength, but enough to play short-handed (2 players).');
+    expect(availabilityGroupTooltip('notPlayable', t, matchFormat))
       .toBe('Not enough available players, or a date you closed.');
   });
 });

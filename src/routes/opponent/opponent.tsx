@@ -12,6 +12,7 @@ import {
   groupByAvailabilityBands,
   groupByWeek,
   RailGroupHeading,
+  reducedStrengthPlayerRange,
   SortControl,
   sortedRows,
 } from '../partials/sort-control';
@@ -159,7 +160,9 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
           props.t('workflow_opponent_step3'),
           props.t('workflow_opponent_step4'),
         ]}
-        tip={props.t('workflow_sort_tip')}
+        tip={props.t('workflow_sort_tip', {
+          playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
+        })}
         confirmed={props.session.status === 'Confirmed'}
         confirmedNote={props.t('workflow_opponent_confirmed')}
       />
@@ -293,7 +296,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
         ) : (
            groups.map((group) => (
              <section key={group.key}>
-               <RailGroupHeading group={group} t={props.t}/>
+               <RailGroupHeading group={group} t={props.t} matchFormat={props.session.matchFormat}/>
                {group.rows.map((date) => {
                  const dt = parseIsoToPlainDateTime(date.dateTimeRange.start);
                  const hasClashes = date.ownClashes !== undefined && date.ownClashes.length > 0;

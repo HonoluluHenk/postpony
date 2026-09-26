@@ -1,5 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { App } from '../../app';
+import { DEFAULT_MATCH_FORMAT, type MatchFormat } from '../../lib/models';
 import type { AvailabilityGroupKind } from '../../lib/postponement';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../locales';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
@@ -85,6 +86,21 @@ export function availabilityGroupLabel(kind: AvailabilityGroupKind, count: numbe
   return t(AVAILABILITY_LABEL_KEYS[kind], {count: String(count)});
 }
 
+/** The localized playable player-count range below full strength. */
+export function reducedStrengthPlayerRange(
+  matchFormat: Pick<MatchFormat, 'minPlayers' | 'maxPlayers'>,
+  t: TranslateFn,
+): string {
+  const maxReducedStrengthPlayers = matchFormat.maxPlayers - 1;
+  const count = matchFormat.minPlayers === maxReducedStrengthPlayers
+                ? String(matchFormat.minPlayers)
+                : `${matchFormat.minPlayers}-${maxReducedStrengthPlayers}`;
+  const countKey = matchFormat.minPlayers === 1 && matchFormat.minPlayers === maxReducedStrengthPlayers
+                   ? 'player_count_singular'
+                   : 'player_count_plural';
+  return t(countKey, {count});
+}
+
 /** The locale key for one availability band's explanatory tooltip. */
 const AVAILABILITY_TOOLTIP_KEYS: Record<AvailabilityGroupKind, TranslationKeys> = {
   fullStrength: 'availability_full_strength_tooltip',
@@ -94,7 +110,16 @@ const AVAILABILITY_TOOLTIP_KEYS: Record<AvailabilityGroupKind, TranslationKeys> 
 };
 
 /** The translated tooltip text explaining one availability band (ADR-0027). */
-export function availabilityGroupTooltip(kind: AvailabilityGroupKind, t: TranslateFn): string {
+export function availabilityGroupTooltip(
+  kind: AvailabilityGroupKind,
+  t: TranslateFn,
+  matchFormat: Pick<MatchFormat, 'minPlayers' | 'maxPlayers'>,
+): string {
+  if (kind === 'reducedStrength') {
+    return t(AVAILABILITY_TOOLTIP_KEYS[kind], {
+      playerRange: reducedStrengthPlayerRange(matchFormat, t),
+    });
+  }
   return t(AVAILABILITY_TOOLTIP_KEYS[kind]);
 }
 
@@ -151,6 +176,7 @@ export function RailGroupHeading(props: {
     range?: string
   };
   t: TranslateFn;
+  matchFormat?: Pick<MatchFormat, 'minPlayers' | 'maxPlayers'>;
   /** An element rendered after the week range — e.g. the venue chip the vote
    *  page hoists into the heading of a same-venue week group. */
   trailing?: JSX.Element;
@@ -164,7 +190,7 @@ export function RailGroupHeading(props: {
         <span>{props.group.label}</span>
         {kind ? (
           <span class="tooltip" role="tooltip" id={tooltipId}>
-            {availabilityGroupTooltip(kind, props.t)}
+            {availabilityGroupTooltip(kind, props.t, props.matchFormat ?? DEFAULT_MATCH_FORMAT)}
           </span>
         ) : null}
       </span>

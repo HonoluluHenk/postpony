@@ -429,7 +429,7 @@ describe('OpponentPage sort control', () => {
       .toContain('<span>Not playable (2)</span>');
     // The rendered bands explain themselves in tooltips on the shared heading.
     for (const [kind, tooltip] of [
-      ['reducedStrength', 'Below full strength, but enough to play short-handed.'],
+      ['reducedStrength', 'Below full strength, but enough to play short-handed (2 players).'],
       ['notPlayable', 'Not enough available players, or a date you closed.'],
     ] as const)
     {
@@ -461,6 +461,19 @@ describe('OpponentPage sort control', () => {
       .toBeLessThan(sep1);
     expect(sep1)
       .toBeLessThan(sep22);
+  });
+
+  it('shows the match-format range in both reduced-strength help texts', () => {
+    const customSession: Postponement = {
+      ...session,
+      matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5},
+    };
+    const html = renderToString(OpponentPage(pageProps(customSession, 'en-US', {sort: 'availability'})));
+
+    expect(html)
+      .toContain('reduced strength (2-4 players)');
+    expect(html)
+      .toContain('short-handed (2-4 players).');
   });
 
   it('restores ISO-week grouping when sorted by date', () => {

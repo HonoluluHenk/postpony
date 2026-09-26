@@ -124,4 +124,4 @@ The user-facing language/region, one of `de-CH | fr-CH | it-CH | en-US` (default
 
 ## Status
 
-The lifecycle of a Postponement: `Draft → Voting → Confirmed`. `Draft` at creation, `Voting` from the first proposed-date add and again on reopen, `Confirmed` when the organizer locks a date. Reopen returns to `Voting` and increments `reopenCount`.
+The lifecycle of a Postponement: `Draft → Voting → Confirmed`. A Postponement starts in Draft, moves to Voting with its first Proposed Date, and becomes Confirmed when the Organizer locks a date; additional dates may be created only in Draft or Voting, so the Organizer must reopen a Confirmed Postponement to Voting before proposing again (`reopenCount` + 1).

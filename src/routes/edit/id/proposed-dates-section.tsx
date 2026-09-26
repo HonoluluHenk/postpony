@@ -1,6 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { type DateClashes, isDateClashing } from '../../../lib/clashes';
-import type { PostponementStatus, Team, Venue, VoteTallyItem } from '../../../lib/models';
+import type { MatchFormat, PostponementStatus, Team, Venue, VoteTallyItem } from '../../../lib/models';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn } from '../../../locales';
@@ -49,6 +49,7 @@ export const FALLBACK_VENUE_COUNT = 10;
 
 export type EditPartialsData = OwnTeamView & {
   sessionId: string;
+  matchFormat: MatchFormat;
   status: PostponementStatus;
   reopenCount: number;
   /** Which team the organizer belongs to; drives the "Available" sort. */
@@ -596,28 +597,27 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
             </article>
           );
         });
-        // A long availability band collapses behind a native disclosure so a
-        // wall of repeated tallies does not bury the stronger bands. The
-        // default state is deterministic (threshold + band kind, never user
-        // memory), so every re-render after an HTMX swap lands on the same
-        // default and can never strand a collapsed/expanded mismatch. Only the
-        // availability sort collapses; the week-grouped date view is plain.
-        const collapsible = sort === 'availability' && group.rows.length > BAND_COLLAPSE_THRESHOLD;
+        // Long availability bands collapse so repeated tallies do not bury
+        // stronger bands. Not-playable dates always stay behind a disclosure.
+        // The default is deterministic (threshold + band kind, never user
+        // memory), including after HTMX swaps. Week-grouped dates stay plain.
+        const collapsible = sort === 'availability' && (group.key === 'notPlayable'
+          || group.rows.length > BAND_COLLAPSE_THRESHOLD);
         return (
           <section key={group.key}>
             {collapsible ? (
               <details class="availability-band" open={group.key === 'fullStrength'}>
                 <summary>
-                  <RailGroupHeading group={group} t={props.t}/>
+                  <RailGroupHeading group={group} t={props.t} matchFormat={props.matchFormat}/>
                 </summary>
                 {rows}
               </details>
             ) : (
-              <>
-                <RailGroupHeading group={group} t={props.t}/>
-                {rows}
-              </>
-            )}
+               <>
+                 <RailGroupHeading group={group} t={props.t} matchFormat={props.matchFormat}/>
+                 {rows}
+               </>
+             )}
           </section>
         );
       })}

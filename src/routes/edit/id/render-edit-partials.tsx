@@ -10,7 +10,7 @@ import { organizerPasswordFromRequest } from './edit-auth';
 import { ErrorContainer } from '../../partials/error-container';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
-import { currentSortParam, type DateSort } from '../../partials/sort-control';
+import { currentSortParam, reducedStrengthPlayerRange, type DateSort } from '../../partials/sort-control';
 import type { EditGridProps, EditPartialsData } from './proposed-dates-section';
 
 function toVoteTallyItems(
@@ -71,6 +71,7 @@ export function buildEditPartialsData(
 
   return {
     sessionId: session.id,
+    matchFormat: session.matchFormat,
     status: session.status,
     reopenCount: session.reopenCount,
     organizerTeam: session.organizerTeam,
@@ -121,7 +122,9 @@ export function renderEditGridPartial(
         <OrganizerWorkflowInstructions
           t={props.t}
           confirmed={props.session.status === 'Confirmed'}
-          tip={props.t('workflow_sort_tip')}
+          tip={props.t('workflow_sort_tip', {
+            playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
+          })}
           isOob={true}
         />
       ) : null}
