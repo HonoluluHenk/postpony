@@ -162,10 +162,10 @@ export function EditPage(props: EditPageProps): JSX.Element {
     <span class="redesign-headline">
       <span>{matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '')}</span>
       {props.proposedDateTimeDisplay ? (
-        <>
+        <span class="redesign-headline-date">
           <span class="redesign-headline-sep">·</span>
           <span>{props.proposedDateTimeDisplay}</span>
-        </>
+        </span>
       ) : null}
     </span>
   );

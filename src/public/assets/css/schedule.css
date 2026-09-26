@@ -41,6 +41,14 @@
     color: var(--ink-soft);
   }
 
+  .redesign-headline-date {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-inline-start: var(--space-2);
+    white-space: nowrap;
+  }
+
   /* The one-time "bookmark this page" callout on the edit page. Intended to
      be noticed but not shout: a light card with a primary accent, rather than
      the full-bleed BeerCSS `.toast primary`. */
