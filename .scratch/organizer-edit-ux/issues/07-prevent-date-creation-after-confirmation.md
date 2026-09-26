@@ -1,0 +1,12 @@
+# 07: Prevent date creation after confirmation
+
+**What to build:** Treat Confirmed as closed to new Proposed Dates. The Organizer must reopen the Postponement to Voting before proposing another date.
+
+**Blocked by:** None (can start independently of issue 01).
+
+**Status:** ready-for-agent
+
+- [ ] A Confirmed edit page does not render the single-date Add form or the Proposed Dates Generator.
+- [ ] Direct single-date and generator submissions while Confirmed are rejected and leave the Postponement, its status, and its confirmed Proposed Date unchanged.
+- [ ] Reopening a Confirmed Postponement returns it to Voting, where both date-creation forms are available again.
+- [ ] E2E coverage verifies the creation controls are unavailable while Confirmed and available after reopening; handler/domain coverage verifies direct submissions cannot mutate a Confirmed Postponement.

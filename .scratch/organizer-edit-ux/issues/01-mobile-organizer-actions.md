@@ -1,12 +1,14 @@
 # 01: Reach organizer actions on mobile
 
-**What to build:** Let the Organizer reach Proposed Date creation, the Proposed Dates Generator, and team invitation links from a long edit page without scrolling through every Proposed Date.
+**What to build:** Give the Organizer a mobile action entry point for Add Proposed Date, the Proposed Dates Generator, and the existing sharing links, without manually scrolling through the date list.
 
 **Blocked by:** None (can start immediately).
 
 **Status:** ready-for-agent
 
-- [ ] At 390 CSS px with 20 Proposed Dates, a clearly named action entry point lets the Organizer reach Add Proposed Date, the generator, and team invitation links without manually scrolling through the full date list.
-- [ ] Shortcuts work with keyboard and screen reader, and do not obscure Proposed Date content.
-- [ ] Mobile layout has no horizontal page overflow; date cards and their controls remain usable.
-- [ ] E2E coverage verifies the action entry point and destinations from the visible page.
+- [ ] At 390 CSS px with 20 Proposed Dates in Voting, a separate row above the Proposed Dates section contains a clearly named **Organizer actions** entry point.
+- [ ] Opening the entry point shows an overlay menu that closes when a destination is selected. It may temporarily cover date cards while open, but does not persistently obscure them.
+- [ ] The menu jumps to the existing Add Proposed Date form, Proposed Dates Generator, and **Sharing links** block. It opens the Generator disclosure when needed and preserves the distinct labels for the Organizer team's Participant link and the Opponent Captain link.
+- [ ] After a shortcut is selected, keyboard and screen-reader focus moves to the destination context (its heading or disclosure summary, or the first control when there is no heading).
+- [ ] The entry point and menu work with keyboard and screen reader; at 390 CSS px there is no horizontal page overflow, and date cards and controls remain usable after the menu closes.
+- [ ] E2E coverage verifies the action entry point and all destinations from the visible page at 390 CSS px with 20 Proposed Dates in Voting.
