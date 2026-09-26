@@ -15,13 +15,16 @@ export interface WorkflowInstructionsProps {
   confirmed: boolean;
   /** Out-of-band re-render for status-changing swaps (confirm/reopen). */
   isOob?: boolean;
+  /** Start collapsed at phone widths while retaining the desktop default. */
+  compactOnMobile?: boolean;
 }
 
 /**
  * Role instructions for the organizer / opponent captain pages: a collapsible
  * "How it works" block describing the postponement workflow, or a single
  * closing note once a date is confirmed. The `open` state is persisted by
- * ui.js (`initPersistedDetails`) under `storageKey`; SSR renders it open.
+ * ui.js (`initPersistedDetails`) under `storageKey`; `compactOnMobile` keeps
+ * the organizer's long instructions closed by default on phones.
  */
 export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Element {
   return (
@@ -29,8 +32,9 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
       id={props.id}
       class="side-block workflow-instructions"
       data-persist-details={props.storageKey}
+      data-default-open={props.compactOnMobile ? 'desktop' : undefined}
       hx-swap-oob={props.isOob ? 'true' : undefined}
-      open
+      open={!props.compactOnMobile}
     >
       <summary>{props.heading}</summary>
       {props.confirmed
@@ -77,6 +81,7 @@ export function OrganizerWorkflowInstructions(props: {
       confirmedNote={props.t('workflow_organizer_confirmed')}
       confirmed={props.confirmed}
       isOob={props.isOob}
+      compactOnMobile={true}
     />
   );
 }

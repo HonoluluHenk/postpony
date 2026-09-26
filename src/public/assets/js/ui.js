@@ -657,7 +657,8 @@ export function initRedesignDisclosures() {
  * element in localStorage under the attribute's value (e.g. the role
  * instructions blocks on the organizer/opponent pages). State is read back on
  * init; the `toggle` event is captured on `document` because it does not
- * bubble. SSR renders the blocks open, so a first visit sees the guidance.
+ * bubble. `data-default-open="desktop"` uses a collapsed default at phone and
+ * tablet widths when no saved state exists.
  */
 export function initPersistedDetails() {
   function apply() {
@@ -666,6 +667,8 @@ export function initPersistedDetails() {
         const stored = localStorage.getItem(details.dataset.persistDetails);
         if (stored !== null) {
           details.open = stored === 'true';
+        } else if (details.dataset.defaultOpen === 'desktop') {
+          details.open = !window.matchMedia('(max-width: 1023px)').matches;
         }
       });
   }
@@ -680,8 +683,8 @@ export function initPersistedDetails() {
     localStorage.setItem(details.dataset.persistDetails, String(details.open));
   }, true);
 
-  // An OOB swap ships the SSR-open default; re-apply so a collapsed block
-  // stays collapsed (e.g. the organizer instructions after a confirm swap).
+  // An OOB swap restores the server-rendered state; re-apply the saved or
+  // responsive default (e.g. keep the organizer instructions compact on phones).
   document.body.addEventListener('htmx:afterSwap', apply);
 }
 

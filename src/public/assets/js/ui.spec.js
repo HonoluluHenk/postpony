@@ -1462,14 +1462,24 @@ describe('additional branch coverage', () => {
   });
 
   describe('initPersistedDetails', () => {
+    let realMatchMedia;
+
     beforeEach(() => {
+      realMatchMedia = window.matchMedia;
       document.body.innerHTML = '';
       localStorage.clear();
     });
 
-    function installDetails(open) {
+    afterEach(() => {
+      window.matchMedia = realMatchMedia;
+    });
+
+    function installDetails(open, defaultOpen) {
       const details = document.createElement('details');
       details.setAttribute('data-persist-details', 'test-key');
+      if (defaultOpen) {
+        details.dataset.defaultOpen = defaultOpen;
+      }
       if (open) {
         details.setAttribute('open', '');
       }
@@ -1501,6 +1511,24 @@ describe('additional branch coverage', () => {
       initPersistedDetails();
 
       expect(details.open).toBe(false);
+    });
+
+    it('keeps compact workflow instructions closed by default on phone widths', () => {
+      window.matchMedia = vi.fn(() => ({matches: true}));
+      const details = installDetails(false, 'desktop');
+
+      initPersistedDetails();
+
+      expect(details.open).toBe(false);
+    });
+
+    it('opens compact workflow instructions by default on desktop widths', () => {
+      window.matchMedia = vi.fn(() => ({matches: false}));
+      const details = installDetails(false, 'desktop');
+
+      initPersistedDetails();
+
+      expect(details.open).toBe(true);
     });
 
     it('persists toggles under the storage key', () => {
