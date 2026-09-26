@@ -1513,22 +1513,16 @@ describe('additional branch coverage', () => {
       expect(details.open).toBe(false);
     });
 
-    it('keeps compact workflow instructions closed by default on phone widths', () => {
-      window.matchMedia = vi.fn(() => ({matches: true}));
+    it.each([
+      {viewport: 'phone', matches: true, expectedOpen: false},
+      {viewport: 'desktop', matches: false, expectedOpen: true},
+    ])('sets compact workflow instructions default at $viewport widths', ({matches, expectedOpen}) => {
+      window.matchMedia = vi.fn(() => ({matches}));
       const details = installDetails(false, 'desktop');
 
       initPersistedDetails();
 
-      expect(details.open).toBe(false);
-    });
-
-    it('opens compact workflow instructions by default on desktop widths', () => {
-      window.matchMedia = vi.fn(() => ({matches: false}));
-      const details = installDetails(false, 'desktop');
-
-      initPersistedDetails();
-
-      expect(details.open).toBe(true);
+      expect(details.open).toBe(expectedOpen);
     });
 
     it('persists toggles under the storage key', () => {
