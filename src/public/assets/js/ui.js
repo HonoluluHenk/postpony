@@ -419,6 +419,8 @@ export function initOrganizerActionNavigation() {
     const destination = targetId ? document.getElementById(targetId) : null;
     if (!dialog || !destination || typeof dialog.close !== 'function') return;
     event.preventDefault();
+    const disclosure = destination.closest('details');
+    if (disclosure) disclosure.open = true;
     dialog.close();
     destination.focus();
   });

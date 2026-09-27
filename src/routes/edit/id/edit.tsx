@@ -134,6 +134,9 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             <a class="button outline" href="#proposedDateTime" data-organizer-action>
               {props.t('add_proposed_date')}
             </a>
+            <a class="button outline" href="#proposed-dates-generator-summary" data-organizer-action>
+              {props.t('proposed_dates_generate_section')}
+            </a>
             <div class="row items-center gap mt-4">
               <button type="button" class="button outline" data-dismiss-dialog>{props.t('cancel')}</button>
             </div>
@@ -164,7 +167,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
         </details>
         {canCreateDates ? (
           <details class="side-block side-details" open>
-            <summary>{props.t('proposed_dates_generate_section')}</summary>
+            <summary id="proposed-dates-generator-summary">{props.t('proposed_dates_generate_section')}</summary>
             <GenerateForm
               sessionId={props.sessionId}
               t={props.t}

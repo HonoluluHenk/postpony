@@ -3,7 +3,7 @@ import { EditPage } from './pages';
 import { setViewport } from './viewports';
 
 test.describe('Organizer actions', () => {
-  test('organizer can reach Add Proposed Date from keyboard-operable actions on a long phone edit page', async ({page}) => {
+  test('organizer can reach Add Proposed Date and the Generator from keyboard-operable actions on a long phone edit page', async ({page}) => {
     await setViewport(page, 'phone');
 
     const dates = Array.from({length: 20}, (_, index) =>
@@ -17,6 +17,7 @@ test.describe('Organizer actions', () => {
 
     const actionsButton = page.getByRole('button', {name: 'Organizer actions', exact: true});
     const datesHeading = page.getByRole('heading', {name: 'Proposed Dates', exact: true, level: 2});
+    const generatorSummary = page.getByText('Generate Proposed Dates', {exact: true}).last();
     await expect(actionsButton)
       .toBeVisible();
     await expect(datesHeading)
@@ -27,9 +28,15 @@ test.describe('Organizer actions', () => {
     });
     expect(actionsPrecedeDates)
       .toBe(true);
+    expect(await generatorSummary.evaluate((summary) => {
+      const disclosure = summary.closest('details');
+      return disclosure instanceof HTMLDetailsElement && !disclosure.open;
+    }))
+      .toBe(true);
 
     const dialog = page.getByRole('dialog', {name: 'Organizer actions'});
     const addDateLink = dialog.getByRole('link', {name: 'Add Proposed Date', exact: true});
+    const generatorLink = dialog.getByRole('link', {name: 'Generate Proposed Dates', exact: true});
     const cancelButton = dialog.getByRole('button', {name: 'Cancel', exact: true});
 
     await actionsButton.focus();
@@ -41,7 +48,55 @@ test.describe('Organizer actions', () => {
     await expect(page)
       .toBeAccessible();
     await expect(dialog.getByRole('link'))
-      .toHaveCount(1);
+      .toHaveCount(2);
+    await page.keyboard.press('Tab');
+    await expect(generatorLink)
+      .toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog)
+      .toBeHidden();
+    await expect(generatorSummary)
+      .toBeFocused();
+    expect(await generatorSummary.evaluate((summary) => {
+      const disclosure = summary.closest('details');
+      return disclosure instanceof HTMLDetailsElement && disclosure.open;
+    }))
+      .toBe(true);
+    await expect(page.getByRole('button', {name: 'Generate', exact: true}))
+      .toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      .toBe(true);
+    await expect(page)
+      .toBeAccessible();
+
+    await editPage.toggleVotable(0);
+    await expect(editPage.votableCheckbox(0))
+      .not
+      .toBeChecked();
+    await expect(editPage.clipboardStatus)
+      .toHaveText('Voting disabled');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(20);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      .toBe(true);
+    await actionsButton.click();
+    await expect(dialog)
+      .toBeVisible();
+    await expect(generatorLink)
+      .toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog)
+      .toBeHidden();
+    await expect(page)
+      .toBeAccessible();
+
+    await actionsButton.focus();
+    await page.keyboard.press('Enter');
+    await expect(addDateLink)
+      .toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(generatorLink)
+      .toBeFocused();
     await page.keyboard.press('Tab');
     await expect(cancelButton)
       .toBeFocused();
@@ -70,19 +125,8 @@ test.describe('Organizer actions', () => {
       .toBeHidden();
     await expect(editPage.proposedDateTimeInput)
       .toBeFocused();
-
-    await editPage.toggleVotable(0);
-    await expect(editPage.votableCheckbox(0))
-      .not
-      .toBeChecked();
     await expect(actionsButton)
       .toBeVisible();
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(20);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
-      .toBe(true);
-    await expect(page)
-      .toBeAccessible();
 
     const germanUrl = new URL(session.editUrl);
     germanUrl.searchParams.set('lang', 'de-CH');
@@ -96,12 +140,25 @@ test.describe('Organizer actions', () => {
       exact: true,
     }))
       .toBeVisible();
+    await expect(page.getByRole('dialog', {name: 'Aktionen für den Organisator'}).getByRole('link', {
+      name: 'Termine vorschlagen (Generator)',
+      exact: true,
+    }))
+      .toBeVisible();
 
     const frenchUrl = new URL(session.editUrl);
     frenchUrl.searchParams.set('lang', 'fr-CH');
     await editPage.goto(frenchUrl.toString());
-    await expect(page.getByRole('button', {name: 'Organizer actions', exact: true}))
+    const frenchActionsButton = page.getByRole('button', {name: 'Organizer actions', exact: true});
+    await expect(frenchActionsButton)
       .toBeVisible();
+    await frenchActionsButton.click();
+    await expect(page.getByRole('dialog', {name: 'Organizer actions'}).getByRole('link', {
+      name: 'Generate Proposed Dates',
+      exact: true,
+    }))
+      .toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page)
       .toBeAccessible();
   });

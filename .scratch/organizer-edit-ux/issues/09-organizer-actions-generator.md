@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] The Organizer actions overlay includes a clearly named Proposed Dates Generator destination.
-- [ ] Choosing it opens the mobile-collapsed Generator disclosure when needed, moves to the existing generator, and moves focus to its context.
-- [ ] Choosing the destination closes the overlay; the generator and date controls remain usable without horizontal page overflow.
-- [ ] The Generator shortcut remains available after an HTMX update, with localized user-facing labels.
-- [ ] E2E coverage verifies keyboard-accessible navigation to the Generator at 390 CSS px with 20 Proposed Dates in Voting and the disclosure initially closed.
+- [x] The Organizer actions overlay includes a clearly named Proposed Dates Generator destination.
+- [x] Choosing it opens the mobile-collapsed Generator disclosure when needed, moves to the existing generator, and moves focus to its context.
+- [x] Choosing the destination closes the overlay; the generator and date controls remain usable without horizontal page overflow.
+- [x] The Generator shortcut remains available after an HTMX update, with localized user-facing labels.
+- [x] E2E coverage verifies keyboard-accessible navigation to the Generator at 390 CSS px with 20 Proposed Dates in Voting and the disclosure initially closed.

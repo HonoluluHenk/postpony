@@ -10,6 +10,7 @@ import {
   initHtmx,
   initLanguage,
   initOccupancyTooltips,
+  initOrganizerActionNavigation,
   initPersistedDetails,
   initProposedDateTimePicker,
   initRedesignDisclosures,
@@ -119,6 +120,33 @@ describe('initDeleteDialogs', () => {
     dialog.close();
 
     document.body.removeChild(newTrigger);
+  });
+});
+
+describe('initOrganizerActionNavigation', () => {
+  it('opens a collapsed destination disclosure, closes the dialog, and focuses its summary', () => {
+    const dialog = document.createElement('dialog');
+    const link = document.createElement('a');
+    link.href = '#generator-summary';
+    link.dataset.organizerAction = '';
+    dialog.appendChild(link);
+
+    const disclosure = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.id = 'generator-summary';
+    disclosure.appendChild(summary);
+    document.body.append(dialog, disclosure);
+
+    initOrganizerActionNavigation();
+    dialog.showModal();
+    link.click();
+
+    expect(dialog.open).toBe(false);
+    expect(disclosure.open).toBe(true);
+    expect(document.activeElement).toBe(summary);
+
+    dialog.remove();
+    disclosure.remove();
   });
 });
 
