@@ -41,19 +41,19 @@ describe('translations registry', () => {
       expect(getTranslation('en-US', 'team_schedule_check_clean'))
         .toBe('Team schedule check: no clashes');
       expect(getTranslation('de-CH', 'team_schedule_check_clean'))
-        .toBe('Team-Spielplan geprüft: keine Terminkollisionen');
+        .toBe('Team-Spielplan geprüft: keine Überschneidungen');
       expect(getTranslation('en-US', 'clash_line_home', {time: '7:30 PM', opponent: 'Burgdorf'}))
         .toBe('Team schedule clash (home): 7:30 PM vs Burgdorf');
       expect(getTranslation('de-CH', 'clash_line_home', {time: '19:30', opponent: 'Burgdorf'}))
-        .toBe('Team-Spielplan-Kollision (Heim): 19:30 gegen Burgdorf');
+        .toBe('Überschneidung im Team-Spielplan (Heim): 19:30 gegen Burgdorf');
       expect(getTranslation('en-US', 'venue_occupancy_clean'))
         .toBe('Venue occupancy: no other home games at this venue');
       expect(getTranslation('de-CH', 'venue_occupancy_clean'))
-        .toBe('Hallenbelegung: keine weiteren Heimspiele in dieser Halle');
+        .toBe('Belegung am Austragungsort: keine weiteren Heimspiele');
       expect(getTranslation('en-US', 'venue_occupancy_line', {count: '2'}))
         .toBe('Venue occupancy: 2 other home games at this venue');
       expect(getTranslation('de-CH', 'venue_occupancy_line', {count: '2'}))
-        .toBe('Hallenbelegung: 2 weitere Heimspiele in dieser Halle');
+        .toBe('Belegung am Austragungsort: 2 weitere Heimspiele');
     });
 
     it.each(['fr-CH', 'it-CH'] as const)('uses the English fallback for %s', (locale) => {
