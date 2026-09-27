@@ -90,11 +90,45 @@
   .edit-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'rail' 'sidebar';
     gap: var(--space-5);
     align-items: start;
     max-width: var(--edit-max-width);
     margin-inline: auto;
     padding: var(--space-4) var(--space-4-5) 0;
+  }
+
+  .edit-rail-column {
+    grid-area: rail;
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .organizer-actions {
+    display: flex;
+    align-items: center;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-container-lowest);
+  }
+
+  .organizer-actions-dialog {
+    inline-size: 24rem;
+    max-inline-size: calc(100vw - var(--space-4) - var(--space-4));
+
+    h2 {
+      margin-block-start: 0;
+    }
+
+    > .button {
+      inline-size: 100%;
+    }
+
+    > .row {
+      justify-content: flex-end;
+    }
   }
 
   .edit-sidebar {
@@ -879,7 +913,7 @@
       align-self: start;
     }
 
-    .edit-rail {
+    .edit-rail-column {
       grid-area: rail;
     }
 
@@ -903,7 +937,7 @@
       grid-area: sidebar;
     }
 
-    .edit-rail {
+    .edit-rail-column {
       grid-area: rail;
     }
 

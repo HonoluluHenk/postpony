@@ -406,6 +406,24 @@ export function initDeleteDialogs() {
   });
 }
 
+/**
+ * Closes the Organizer actions dialog and focuses its selected destination.
+ * Delegated on `document`, so the entry point keeps working after HTMX swaps.
+ */
+export function initOrganizerActionNavigation() {
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-organizer-action]');
+    if (!link) return;
+    const dialog = link.closest('dialog');
+    const targetId = link.getAttribute('href')?.slice(1);
+    const destination = targetId ? document.getElementById(targetId) : null;
+    if (!dialog || !destination || typeof dialog.close !== 'function') return;
+    event.preventDefault();
+    dialog.close();
+    destination.focus();
+  });
+}
+
 // Session-scoped record of the vote control to refocus after the HTMX save
 // swap; written by initVoteForm just before the submit and cleared by
 // restoreVoteFocus once the fresh #vote-region lands. JSON `{name?, value}`.

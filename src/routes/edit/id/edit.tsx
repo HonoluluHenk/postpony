@@ -93,6 +93,7 @@ function SidebarStatus(props: {
 }
 
 export function EditGrid(props: EditPageProps): JSX.Element {
+  const canCreateDates = canCreateProposedDates(props.status);
   const venueOptions = props.venues.length > 0
                        ? props.venues.map((venue) => (
       <option key={venue.venueNumber} value={venue.venueNumber}>
@@ -108,7 +109,37 @@ export function EditGrid(props: EditPageProps): JSX.Element {
 
   return (
     <div id="edit-grid" class="edit-grid">
-      <ProposedDatesRail {...props} />
+      <div class="edit-rail-column">
+        {canCreateDates ? (
+          <div class="organizer-actions">
+            <button
+              type="button"
+              class="button outline"
+              data-open-dialog="organizer-actions-dialog"
+              aria-haspopup="dialog"
+              aria-controls="organizer-actions-dialog"
+            >
+              {props.t('organizer_actions')}
+            </button>
+          </div>
+        ) : null}
+        <ProposedDatesRail {...props} />
+        {canCreateDates ? (
+          <dialog
+            id="organizer-actions-dialog"
+            class="organizer-actions-dialog padding small-round surface"
+            aria-labelledby="organizer-actions-dialog-title"
+          >
+            <h2 id="organizer-actions-dialog-title">{props.t('organizer_actions')}</h2>
+            <a class="button outline" href="#proposedDateTime" data-organizer-action>
+              {props.t('add_proposed_date')}
+            </a>
+            <div class="row items-center gap mt-4">
+              <button type="button" class="button outline" data-dismiss-dialog>{props.t('cancel')}</button>
+            </div>
+          </dialog>
+        ) : null}
+      </div>
       <div class="edit-sidebar">
         <SidebarStatus status={props.status} reopenCount={props.reopenCount} sessionId={props.sessionId} t={props.t}
                        organizerPassword={props.organizerPassword}/>

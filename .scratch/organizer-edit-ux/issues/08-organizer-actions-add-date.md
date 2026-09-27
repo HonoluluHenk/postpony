@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] At 390 CSS px with 20 Proposed Dates in Voting, a separate row above the Proposed Dates section contains a clearly named **Organizer actions** entry point.
-- [ ] The entry point opens a keyboard- and screen-reader-operable overlay with an Add Proposed Date destination.
-- [ ] Choosing Add Proposed Date closes the overlay, moves to the existing form, and moves focus to its context.
-- [ ] The overlay may temporarily cover date cards while open but does not persistently obstruct them; the page has no horizontal overflow and date controls remain usable after it closes.
-- [ ] The entry point remains available after an HTMX update, and its user-facing labels follow the existing locale policy.
-- [ ] E2E coverage verifies the entry point and Add destination at 390 CSS px with 20 Proposed Dates in Voting.
+- [x] At 390 CSS px with 20 Proposed Dates in Voting, a separate row above the Proposed Dates section contains a clearly named **Organizer actions** entry point.
+- [x] The entry point opens a keyboard- and screen-reader-operable overlay with an Add Proposed Date destination.
+- [x] Choosing Add Proposed Date closes the overlay, moves to the existing form, and moves focus to its context.
+- [x] The overlay may temporarily cover date cards while open but does not persistently obstruct them; the page has no horizontal overflow and date controls remain usable after it closes.
+- [x] The entry point remains available after an HTMX update, and its user-facing labels follow the existing locale policy.
+- [x] E2E coverage verifies the entry point and Add destination at 390 CSS px with 20 Proposed Dates in Voting.

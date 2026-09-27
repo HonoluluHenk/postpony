@@ -100,6 +100,7 @@
   "opponent_votable_enabled": "Date restored to your poll",
   "opponent_votable_toggle": "Your team may vote on this date",
   "opponent_votable_toggle_aria": "Your team may vote on <%= it.date %>",
+  "organizer_actions": "Organizer actions",
   "organizer_join_note": "You can use your team's invitation link to join and vote as a team member.",
   "original_match_date_time_invalid": "Please provide a valid date and time for the original match",
   "original_match_date_time_label": "Original Match Date & Time",

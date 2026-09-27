@@ -100,6 +100,7 @@
   "opponent_votable_enabled": "Termin wieder in Ihre Abstimmung aufgenommen",
   "opponent_votable_toggle": "Deine Mannschaft darf über diesen Termin abstimmen",
   "opponent_votable_toggle_aria": "Deine Mannschaft darf über <%= it.date %> abstimmen",
+  "organizer_actions": "Aktionen für den Organisator",
   "organizer_join_note": "Als Organisator kannst du den Einladungslink deiner Mannschaft verwenden, um beizutreten und abzustimmen.",
   "original_match_date_time_invalid": "Bitte geben Sie ein gültiges Datum und eine gültige Uhrzeit für das ursprüngliche Spiel an",
   "original_match_date_time_label": "Datum & Uhrzeit des ursprünglichen Spiels",

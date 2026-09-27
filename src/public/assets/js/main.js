@@ -6,6 +6,7 @@ import {
   initHtmx,
   initClipboard,
   initDeleteDialogs,
+  initOrganizerActionNavigation,
   initFocusManagement,
   initOccupancyTooltips,
   initSortRadios,
@@ -44,6 +45,7 @@ window.addEventListener('load', () => {
   initHtmx(spinner);
   initClipboard();
   initDeleteDialogs();
+  initOrganizerActionNavigation();
   initFocusManagement();
   initOccupancyTooltips();
   initProposedDateTimePicker();
