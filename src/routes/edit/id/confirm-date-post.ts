@@ -2,6 +2,7 @@ import type { App } from '../../../app';
 import { isDateClashing } from '../../../lib/clashes';
 import type { Postponement } from '../../../lib/models';
 import { runEditCommand } from './run-edit-command';
+import { renderEditPartials } from './render-edit-partials';
 
 /**
  * Whether the date the session is confirmed on carries a Clash. Judged from
@@ -21,6 +22,9 @@ export const handleConfirmDatePost = (app: App): Promise<Response> => {
     apply: (rules, session) => {
       const updated = rules.confirmDate(session, proposedDateId);
       didConfirmDate = updated !== session;
+      if (!didConfirmDate && !app.isPartial) {
+        return app.html(renderEditPartials(app, session, {statusMessage: app.t('confirm_not_accepted')}));
+      }
       return updated;
     },
     // One polite announcement per action. `confirmDate` is a no-op (returns the

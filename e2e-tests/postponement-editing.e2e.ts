@@ -660,7 +660,7 @@ test.describe('Postponement Editing', () => {
 
     await expect(editPage.confirmButton(0))
       .toBeDisabled();
-    await expect(editPage.proposedDateRows.nth(0).getByText(confirmEligibilityMessage, {exact: true}))
+    await expect(page.getByText(confirmEligibilityMessage, {exact: true}))
       .toBeVisible();
     await expect(editPage.status)
       .toContainText('Voting');
@@ -689,7 +689,7 @@ test.describe('Postponement Editing', () => {
     await editPage.goto(session.editUrl);
     await expect(editPage.confirmButton(0))
       .toBeDisabled();
-    await expect(editPage.proposedDateRows.nth(0).getByText(confirmEligibilityMessage, {exact: true}))
+    await expect(page.getByText(confirmEligibilityMessage, {exact: true}))
       .toBeVisible();
     await expect(editPage.status)
       .toContainText('Voting');

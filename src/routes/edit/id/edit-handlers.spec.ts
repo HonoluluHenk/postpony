@@ -2069,14 +2069,16 @@ describe('edit handlers', () => {
       const app = editApp({
         params: {id: session.id},
         queries: {proposedDateId: 'pd-2'},
-        headers: {'HX-Request': 'true'},
       });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
-      const html = await (await handleConfirmDatePost(app)).text();
+      const response = await handleConfirmDatePost(app);
+      const html = await response.text();
 
       const stored = (await app.store.get(session.id))?.session;
+      expect(response.status)
+        .toBe(200);
       expect(stored?.status)
         .toBe('Confirmed');
       expect(stored?.confirmedProposedDateId)
@@ -2085,7 +2087,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
       expect(html)
         .not
         .toContain('Date confirmed');
