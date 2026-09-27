@@ -40,6 +40,22 @@ test.describe('Organizer actions', () => {
     const sharingLinksLink = dialog.getByRole('link', {name: 'Sharing links', exact: true});
     const cancelButton = dialog.getByRole('button', {name: 'Cancel', exact: true});
 
+    async function chooseSharingLinksFromMenu(): Promise<void> {
+      await actionsButton.focus();
+      await page.keyboard.press('Enter');
+      await expect(addDateLink)
+        .toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(generatorLink)
+        .toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(sharingLinksLink)
+        .toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(dialog)
+        .toBeHidden();
+    }
+
     await actionsButton.focus();
     await page.keyboard.press('Enter');
     await expect(dialog)
@@ -70,19 +86,7 @@ test.describe('Organizer actions', () => {
     await expect(page)
       .toBeAccessible();
 
-    await actionsButton.focus();
-    await page.keyboard.press('Enter');
-    await expect(addDateLink)
-      .toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(generatorLink)
-      .toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(sharingLinksLink)
-      .toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(dialog)
-      .toBeHidden();
+    await chooseSharingLinksFromMenu();
 
     const sharingLinksHeading = page.getByRole('heading', {
       name: 'Invite participants using these links:',
@@ -127,17 +131,7 @@ test.describe('Organizer actions', () => {
     await page.goBack();
     await expect(page)
       .toHaveURL(session.editUrl);
-    await actionsButton.focus();
-    await page.keyboard.press('Enter');
-    await expect(addDateLink)
-      .toBeFocused();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(sharingLinksLink)
-      .toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(dialog)
-      .toBeHidden();
+    await chooseSharingLinksFromMenu();
     await expect(sharingLinksHeading)
       .toBeFocused();
     await page.keyboard.press('Tab');

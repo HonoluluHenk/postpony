@@ -20,3 +20,9 @@ No other standards findings.
 No scope creep or user-facing behavior issue found. The change targets the existing sharing-links heading and reuses existing links.
 
 Summary: Standards has 1 deferred arc42 handoff and 1 non-blocking duplication judgment call; Spec has 1 partial-coverage finding. Ticket 01 owns the deferred arc42 update.
+
+## Resolution
+
+- The repeated keyboard traversal now uses `chooseSharingLinksFromMenu()`.
+- The existing away-Organizer E2E flow now verifies the Participant link uses the Organizer team's away-side URL, the Opponent Captain link stays distinct, and no Opponent-team Participant link appears.
+- arc42 remains deferred to ticket 01 as required by the ticket boundary.

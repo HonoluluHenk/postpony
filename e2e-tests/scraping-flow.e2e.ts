@@ -159,6 +159,27 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.homePlayerList)
       .toContainText('Nemeth, Philippe-Janos');
 
+    const ownTeamParticipantLink = page.getByRole('link', {
+      name: 'My team invitation link (Ostermundigen)',
+      exact: true,
+    });
+    const opponentCaptainLink = page.getByRole('link', {
+      name: 'Opponent captain link (Thun)',
+      exact: true,
+    });
+    await expect(ownTeamParticipantLink)
+      .toBeVisible();
+    await expect(ownTeamParticipantLink)
+      .toHaveAttribute('href', /\/join\/[^/]+\/away\?token=.+/);
+    await expect(opponentCaptainLink)
+      .toBeVisible();
+    await expect(opponentCaptainLink)
+      .toHaveAttribute('href', /\/opponent\/[^?]+\?opponentCaptainPassword=.+/);
+    await expect(page.getByRole('link', {name: /^(My team invitation link|Opponent captain link)/}))
+      .toHaveCount(2);
+    await expect(page.getByRole('link', {name: /^Opponent team invitation link/}))
+      .toHaveCount(0);
+
     await expect(page)
       .toBeAccessible();
   });
