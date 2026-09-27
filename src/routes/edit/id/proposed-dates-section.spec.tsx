@@ -186,9 +186,9 @@ describe('ProposedDatesRail date chips', () => {
     expect(html)
       .toContain('role="group"');
     expect(html)
-      .toContain('aria-label="Schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
+      .toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
     expect(html)
-      .toContain('<span class="chip chip--error">Home: 7:00 PM vs Opponent</span>');
+      .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>');
     expect(html)
       .toContain('<span class="chip venue-chip">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
   });
@@ -208,7 +208,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--clean">No other games</span>');
+      .toContain('<span class="chip chip--clean">Team schedule check: no clashes</span>');
   });
 
   it('renders the not-checked chip when the schedule check cannot run', () => {
@@ -225,7 +225,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip">Not checked</span>');
+      .toContain('<span class="chip">Team schedule: not checked</span>');
   });
 
   it('renders the venue-occupancy clean chip when the venue is free', () => {
@@ -243,7 +243,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--clean">Venue empty</span>');
+      .toContain('<span class="chip chip--clean">Venue occupancy: no other home games at this venue</span>');
   });
 
   it('renders the venue-occupancy warn chip with the count when the venue is busy', () => {
@@ -261,7 +261,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--warn">2 other games at this venue</span>');
+      .toContain('<span class="chip chip--warn">Venue occupancy: 2 other home games at this venue</span>');
   });
 
   it('renders the single-game occupancy line for a count of one', () => {
@@ -279,7 +279,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--warn">1 other game at this venue</span>');
+      .toContain('<span class="chip chip--warn">Venue occupancy: 1 other home game at this venue</span>');
   });
 
   it('renders the Accepted chip for a date the opponent accepted', () => {

@@ -200,7 +200,7 @@ function DateChips(props: {
       );
     }
   } else if (clean) {
-    chips.push(<span class="chip chip--clean">{t('clash_check_clean')}</span>);
+    chips.push(<span class="chip chip--clean">{t('team_schedule_check_clean')}</span>);
   } else if (!props.clashCheckable) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
   }
@@ -581,9 +581,11 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
           const dt = parseIsoToPlainDateTime(row.dateTimeRange.start);
           const hasClashes = isDateClashing(row.clashes);
           const isClean = row.clashes !== undefined && !hasClashes;
-          const ariaLabel = hasClashes ? props.t('clash_row_label', {date: row.display}) : isClean
-                                                                                           ? props.t('clash_row_clean_label', {date: row.display})
-                                                                                           : undefined;
+          const ariaLabel = hasClashes
+                            ? props.t('team_schedule_clash_row_label', {date: row.display})
+                            : isClean
+                              ? props.t('team_schedule_clean_row_label', {date: row.display})
+                              : undefined;
           return (
             <article key={row.id} class={`date-row${hasClashes ? ' clash-row' : ''}`}
                      role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>

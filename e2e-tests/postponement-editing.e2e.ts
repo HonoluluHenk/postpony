@@ -592,15 +592,15 @@ test.describe('Postponement Editing', () => {
     const editPage = new EditPage(page);
 
     const cleanRow = editPage.proposedDateRows.nth(0);
-    await expect(cleanRow.locator('.date-chips .chip--clean', {hasText: 'No other games'}))
+    await expect(cleanRow.getByText('Team schedule check: no clashes', {exact: true}))
       .toBeVisible();
-    await expect(cleanRow.locator('.date-chips .chip--clean', {hasText: 'Venue empty'}))
+    await expect(cleanRow.getByText('Venue occupancy: no other home games at this venue', {exact: true}))
       .toBeVisible();
 
     const clashRow = editPage.proposedDateRows.nth(1);
     await expect(clashRow)
       .toHaveClass(/clash-row/);
-    await expect(clashRow.locator('.date-chips .chip--error'))
+    await expect(clashRow.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
 
     await expect(page)

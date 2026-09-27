@@ -44,7 +44,7 @@ test.describe('Clash checks', () => {
     await expect(page.locator('.toast.success')
       .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Home: 7:30 PM vs Burgdorf'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
     // Auto-deselected: the clashing date stays in the list with its clash chip
     // but its votable switch is off.
@@ -57,7 +57,7 @@ test.describe('Clash checks', () => {
     await expect(page.locator('.toast.success')
       .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('No other games'))
+    await expect(editPage.proposedDateList.getByText('Team schedule check: no clashes', {exact: true}))
       .toBeVisible();
     // Rows sort chronologically: the clean date (10 Oct) leads and stays
     // votable, the clashing date (4 Dec) follows and stays deselected.
@@ -67,7 +67,7 @@ test.describe('Clash checks', () => {
       .not
       .toBeChecked();
     // The clashing date still shows its line after the re-check.
-    await expect(editPage.proposedDateList.getByText('Home: 7:30 PM vs Burgdorf'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
 
     // 4. The manual refresh action exists and keeps the same snapshot.
@@ -85,9 +85,9 @@ test.describe('Clash checks', () => {
     const joinPage = await new JoinPage(page)
       .goto(awayHref);
     await joinPage.join('Clash Watcher');
-    await expect(joinPage.voteForm.getByText('Home: 7:30 PM vs Burgdorf'))
+    await expect(joinPage.voteForm.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf'))
       .toHaveCount(0);
-    await expect(joinPage.voteForm.getByText('No other games'))
+    await expect(joinPage.voteForm.getByText('Team schedule check: no clashes'))
       .toHaveCount(0);
 
     await expect(page)
@@ -123,9 +123,15 @@ test.describe('Clash checks', () => {
     await expect(page.locator('.toast.success')
       .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
-    // The occupancy count renders per proposed date alongside the clash lines.
-    await expect(editPage.proposedDateList.getByText('1 other game at this venue'))
+    // This date is schedule-clean; its occupied venue remains a separate status.
+    const occupiedRow = editPage.proposedDateRows.nth(0);
+    await expect(occupiedRow.getByText('Team schedule check: no clashes', {exact: true}))
       .toBeVisible();
+    await expect(occupiedRow.getByText('Venue occupancy: 1 other home game at this venue', {exact: true}))
+      .toBeVisible();
+    // Venue Occupancy alone is informational and does not close the date.
+    await expect(editPage.votableCheckbox(0))
+      .toBeChecked();
     // The occupancy count chip is painted with the informational warning
     // container/on-container pair: at least one other match occupies the venue
     // (Venue Occupancy > 0), deliberately distinct from the error clash tint,

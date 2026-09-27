@@ -23,7 +23,47 @@ const NEW_STRING_KEYS = [
   'vote_set_all_aria_label',
 ] as const satisfies readonly TranslationKeys[];
 
+const PROPOSED_DATE_STATUS_KEYS = [
+  'clash_check_not_checked',
+  'clash_line_away',
+  'clash_line_home',
+  'team_schedule_check_clean',
+  'team_schedule_clash_row_label',
+  'team_schedule_clean_row_label',
+  'venue_occupancy_clean',
+  'venue_occupancy_line',
+  'venue_occupancy_line_one',
+] as const satisfies readonly TranslationKeys[];
+
 describe('translations registry', () => {
+  describe('Proposed Date schedule and venue status labels', () => {
+    it('distinguishes team-schedule Clash results from Venue Occupancy in English and German', () => {
+      expect(getTranslation('en-US', 'team_schedule_check_clean'))
+        .toBe('Team schedule check: no clashes');
+      expect(getTranslation('de-CH', 'team_schedule_check_clean'))
+        .toBe('Team-Spielplan geprüft: keine Terminkollisionen');
+      expect(getTranslation('en-US', 'clash_line_home', {time: '7:30 PM', opponent: 'Burgdorf'}))
+        .toBe('Team schedule clash (home): 7:30 PM vs Burgdorf');
+      expect(getTranslation('de-CH', 'clash_line_home', {time: '19:30', opponent: 'Burgdorf'}))
+        .toBe('Team-Spielplan-Kollision (Heim): 19:30 gegen Burgdorf');
+      expect(getTranslation('en-US', 'venue_occupancy_clean'))
+        .toBe('Venue occupancy: no other home games at this venue');
+      expect(getTranslation('de-CH', 'venue_occupancy_clean'))
+        .toBe('Hallenbelegung: keine weiteren Heimspiele in dieser Halle');
+      expect(getTranslation('en-US', 'venue_occupancy_line', {count: '2'}))
+        .toBe('Venue occupancy: 2 other home games at this venue');
+      expect(getTranslation('de-CH', 'venue_occupancy_line', {count: '2'}))
+        .toBe('Hallenbelegung: 2 weitere Heimspiele in dieser Halle');
+    });
+
+    it.each(['fr-CH', 'it-CH'] as const)('uses the English fallback for %s', (locale) => {
+      for (const key of PROPOSED_DATE_STATUS_KEYS) {
+        expect(translations[locale][key])
+          .toBe(translations['en-US'][key]);
+      }
+    });
+  });
+
   describe('auto-derived key set', () => {
     it('includes every new proposed-date-generator key as a TranslationKeys member', () => {
       for (const key of NEW_STRING_KEYS) {

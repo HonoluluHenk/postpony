@@ -237,13 +237,13 @@ test.describe('Opponent Captain', () => {
 
     // The edit page shows both sides: the both-sides date carries a Home and
     // an Away line, the organizer-only date its Home line.
-    await expect(editPage.proposedDateList.getByText('Home: 12:00 AM vs Heimberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Heimberg'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Away: 12:00 AM vs Aarberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Aarberg'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Home: 12:00 AM vs Port'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Port'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Away: 7:30 PM vs Burgdorf'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf'))
       .toBeVisible();
 
     const opponentPage = await new OpponentPage(page)
@@ -367,9 +367,9 @@ test.describe('Opponent Captain', () => {
     // byte-identical: the edit page still shows both lines, and the symmetric
     // votable switch never flipped.
     await editPage.goto(session.editUrl);
-    await expect(editPage.proposedDateList.getByText('Home: 12:00 AM vs Heimberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Heimberg'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Away: 12:00 AM vs Aarberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Aarberg'))
       .toBeVisible();
     for (const index of [0, 2, 3]) {
       await expect(editPage.votableCheckbox(index))

@@ -1079,9 +1079,9 @@ describe('edit handlers', () => {
         expect(saveSpy)
           .toHaveBeenCalledTimes(1);
         expect(html)
-          .toContain('Home: 7:00 PM vs Guest Team');
+          .toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
         expect(html)
-          .toContain('Away: 7:00 PM vs Home Team');
+          .toContain('Team schedule clash (away): 7:00 PM vs Home Team');
       });
 
       test('generator run: fetches once per team, attaches the clash data to every added date, and saves once', async () => {
@@ -1297,7 +1297,7 @@ describe('edit handlers', () => {
           .toContain('id="proposed-dates-management"');
         expect(html)
           .not
-          .toContain('Not checked');
+          .toContain('Team schedule: not checked');
       });
 
       test('single add: a transient scrape failure marks the clash data stale', async () => {
@@ -1388,7 +1388,7 @@ describe('edit handlers', () => {
         expect(stored?.proposedDates[0]?.votable)
           .toBe(true);
         expect(html)
-          .toContain('Not checked');
+          .toContain('Team schedule: not checked');
       });
 
       describe('venue occupancy', () => {
@@ -1436,7 +1436,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.clashes)
             .toEqual({home: [], away: []});
           expect(html)
-            .toContain('1 other game at this venue');
+            .toContain('Venue occupancy: 1 other home game at this venue');
         });
 
         test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
@@ -1492,7 +1492,7 @@ describe('edit handlers', () => {
             .toEqual({home: [], away: []});
           expect(html)
             .not
-            .toContain('other games at this venue');
+            .toContain('Venue occupancy:');
         });
 
         test('a clean occupancy (zero count) renders the clean line, not the count', async () => {
@@ -1521,10 +1521,10 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toEqual({count: 0, matches: []});
           expect(html)
-            .toContain('Venue empty');
+            .toContain('Venue occupancy: no other home games at this venue');
           expect(html)
             .not
-            .toContain('other games at this venue');
+            .toContain('Venue occupancy: 0');
         });
 
         test('a home championship without a season window skips the occupancy fetch, clashes still attach', async () => {
@@ -1549,7 +1549,7 @@ describe('edit handlers', () => {
             .toEqual({home: [], away: []});
           expect(html)
             .not
-            .toContain('other games at this venue');
+            .toContain('Venue occupancy:');
         });
       });
     });
@@ -2359,7 +2359,7 @@ describe('edit handlers', () => {
         .toHaveBeenCalledTimes(1);
       // The refreshed rows render immediately, without a failure notice.
       expect(html)
-        .toContain('Home: 7:00 PM vs Guest Team');
+        .toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
       expect(html)
         .not
         .toContain('showing the previous results');
@@ -2387,7 +2387,7 @@ describe('edit handlers', () => {
         .toBe(true);
       // The stale snapshot still renders, and the organizer sees the failure notice.
       expect(html)
-        .toContain('Home: 8:00 AM vs Old Opp');
+        .toContain('Team schedule clash (home): 8:00 AM vs Old Opp');
       expect(html)
         .toContain('showing the previous results');
       // The failure notice already explains the state, so the stale notice is suppressed.
@@ -2493,7 +2493,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates[0]?.clashes)
         .toEqual({home: [], away: []});
       expect(html)
-        .toContain('1 other game at this venue');
+        .toContain('Venue occupancy: 1 other home game at this venue');
     });
   });
 

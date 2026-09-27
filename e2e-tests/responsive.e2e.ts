@@ -196,8 +196,8 @@ test.describe('Proposed date row full visibility', () => {
       await expectFullyWithin(firstRow, dateCell);
 
       // Both check chips stay on the clean row.
-      const cleanChip = firstRow.locator('.chip--clean', {hasText: 'No other games'});
-      const venueChip = firstRow.locator('.chip--clean', {hasText: 'Venue empty'});
+      const cleanChip = firstRow.getByText('Team schedule check: no clashes', {exact: true});
+      const venueChip = firstRow.getByText('Venue occupancy: no other home games at this venue', {exact: true});
       await expect(cleanChip)
         .toBeVisible();
       await expect(venueChip)
@@ -209,9 +209,9 @@ test.describe('Proposed date row full visibility', () => {
       const clashRow = editPage.proposedDateRows.nth(1);
       await expect(clashRow)
         .toHaveClass(/clash-row/);
-      await expect(clashRow.locator('.chip--error'))
+      await expect(clashRow.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
         .toBeVisible();
-      await expectFullyWithin(clashRow, clashRow.locator('.chip--error'));
+      await expectFullyWithin(clashRow, clashRow.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}));
 
       await expect(page)
         .toBeAccessible();
