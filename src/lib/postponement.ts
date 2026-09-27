@@ -90,6 +90,11 @@ export function sortedProposedDates(dates: readonly ProposedDate[]): ProposedDat
   );
 }
 
+/** Proposed Dates can be created only while a Postponement is Draft or Voting. */
+export function canCreateProposedDates(status: Postponement['status']): boolean {
+  return status === 'Draft' || status === 'Voting';
+}
+
 /**
  * The Postponement domain module: the rules for one postponement, as pure operations that
  * take a session and return a new session (handlers write it back to the store).
@@ -244,6 +249,7 @@ export class PostponementRules {
    * The first date moves the session from `Draft` to `Voting`; later adds keep `Voting`.
    * New dates are votable by both teams immediately. A `venueNumber` is stored when
    * given; absence leaves the field undefined (read-time default: venue 1).
+   * Returns `undefined` when the Postponement is Confirmed.
    */
   proposeDate(
     session: Postponement,
@@ -253,8 +259,12 @@ export class PostponementRules {
   ): {
     session: Postponement;
     proposedDate: ProposedDate
-  }
+  } | undefined
   {
+    if (!canCreateProposedDates(session.status)) {
+      return undefined;
+    }
+
     // Placeholder: the UI collects a single instant, not a duration, so start and end
     // match pending a real duration model.
     const proposedDate: ProposedDate = {

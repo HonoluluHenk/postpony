@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import { applyClashCheckResult } from '../../../lib/clashes';
+import { canCreateProposedDates } from '../../../lib/postponement';
 import {
   MAX_TUPLES,
   MAX_FORWARD_WEEKS_FROM_ORIGINAL,
@@ -55,6 +56,12 @@ function organizerQuery(app: App): string {
 
 function redirectAfterEdit(app: App, session: Postponement): Response {
   return app.redirect(`/edit/${session.id}?organizerPassword=${organizerQuery(app)}`);
+}
+
+function requireDateCreationOpen(app: App, session: Postponement): void {
+  if (!canCreateProposedDates(session.status)) {
+    app.failure(app.t('confirmed_date_creation_closed'), 409);
+  }
 }
 
 interface ParsedTuples {
@@ -228,6 +235,7 @@ function handleTupleSubmit(
   return runEditCommand(app, {
     redirectTo: `/edit/${id}`,
     apply: async (rules, session) => {
+      requireDateCreationOpen(app, session);
       const rawTimes = Array.isArray(values['time[]'])
                        ? values['time[]'].filter((value): value is string => typeof value === 'string')
                        : [];
@@ -365,7 +373,8 @@ function handleTupleSubmit(
       let updated = session;
       const addedIds: string[] = [];
       for (const startIso of generated.added) {
-        const proposed = rules.proposeDate(updated, startIso, 'organizer', venueNumber);
+        const proposed = rules.proposeDate(updated, startIso, 'organizer', venueNumber)
+          ?? app.failure(app.t('confirmed_date_creation_closed'), 409);
         updated = proposed.session;
         addedIds.push(proposed.proposedDate.id);
       }
@@ -396,6 +405,7 @@ function handleSingleSubmit(
   return runEditCommand(app, {
     redirectTo: `/edit/${id}`,
     apply: async (rules, session) => {
+      requireDateCreationOpen(app, session);
       const rawDateTime = typeof values['proposedDateTime'] === 'string' ? values['proposedDateTime'] : '';
       const rawVenueNumber = typeof values['venueNumber'] === 'string' ? values['venueNumber'] : undefined;
       const validation = v.safeParse(buildSingleDateSchema(app, session.venues), {
@@ -422,7 +432,8 @@ function handleSingleSubmit(
       // ponytail: the schema's `check` predicate already guarantees `parsed` is defined.
       // Use ?-chained parse so the lint ban on non-null assertions stays clean.
       const parsedOrFail = parsed ?? app.failure(app.t('proposed_date_time_invalid'));
-      const proposed = rules.proposeDate(session, parsedOrFail.toString(), 'organizer', venueNumber);
+      const proposed = rules.proposeDate(session, parsedOrFail.toString(), 'organizer', venueNumber)
+        ?? app.failure(app.t('confirmed_date_creation_closed'), 409);
       const updated = await withClashCheck(proposed.session, [proposed.proposedDate.id]);
 
       extras = {

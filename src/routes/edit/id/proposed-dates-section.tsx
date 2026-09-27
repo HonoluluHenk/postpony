@@ -5,6 +5,7 @@ import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/t
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn } from '../../../locales';
 import { localeConfig, weekdayLabels } from '../../../locales';
+import { canCreateProposedDates } from '../../../lib/postponement';
 import {
   type AvailabilityBand,
   BAND_COLLAPSE_THRESHOLD,
@@ -516,6 +517,7 @@ function TeamTallies(props: {
 
 export function ProposedDatesRail(props: EditGridProps): JSX.Element {
   const confirmed = props.status === 'Confirmed';
+  const canCreateDates = canCreateProposedDates(props.status);
   const roster = props.organizerPlayers.map((p) => ({id: p.id, name: p.name}));
   const venueOptions = props.venues.length > 0
                        ? props.venues.map((venue) => (
@@ -640,7 +642,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         <p class="muted mt-2">{props.t('proposed_dates_none')}</p>
       ) : null}
 
-      {!confirmed ? (
+      {canCreateDates ? (
         <AddDateForm
           sessionId={props.sessionId}
           t={props.t}

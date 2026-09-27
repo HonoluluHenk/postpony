@@ -54,6 +54,36 @@ function editApp(options: MockOptions = {}): App {
   });
 }
 
+async function expectConfirmedDateCreationRejected(body: Record<string, unknown>): Promise<void> {
+  const confirmedDate = aProposedDate({id: 'confirmed-date'});
+  const session = seedSession({
+    status: 'Confirmed',
+    confirmedProposedDateId: confirmedDate.id,
+    originalMatchDateTime: '2026-09-02T16:00',
+    proposedDates: [confirmedDate],
+  });
+  const app = editApp({
+    params: {id: session.id},
+    headers: {'HX-Request': 'true'},
+    body,
+  });
+  await app.store.save(session, 0);
+  const saveSpy = vi.spyOn(app.store, 'save');
+
+  await expect(handleEditProposedDatesPost(app))
+    .rejects
+    .toMatchObject({
+      status: 409,
+      message: 'Reopen the Postponement to Voting before adding Proposed Dates.',
+    });
+
+  expect((await app.store.get(session.id))?.session)
+    .toEqual(session);
+  expect(saveSpy)
+    .not
+    .toHaveBeenCalled();
+}
+
 async function expectForbidden(promise: Promise<Response>): Promise<void> {
   const error = await promise.catch((e: unknown) => e);
   expect(error)
@@ -197,6 +227,19 @@ describe('edit handlers', () => {
         .toHaveLength(0);
       expect(response.status)
         .toBe(302);
+    });
+
+    test('rejects a single-date submission while Confirmed without changing the session', async () => {
+      await expectConfirmedDateCreationRejected({proposedDateTime: '09/01/2025 08:00 pm'});
+    });
+
+    test('rejects a generator submission while Confirmed without changing the session', async () => {
+      await expectConfirmedDateCreationRejected({
+        generate: 'tuple',
+        'time[]': ['8:00 pm'],
+        fromDate: FROM_TOKEN,
+        toDate: TO_TOKEN_ANCHOR,
+      });
     });
 
     describe('single-date venue number', () => {

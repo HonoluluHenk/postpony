@@ -1,10 +1,17 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from './__test-utils__/builders';
-import { DEFAULT_CLUB_ID, DEFAULT_MATCH_FORMAT, type ProposedDate, type Vote } from './models';
+import {
+  DEFAULT_CLUB_ID,
+  DEFAULT_MATCH_FORMAT,
+  type Postponement,
+  type ProposedDate,
+  type Vote,
+} from './models';
 import {
   type AvailabilityGroup,
   type AvailabilityGroupKind,
   type CreatePostponementInput,
+  canCreateProposedDates,
   derivePostponementName,
   PostponementRules,
   sortedProposedDates,
@@ -24,6 +31,17 @@ class FakePostponementRules extends PostponementRules {
   override now(): string {
     return '2025-01-01T00:00:00.000Z';
   }
+}
+
+function successfulProposal(
+  session: Postponement,
+  start: string,
+): NonNullable<ReturnType<PostponementRules['proposeDate']>> {
+  const result = new FakePostponementRules().proposeDate(session, start, 'organizer');
+  if (result === undefined) {
+    throw new Error('Expected date proposal to succeed');
+  }
+  return result;
 }
 
 describe('postponement', () => {
@@ -78,6 +96,17 @@ describe('postponement', () => {
 
       expect(dates.map((pd) => pd.id))
         .toEqual(['pd-later', 'pd-earlier']);
+    });
+  });
+
+  describe('canCreateProposedDates', () => {
+    test.each([
+      ['Draft', true],
+      ['Voting', true],
+      ['Confirmed', false],
+    ] as const)('allows date creation for %s: %s', (status, expected) => {
+      expect(canCreateProposedDates(status))
+        .toBe(expected);
     });
   });
 
@@ -208,7 +237,7 @@ describe('postponement', () => {
       const {
         session,
         proposedDate,
-      } = new FakePostponementRules().proposeDate(aSession(), '2025-09-01T20:00', 'organizer');
+      } = successfulProposal(aSession(), '2025-09-01T20:00');
 
       expect(proposedDate.dateTimeRange.start)
         .toBe(proposedDate.dateTimeRange.end);
@@ -223,7 +252,7 @@ describe('postponement', () => {
     });
 
     test('moves a Draft session to Voting on the first add', () => {
-      const {session} = new FakePostponementRules().proposeDate(aSession({status: 'Draft'}), '2025-09-01T20:00', 'organizer');
+      const {session} = successfulProposal(aSession({status: 'Draft'}), '2025-09-01T20:00');
 
       expect(session.status)
         .toBe('Voting');
@@ -235,12 +264,32 @@ describe('postponement', () => {
         proposedDates: [aProposedDate()],
       });
 
-      const {session, proposedDate} = new FakePostponementRules().proposeDate(before, '2025-09-02T20:00', 'organizer');
+      const {session, proposedDate} = successfulProposal(before, '2025-09-02T20:00');
 
       expect(session.status)
         .toBe('Voting');
       expect(session.proposedDates)
         .toEqual([before.proposedDates[0], proposedDate]);
+    });
+
+    test('does not create a Proposed Date while Confirmed', () => {
+      const confirmedDate = aProposedDate({id: 'confirmed-date'});
+      const before = aSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: confirmedDate.id,
+        proposedDates: [confirmedDate],
+      });
+
+      const result = new FakePostponementRules().proposeDate(before, '2025-09-02T20:00', 'organizer');
+
+      expect(result)
+        .toBeUndefined();
+      expect(before)
+        .toMatchObject({
+          status: 'Confirmed',
+          confirmedProposedDateId: 'confirmed-date',
+          proposedDates: [confirmedDate],
+        });
     });
   });
 

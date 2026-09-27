@@ -280,14 +280,14 @@ test.describe('Proposed Date Generator', () => {
       .toBe(7);
   });
 
-  test('hides the single-date add form and shows the reopen control once a date is confirmed', async ({page}) => {
+  test('hides both date-creation forms while Confirmed and restores them after reopening', async ({page}) => {
     const {editPage, session} = await EditPage.createSession(page, ['2026-09-20T20:00']);
 
-    // In a votable state the generator grid is present with all seven rows.
-    await expect(editPage.generateForm)
+    // In Voting, both ways to propose dates are available.
+    await expect(editPage.proposedDateTimeInput)
       .toBeVisible();
-    await expect(editPage.generateForm.locator('input[name="time[]"]'))
-      .toHaveCount(7);
+    await expect(page.getByRole('button', {name: 'Generate', exact: true}))
+      .toBeVisible();
 
     // The opponent captain accepts the date before the organizer
     // confirms it.
@@ -300,16 +300,34 @@ test.describe('Proposed Date Generator', () => {
     await expect(editPage.status)
       .toContainText('Confirmed');
 
-    // Confirming locks the session: the single-date add form is gone and the
-    // reopen control appears. The sidebar generator grid stays (it is not the
-    // voting-control block the redesign hides).
+    // Confirming closes both ways to create another Proposed Date.
     await expect(editPage.proposedDateTimeInput)
+      .toHaveCount(0);
+    await expect(page.getByRole('button', {name: 'Generate', exact: true}))
       .toHaveCount(0);
     await expect(editPage.reopenButton())
       .toBeVisible();
+
+    await expect(page)
+      .toBeAccessible();
+
+    await editPage.goto(session.editUrl);
+
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveCount(0);
+    await expect(page.getByRole('button', {name: 'Generate', exact: true}))
+      .toHaveCount(0);
+
+    await editPage.reopen();
+
+    await expect(editPage.status)
+      .toContainText('Voting');
+    await expect(editPage.proposedDateTimeInput)
+      .toBeVisible();
+    await expect(page.getByRole('button', {name: 'Generate', exact: true}))
+      .toBeVisible();
     await expect(editPage.generateForm.locator('input[name="time[]"]'))
       .toHaveCount(7);
-
     await expect(page)
       .toBeAccessible();
   });

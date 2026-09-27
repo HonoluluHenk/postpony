@@ -1,7 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Postponement, Team } from '../../../lib/models';
-import { matchUpLine } from '../../../lib/postponement';
+import { canCreateProposedDates, matchUpLine } from '../../../lib/postponement';
 import { pageLayout } from '../../layouts/main';
 import { reducedStrengthPlayerRange } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
@@ -131,25 +131,27 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             organizerPassword={props.organizerPassword}
           />
         </details>
-        <details class="side-block side-details" open>
-          <summary>{props.t('proposed_dates_generate_section')}</summary>
-          <GenerateForm
-            sessionId={props.sessionId}
-            t={props.t}
-            locale={props.locale}
-            venueOptions={venueOptions}
-            times={props.times}
-            invalidRow={props.generatorInvalidRow}
-            error={props.generatorError}
-            successCount={props.generatorSuccessCount}
-            fromError={props.generatorFromError}
-            toError={props.generatorToError}
-            fromDate={props.fromDate}
-            toDate={props.toDate}
-            organizerPassword={props.organizerPassword}
-            generatorMemoryKey={props.generatorMemoryKey}
-          />
-        </details>
+        {canCreateProposedDates(props.status) ? (
+          <details class="side-block side-details" open>
+            <summary>{props.t('proposed_dates_generate_section')}</summary>
+            <GenerateForm
+              sessionId={props.sessionId}
+              t={props.t}
+              locale={props.locale}
+              venueOptions={venueOptions}
+              times={props.times}
+              invalidRow={props.generatorInvalidRow}
+              error={props.generatorError}
+              successCount={props.generatorSuccessCount}
+              fromError={props.generatorFromError}
+              toError={props.generatorToError}
+              fromDate={props.fromDate}
+              toDate={props.toDate}
+              organizerPassword={props.organizerPassword}
+              generatorMemoryKey={props.generatorMemoryKey}
+            />
+          </details>
+        ) : null}
       </div>
     </div>
   );
