@@ -137,6 +137,9 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             <a class="button outline" href="#proposed-dates-generator-summary" data-organizer-action>
               {props.t('proposed_dates_generate_section')}
             </a>
+            <a class="button outline" href="#sharing-links-heading" data-organizer-action>
+              {props.t('sharing_links')}
+            </a>
             <div class="row items-center gap mt-4">
               <button type="button" class="button outline" data-dismiss-dialog>{props.t('cancel')}</button>
             </div>
@@ -147,7 +150,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
         <SidebarStatus status={props.status} reopenCount={props.reopenCount} sessionId={props.sessionId} t={props.t}
                        organizerPassword={props.organizerPassword}/>
         <div class="side-block">
-          <h3>{props.t('invite_link_label')}</h3>
+          <h3 id="sharing-links-heading" tabindex={-1}>{props.t('invite_link_label')}</h3>
           <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t}/>
           <p class="muted">{props.t('organizer_join_note')}</p>
         </div>
