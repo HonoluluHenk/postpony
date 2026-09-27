@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import { applyClashCheckResult } from '../../../lib/clashes';
-import { canCreateProposedDates } from '../../../lib/postponement';
+import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
 import {
   MAX_TUPLES,
   MAX_FORWARD_WEEKS_FROM_ORIGINAL,
@@ -62,6 +62,17 @@ function requireDateCreationOpen(app: App, session: Postponement): void {
   if (!canCreateProposedDates(session.status)) {
     app.failure(app.t('confirmed_date_creation_closed'), 409);
   }
+}
+
+function proposeDateOrFail(
+  app: App,
+  rules: PostponementRules,
+  session: Postponement,
+  start: string,
+  venueNumber?: number,
+): NonNullable<ReturnType<PostponementRules['proposeDate']>> {
+  return rules.proposeDate(session, start, 'organizer', venueNumber)
+    ?? app.failure(app.t('confirmed_date_creation_closed'), 409);
 }
 
 interface ParsedTuples {
@@ -373,8 +384,7 @@ function handleTupleSubmit(
       let updated = session;
       const addedIds: string[] = [];
       for (const startIso of generated.added) {
-        const proposed = rules.proposeDate(updated, startIso, 'organizer', venueNumber)
-          ?? app.failure(app.t('confirmed_date_creation_closed'), 409);
+        const proposed = proposeDateOrFail(app, rules, updated, startIso, venueNumber);
         updated = proposed.session;
         addedIds.push(proposed.proposedDate.id);
       }
@@ -432,8 +442,7 @@ function handleSingleSubmit(
       // ponytail: the schema's `check` predicate already guarantees `parsed` is defined.
       // Use ?-chained parse so the lint ban on non-null assertions stays clean.
       const parsedOrFail = parsed ?? app.failure(app.t('proposed_date_time_invalid'));
-      const proposed = rules.proposeDate(session, parsedOrFail.toString(), 'organizer', venueNumber)
-        ?? app.failure(app.t('confirmed_date_creation_closed'), 409);
+      const proposed = proposeDateOrFail(app, rules, session, parsedOrFail.toString(), venueNumber);
       const updated = await withClashCheck(proposed.session, [proposed.proposedDate.id]);
 
       extras = {
