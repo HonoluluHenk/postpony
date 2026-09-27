@@ -53,6 +53,10 @@ The `save(updated, version)` above is optimistic-locked: it writes only when the
 
 Proposing dates branches on `generate === 'tuple'` (single date vs generator). Both paths end in `withClashCheck`, which scrapes both teams' schedules and the home club's meetings, computes clashes + venue occupancy, and auto-deselects newly-added clashing dates (ADR-0023). A failed scrape degrades silently: dates are saved clash-free.
 
+### 6.2.1 Organizer actions shortcuts
+
+The edit grid renders the Organizer actions button and native dialog above the Proposed Dates rail. Opening the button's dialog places keyboard focus inside it; its three links target the existing single-date form, Generator disclosure summary, and sharing-links heading. Selecting a link opens the Generator's containing disclosure when needed, closes the dialog, and moves focus to that destination. Escape or Cancel closes the dialog without navigating. The `#edit-grid` HTMX partial contains the same button and dialog, and the document-level handlers keep both operable after each swap.
+
 ## 6.3 Join and vote
 
 ```mermaid

@@ -4,12 +4,17 @@ import { setViewport } from './viewports';
 
 test.describe('Organizer actions', () => {
   test('organizer can reach Add Proposed Date, the Generator, and sharing links from a long phone edit page', async ({page}) => {
+    // The 20-date session setup, navigation flow, and repeated axe scans need
+    // more than the default 30-second budget under full-suite contention.
+    test.slow();
     await setViewport(page, 'phone');
 
     const dates = Array.from({length: 20}, (_, index) =>
       `2027-02-${String(index + 1).padStart(2, '0')}T20:00`);
     const {session, editPage} = await EditPage.createSession(page, dates);
 
+    await expect(page.locator('html'))
+      .toHaveAttribute('lang', 'en-US');
     await expect(editPage.status)
       .toContainText('Voting');
     await expect(editPage.proposedDateRows)
@@ -220,6 +225,8 @@ test.describe('Organizer actions', () => {
     const germanUrl = new URL(session.editUrl);
     germanUrl.searchParams.set('lang', 'de-CH');
     await editPage.goto(germanUrl.toString());
+    await expect(page.locator('html'))
+      .toHaveAttribute('lang', 'de-CH');
     const germanActionsButton = page.getByRole('button', {name: 'Aktionen für den Organisator', exact: true});
     await expect(germanActionsButton)
       .toBeVisible();
@@ -240,25 +247,33 @@ test.describe('Organizer actions', () => {
     }))
       .toBeVisible();
 
-    const frenchUrl = new URL(session.editUrl);
-    frenchUrl.searchParams.set('lang', 'fr-CH');
-    await editPage.goto(frenchUrl.toString());
-    const frenchActionsButton = page.getByRole('button', {name: 'Organizer actions', exact: true});
-    await expect(frenchActionsButton)
-      .toBeVisible();
-    await frenchActionsButton.click();
-    await expect(page.getByRole('dialog', {name: 'Organizer actions'}).getByRole('link', {
-      name: 'Generate Proposed Dates',
-      exact: true,
-    }))
-      .toBeVisible();
-    await expect(page.getByRole('dialog', {name: 'Organizer actions'}).getByRole('link', {
-      name: 'Sharing links',
-      exact: true,
-    }))
-      .toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page)
-      .toBeAccessible();
+    for (const locale of ['fr-CH', 'it-CH'] as const) {
+      const localizedUrl = new URL(session.editUrl);
+      localizedUrl.searchParams.set('lang', locale);
+      await editPage.goto(localizedUrl.toString());
+      await expect(page.locator('html'))
+        .toHaveAttribute('lang', locale);
+
+      const localizedActionsButton = page.getByRole('button', {name: 'Organizer actions', exact: true});
+      await expect(localizedActionsButton)
+        .toBeVisible();
+      await localizedActionsButton.click();
+
+      const localizedDialog = page.getByRole('dialog', {name: 'Organizer actions'});
+      await expect(localizedDialog.getByRole('link', {name: 'Add Proposed Date', exact: true}))
+        .toBeVisible();
+      await expect(localizedDialog.getByRole('link', {name: 'Generate Proposed Dates', exact: true}))
+        .toBeVisible();
+      await expect(localizedDialog.getByRole('link', {name: 'Sharing links', exact: true}))
+        .toBeVisible();
+      await expect(page)
+        .toBeAccessible();
+
+      await page.keyboard.press('Escape');
+      await expect(localizedDialog)
+        .toBeHidden();
+      await expect(page)
+        .toBeAccessible();
+    }
   });
 });

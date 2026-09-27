@@ -24,7 +24,7 @@ Default swap `outerHTML`; `hx-boost="true"` on the container, disabled per-eleme
 the sort radios are re-synced from the URL by `ui.js` after a reload (`load`/`pageshow`) or an HTMX history restore, because Firefox's
 form-state restore can clear the server-rendered selection. Vote saves are AJAX too: the vote form
 carries `hx-post` and swaps the `#vote-region` fragment (saved-toast + form + tally) in place, rendered standalone for an HTMX request and inside the full page otherwise; `ui.js` restores focus to the changed control after the swap. Without JavaScript the same form posts natively (`method="post"` + a `<noscript>` submit control), so the auto-save and the fallback POST can never double-fire. A vote
-save that races confirmation gets `HX-Refresh`. Out-of-band targets: `#error-container`, `#clipboard-status`/status announcement, `#status-chip`. Rule: any element a partial renders must also exist in the initial render.
+save that races confirmation gets `HX-Refresh`. Out-of-band targets: `#error-container`, `#clipboard-status`/status announcement, `#status-chip`. The Organizer actions row and dialog are part of `EditGrid`, so both initial rendering and `#edit-grid` partials preserve the entry point. Rule: any element a partial renders must also exist in the initial render.
 
 ## 8.6 Security
 
@@ -35,8 +35,8 @@ save that races confirmation gets `HX-Refresh`. Out-of-band targets: `#error-con
 
 ## 8.7 Accessibility
 
-WCAG 2.2 AA (ADR-0004). Concretely: skip link to `#main-content`, one `<h1>` with a visible-text accessible name, language nav with `aria-label`, `role="alert"` error container, visually-hidden `role="status"` announcements, `aria-live="polite"` spinner, decorative icons `aria-hidden`, `aria-invalid`/`aria-describedby` on invalid fields, `<fieldset>/<legend>` radio groups, the date/venue chips exposing their full venue name as visually-hidden text (`VenueChip`), vote-choice tooltips (`role="tooltip"` + `aria-describedby`, shown on hover and `:focus-within`/`:focus-visible`), focus management in `ui.js`. Interactive vote and sort controls meet WCAG 2.5.8 (target size): the wrapped labels (`.vote-radio-group .radio`, `.sort-option`, `.action--votable`) carry an explicit 24×24 CSS px floor. Edit-rail controls compose their accessible name from the control and the row's date through one shared helper (`controlNameWithDate` in `src/routes/partials/control-with-date.ts`), so a screen reader
-hears e.g. "Delete · Tu, Sep 1, 2026, 8:00 PM" rather than a bare control name. Enforced by axe through the `expect(page).toBeAccessible()` matcher (tags `wcag2a/2aa/21a/21aa/22a/22aa`) and dedicated e2e suites (`semantic-structure`, `focus-management`, `responsive`).
+WCAG 2.2 AA (ADR-0004). Concretely: skip link to `#main-content`, one `<h1>` with a visible-text accessible name, language nav with `aria-label`, `role="alert"` error container, visually-hidden `role="status"` announcements, `aria-live="polite"` spinner, decorative icons `aria-hidden`, `aria-invalid`/`aria-describedby` on invalid fields, `<fieldset>/<legend>` radio groups, the date/venue chips exposing their full venue name as visually-hidden text (`VenueChip`), vote-choice tooltips (`role="tooltip"` + `aria-describedby`, shown on hover and `:focus-within`/`:focus-visible`), focus management in `ui.js`. The Organizer actions shortcut uses a named native dialog; delegated navigation closes it and focuses its selected existing form, disclosure summary, or sharing-links heading. Interactive vote and sort controls meet WCAG 2.5.8 (target size): the wrapped labels (`.vote-radio-group .radio`, `.sort-option`, `.action--votable`) carry an explicit 24×24 CSS px floor. Edit-rail controls compose their accessible name from the control and the row's date through one shared helper (`controlNameWithDate` in `src/routes/partials/control-with-date.ts`), so a screen reader
+hears e.g. "Delete · Tu, Sep 1, 2026, 8:00 PM" rather than a bare control name. Enforced by axe through the `expect(page).toBeAccessible()` matcher (tags `wcag2a/2aa/21a/21aa/22a/22aa`) and dedicated e2e suites (`semantic-structure`, `focus-management`, `responsive`, `organizer-actions-add-date`).
 
 ## 8.8 Observability
 
@@ -45,6 +45,8 @@ hears e.g. "Delete · Tu, Sep 1, 2026, 8:00 PM" rather than a bare control name.
 ## 8.9 Testing architecture
 
 Two Vitest projects under one `vitest run`: `unit` (node, `src/**/*.spec.{ts,tsx}`) and `browser` (headless Chromium, `src/public/assets/js/*.spec.js`) — ADR-0020. Coverage via v8 over `src/**` including client JS. Playwright e2e runs its own HTTPS server in fixture mode (`https://game-scheduler.localhost:<E2E_APP_PORT>`) with deterministic locale, timezone, color, and motion settings, 2 % screenshot tolerance, and Page Objects in `e2e-tests/pages/`. Normal `npm run e2e` and `npm run e2e-baseline` runs use the canonical `Dockerfile.e2e` recipe (`node:26-bookworm`, locked npm dependencies, locked Chromium, baked mkcert trust, and an ephemeral database); the host commands are explicit escape hatches. Normal runs compare against committed screenshots; baseline regeneration is local-only, and CI never updates baselines.
+
+The high-level `organizer-actions-add-date.e2e.ts` reuses `EditPage.createSession` to verify all three existing destinations at 390×844 with 20 Voting dates, including keyboard/focus/dialog behavior, HTMX persistence, locale fallback, horizontal overflow, date controls, and axe.
 
 ## 8.10 Crawling & indexing policy
 
