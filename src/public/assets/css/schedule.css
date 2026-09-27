@@ -115,7 +115,6 @@
   }
 
   .organizer-actions-dialog {
-    inline-size: 24rem;
     max-inline-size: calc(100vw - var(--space-4) - var(--space-4));
 
     h2 {

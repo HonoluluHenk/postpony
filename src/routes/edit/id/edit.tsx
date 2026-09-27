@@ -162,7 +162,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             organizerPassword={props.organizerPassword}
           />
         </details>
-        {canCreateProposedDates(props.status) ? (
+        {canCreateDates ? (
           <details class="side-block side-details" open>
             <summary>{props.t('proposed_dates_generate_section')}</summary>
             <GenerateForm
