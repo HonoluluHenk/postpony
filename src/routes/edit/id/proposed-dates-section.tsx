@@ -590,13 +590,14 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
             <article key={row.id} class={`date-row${hasClashes ? ' clash-row' : ''}`}
                      role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
               <div class="date-cell">
-                <span class="date-day">{weekdayLabels[props.locale][dt.dayOfWeek - 1] ?? ''}</span>
-                <span class="date-num">{formatLocalizedDateTime(dt, props.locale, {
+                <h4 class="visually-hidden">{row.display}</h4>
+                <span class="date-day" aria-hidden="true">{weekdayLabels[props.locale][dt.dayOfWeek - 1] ?? ''}</span>
+                <span class="date-num" aria-hidden="true">{formatLocalizedDateTime(dt, props.locale, {
                   month: 'long',
                   day: 'numeric',
                 })}</span>
-                <span class="date-time">{formatLocalizedDateTime(dt, props.locale, {timeStyle: 'short'})}</span>
-                <span class="date-year">{dt.year}</span>
+                <span class="date-time" aria-hidden="true">{formatLocalizedDateTime(dt, props.locale, {timeStyle: 'short'})}</span>
+                <span class="date-year" aria-hidden="true">{dt.year}</span>
               </div>
               <div class="date-main">
                 <DateChips row={row} clashCheckable={props.clashCheckable} venues={props.venues} t={props.t}

@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Each Proposed Date has a heading that identifies its localized date and time.
-- [ ] Heading hierarchy remains logical: page title, Proposed Dates, week, then date.
-- [ ] Each date heading is exposed in the accessibility tree and does not replace accessible names on that date's controls.
-- [ ] Accessibility/E2E coverage verifies date headings and the surrounding hierarchy.
+- [x] Each Proposed Date has a heading that identifies its localized date and time.
+- [x] Heading hierarchy remains logical: page title, Proposed Dates, week, then date.
+- [x] Each date heading is exposed in the accessibility tree and does not replace accessible names on that date's controls.
+- [x] Accessibility/E2E coverage verifies date headings and the surrounding hierarchy.
