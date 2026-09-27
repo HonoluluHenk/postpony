@@ -24,6 +24,8 @@ import { OwnTeamVotes, VOTE_KEYS } from './own-team-votes';
 
 export interface ProposedDateTallyItem extends VoteTallyItem {
   votable: boolean;
+  /** whether the opponent captain still allows voting on this date. */
+  opponentVotable: boolean;
   /** whether the opponent captain accepted this date; required to confirm. */
   accepted: boolean;
   /** ISO start/end range of the proposed date (week grouping + date cell). */
@@ -234,6 +236,8 @@ function DateActions(props: {
   const votableName = controlNameWithDate(t, 'votable_toggle', row.display);
   const deleteName = controlNameWithDate(t, 'delete_proposed_date', row.display);
   const confirmName = controlNameWithDate(t, 'confirm_date', row.display);
+  const canConfirm = row.opponentVotable && row.accepted;
+  const confirmUnavailableId = `confirm-unavailable-${row.id}`;
   return (
     <div class="date-actions">
       <label class="action action--votable" title={t('votable_toggle')}>
@@ -257,15 +261,22 @@ function DateActions(props: {
         <i aria-hidden="true">delete</i>
       </button>
       {row.votable && !props.confirmed ? (
-        <button
-          type="button"
-          class="action action--primary"
-          hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-confirm?proposedDateId=${row.id}`, organizerPassword)}
-          hx-target="#edit-grid"
-          aria-label={confirmName}
-        >
-          {t('confirm_date')}
-        </button>
+        <>
+          <button
+            type="button"
+            class="action action--primary"
+            hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-confirm?proposedDateId=${row.id}`, organizerPassword)}
+            hx-target="#edit-grid"
+            aria-label={confirmName}
+            disabled={!canConfirm}
+            aria-describedby={!canConfirm ? confirmUnavailableId : undefined}
+          >
+            {t('confirm_date')}
+          </button>
+          {!canConfirm ? (
+            <p id={confirmUnavailableId} class="confirm-unavailable">{t('confirm_not_accepted')}</p>
+          ) : null}
+        </>
       ) : null}
       <dialog id={`delete-proposed-date-${row.id}`} class="padding small-round surface"
               aria-labelledby={`delete-proposed-date-title-${row.id}`}>

@@ -2001,7 +2001,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates the opponent has accepted and that are still votable can be confirmed.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
     });
 
     test('is a no-op for a date that is not accepted and announces the feedback', async () => {
@@ -2028,7 +2028,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates the opponent has accepted and that are still votable can be confirmed.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
       expect(html)
         .not
         .toContain('Date confirmed');
@@ -2054,7 +2054,41 @@ describe('edit handlers', () => {
       expect(stored?.confirmedProposedDateId)
         .toBeUndefined();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates the opponent has accepted and that are still votable can be confirmed.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
+    });
+
+    test('does not replace a confirmed date when a direct request targets another eligible date', async () => {
+      const session = seedSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: 'pd-1',
+        proposedDates: [
+          aProposedDate({id: 'pd-1', votable: true, opponentVotable: true, accepted: true}),
+          aProposedDate({id: 'pd-2', votable: true, opponentVotable: true, accepted: true}),
+        ],
+      });
+      const app = editApp({
+        params: {id: session.id},
+        queries: {proposedDateId: 'pd-2'},
+        headers: {'HX-Request': 'true'},
+      });
+      await app.store.save(session, 0);
+      const saveSpy = vi.spyOn(app.store, 'save');
+
+      const html = await (await handleConfirmDatePost(app)).text();
+
+      const stored = (await app.store.get(session.id))?.session;
+      expect(stored?.status)
+        .toBe('Confirmed');
+      expect(stored?.confirmedProposedDateId)
+        .toBe('pd-1');
+      expect(saveSpy)
+        .not
+        .toHaveBeenCalled();
+      expect(html)
+        .toContain('Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.');
+      expect(html)
+        .not
+        .toContain('Date confirmed');
     });
   });
 

@@ -799,6 +799,24 @@ describe('postponement', () => {
       expect(second.confirmedProposedDateId)
         .toBe('pd-1');
     });
+
+    test('does not replace a locked date after the postponement is already confirmed', () => {
+      const session = aSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: 'pd-1',
+        proposedDates: [
+          aProposedDate({id: 'pd-1', votable: true, opponentVotable: true, accepted: true}),
+          aProposedDate({id: 'pd-2', votable: true, opponentVotable: true, accepted: true}),
+        ],
+      });
+
+      const updated = new FakePostponementRules().confirmDate(session, 'pd-2');
+
+      expect(updated)
+        .toBe(session);
+      expect(updated.confirmedProposedDateId)
+        .toBe('pd-1');
+    });
   });
 
   describe('reopen', () => {

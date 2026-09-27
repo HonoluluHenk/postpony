@@ -484,6 +484,20 @@
         min-width: 24px;
         min-height: 24px;
       }
+
+      &:disabled {
+        cursor: not-allowed;
+        border-color: var(--line);
+        background: var(--surface-variant);
+        color: var(--on-surface-variant);
+      }
+    }
+
+    .confirm-unavailable {
+      flex-basis: 100%;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: var(--font-size-sm);
     }
   }
 

@@ -519,17 +519,15 @@ export class PostponementRules {
   }
 
   /**
-   * Locks a date as final: sets `confirmedProposedDateId` and moves the session to
-   * `Confirmed`. A no-op for any date that is not `votable`, `opponentVotable`, and
-   * `accepted`, or unknown. Idempotent — confirming an already-confirmed date leaves the
-   * session unchanged.
+   * Locks a date as final when it is votable, opponent-votable, accepted, and the
+   * postponement is not already Confirmed. A no-op for an unknown or ineligible date.
    */
   confirmDate(
     session: Postponement,
     proposedDateId: string,
   ): Postponement {
     const date = session.proposedDates.find((pd) => pd.id === proposedDateId);
-    if (!date?.votable || !date.opponentVotable || !date.accepted) {
+    if (session.status === 'Confirmed' || !date?.votable || !date.opponentVotable || !date.accepted) {
       return session;
     }
     return {...session, status: 'Confirmed', confirmedProposedDateId: proposedDateId};

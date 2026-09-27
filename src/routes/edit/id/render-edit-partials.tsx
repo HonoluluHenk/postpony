@@ -59,6 +59,7 @@ export function buildEditPartialsData(
       display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
       shortDisplay: formatProposedDateDisplayShort(pd.dateTimeRange.start, locale),
       votable: pd.votable,
+      opponentVotable: pd.opponentVotable,
       accepted: pd.accepted,
       yes: counts.yes,
       no: counts.no,

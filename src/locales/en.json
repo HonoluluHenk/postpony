@@ -31,7 +31,7 @@
   "clash_row_label": "Schedule clash: <%= it.date %>",
   "clash_row_clean_label": "No other games: <%= it.date %>",
   "confirm_date": "Confirm Date",
-  "confirm_not_accepted": "Only dates the opponent has accepted and that are still votable can be confirmed.",
+  "confirm_not_accepted": "Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.",
   "confirmed_date_label": "Confirmed date",
   "confirmed_date_title": "Postponement Confirmed",
   "confirmed_view_info": "Voting is closed. This date has been locked in.",

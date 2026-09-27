@@ -15,20 +15,25 @@ function confirmedDateHasClashes(session: Postponement): boolean {
 
 export const handleConfirmDatePost = (app: App): Promise<Response> => {
   const proposedDateId = app.query('proposedDateId') ?? '';
+  let didConfirmDate = false;
 
   return runEditCommand(app, {
-    apply: (rules, session) => rules.confirmDate(session, proposedDateId),
+    apply: (rules, session) => {
+      const updated = rules.confirmDate(session, proposedDateId);
+      didConfirmDate = updated !== session;
+      return updated;
+    },
     // One polite announcement per action. `confirmDate` is a no-op (returns the
-    // session unchanged) for any date that is not votable, opponent-votable, and
-    // accepted; that outcome is announced instead of a false "confirmed".
+    // session unchanged) for ineligible dates or an already-confirmed session;
+    // announce that outcome instead of a false "confirmed".
     message: (updated) => {
-      if (updated.status !== 'Confirmed') {
+      if (!didConfirmDate) {
         return app.t('confirm_not_accepted');
       }
       return confirmedDateHasClashes(updated)
         ? app.t('clash_check_confirm_warning')
         : app.t('date_confirmed');
     },
-    extras: (updated) => (confirmedDateHasClashes(updated) ? {confirmClashWarning: true} : {}),
+    extras: (updated) => (didConfirmDate && confirmedDateHasClashes(updated) ? {confirmClashWarning: true} : {}),
   });
 };

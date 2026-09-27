@@ -4,6 +4,8 @@ import type { VoteType } from './pages/JoinPage';
 import type { SessionFixture } from './test-session';
 import { waitForIdle } from './wait-for-idle';
 
+const confirmEligibilityMessage = 'Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.';
+
 test.describe('Postponement Editing', () => {
   let session: SessionFixture;
 
@@ -611,10 +613,10 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 
-    // Dates are votable by both teams out of the box, so the confirm control
-    // is present immediately.
+    // A votable date still needs the Opponent Captain's acceptance before the
+    // organizer can confirm it.
     await expect(editPage.confirmButton(0))
-      .toBeVisible();
+      .toBeDisabled();
 
     // The opponent captain accepts the date before the organizer
     // confirms it.
@@ -623,6 +625,8 @@ test.describe('Postponement Editing', () => {
     await opponentPage.toggleAccepted(0);
 
     await editPage.goto(session.editUrl);
+    await expect(editPage.confirmButton(0))
+      .toBeEnabled();
     await editPage.confirmDate(0);
 
     await expect(editPage.status)
@@ -648,33 +652,18 @@ test.describe('Postponement Editing', () => {
       .toHaveScreenshot('edit-confirmed.png', {fullPage: true});
   });
 
-  test('confirming a non-accepted date is a no-op until the opponent accepts it', async ({page}) => {
+  test('explains why an unaccepted date cannot be confirmed', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 
-    // Confirm without the opponent accepting the date: a no-op that keeps the
-    // session in Voting and announces the feedback.
-    await editPage.confirmDate(0);
+    await expect(editPage.confirmButton(0))
+      .toBeDisabled();
+    await expect(editPage.proposedDateRows.nth(0).getByText(confirmEligibilityMessage, {exact: true}))
+      .toBeVisible();
     await expect(editPage.status)
       .toContainText('Voting');
-    await expect(editPage.clipboardStatus)
-      .toContainText('Only dates the opponent has accepted and that are still votable can be confirmed.');
-    // The confirm control is still present, so the organizer can retry once the
-    // date is accepted.
-    await expect(editPage.confirmButton(0))
-      .toBeVisible();
-
-    // The opponent captain accepts the date; confirming now succeeds.
-    const opponentPage = new OpponentPage(page);
-    await opponentPage.goto(session.opponentCaptainHref);
-    await opponentPage.toggleAccepted(0);
-
-    await editPage.goto(session.editUrl);
-    await editPage.confirmDate(0);
-    await expect(editPage.status)
-      .toContainText('Confirmed');
 
     await expect(page)
       .toBeAccessible();
@@ -695,19 +684,22 @@ test.describe('Postponement Editing', () => {
     await opponentPage.toggleAccepted(0);
     await opponentPage.toggleOpponentVotable(0);
 
-    // Confirming is a no-op while the opponent's Votable is off: the date is
-    // not in the opponent's poll.
+    // The unavailable control explains that the Opponent Captain must leave
+    // the date open for voting.
     await editPage.goto(session.editUrl);
-    await editPage.confirmDate(0);
+    await expect(editPage.confirmButton(0))
+      .toBeDisabled();
+    await expect(editPage.proposedDateRows.nth(0).getByText(confirmEligibilityMessage, {exact: true}))
+      .toBeVisible();
     await expect(editPage.status)
       .toContainText('Voting');
-    await expect(editPage.clipboardStatus)
-      .toContainText('Only dates the opponent has accepted and that are still votable can be confirmed.');
 
     // Turning the opponent's Votable back on unblocks confirmation.
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleOpponentVotable(0);
     await editPage.goto(session.editUrl);
+    await expect(editPage.confirmButton(0))
+      .toBeEnabled();
     await editPage.confirmDate(0);
     await expect(editPage.status)
       .toContainText('Confirmed');
