@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
+import { createApp, type MockOptions } from '../../../lib/__test-utils__/create-app';
 import { fetchClubMeetings, fetchMatches } from '../../../lib/click-tt-scraper';
+import { hashPassword } from '../../../lib/crypto-utils';
 import { AppError, ClickTTError } from '../../../lib/errors';
 import type { Postponement } from '../../../lib/models';
 import { generateProposedDates } from '../../../lib/proposed-dates-generator';
 import * as temporalUtils from '../../../lib/temporal-utils';
-import { createApp, type MockOptions } from '../../../lib/__test-utils__/create-app';
-import { hashPassword } from '../../../lib/crypto-utils';
 import { handleConfirmDatePost } from './confirm-date-post';
 import { handleEditGet } from './edit-id-get';
 import { buildOwnTeamView } from './own-team-view';
@@ -16,8 +16,8 @@ import { handleProposedDateDeletePost } from './proposed-date-delete-post';
 import { handleProposedDateVisibilityPost } from './proposed-date-visibility-post';
 import { handleEditProposedDatesPost } from './proposed-dates-post';
 import { handleRefreshClashesPost } from './refresh-clashes-post';
-import { handleReopenPost } from './reopen-post';
 import { renderEditPartials } from './render-edit-partials';
+import { handleReopenPost } from './reopen-post';
 
 vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../lib/click-tt-scraper')>();
@@ -459,6 +459,102 @@ describe('edit handlers', () => {
         expect(html)
           .toContain('value="9:00 pm"');
       });
+    });
+
+    test('generator persists distinct venue occupancy limits on every date generated from each row', async () => {
+      const session = seedSession({
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [],
+        status: 'Draft',
+      });
+      const app = editApp({
+        params: {id: session.id},
+        headers: {'HX-Request': 'true'},
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm', '9:00 pm', '10:00 pm'],
+          'venueOccupancyLimit[]': ['1', '3', '', '', '', '', ''],
+          fromDate: FROM_TOKEN,
+          toDate: TO_TOKEN_ANCHOR,
+        },
+      });
+      await app.store.save(session, 0);
+
+      const mondayDates = generateProposedDates({
+        fromIso: '2026-08-25T00:00',
+        toIso: '2026-09-30T23:59',
+        todayIso: FIXED_TODAY_ISO,
+        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        existingStarts: [],
+      });
+      const tuesdayDates = generateProposedDates({
+        fromIso: '2026-08-25T00:00',
+        toIso: '2026-09-30T23:59',
+        todayIso: FIXED_TODAY_ISO,
+        tuples: [{weekday: 2, hour: 21, minute: 0}],
+        existingStarts: [],
+      });
+      const wednesdayDates = generateProposedDates({
+        fromIso: '2026-08-25T00:00',
+        toIso: '2026-09-30T23:59',
+        todayIso: FIXED_TODAY_ISO,
+        tuples: [{weekday: 3, hour: 22, minute: 0}],
+        existingStarts: [],
+      });
+
+      await handleEditProposedDatesPost(app);
+
+      const stored = (await app.store.get(session.id))?.session;
+      expect(stored?.proposedDates)
+        .toMatchObject([
+          ...mondayDates.added.map((start) => ({dateTimeRange: {start}, venueOccupancyLimit: 1})),
+          ...tuesdayDates.added.map((start) => ({dateTimeRange: {start}, venueOccupancyLimit: 3})),
+          ...wednesdayDates.added.map((start) => ({dateTimeRange: {start}})),
+        ]);
+      const noLimitStarts = new Set(wednesdayDates.added);
+      for (const proposedDate of
+      stored?.proposedDates.filter((date) => noLimitStarts.has(date.dateTimeRange.start)) ?? [])
+      {
+        expect(proposedDate)
+          .not
+          .toHaveProperty('venueOccupancyLimit');
+      }
+    });
+
+    test('rejects an out-of-range venue occupancy limit without adding dates', async () => {
+      const session = seedSession({
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [],
+        status: 'Draft',
+      });
+      const app = editApp({
+        params: {id: session.id},
+        headers: {'HX-Request': 'true'},
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm', '9:00 pm'],
+          'venueOccupancyLimit[]': ['5', '3', '', '', '', '', ''],
+          fromDate: FROM_TOKEN,
+          toDate: TO_TOKEN_ANCHOR,
+        },
+      });
+      await app.store.save(session, 0);
+      const saveSpy = vi.spyOn(app.store, 'save');
+
+      const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
+
+      expect(response.status)
+        .toBe(400);
+      expect((await app.store.get(session.id))?.session.proposedDates)
+        .toHaveLength(0);
+      expect(saveSpy)
+        .not
+        .toHaveBeenCalled();
+      expect(html)
+        .toContain('Please select a valid venue occupancy limit');
+      expect(html)
+        .toContain('<option value="3" selected');
     });
 
     describe('venue-aware dedup', () => {
@@ -1479,7 +1575,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.clashes)
             .toEqual({home: [], away: []});
           expect(html)
-            .toContain('Venue occupancy: 1 other home game at this venue');
+            .toContain('Venue occupancy: 1 other home match at this venue');
         });
 
         test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
@@ -1564,7 +1660,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toEqual({count: 0, matches: []});
           expect(html)
-            .toContain('Venue occupancy: no other home games at this venue');
+            .toContain('Venue occupancy: no other home matches at this venue');
           expect(html)
             .not
             .toContain('Venue occupancy: 0');
@@ -2536,7 +2632,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates[0]?.clashes)
         .toEqual({home: [], away: []});
       expect(html)
-        .toContain('Venue occupancy: 1 other home game at this venue');
+        .toContain('Venue occupancy: 1 other home match at this venue');
     });
   });
 

@@ -167,7 +167,7 @@ describe('OpponentPage clash chips', () => {
       .toContain('(2)');
     expect(html)
       .not
-      .toContain('other games at this venue');
+      .toContain('other matches at this venue');
     expect(html)
       .not
       .toContain('Venue empty');

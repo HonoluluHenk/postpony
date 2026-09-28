@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
 import merge from 'lodash-es/merge';
+import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
 import { getTranslation, inputFormat, type TranslationKeys } from '../../../locales';
-import { GenerateForm, ProposedDatesRail, type EditGridProps } from './proposed-dates-section';
+import { type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
 import { buildEditPartialsData } from './render-edit-partials';
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
@@ -243,7 +243,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--clean">Venue occupancy: no other home games at this venue</span>');
+      .toContain('<span class="chip chip--clean">Venue occupancy: no other home matches at this venue</span>');
   });
 
   it('renders the venue-occupancy warn chip with the count when the venue is busy', () => {
@@ -254,6 +254,7 @@ describe('ProposedDatesRail date chips', () => {
           dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
           votable: true,
           venueNumber: 1,
+          venueOccupancyLimit: 3,
           venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
         }),
       ],
@@ -261,7 +262,26 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--warn">Venue occupancy: 2 other home games at this venue</span>');
+      .toContain('<span class="chip chip--warn">Venue occupancy: 2 other home matches at this venue</span>');
+  });
+
+  it('renders the occupancy count chip with error tint when its limit is reached', () => {
+    const session = buildSession({
+      proposedDates: [
+        aProposedDate({
+          id: 'pd-occ-limit',
+          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          votable: false,
+          venueNumber: 1,
+          venueOccupancyLimit: 1,
+          venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+        }),
+      ],
+    });
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html)
+      .toContain('<span class="chip chip--error">Venue occupancy: 1 other home match at this venue</span>');
   });
 
   it('renders the single-game occupancy line for a count of one', () => {
@@ -279,7 +299,7 @@ describe('ProposedDatesRail date chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--warn">Venue occupancy: 1 other home game at this venue</span>');
+      .toContain('<span class="chip chip--warn">Venue occupancy: 1 other home match at this venue</span>');
   });
 
   it('renders the Accepted chip for a date the opponent accepted', () => {
@@ -1108,6 +1128,28 @@ describe('GenerateForm', () => {
       .toContain('id="time-0"');
     expect(html)
       .toContain('id="time-6"');
+  });
+
+  it('renders a no-limit default and one occupancy-limit dropdown for every weekday', () => {
+    const html = renderToString(GenerateForm({
+      sessionId: 'test-session',
+      t,
+      locale: 'en-US',
+      venueOptions: [],
+    }));
+
+    expect(html.match(/name="venueOccupancyLimit\[\]"/g))
+      .toHaveLength(7);
+    expect(html)
+      .toMatch(/<option value="" selected[^>]*>No limit<\/option>/);
+    for (const limit of ['1', '2', '3', '4']) {
+      expect(html)
+        .toContain(`<option value="${limit}">${limit}</option>`);
+    }
+    expect(html)
+      .toContain('Venue match limit (Mo)');
+    expect(html)
+      .toContain('Venue match limit (Su)');
   });
 
   it('marks the invalid row and shows a success toast with the added count', () => {

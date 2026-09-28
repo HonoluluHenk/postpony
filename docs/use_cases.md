@@ -29,7 +29,7 @@ In this step, the Admin (Team Captain) enters all relevant constraints and infor
    [Specification: Scheduling Engine](specification.md#22-scheduling-engine)):
     * **Venue Details**: Home venue general availability and operating hours.
     * **Venue Booking**: Specific dates and times when the venue is already occupied.
-    * **Overlapping Matches**: The Admin can optionally set a maximum number of overlapping matches for this session (defaults to venue default or unlimited).
+    * **Venue Occupancy Limit**: For each weekday/time row in the Proposed Dates Generator, the Admin can set a maximum threshold for other Matches at the Venue (defaults to no limit; the row's value applies to every date it generates).
     * **Opponent Constraints**: Any known scheduling restrictions for the opposing team. The system automatically searches for the opponent team within the platform. If found, their existing venue availability and scheduled matches are imported; otherwise, the Admin can enter them manually.
     * **Manage Team**: The Admin can add players to their own team.
     * **Player Availability (Manual)**: The Captain can manually enter availability for their own team members.
@@ -91,7 +91,7 @@ This use case describes how a Club Manager or Team Captain manages the venues fo
 4. **Manage Availability**:
     * For each venue, the user can define **General Availability** using date and time ranges (e.g., Mon-Fri 18:00-22:00, or specific dates).
     * The user can enter **Blackout Date/Time** (Booking) where the venue is unavailable.
-    * The user can specify the **Maximum Overlapping Matches** allowed at this venue (defaults to unlimited if not specified).
+    * Per-venue match limits are not configured here; the Organizer sets an optional Venue Occupancy Limit on each Proposed Dates Generator row.
 5. **Save**: The system updates the venue data, which will be used by the Scheduling Engine for all future `Reschedule` sessions involving this venue.
 
 ## 6. Multi-Club Management & Onboarding

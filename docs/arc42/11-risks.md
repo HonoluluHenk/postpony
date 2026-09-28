@@ -30,6 +30,10 @@ Optimistic locking (ADR-0028) turns a concurrent overwrite into a `ConflictError
 
 - **Evidence:** `save(ConflictError)` in `src/lib/session-store.ts`; `conflict_reload` notice via `classifyError` in `src/build-app.tsx`.
 
+### R7 — Venue Occupancy can be unchecked
+
+The home-club meetings scrape can be inapplicable or fail independently of the two team schedule scrapes. When no fresh occupancy snapshot is available, a Venue Occupancy Limit cannot be enforced and the date remains unchecked; reliability/recovery work is tracked in [the follow-up ticket](../../.scratch/venue-occupancy-reliability/issues/01-venue-occupancy-scrape-reliability.md).
+
 ## 11.2 Technical debt (documentation and code drift)
 
 | Item                                  | Detail                                                               | Ticket                  |

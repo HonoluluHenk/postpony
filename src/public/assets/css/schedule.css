@@ -653,16 +653,31 @@
     }
   }
 
-  /* Time inputs in the generate form: constrain to ~80px. */
-  .generate-time-row .time-field {
-    width: 9rem;
+  .generate-time-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-2);
+
+    .generate-time-fields {
+      display: grid;
+      gap: var(--space-2);
+      min-width: 0;
+
+      > .field {
+        min-width: 0;
+        margin-block-start: 0;
+      }
+    }
+
+    > label {
+      align-self: center;
+    }
   }
 
-  /* Weekday labels have different natural widths, so in the flex row the time
-     inputs start at a different x per row. Give the label a fixed width so
-     every time input lines up in one column. */
-  .generate-time-row > label {
-    flex: 0 0 2.5rem;
+  .generate-time-row .time-field,
+  .generate-time-row .venue-limit-field {
+    width: auto;
+    min-width: 0;
   }
 
   /* ------------------------------------------------------------------
@@ -962,24 +977,15 @@
       }
     }
 
-    /* The weekday time grid goes two fields per row on phones. The list's
-       1rem leading padding is dropped so the two columns use the card width,
-       and the row gap shrinks so label + field fit a half-width cell. */
+    /* Keep each weekday's time and venue limit together on narrow screens. */
     .generate-time-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: var(--space-2);
       padding-inline-start: 0;
 
       .generate-time-row {
         margin-block-start: 0;
-        gap: var(--space-2);
-
-        .time-field {
-          width: auto;
-          flex: 1 1 auto;
-          min-width: 0;
-        }
       }
     }
   }

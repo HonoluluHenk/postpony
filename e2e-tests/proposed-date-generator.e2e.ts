@@ -107,7 +107,7 @@ test.describe('Proposed Date Generator', () => {
       // The fixed Monday–Sunday grid ships as seven time inputs (each with a
       // time-only picker trigger), the two From/To picker buttons, and exactly
       // one submit button.
-      await expect(editPage.generateForm.locator('input[name="time[]"]'))
+      await expect(editPage.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/}))
         .toHaveCount(7);
       await expect(editPage.generateTimePickerButtons)
         .toHaveCount(7);
@@ -217,7 +217,7 @@ test.describe('Proposed Date Generator', () => {
         .toHaveCount(addedCount - 1);
     });
 
-  test('lays the weekday grid two-per-row on phones, fitting the viewport, and one-per-row on desktop', async ({
+  test('keeps each weekday time and venue-limit control on its own row on phones and desktop', async ({
                                                                                                                  page,
 
                                                                                                                }) => {
@@ -225,20 +225,16 @@ test.describe('Proposed Date Generator', () => {
     // full-suite parallel contention, as with the main generator test.
     test.slow();
     const {editPage} = await EditPage.createSession(page);
-    const timeInputs = editPage.generateForm.locator('input[name="time[]"]');
+    const timeInputs = editPage.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/});
+    const venueLimitSelects = editPage.generateForm.getByRole('combobox', {name: /Venue match limit/});
     await expect(timeInputs)
       .toHaveCount(7);
+    await expect(venueLimitSelects)
+      .toHaveCount(7);
 
-    // Phone (390px): the seven fields fit inside the viewport and sit two per
-    // row, so the grid no longer eats a full screen of scrolling. The sidebar
-    // disclosure is collapsed on phones; wait for that collapse to apply (the
-    // matchMedia change listener fires asynchronously after the viewport resize)
-    // before opening it so it stays open for the grid reads.
+    // Phone (390px): every weekday keeps its time and venue limit inside the
+    // viewport. Open the sidebar disclosure after the viewport resize settles.
     await setViewport(page, 'phone');
-    await expect(page.locator('.edit-redesign details.side-details')
-      .first())
-      .not
-      .toHaveAttribute('open');
     await editPage.openGenerateForm();
     const phoneRects = await timeInputs.evaluateAll((els) =>
       els.map((el) => {
@@ -252,18 +248,22 @@ test.describe('Proposed Date Generator', () => {
       expect(rect.right)
         .toBeLessThanOrEqual(viewports.phone.width);
     }
-    // Monday & Tuesday share a row; Wednesday starts the next.
-    expect(phoneRects[0]?.top)
-      .toBe(phoneRects[1]?.top);
-    expect(phoneRects[2]?.top)
-      .toBeGreaterThan(phoneRects[0]?.top ?? 0);
+    expect(new Set(phoneRects.map((rect) => rect.top)).size)
+      .toBe(7);
+    const phoneLimitRights = await venueLimitSelects.evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().right)),
+    );
+    for (const right of phoneLimitRights) {
+      expect(right)
+        .toBeLessThanOrEqual(viewports.phone.width);
+    }
 
     // Generating dates still works end-to-end at phone width: fill two
     // weekdays, submit, and the generated dates land in the list.
     await editPage.generateProposedDates([...TUPLES]);
-    const successToast = page.locator('.toast.success')
+    const successAnnouncement = page.getByRole('status')
       .filter({hasText: /\d+ dates? added/});
-    await expect(successToast)
+    await expect(successAnnouncement)
       .toBeVisible();
     await expect(editPage.proposedDateRows)
       .not
@@ -271,7 +271,7 @@ test.describe('Proposed Date Generator', () => {
     await expect(page)
       .toBeAccessible();
 
-    // Desktop: each of the seven fields keeps its own row (seven distinct tops).
+    // Desktop: each of the seven weekday rows remains distinct.
     await setViewport(page, 'desktop');
     const desktopTops = await timeInputs.evaluateAll((els) =>
       els.map((el) => Math.round(el.getBoundingClientRect().top)),
@@ -326,7 +326,7 @@ test.describe('Proposed Date Generator', () => {
       .toBeVisible();
     await expect(page.getByRole('button', {name: 'Generate', exact: true}))
       .toBeVisible();
-    await expect(editPage.generateForm.locator('input[name="time[]"]'))
+    await expect(editPage.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/}))
       .toHaveCount(7);
     await expect(page)
       .toBeAccessible();
@@ -621,8 +621,8 @@ test.describe('Proposed Date Generator', () => {
         .toHaveValue('20:00');
       await expect(editPage.generateTimeInput(2))
         .toHaveValue('19:30');
-      // The venue label is localized ("Halle"), so read the select by id.
-      await expect(page.locator('#generateVenueNumber'))
+      // The venue select keeps its localized accessible label.
+      await expect(editPage.generateVenueSelect)
         .toHaveValue('2');
 
       // A votable-toggle HTMX swap re-renders the (empty server-side) generator;
@@ -632,7 +632,7 @@ test.describe('Proposed Date Generator', () => {
         .toHaveValue('20:00');
       await expect(editPage.generateTimeInput(2))
         .toHaveValue('19:30');
-      await expect(page.locator('#generateVenueNumber'))
+      await expect(editPage.generateVenueSelect)
         .toHaveValue('2');
     });
 });

@@ -177,12 +177,7 @@ export class EditPage {
   }
 
   get generateForm(): Locator {
-    // ponytail: filter by the hidden `generate=tuple` discriminator so the
-    // generator form never collides with the single-date form above it.
-    return this.page.locator('form')
-      .filter({
-        has: this.page.locator('input[name="generate"][value="tuple"]'),
-      });
+    return this.page.getByRole('form', {name: /^(Generate Proposed Dates|Termine vorschlagen \(Generator\))$/});
   }
 
   // The date-cell is split across `.date-day/.date-num/.date-time/.date-year`
@@ -202,15 +197,17 @@ export class EditPage {
   // closes on phones (so the week rail is the first thing seen). Call this
   // before reading the time grid at a phone/tablet width.
   async openGenerateForm(): Promise<void> {
-    const details = this.page.locator('details.side-details', {hasText: 'Generate Proposed Dates'});
-    if ((await details.getAttribute('open')) !== '') {
-      await details.locator('summary')
-        .click();
+    const summary = this.page.getByText(/^(Generate Proposed Dates|Termine vorschlagen \(Generator\))$/)
+      .last();
+    const isOpen = await summary.evaluate((element) => element.parentElement?.hasAttribute('open') ?? false);
+    if (!isOpen) {
+      await summary.click();
     }
   }
 
   generateTimeInput(index: number): Locator {
-    return this.generateForm.locator(`input#time-${String(index)}`);
+    return this.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/})
+      .nth(index);
   }
 
   // One time-only picker trigger per weekday row (aria-label set per locale).
@@ -272,7 +269,7 @@ export class EditPage {
   // The generator form's venue dropdown (the single-date form carries a second
   // select with the same "Venue" label, so scope to the generator here).
   get generateVenueSelect(): Locator {
-    return this.generateForm.getByLabel('Venue');
+    return this.generateForm.getByLabel(/^(Venue|Halle)$/);
   }
 
   async generateProposedDates(rows: {

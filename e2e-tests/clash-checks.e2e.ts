@@ -116,7 +116,8 @@ test.describe('Clash checks', () => {
     const lang = await page.locator('html')
       .getAttribute('lang');
     await editPage.proposedDateTimeInput.fill(isoToLocaleTokens(lang, '2027-03-30T20:00'));
-    await page.locator('#venueNumber')
+    await page.getByRole('combobox', {name: 'Venue'})
+      .first()
       .selectOption('3');
     await editPage.addProposedDateButton.click();
 
@@ -127,7 +128,8 @@ test.describe('Clash checks', () => {
     const occupiedRow = editPage.proposedDateRows.nth(0);
     await expect(occupiedRow.getByText('Team schedule check: no clashes', {exact: true}))
       .toBeVisible();
-    await expect(occupiedRow.getByText('Venue occupancy: 1 other home game at this venue', {exact: true}))
+    const occupancyChip = occupiedRow.getByText('Venue occupancy: 1 other home match at this venue', {exact: true});
+    await expect(occupancyChip)
       .toBeVisible();
     // Venue Occupancy alone is informational and does not close the date.
     await expect(editPage.votableCheckbox(0))
@@ -136,9 +138,6 @@ test.describe('Clash checks', () => {
     // container/on-container pair: at least one other match occupies the venue
     // (Venue Occupancy > 0), deliberately distinct from the error clash tint,
     // and meeting WCAG 2.2 AA text contrast (10.5:1).
-    const occupancyChip = editPage.proposedDateList.locator('.chip--warn');
-    await expect(occupancyChip)
-      .toHaveCount(1);
     await expect(occupancyChip)
       .toHaveCSS('background-color', 'rgb(255, 224, 130)');
     await expect(occupancyChip)
@@ -153,11 +152,53 @@ test.describe('Clash checks', () => {
     // The legend carries the venue number and the count as static text.
     await expect(joinPage.voteForm.getByText('(3)'))
       .toBeVisible();
-    await expect(joinPage.voteForm.getByText('1 other game'))
+    await expect(joinPage.voteForm.getByText('1 other match'))
       .toBeVisible();
-    await expect(joinPage.voteForm.getByRole('button', {name: '1 other game at this venue'}))
+    await expect(joinPage.voteForm.getByRole('button', {name: '1 other match at this venue'}))
       .toHaveCount(0);
 
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  test('a generated venue occupancy limit closes the date and error-colors its count at the limit', async ({page}) => {
+    const scrapePage = await new ScrapePage(page)
+      .goto();
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await Promise.all([
+      page.waitForURL(/\/edit\/.+/),
+      scrapePage.selectButton('30.03.2027')
+        .click(),
+    ]);
+
+    const editPage = new EditPage(page);
+    const tuesdayLimit = editPage.generateForm.getByLabel('Venue match limit (Tu)');
+    await expect(tuesdayLimit)
+      .toHaveValue('');
+    await expect(tuesdayLimit.getByRole('option'))
+      .toHaveText(['No limit', '1', '2', '3', '4']);
+
+    await editPage.generateVenueSelect.selectOption('3');
+    await editPage.fillFromDate('2027-03-30');
+    await editPage.fillToDate('2027-03-31');
+    await editPage.generateTimeInput(1)
+      .fill('08:00 pm');
+    await tuesdayLimit.selectOption('1');
+    await editPage.generateSubmitButton.click();
+
+    const occupancyChip = editPage.proposedDateList.getByText(
+      'Venue occupancy: 1 other home match at this venue',
+      {exact: true},
+    );
+    await expect(occupancyChip)
+      .toBeVisible();
+    await expect(occupancyChip)
+      .toHaveCSS('background-color', 'rgb(253, 236, 236)');
+    await expect(editPage.proposedDateList.getByRole('checkbox', {name: /Allow voting/}))
+      .not
+      .toBeChecked();
     await expect(page)
       .toBeAccessible();
   });

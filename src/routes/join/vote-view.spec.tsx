@@ -645,10 +645,10 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('>(4), 2 other games</span></h3>');
+      .toContain('>(4), 2 other matches</span></h3>');
     expect(body)
       .not
-      .toContain('other games</span></legend>');
+      .toContain('other matches</span></legend>');
   });
 
   test('truncates a multi-line venue name at the first comma in the vote pill', async () => {
@@ -1151,13 +1151,13 @@ describe('renderVoteStep venue occupancy info', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('>(1) Turnhalle orange, 2 other games<span class="visually-hidden">1 – Turnhalle orange</span>');
+      .toContain('>(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>');
     expect(body)
       .not
-      .toContain('2 other games</span></legend>');
+      .toContain('2 other matches</span></legend>');
     expect(body)
       .not
-      .toContain('2 other games at this venue');
+      .toContain('2 other matches at this venue');
   });
 
   test('renders the singular occupancy text in the hoisted group-heading chip for a count of one', async () => {
@@ -1197,10 +1197,10 @@ describe('renderVoteStep venue occupancy info', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('>(1) Turnhalle orange, 1 other game<span class="visually-hidden">1 – Turnhalle orange</span>');
+      .toContain('>(1) Turnhalle orange, 1 other match<span class="visually-hidden">1 – Turnhalle orange</span>');
     expect(body)
       .not
-      .toContain('1 other games');
+      .toContain('1 other matches');
   });
 
   test('renders no venue-occupancy trigger on the vote page', async () => {
@@ -1270,7 +1270,7 @@ describe('renderVoteStep venue occupancy info', () => {
       .toContain('>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>');
     expect(body)
       .not
-      .toContain('other games');
+      .toContain('other matches');
     expect(body)
       .not
       .toContain('Venue empty');
@@ -1296,7 +1296,7 @@ describe('renderVoteStep venue occupancy info', () => {
 
     expect(body)
       .not
-      .toContain('other games');
+      .toContain('other matches');
     expect(body)
       .not
       .toContain('Venue empty');
@@ -1628,10 +1628,10 @@ describe('renderVoteStep week grouping', () => {
     }));
 
     expect(body)
-      .toContain('(1) Turnhalle orange, 2 other games<span class="visually-hidden">1 – Turnhalle orange</span>');
+      .toContain('(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>');
     expect(body)
       .not
-      .toContain('other games</span></legend>');
+      .toContain('other matches</span></legend>');
   });
 
   test('drops the per-date occupancy claim when dates in the hoisted group disagree', async () => {
@@ -1657,7 +1657,7 @@ describe('renderVoteStep week grouping', () => {
       .toContain('<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
     expect(body)
       .not
-      .toContain('other games');
+      .toContain('other matches');
     expect(body)
       .not
       .toContain('Turnhalle orange</span></legend>');

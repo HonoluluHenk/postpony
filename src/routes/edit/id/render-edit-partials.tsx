@@ -1,16 +1,16 @@
 import type { App, ViewContext } from '../../../app';
-import type { AppLocale } from '../../../locales';
+import { generatorMemoryKey } from '../../../lib/generator-memory';
 import type { Postponement, ProposedDate, VoteTallyItem } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates, type VoteTally } from '../../../lib/postponement';
-import { generatorMemoryKey } from '../../../lib/generator-memory';
 import { formatProposedDateDisplay, formatProposedDateDisplayShort } from '../../../lib/temporal-utils';
-import { buildOwnTeamView } from './own-team-view';
-import { EditGrid, EditPage, type EditPageProps } from './edit';
-import { organizerPasswordFromRequest } from './edit-auth';
+import type { AppLocale } from '../../../locales';
 import { ErrorContainer } from '../../partials/error-container';
+import { currentSortParam, type DateSort, reducedStrengthPlayerRange } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
-import { currentSortParam, reducedStrengthPlayerRange, type DateSort } from '../../partials/sort-control';
+import { EditGrid, EditPage, type EditPageProps } from './edit';
+import { organizerPasswordFromRequest } from './edit-auth';
+import { buildOwnTeamView } from './own-team-view';
 import type { EditGridProps, EditPartialsData } from './proposed-dates-section';
 
 function toVoteTallyItems(
@@ -66,6 +66,7 @@ export function buildEditPartialsData(
       ifNecessary: counts.ifNecessary,
       clashes: pd.clashes,
       venueNumber: pd.venueNumber,
+      venueOccupancyLimit: pd.venueOccupancyLimit,
       venueOccupancy: pd.venueOccupancy,
     };
   });

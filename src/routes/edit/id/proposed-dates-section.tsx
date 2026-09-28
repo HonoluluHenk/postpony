@@ -1,11 +1,19 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { type DateClashes, isDateClashing } from '../../../lib/clashes';
-import type { MatchFormat, PostponementStatus, Team, Venue, VoteTallyItem } from '../../../lib/models';
+import type {
+  MatchFormat,
+  PostponementStatus,
+  Team,
+  Venue,
+  VenueOccupancyLimit,
+  VoteTallyItem,
+} from '../../../lib/models';
+import { canCreateProposedDates } from '../../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn } from '../../../locales';
 import { localeConfig, weekdayLabels } from '../../../locales';
-import { canCreateProposedDates } from '../../../lib/postponement';
+import { controlNameWithDate } from '../../partials/control-with-date';
 import {
   type AvailabilityBand,
   BAND_COLLAPSE_THRESHOLD,
@@ -16,9 +24,8 @@ import {
   SortControl,
   sortedRows,
 } from '../../partials/sort-control';
-import { VoteTally } from '../../partials/vote-tally';
 import { VenueChip } from '../../partials/venues';
-import { controlNameWithDate } from '../../partials/control-with-date';
+import { VoteTally } from '../../partials/vote-tally';
 import { withOrganizerPassword } from './edit-auth';
 import type { OwnTeamView } from './own-team-view';
 import { OwnTeamVotes, VOTE_KEYS } from './own-team-votes';
@@ -37,6 +44,7 @@ export interface ProposedDateTallyItem extends VoteTallyItem {
   clashes?: DateClashes;
   /** venue number the date applies to; absent means venue 1 (legacy dates predate venues). */
   venueNumber?: number;
+  venueOccupancyLimit?: VenueOccupancyLimit;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the scrape failed, or the session has no club id. */
   venueOccupancy?: VenueOccupancy;
   /** Compact date+time for the card header (weekday prefix retained), e.g. `Sa, 8/29/26, 4:00 PM`. */
@@ -86,6 +94,7 @@ export interface EditGridProps extends EditPartialsData {
   error?: string;
   success?: boolean;
   times?: readonly string[];
+  venueOccupancyLimits?: readonly string[];
   generatorInvalidRow?: number;
   generatorError?: string;
   generatorSuccessCount?: number;
@@ -209,8 +218,12 @@ function DateChips(props: {
     if (row.venueOccupancy.count === 0) {
       chips.push(<span class="chip chip--clean">{t('venue_occupancy_clean')}</span>);
     } else {
+      const occupancyClass = row.venueOccupancyLimit !== undefined
+                             && row.venueOccupancy.count >= row.venueOccupancyLimit
+                             ? 'chip--error'
+                             : 'chip--warn';
       chips.push(
-        <span class="chip chip--warn">
+        <span class={`chip ${occupancyClass}`}>
           {row.venueOccupancy.count === 1
            ? t('venue_occupancy_line_one')
            : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
@@ -316,6 +329,7 @@ export interface GenerateFormProps {
   toDate?: string;
   organizerPassword?: string;
   generatorMemoryKey?: string;
+  venueOccupancyLimits?: readonly string[];
 }
 
 export function GenerateForm(props: GenerateFormProps): JSX.Element {
@@ -328,10 +342,16 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
   const timeInputMode = localeConfig(locale).clock24 ? 'numeric' : undefined;
   const timeLabel = t('proposed_dates_generate_time_label');
   const submitted = times ?? [];
+  const submittedLimits = props.venueOccupancyLimits ?? [];
   const fromValue = fromDate ?? '';
   const toValue = toDate ?? '';
   return (
-    <form hx-post={rowAction} hx-target="#edit-grid" data-generator-memory-key={props.generatorMemoryKey}>
+    <form
+      hx-post={rowAction}
+      hx-target="#edit-grid"
+      data-generator-memory-key={props.generatorMemoryKey}
+      aria-label={t('proposed_dates_generate_section')}
+    >
       <p class="muted">{t('proposed_dates_generate_help')}</p>
       <input type="hidden" name="generate" value="tuple"/>
       <div class="generate-controls mt-2">
@@ -389,30 +409,44 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
           const invalid = props.invalidRow === index;
           const rawValue = submitted[index];
           const value = rawValue !== undefined && rawValue.length > 0 ? rawValue : undefined;
+          const limitId = `venueOccupancyLimit-${index}`;
+          const limitValue = submittedLimits[index] ?? '';
           return (
             <li key={weekday} class="row items-center gap mt-2 generate-time-row">
               <label for={`time-${index}`}>{weekday}</label>
-              <div class={`time-field field label border${invalid ? ' invalid' : ''}`}>
-                <input
-                  id={`time-${index}`}
-                  type="text"
-                  name="time[]"
-                  placeholder={timeFormat}
-                  lang={locale}
-                  autocomplete="off"
-                  inputmode={timeInputMode}
-                  value={value}
-                  aria-invalid={invalid ? 'true' : undefined}
-                  aria-describedby={invalid ? `time-${index}-error` : undefined}
-                />
-                <label for={`time-${index}`}>{timeLabel}</label>
-                {invalid ? <span id={`time-${index}-error`} class="error"
-                                 role="alert">{t('proposed_date_time_invalid')}</span> : null}
-                <button type="button" id={`time-${index}-picker`} class="button picker-btn"
-                        aria-label={t('proposed_dates_generate_time_picker_label')}
-                        title={t('proposed_dates_generate_time_picker_label')}>
-                  <i aria-hidden="true">schedule</i>
-                </button>
+              <div class="generate-time-fields">
+                <div class={`time-field field label border${invalid ? ' invalid' : ''}`}>
+                  <input
+                    id={`time-${index}`}
+                    type="text"
+                    name="time[]"
+                    placeholder={timeFormat}
+                    lang={locale}
+                    autocomplete="off"
+                    inputmode={timeInputMode}
+                    value={value}
+                    aria-invalid={invalid ? 'true' : undefined}
+                    aria-describedby={invalid ? `time-${index}-error` : undefined}
+                  />
+                  <label for={`time-${index}`}>{timeLabel}</label>
+                  {invalid ? <span id={`time-${index}-error`} class="error"
+                                   role="alert">{t('proposed_date_time_invalid')}</span> : null}
+                  <button type="button" id={`time-${index}-picker`} class="button picker-btn"
+                          aria-label={t('proposed_dates_generate_time_picker_label')}
+                          title={t('proposed_dates_generate_time_picker_label')}>
+                    <i aria-hidden="true">schedule</i>
+                  </button>
+                </div>
+                <div class="venue-limit-field field label border">
+                  <select id={limitId} name="venueOccupancyLimit[]">
+                    <option value=""
+                            selected={limitValue === ''}>{t('proposed_dates_generate_venue_limit_no_limit')}</option>
+                    {(['1', '2', '3', '4'] as const).map((limit) => (
+                      <option key={limit} value={limit} selected={limitValue === limit}>{limit}</option>
+                    ))}
+                  </select>
+                  <label for={limitId}>{t('proposed_dates_generate_venue_limit_label', {weekday})}</label>
+                </div>
               </div>
             </li>
           );
@@ -598,7 +632,8 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
                   month: 'long',
                   day: 'numeric',
                 })}</span>
-                <span class="date-time" aria-hidden="true">{formatLocalizedDateTime(dt, props.locale, {timeStyle: 'short'})}</span>
+                <span class="date-time"
+                      aria-hidden="true">{formatLocalizedDateTime(dt, props.locale, {timeStyle: 'short'})}</span>
                 <span class="date-year" aria-hidden="true">{dt.year}</span>
               </div>
               <div class="date-main">

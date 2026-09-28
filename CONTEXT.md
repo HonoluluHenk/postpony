@@ -79,7 +79,7 @@ How many players a side must field for a Match: `maxPlayers` (full strength) and
 
 ## Proposed Date
 
-A candidate new date/time for the postponed Match, proposed by the organizer. Carries three flags: `votable` (organizer, symmetric — whether either team may vote; new dates are votable by default, non-votable dates are hidden from both polls and cannot be confirmed), `opponentVotable` (opponent, see Opponent Votable), and `accepted` (opponent, see Accepted).
+A candidate new date/time for the postponed Match, proposed by the organizer. Carries three flags: `votable` (organizer, symmetric — whether either team may vote; new dates are votable by default, non-votable dates are hidden from both polls and cannot be confirmed), `opponentVotable` (opponent, see Opponent Votable), and `accepted` (opponent, see Accepted); may also carry a Venue Occupancy Limit.
 
 ## Opponent Votable
 
@@ -91,8 +91,8 @@ A Proposed Date flag (`accepted`) set by the Opponent Captain after their team h
 
 ## Clash
 
-A scheduled Match of the home or the guest team whose start falls within a Proposed Date's `dateTimeRange` plus a two-hour buffer on either side — the hall may be booked or the team double-booked. Computed from both teams' scraped click-tt schedules by checking when dates are proposed and again on a manual refresh; the postponed Match itself is excluded — the game being rescheduled is not a Clash. Each Clash is attributed to the affected team (home or away) and carries the opponent's name and the game's start. A newly proposed date that has a Clash is auto-deselected (its `votable` flag set to `false`), a default the organizer can reverse with the votable switch. A match without team identities has no clash data. A schedule check that fails transiently never blocks saving: the Proposed Dates are kept without fresh clash data and the Postponement carries `clashDataStale` until the next successful check. Each captain sees only their own side's lines: the edit page shows both teams'
-lines, the opponent page only the opponent team's, and the vote page none. _Avoid_: conflict, collision, double booking
+A scheduled Match of the home or the guest team whose start falls within a Proposed Date's `dateTimeRange` plus a two-hour buffer on either side — the hall may be booked or the team double-booked. Computed from both teams' scraped click-tt schedules by checking when dates are proposed and again on a manual refresh; the postponed Match itself is excluded — the Match being rescheduled is not a Clash. Each Clash is attributed to the affected team (home or away) and carries the opponent's name and the Match's start. A newly proposed date that has a Clash is auto-deselected (its `votable` flag set to `false`), a default the organizer can reverse with the votable switch; later team-Clash results do not change votability. A Match without team identities has no clash data. A schedule check that fails transiently never blocks saving: the Proposed Dates are kept without fresh clash data and the Postponement carries `clashDataStale` until the next successful check. Each captain sees only their
+own side's lines: the edit page shows both teams' lines, the opponent page only the opponent team's, and the vote page none. _Avoid_: conflict, collision, double booking
 
 ## Venue
 
@@ -100,7 +100,11 @@ A hall of the home club where a rescheduled Match can be played. Carries a 1-bas
 
 ## Venue Occupancy
 
-The number of the home club's home Matches scheduled at a Venue whose start falls within a Proposed Date's `dateTimeRange` plus a two-hour buffer on either side — the hall may be busy at that time. Computed from the home club's scraped schedule (all teams, home matches only) when clashes are checked and again on a manual refresh; the postponed Match itself is excluded. Informational only: unlike a Clash, it never auto-deselects a Proposed Date. Matches without a venue number are not counted. _Avoid_: venue clash, hall conflict, double booking
+The number of the home club's home Matches scheduled at a Venue whose start falls within a Proposed Date's `dateTimeRange` plus a two-hour buffer on either side — the hall may be busy at that time. Computed from the home club's scraped schedule (all teams, home matches only) when schedules are checked; the postponed Match itself is excluded, and Matches without a venue number are not counted. A count is informational unless the Proposed Date has a Venue Occupancy Limit. _Avoid_: venue clash, hall conflict, double booking
+
+## Venue Occupancy Limit
+
+An optional threshold on the number of other home-club home Matches counted in Venue Occupancy; the weekday/time generator row's choice applies to every Proposed Date it creates, and no limit is the default. On each successful organizer-side check, a count at or above the threshold makes the date non-votable; a later lower count does not restore votability, and an opponent-triggered refresh never changes it. _Avoid_: venue Clash, hall limit
 
 ## Vote
 
@@ -108,7 +112,7 @@ A Participant's `Yes` / `No` / `IfNecessary` on one Proposed Date. At most one V
 
 ## Proposed Dates Generator
 
-The edit-page interaction for proposing a weekly slate of candidate times in one step. It renders a fixed Monday–Sunday grid; for each day the organizer either enters a time (which produces a Proposed Date inside the planning window, anchored on the Match's `originalMatchDateTime`) or leaves the row empty (which is skipped). The weekdays are locked and cannot be added, removed, or re-labelled. _Avoid_: add-row/remove-row generator, free-form slate
+The edit-page interaction for proposing a weekly slate of candidate times in one step. It renders a fixed Monday–Sunday grid; for each day the organizer either enters a time (which produces Proposed Dates inside the planning window, anchored on the Match's `originalMatchDateTime`, using that row's Venue Occupancy Limit) or leaves the row empty (which is skipped). The weekdays are locked and cannot be added, removed, or re-labelled. _Avoid_: add-row/remove-row generator, free-form slate
 
 ## Planning Window
 

@@ -20,6 +20,9 @@ const NEW_STRING_KEYS = [
   'proposed_dates_generate_none',
   'proposed_dates_generate_no_anchor',
   'proposed_dates_generate_time_label',
+  'proposed_dates_generate_venue_limit_label',
+  'proposed_dates_generate_venue_limit_no_limit',
+  'proposed_date_venue_occupancy_limit_invalid',
   'vote_set_all_aria_label',
 ] as const satisfies readonly TranslationKeys[];
 
@@ -47,13 +50,17 @@ describe('translations registry', () => {
       expect(getTranslation('de-CH', 'clash_line_home', {time: '19:30', opponent: 'Burgdorf'}))
         .toBe('Überschneidung im Team-Spielplan (Heim): 19:30 gegen Burgdorf');
       expect(getTranslation('en-US', 'venue_occupancy_clean'))
-        .toBe('Venue occupancy: no other home games at this venue');
+        .toBe('Venue occupancy: no other home matches at this venue');
       expect(getTranslation('de-CH', 'venue_occupancy_clean'))
         .toBe('Belegung am Austragungsort: keine weiteren Heimspiele');
       expect(getTranslation('en-US', 'venue_occupancy_line', {count: '2'}))
-        .toBe('Venue occupancy: 2 other home games at this venue');
+        .toBe('Venue occupancy: 2 other home matches at this venue');
       expect(getTranslation('de-CH', 'venue_occupancy_line', {count: '2'}))
         .toBe('Belegung am Austragungsort: 2 weitere Heimspiele');
+      expect(getTranslation('en-US', 'venue_occupancy_line_one'))
+        .toBe('Venue occupancy: 1 other home match at this venue');
+      expect(getTranslation('de-CH', 'venue_occupancy_line_one'))
+        .toBe('Belegung am Austragungsort: 1 weiteres Heimspiel');
     });
 
     it.each(['fr-CH', 'it-CH'] as const)('uses the English fallback for %s', (locale) => {
@@ -82,6 +89,19 @@ describe('translations registry', () => {
     });
   });
 
+  describe('generator venue occupancy limit labels', () => {
+    it('includes weekday in each accessible dropdown label and localizes the default', () => {
+      expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_label', {weekday: 'Tu'}))
+        .toBe('Venue match limit (Tu)');
+      expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_label', {weekday: 'Di'}))
+        .toBe('Hallenlimit (Di)');
+      expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_no_limit'))
+        .toBe('No limit');
+      expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_no_limit'))
+        .toBe('Kein Limit');
+    });
+  });
+
   describe('vote_set_all_aria_label', () => {
     it('interpolates the visible vote label into the set-all accessible name', () => {
       expect(getTranslation('en-US', 'vote_set_all_aria_label', {vote: 'Yes'}))
@@ -107,14 +127,14 @@ describe('translations registry', () => {
   describe('venue_legend_occupancy pluralisation', () => {
     it('has a dedicated singular key in both locales', () => {
       expect(translations['en-US'].venue_legend_occupancy_one)
-        .toBe('1 other game');
+        .toBe('1 other match');
       expect(translations['de-CH'].venue_legend_occupancy_one)
         .toBe('1 weiteres Spiel');
     });
 
     it('interpolates the count into the plural key in both locales', () => {
       expect(getTranslation('en-US', 'venue_legend_occupancy', {count: '2'}))
-        .toBe('2 other games');
+        .toBe('2 other matches');
       expect(getTranslation('de-CH', 'venue_legend_occupancy', {count: '2'}))
         .toBe('2 weitere Spiele');
     });

@@ -1,14 +1,17 @@
+import { Temporal } from '@js-temporal/polyfill';
 import * as v from 'valibot';
 import type { App } from '../../../app';
+import { computeClashesForSession } from '../../../lib/clash-check';
 import { applyClashCheckResult } from '../../../lib/clashes';
+import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
+import type { Postponement, Venue, VenueOccupancyLimit } from '../../../lib/models';
 import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
 import {
-  MAX_TUPLES,
-  MAX_FORWARD_WEEKS_FROM_ORIGINAL,
   generateProposedDates,
+  MAX_FORWARD_WEEKS_FROM_ORIGINAL,
+  MAX_TUPLES,
   type ProposedDateTuple,
 } from '../../../lib/proposed-dates-generator';
-import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
 import {
   formatIsoToDateOnlyLocaleTokens,
   nowPlainDateTimeIso,
@@ -16,15 +19,13 @@ import {
   parseLocaleDateTime,
   parseLocaleTimeOnly,
 } from '../../../lib/temporal-utils';
-import type { Postponement, Venue } from '../../../lib/models';
 import { defaultVenueNumber } from '../../../lib/venues';
-import { Temporal } from '@js-temporal/polyfill';
+import { FALLBACK_VENUE_COUNT } from './proposed-dates-section';
 import { type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
-import { computeClashesForSession } from '../../../lib/clash-check';
-import { FALLBACK_VENUE_COUNT } from './proposed-dates-section';
 
 const TUPLE_DISCRIMINATOR = 'tuple';
+const VENUE_OCCUPANCY_LIMIT_INPUTS = ['', '1', '2', '3', '4'] as const;
 
 /**
  * Locale-token defaults for the generator's From/To fields: today and
@@ -70,8 +71,9 @@ function proposeDateOrFail(
   session: Postponement,
   start: string,
   venueNumber?: number,
+  venueOccupancyLimit?: VenueOccupancyLimit,
 ): NonNullable<ReturnType<PostponementRules['proposeDate']>> {
-  return rules.proposeDate(session, start, 'organizer', venueNumber)
+  return rules.proposeDate(session, start, 'organizer', venueNumber, venueOccupancyLimit)
     ?? app.failure(app.t('confirmed_date_creation_closed'), 409);
 }
 
@@ -118,6 +120,7 @@ function maxVenueNumber(venues: readonly Venue[]): number {
 interface TupleOutput {
   generate: typeof TUPLE_DISCRIMINATOR;
   'time[]': string[];
+  'venueOccupancyLimit[]'?: (VenueOccupancyLimit | undefined)[];
   fromDate: string;
   toDate: string;
   venueNumber?: number;
@@ -177,6 +180,15 @@ function buildTupleSchema(
   return v.object({
     generate: v.literal(TUPLE_DISCRIMINATOR, app.t('proposed_date_time_invalid')),
     'time[]': v.array(v.string()),
+    'venueOccupancyLimit[]': v.optional(v.pipe(
+      v.array(v.pipe(
+        v.picklist(VENUE_OCCUPANCY_LIMIT_INPUTS, app.t('proposed_date_venue_occupancy_limit_invalid')),
+        v.transform((value): VenueOccupancyLimit | undefined => value === ''
+                                                                ? undefined
+                                                                : Number(value) as VenueOccupancyLimit),
+      )),
+      v.check((limits): boolean => limits.length === 7, app.t('proposed_date_venue_occupancy_limit_invalid')),
+    )),
     fromDate: dateOnlyFieldSchema(app),
     toDate: dateOnlyFieldSchema(app),
     venueNumber: venueNumberSchema(app, venues),
@@ -250,14 +262,19 @@ function handleTupleSubmit(
       const rawTimes = Array.isArray(values['time[]'])
                        ? values['time[]'].filter((value): value is string => typeof value === 'string')
                        : [];
+      const rawVenueOccupancyLimits = Array.isArray(values['venueOccupancyLimit[]'])
+                                      ? values['venueOccupancyLimit[]'].filter((value): value is string => typeof value ===
+          'string')
+                                      : [];
       const validation = v.safeParse(buildTupleSchema(app, session.venues), values);
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
             times: rawTimes,
-            generatorError: errors.fields['venueNumber'] ?? errors.global ?? errors.fields['generate'] ??
-              app.t('proposed_date_time_invalid'),
+            venueOccupancyLimits: rawVenueOccupancyLimits,
+            generatorError: errors.fields['venueOccupancyLimit[]'] ?? errors.fields['venueNumber'] ?? errors.global ??
+              errors.fields['generate'] ?? app.t('proposed_date_time_invalid'),
             generatorFromError: errors.fields['fromDate'],
             generatorToError: errors.fields['toDate'],
             fromDate: typeof values['fromDate'] === 'string' ? values['fromDate'] : '',
@@ -280,6 +297,7 @@ function handleTupleSubmit(
             generatorError: app.t('proposed_date_time_invalid'),
             fromDate: fromDateToken,
             toDate: toDateToken,
+            venueOccupancyLimits: rawVenueOccupancyLimits,
           }), {status: 400});
         }
         return redirectAfterEdit(app, session);
@@ -290,6 +308,7 @@ function handleTupleSubmit(
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
             times,
+            venueOccupancyLimits: rawVenueOccupancyLimits,
             generatorInvalidRow: parsed.invalidRowIndex,
             fromDate: fromDateToken,
             toDate: toDateToken,
@@ -301,6 +320,7 @@ function handleTupleSubmit(
       if (parsed.tuples.length === 0) {
         return renderPartial(app, session, {
           times,
+          venueOccupancyLimits: rawVenueOccupancyLimits,
           generatorError: app.t('proposed_dates_generate_none'),
           fromDate: fromDateToken,
           toDate: toDateToken,
@@ -318,6 +338,7 @@ function handleTupleSubmit(
       if (Temporal.PlainDate.compare(fromDatePlain, todayDate) < 0) {
         return renderPartial(app, session, {
           times,
+          venueOccupancyLimits: rawVenueOccupancyLimits,
           generatorFromError: app.t('proposed_dates_generate_from_invalid'),
           fromDate: fromDateToken,
           toDate: toDateToken,
@@ -328,6 +349,7 @@ function handleTupleSubmit(
       if (Temporal.PlainDate.compare(toDatePlain, fromDatePlain) <= 0) {
         return renderPartial(app, session, {
           times,
+          venueOccupancyLimits: rawVenueOccupancyLimits,
           generatorToError: app.t('proposed_dates_generate_to_invalid'),
           fromDate: fromDateToken,
           toDate: toDateToken,
@@ -346,6 +368,7 @@ function handleTupleSubmit(
                            : 'proposed_dates_generate_to_invalid_no_anchor';
         return renderPartial(app, session, {
           times,
+          venueOccupancyLimits: rawVenueOccupancyLimits,
           generatorToError: app.t(toErrorKey),
           fromDate: fromDateToken,
           toDate: toDateToken,
@@ -357,6 +380,7 @@ function handleTupleSubmit(
       const toIso = `${toDate}T23:59`;
 
       const venueNumber = validation.output.venueNumber;
+      const venueOccupancyLimits = validation.output['venueOccupancyLimit[]'] ?? [];
       // Venue-aware dedup at the handler seam (spec decision): only existing dates
       // at the form venue can collide with the generated ones, so the composite
       // "<start>|<venue>" keys are built from those. The generator stays
@@ -375,6 +399,7 @@ function handleTupleSubmit(
       if (generated.added.length === 0) {
         return renderPartial(app, session, {
           times,
+          venueOccupancyLimits: rawVenueOccupancyLimits,
           generatorError: app.t('proposed_dates_generate_none'),
           fromDate: fromDateToken,
           toDate: toDateToken,
@@ -384,7 +409,9 @@ function handleTupleSubmit(
       let updated = session;
       const addedIds: string[] = [];
       for (const startIso of generated.added) {
-        const proposed = proposeDateOrFail(app, rules, updated, startIso, venueNumber);
+        const weekday = Temporal.PlainDateTime.from(startIso).dayOfWeek;
+        const proposed = proposeDateOrFail(app, rules, updated, startIso, venueNumber, venueOccupancyLimits[weekday -
+        1]);
         updated = proposed.session;
         addedIds.push(proposed.proposedDate.id);
       }
@@ -392,6 +419,7 @@ function handleTupleSubmit(
 
       extras = {
         times,
+        venueOccupancyLimits: rawVenueOccupancyLimits,
         generatorSuccessCount: generated.added.length,
         fromDate: fromDateToken,
         toDate: toDateToken,
@@ -458,6 +486,7 @@ function handleSingleSubmit(
 
 interface GeneratorRenderExtras {
   times?: string[];
+  venueOccupancyLimits?: string[];
   generatorError?: string;
   generatorSuccessCount?: number;
   generatorFromError?: string;

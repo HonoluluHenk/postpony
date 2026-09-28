@@ -3,13 +3,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { aProposedDate } from './__test-utils__/builders';
 import { DEFAULT_MATCH_FORMAT, type Postponement } from './models';
-import {
-  CURRENT_SCHEMA_VERSION,
-  MemorySessionStore,
-  SqliteSessionStore,
-  normalize,
-} from './session-store';
+import { CURRENT_SCHEMA_VERSION, MemorySessionStore, normalize, SqliteSessionStore } from './session-store';
 
 function tempDbUrl(): string {
   const dir = mkdtempSync(path.join(tmpdir(), 'postpony-'));
@@ -95,6 +91,40 @@ describe('normalize', () => {
       .toBe(true);
     expect(session.proposedDates[0]?.accepted)
       .toBe(false);
+    expect(session.proposedDates[0])
+      .not
+      .toHaveProperty('venueOccupancyLimit');
+  });
+
+  test('preserves a venue occupancy limit while legacy dates remain unlimited', () => {
+    const session = normalize(legacySession({
+      proposedDates: [
+        {
+          id: 'pd-limited',
+          sessionId: 'legacy-1',
+          dateTimeRange: {start: '2025-09-01T20:00:00', end: '2025-09-01T22:00:00'},
+          proposerId: 'player-1',
+          awayTeamVotable: true,
+          venueOccupancyLimit: 3,
+        },
+        {
+          id: 'pd-unlimited',
+          sessionId: 'legacy-1',
+          dateTimeRange: {start: '2025-09-08T20:00:00', end: '2025-09-08T22:00:00'},
+          proposerId: 'player-1',
+          awayTeamVotable: true,
+        },
+      ],
+    }));
+
+    expect(session.proposedDates)
+      .toMatchObject([
+        {id: 'pd-limited', venueOccupancyLimit: 3},
+        {id: 'pd-unlimited'},
+      ]);
+    expect(session.proposedDates[1])
+      .not
+      .toHaveProperty('venueOccupancyLimit');
   });
 
   test('defaults secrets to empty string when neither legacy nor modern fields exist', () => {
@@ -517,6 +547,26 @@ describe('SqliteSessionStore', () => {
       .toBe('second write');
     expect((await store.get('v-1'))?.version)
       .toBe(1);
+  });
+
+  test('round-trips a Proposed Date venue occupancy limit', async () => {
+    const store = new SqliteSessionStore(tempDbUrl());
+    await store.migrate();
+    const session = {
+      ...currentSession('venue-limit'),
+      proposedDates: [
+        aProposedDate({
+          id: 'pd-limited',
+          sessionId: 'venue-limit',
+          venueOccupancyLimit: 2,
+        }),
+      ],
+    };
+
+    await store.save(session, 0);
+
+    expect((await store.get(session.id))?.session.proposedDates[0]?.venueOccupancyLimit)
+      .toBe(2);
   });
 });
 

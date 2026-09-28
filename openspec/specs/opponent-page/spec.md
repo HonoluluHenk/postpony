@@ -52,6 +52,7 @@ The opponent page SHALL allow the opponent captain to trigger a schedule re-chec
 - **WHEN** the opponent captain triggers a schedule re-check
 - **THEN** only their own team's Clash lines are refreshed
 - **AND** Venue Occupancy is refreshed as well when the opponent team is the home side
+- **AND** the organizer-controlled `votable` flag is not changed by that refresh, even when Venue Occupancy reaches its limit
 
 #### Scenario: Refresh failure never blocks saving
 

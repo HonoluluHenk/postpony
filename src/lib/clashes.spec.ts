@@ -1,8 +1,14 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
 import { aProposedDate, aSession } from './__test-utils__/builders';
-import { CLASH_BUFFER_HOURS, applyClashCheckResult, computeClashes, isDateClashing, mergeOwnSideClashes } from './clashes';
 import type { ClashCheckResult, OriginalMatchIdentity } from './clashes';
+import {
+  applyClashCheckResult,
+  CLASH_BUFFER_HOURS,
+  computeClashes,
+  isDateClashing,
+  mergeOwnSideClashes,
+} from './clashes';
 import type { Match } from './click-tt-scraper';
 
 const HOME = 'Thun';
@@ -20,7 +26,9 @@ function match(date: string, time: string, homeTeam: string, guestTeam: string):
 
 function timeOf(isoDateTime: string): string {
   const dt = Temporal.PlainDateTime.from(isoDateTime);
-  return `${String(dt.hour).padStart(2, '0')}:${String(dt.minute).padStart(2, '0')}`;
+  return `${String(dt.hour)
+    .padStart(2, '0')}:${String(dt.minute)
+    .padStart(2, '0')}`;
 }
 
 describe('computeClashes', () => {
@@ -299,6 +307,78 @@ describe('applyClashCheckResult', () => {
       .toBe(true);
     expect(updated.proposedDates[0]?.clashes)
       .toEqual({home: clash, away: []});
+  });
+
+  test('deselects existing dates on every organizer check at or above their venue occupancy limit', () => {
+    const session = aSession({
+      proposedDates: [
+        aProposedDate({id: 'pd-at-limit', venueOccupancyLimit: 1}),
+        aProposedDate({id: 'pd-over-limit', venueOccupancyLimit: 2}),
+        aProposedDate({id: 'pd-below-limit', venueOccupancyLimit: 2}),
+      ],
+    });
+    const checkResult: ClashCheckResult = {
+      clashes: {
+        'pd-at-limit': {home: [], away: []},
+        'pd-over-limit': {home: [], away: []},
+        'pd-below-limit': {home: [], away: []},
+      },
+      venueOccupancy: {
+        'pd-at-limit': {count: 1, matches: clash},
+        'pd-over-limit': {
+          count: 3,
+          matches: [
+            ...clash,
+            {opponent: 'Bern', start: '2026-09-05T19:00'},
+            {opponent: 'Köniz II', start: '2026-09-05T20:00'},
+          ],
+        },
+        'pd-below-limit': {count: 1, matches: clash},
+      },
+    };
+
+    const updated = applyClashCheckResult(session, checkResult);
+
+    expect(updated.proposedDates)
+      .toMatchObject([
+        {id: 'pd-at-limit', votable: false},
+        {id: 'pd-over-limit', votable: false},
+        {id: 'pd-below-limit', votable: true},
+      ]);
+  });
+
+  test('re-deselects a manually reopened over-limit date but never re-enables below-limit or unchecked dates', () => {
+    const session = aSession({
+      proposedDates: [
+        aProposedDate({id: 'pd-over-limit', venueOccupancyLimit: 1, votable: false}),
+        aProposedDate({id: 'pd-below-limit', venueOccupancyLimit: 2, votable: false}),
+        aProposedDate({id: 'pd-unchecked', venueOccupancyLimit: 1, votable: true}),
+      ],
+    });
+    const checkResult: ClashCheckResult = {
+      clashes: {
+        'pd-over-limit': {home: [], away: []},
+        'pd-below-limit': {home: [], away: []},
+        'pd-unchecked': {home: [], away: []},
+      },
+      venueOccupancy: {
+        'pd-over-limit': {count: 1, matches: clash},
+        'pd-below-limit': {count: 1, matches: clash},
+      },
+    };
+    const manuallyReopened: typeof session = {
+      ...session,
+      proposedDates: session.proposedDates.map((pd) => pd.id === 'pd-over-limit' ? {...pd, votable: true} : pd),
+    };
+
+    const updated = applyClashCheckResult(manuallyReopened, checkResult);
+
+    expect(updated.proposedDates)
+      .toMatchObject([
+        {id: 'pd-over-limit', votable: false},
+        {id: 'pd-below-limit', votable: false},
+        {id: 'pd-unchecked', votable: true},
+      ]);
   });
 });
 

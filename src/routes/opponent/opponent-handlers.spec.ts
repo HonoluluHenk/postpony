@@ -633,6 +633,7 @@ describe('opponent handlers', () => {
           aProposedDate({
             id: 'pd-1',
             clashes: {home: [], away: []},
+            venueOccupancyLimit: 1,
             venueOccupancy: {count: 0, matches: []},
           }),
         ],
@@ -667,6 +668,8 @@ describe('opponent handlers', () => {
           count: 1,
           matches: [{opponent: 'Köniz II', start: '2025-09-01T19:30'}],
         });
+      expect(stored?.proposedDates[0]?.votable)
+        .toBe(true);
     });
 
     test('on the home side a failed occupancy fetch preserves the previous occupancy', async () => {

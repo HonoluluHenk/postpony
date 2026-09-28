@@ -22,6 +22,7 @@ export function aProposedDate(overrides: DeepPartial<ProposedDate> = {}): Propos
   // ponytail: cast needed because DeepPartial of nested objects (e.g.
   // DateClashes) is not assignable to the full type; the merge output is
   // trusted as the overrides are already typed.
+  // No limit by default; only generated dates with an explicit row selection carry one.
   return merge({
     id: 'proposed-date-1',
     sessionId: 'test-session',

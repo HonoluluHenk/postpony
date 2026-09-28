@@ -87,6 +87,8 @@ export interface ProposedDate {
   proposerId: string;
   /** venue number this date applies to; absent means venue 1 (legacy dates predate venues). */
   venueNumber?: number;
+  /** Maximum other home Matches at this venue in the buffered window; absent means unlimited (legacy and manually added dates). */
+  venueOccupancyLimit?: VenueOccupancyLimit;
   /** whether either team may vote on this date; closed dates are hidden from all polls and cannot be confirmed. */
   votable: boolean;
   /** whether the opponent team may vote on this date; only settable on votable dates. Off hides the date from the opponent team's poll and blocks confirmation. */
@@ -98,6 +100,8 @@ export interface ProposedDate {
   /** Venue Occupancy snapshot from the last check; absent when never checked, the occupancy scrape failed, or the session has no club id. */
   venueOccupancy?: VenueOccupancy;
 }
+
+export type VenueOccupancyLimit = 1 | 2 | 3 | 4;
 
 export interface Vote {
   id: string;

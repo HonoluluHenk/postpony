@@ -8,7 +8,7 @@ import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
 import { inviteLinkLabels } from './invite-link-labels';
-import { GenerateForm, ProposedDatesRail, type EditGridProps } from './proposed-dates-section';
+import { type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
 import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
 
@@ -177,6 +177,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
               locale={props.locale}
               venueOptions={venueOptions}
               times={props.times}
+              venueOccupancyLimits={props.venueOccupancyLimits}
               invalidRow={props.generatorInvalidRow}
               error={props.generatorError}
               successCount={props.generatorSuccessCount}

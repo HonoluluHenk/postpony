@@ -50,6 +50,14 @@ describe('builders', () => {
       expect(proposedDate.dateTimeRange.end)
         .toBe('2025-09-01T22:00:00');
     });
+
+    test('accepts an optional venue occupancy limit', () => {
+      expect(aProposedDate({venueOccupancyLimit: 2}).venueOccupancyLimit)
+        .toBe(2);
+      expect(aProposedDate())
+        .not
+        .toHaveProperty('venueOccupancyLimit');
+    });
   });
 
   describe('aVote', () => {

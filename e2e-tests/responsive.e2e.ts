@@ -197,7 +197,7 @@ test.describe('Proposed date row full visibility', () => {
 
       // Both check chips stay on the clean row.
       const cleanChip = firstRow.getByText('Team schedule check: no clashes', {exact: true});
-      const venueChip = firstRow.getByText('Venue occupancy: no other home games at this venue', {exact: true});
+      const venueChip = firstRow.getByText('Venue occupancy: no other home matches at this venue', {exact: true});
       await expect(cleanChip)
         .toBeVisible();
       await expect(venueChip)

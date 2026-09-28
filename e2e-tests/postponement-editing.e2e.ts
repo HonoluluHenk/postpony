@@ -594,7 +594,7 @@ test.describe('Postponement Editing', () => {
     const cleanRow = editPage.proposedDateRows.nth(0);
     await expect(cleanRow.getByText('Team schedule check: no clashes', {exact: true}))
       .toBeVisible();
-    await expect(cleanRow.getByText('Venue occupancy: no other home games at this venue', {exact: true}))
+    await expect(cleanRow.getByText('Venue occupancy: no other home matches at this venue', {exact: true}))
       .toBeVisible();
 
     const clashRow = editPage.proposedDateRows.nth(1);

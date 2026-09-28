@@ -137,10 +137,10 @@ export function isDateClashing(clashes: DateClashes | undefined): boolean {
 
 /**
  * The pure session rule applied after a clash check: attaches each Proposed
- * Date's clash and venue-occupancy snapshot, and flips the ids named by
- * `autoDeselectIds` that clash to `votable: false` (a clashing newly added date
- * must not enter either poll unnoticed). Pre-existing ids not named are left
- * untouched, respecting any manual override; the manual refresh passes no ids.
+ * Date's clash and venue-occupancy snapshot, flips the ids named by
+ * `autoDeselectIds` that clash to `votable: false`, and closes any limited date
+ * whose checked occupancy reaches its limit. Missing occupancy is unchecked;
+ * below-limit results never re-enable a manually closed date.
  */
 export function applyClashCheckResult(
   session: Postponement,
@@ -160,7 +160,10 @@ export function applyClashCheckResult(
   const rules = new PostponementRules();
   let updated = attached;
   for (const pd of attached.proposedDates) {
-    if (autoDeselect.has(pd.id) && isDateClashing(pd.clashes)) {
+    const occupancyLimitReached = pd.venueOccupancyLimit !== undefined
+      && pd.venueOccupancy !== undefined
+      && pd.venueOccupancy.count >= pd.venueOccupancyLimit;
+    if (occupancyLimitReached || (autoDeselect.has(pd.id) && isDateClashing(pd.clashes))) {
       updated = rules.setVotable(updated, pd.id, false);
     }
   }

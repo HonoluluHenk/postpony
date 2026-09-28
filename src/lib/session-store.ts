@@ -76,6 +76,10 @@ export function normalize(data: Record<string, unknown>): Postponement {
       dateTimeRange: pd['dateTimeRange'] as ProposedDate['dateTimeRange'],
       proposerId: pd['proposerId'] as string,
       venueNumber: pd['venueNumber'] as ProposedDate['venueNumber'],
+      ...(pd['venueOccupancyLimit'] === 1 || pd['venueOccupancyLimit'] === 2
+          || pd['venueOccupancyLimit'] === 3 || pd['venueOccupancyLimit'] === 4
+          ? {venueOccupancyLimit: pd['venueOccupancyLimit']}
+          : {}),
       votable:
         typeof pd['votable'] === 'boolean'
         ? pd['votable']
@@ -261,7 +265,7 @@ export class SqliteSessionStore implements SessionStore {
       await client.execute('ALTER TABLE sessions ADD COLUMN version INTEGER NOT NULL DEFAULT 0');
     }
     if (!columns.has('schema_version')) {
-      await client.execute(`ALTER TABLE sessions ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0`);
+      await client.execute('ALTER TABLE sessions ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0');
     }
   }
 

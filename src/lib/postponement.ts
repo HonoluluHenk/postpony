@@ -2,9 +2,9 @@ import thenby from 'thenby';
 import type { AppLocale } from '../locales';
 import { generateId } from './crypto-utils';
 import {
+  type ClickTtTeamIdentity,
   DEFAULT_CLUB_ID,
   DEFAULT_MATCH_FORMAT,
-  type ClickTtTeamIdentity,
   type Player,
   type Postponement,
   type ProposedDate,
@@ -247,8 +247,8 @@ export class PostponementRules {
   /**
    * Adds a Proposed Date. `start` must already be a normalized ISO datetime string.
    * The first date moves the session from `Draft` to `Voting`; later adds keep `Voting`.
-   * New dates are votable by both teams immediately. A `venueNumber` is stored when
-   * given; absence leaves the field undefined (read-time default: venue 1).
+   * New dates are votable by both teams immediately. `venueNumber` and
+   * `venueOccupancyLimit` are stored only when given; the former defaults to venue 1.
    * Returns `undefined` when the Postponement is Confirmed.
    */
   proposeDate(
@@ -256,6 +256,7 @@ export class PostponementRules {
     start: string,
     proposerId: string,
     venueNumber?: number,
+    venueOccupancyLimit?: ProposedDate['venueOccupancyLimit'],
   ): {
     session: Postponement;
     proposedDate: ProposedDate
@@ -276,6 +277,7 @@ export class PostponementRules {
       opponentVotable: true,
       accepted: false,
       ...(venueNumber !== undefined ? {venueNumber} : {}),
+      ...(venueOccupancyLimit !== undefined ? {venueOccupancyLimit} : {}),
     };
     return {
       session: {

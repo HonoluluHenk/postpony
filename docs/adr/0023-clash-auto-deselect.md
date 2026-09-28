@@ -4,6 +4,8 @@
 
 Accepted
 
+This ADR covers team-schedule Clashes only. Venue Occupancy Limit behavior is recorded separately in ADR-0029.
+
 ## Context
 
 A postponed match must land on a date that does not collide with either team's
@@ -25,19 +27,21 @@ a **newly proposed** date (added via the single-date field or the weekly
 generator) is found to have a Clash, it is automatically **deselected**: its
 `votable` flag is set to `false`, so it is hidden from both teams' polls and
 cannot be confirmed. The deselection applies only to the date(s) just proposed
-and only on the proposal path; the manual refresh action only updates the clash
-snapshot and never touches `votable`, so the organizer's manual re-enable is
-always respected. Matches without click-tt identities produce no clash data and
-are never deselected. The organizer can always flip the votable switch back on
-to override the automatic choice.
+and only because of their team-Clash result; a later team-Clash result does not
+change votability, so the organizer's manual re-enable is respected. A separate
+Venue Occupancy Limit may change votability on organizer-side checks (ADR-0029).
+Matches without click-tt identities produce no team-Clash data and are never
+deselected for a Clash. The organizer can always flip the votable switch back on
+to override the team-Clash default.
 
 ## Rationale
 
-Auto-deselect turns the clash check from information into a safe default: clashing
-dates no longer silently pollute both teams' voting, which is the common failure
-the feature exists to prevent. Keeping it "proposal-time only" and "new dates
-only" makes it a default rather than a hard lock — the organizer retains full
-control via the votable switch, and refreshing never undoes a deliberate choice.
+Auto-deselect turns the team-clash check from information into a safe default:
+clashing dates no longer silently pollute both teams' voting, which is the common
+failure the feature exists to prevent. Keeping it "proposal-time only" and "new
+dates only" makes it a default rather than a hard lock — the organizer retains
+full control via the votable switch, and team-Clash refreshes never undo a
+deliberate choice.
 Reusing the existing `votable` flag keeps the model unchanged: a non-votable date
 is already hidden and already a no-op for confirmation, so deselection composes
 with the domain rather than adding a new state. Clash detection itself is a
@@ -51,7 +55,7 @@ made more noticeable rather than deleted.
 - Newly proposed dates with a clash arrive with `votable = false`; clean dates
   stay votable.
 - Pre-existing dates and manual votable overrides are never silently changed by a
-  later proposal or refresh.
+  later team-Clash result.
 - Hand-entered matches (no identities) keep the informational-only behaviour.
 - The two-hour buffer is a heuristic from a third-party source; it may over- or
   under-flag, which the persistent confirm warning and the manual switch mitigate.
@@ -66,5 +70,6 @@ made more noticeable rather than deleted.
   its clash chip.
 - **Only warn, never auto-deselect (status quo).** Rejected: leaves clashing dates
   in the polls by default, the failure this feature addresses.
-- **Re-deselect on every refresh, overriding manual re-enable.** Rejected: a
-  refresh would silently undo the organizer's explicit choice.
+- **Re-deselect team-Clashing dates on every refresh, overriding manual
+  re-enable.** Rejected for team Clashes: a refresh would silently undo the
+  organizer's explicit choice. Venue Occupancy Limit has a separate rule in ADR-0029.
