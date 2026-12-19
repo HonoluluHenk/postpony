@@ -17,6 +17,8 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * Implement E2E tests for the happy path and some likely error-paths
 * In E2E-Tests: test what the user or screenreader sees. Test behavior. Avoid CSS selectors if alternatives exist.
 * Whe implementing issues: use subagents and commit after each issue
+* **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`).
+* **Stop what you start**: before you report back or finish, stop every dev server, watcher and background process you started (by its own PID or task id, never by name). This applies to subagents too.
 * htmx `defaultSwapStyle` is 'outerHTML'
 * **Always** ask questions using the `question` or `ask_user` tool (whichever is available).
 * When writing instructions for users, be informal (esp. in german: use "du" instead of "sie").
@@ -34,6 +36,14 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 | `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                   |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
+
+## Pushing when SSH port 22 is blocked
+
+Some networks block port 22, and HTTPS has no stored credentials. Push through GitHub's SSH endpoint on port 443 instead. It serves the same host key as `github.com` (`HostKeyAlias` reuses the trusted entry); git config and `known_hosts` stay untouched:
+
+```sh
+GIT_SSH_COMMAND="ssh -o HostKeyAlias=github.com" git -c url."ssh://git@ssh.github.com:443/".insteadOf="git@github.com:" push origin main
+```
 
 ## Local configuration
 
