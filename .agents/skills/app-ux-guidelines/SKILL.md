@@ -11,7 +11,7 @@ Nothing in PostPony should look AI-made. The rules live in `docs/ux-guidelines.m
 
 1. **Read `docs/ux-guidelines.md` in full** before changing any page, view or UI text.
 2. **Build to the rules.** When polishing or redesigning an existing screen, run the `unslop` skill and take its direction from the guidelines' Direction section; the direction is already decided.
-3. **Look at every page you touched** in a browser at 390 px and at 1280 px, in each state it can be in. Walk the guidelines' checklist per page and state. Done when every item passes on every one.
+3. **Look at every page you touched** at 390 px and at 1280 px, in each state it can be in: `node scripts/screenshot.mjs <url> <out-dir> [name]` writes both full-page screenshots. Walk the guidelines' checklist per page and state. Done when every item passes on every one.
 4. **Pass the done gate** below.
 5. **Hand the pages to the `ux-reviewer` agent** for a read that is not anchored on your work. Fix what it finds, or report why a finding does not apply.
 
