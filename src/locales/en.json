@@ -148,7 +148,7 @@
   "remove_player": "Remove",
   "remove_player_aria_label": "Remove <%= it.name %>",
   "reopen": "Reopen",
-  "reopened_count": "Reopened <%= it.count %> time(s)",
+  "reopened_count": "Times reopened: <%= it.count %>",
   "return_home": "Return to home",
   "schedule_heading": "Schedule",
   "scrape_back": "Back",
@@ -218,10 +218,9 @@
   "workflow_opponent_step2": "Remove dates that don't work: switch off 'Votable' — they disappear from your team's poll.",
   "workflow_opponent_step3": "Share your team's invitation link: your players vote via the link in the roster section.",
   "workflow_opponent_step4": "Accept the workable dates: once your team has voted, check 'Accepted' on the dates you can take and notify the organizing captain.",
-  "workflow_organizer_confirmed": "The date is confirmed — voting is closed. Use 'Reopen' if a new postponement is needed.",
-  "workflow_organizer_step1": "Propose dates: use the generator or add single dates by hand.",
-  "workflow_organizer_step2": "Share your team's invitation link: send 'My team invitation link' to your team so they can vote.",
-  "workflow_organizer_step3": "Send the opponent captain link: once your team has voted, send 'Opponent captain link'. The opponent captain removes dates that don't work for their team and starts their team's voting. You may send it before your team votes too.",
-  "workflow_organizer_step4": "Await the opponent captains response: they mark the dates their team can take as 'Accepted'.",
-  "workflow_organizer_step5": "Confirm the date: once a date is 'Accepted', click 'Confirm date'. Not strictly required, but recommended once both sides agree."
+  "workflow_organizer_step1": "Propose dates: generate several at once or add one date.",
+  "workflow_organizer_step2": "Invite your team: send them 'My team invitation link' so they can vote.",
+  "workflow_organizer_step3": "Invite the opponent captain: send 'Opponent captain link'. They hide the dates their team can't make and start their team's vote. You can send it before your team has voted.",
+  "workflow_organizer_step4": "Wait for the opponent captain's answer: a date their team can take shows 'Opponent captain: accepted'.",
+  "workflow_organizer_step5": "Confirm the date: on an accepted date, choose 'Confirm date'."
 }

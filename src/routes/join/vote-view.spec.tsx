@@ -1370,7 +1370,7 @@ describe('renderConfirmedInfo', () => {
       .toContain('Sep 1, 2025');
     expect(body)
       .not
-      .toContain('Reopened');
+      .toContain('Times reopened');
   });
 
   test('renders the export-calendar link when votable dates remain', async () => {

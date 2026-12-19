@@ -148,13 +148,15 @@ describe('translations registry', () => {
   });
 
   describe('opponent accepted wording (de-CH)', () => {
-    it('reads "Passt uns" with the suggest-to-organizer tooltip', () => {
+    it('reads "angenommen" on the opponent captain page, the organizer row and in "How it works"', () => {
       expect(translations['de-CH'].opponent_accepted)
-        .toBe('Passt uns');
-      expect(translations['de-CH'].opponent_accepted_toggle)
-        .toBe('Diesen Termin dem Organisator vorschlagen');
+        .toBe('Angenommen');
       expect(getTranslation('de-CH', 'opponent_accepted_toggle_aria', {date: 'Fr, 5. Sept.'}))
-        .toBe('Fr, 5. Sept. dem Organisator vorschlagen');
+        .toBe('Fr, 5. Sept. annehmen — der Organisator kann ihn bestätigen');
+      expect(translations['de-CH'].opponent_state_accepted)
+        .toBe('Gegner-Kapitän: angenommen');
+      expect(Object.values(translations['de-CH']).filter((text) => text.includes('Passt uns')))
+        .toEqual([]);
     });
   });
 

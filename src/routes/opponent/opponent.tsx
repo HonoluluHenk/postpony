@@ -153,6 +153,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
       <WorkflowInstructions
         id="opponent-workflow"
         storageKey="postpony-workflow-opponent"
+        open={true}
         heading={props.t('workflow_heading')}
         steps={[
           props.t('workflow_opponent_step1'),

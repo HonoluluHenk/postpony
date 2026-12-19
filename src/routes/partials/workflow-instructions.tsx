@@ -1,30 +1,30 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
+import type { PostponementStatus } from '../../lib/models';
 import type { TranslateFn } from '../../locales';
 
 export interface WorkflowInstructionsProps {
   /** Element id — one instructions block per page. */
   id: string;
-  /** localStorage key under which the open/closed state is persisted. */
+  /** localStorage key under which the user's own open/closed choice is kept. */
   storageKey: string;
   heading: string;
   steps: string[];
+  /** Server default; a stored choice overrides it (ui.js `initPersistedDetails`). */
+  open: boolean;
   /** Optional explanatory tip rendered after the step list. */
   tip?: string;
-  confirmedNote: string;
+  /** Replaces the steps once a date is confirmed; without it the steps stay. */
+  confirmedNote?: string;
   confirmed: boolean;
   /** Out-of-band re-render for status-changing swaps (confirm/reopen). */
   isOob?: boolean;
-  /** Start collapsed at phone widths while retaining the desktop default. */
-  compactOnMobile?: boolean;
 }
 
 /**
- * Role instructions for the organizer / opponent captain pages: a collapsible
- * "How it works" block describing the postponement workflow, or a single
- * closing note once a date is confirmed. The `open` state is persisted by
- * ui.js (`initPersistedDetails`) under `storageKey`; `compactOnMobile` keeps
- * the organizer's long instructions closed by default on phones.
+ * Role instructions for the organizer / opponent captain pages: a native
+ * "How it works" disclosure describing the postponement workflow, or a single
+ * closing note once a date is confirmed (when `confirmedNote` is given).
  */
 export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Element {
   return (
@@ -32,12 +32,11 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
       id={props.id}
       class="side-block workflow-instructions"
       data-persist-details={props.storageKey}
-      data-default-open={props.compactOnMobile ? 'desktop' : undefined}
       hx-swap-oob={props.isOob ? 'true' : undefined}
-      open={!props.compactOnMobile}
+      open={props.open}
     >
       <summary>{props.heading}</summary>
-      {props.confirmed
+      {props.confirmed && props.confirmedNote
        ? <p class="mt-2">{props.confirmedNote}</p>
        : (
          <>
@@ -54,21 +53,21 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
 }
 
 /**
- * The organizer page's instructions block. One definition of the step list is
- * shared by the initial edit page and the OOB re-render that confirm/reopen
- * swaps ship so the block condenses the moment the status changes.
+ * The organizer page's "How it works". One definition of the step list is
+ * shared by the initial edit page and the OOB re-render that status-changing
+ * swaps ship, so the default follows the status: open in Draft, closed after.
  */
 export function OrganizerWorkflowInstructions(props: {
   t: TranslateFn;
-  confirmed: boolean;
-  /** Optional explanatory tip rendered after the step list. */
-  tip?: string;
+  status: PostponementStatus;
   isOob?: boolean;
 }): JSX.Element {
   return (
     <WorkflowInstructions
       id="organizer-workflow"
-      storageKey="postpony-workflow-organizer"
+      // A new key: the old `postpony-workflow-organizer` holds values stored by
+      // a `toggle` on page load, not by the organizer, so it must not win.
+      storageKey="postpony-how-it-works"
       heading={props.t('workflow_heading')}
       steps={[
         props.t('workflow_organizer_step1'),
@@ -77,11 +76,9 @@ export function OrganizerWorkflowInstructions(props: {
         props.t('workflow_organizer_step4'),
         props.t('workflow_organizer_step5'),
       ]}
-      tip={props.tip}
-      confirmedNote={props.t('workflow_organizer_confirmed')}
-      confirmed={props.confirmed}
+      open={props.status === 'Draft'}
+      confirmed={props.status === 'Confirmed'}
       isOob={props.isOob}
-      compactOnMobile={true}
     />
   );
 }
