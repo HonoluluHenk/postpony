@@ -282,7 +282,6 @@ function DateActions(props: {
   row: ProposedDateTallyItem;
   sessionId: string;
   t: TranslateFn;
-  confirmed: boolean;
   organizerPassword?: string
 }): JSX.Element {
   const {row, sessionId, t, organizerPassword} = props;
@@ -304,17 +303,15 @@ function DateActions(props: {
         data-open-dialog={`delete-proposed-date-${row.id}`}
         aria-label={controlNameWithDate(t, 'delete_proposed_date', row.display)}
       >{t('delete_proposed_date')}</button>
-      {props.confirmed ? null : (
-        <button
-          type="button"
-          class="button"
-          hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-confirm?proposedDateId=${row.id}`, organizerPassword)}
-          hx-target="#edit-grid"
-          aria-label={controlNameWithDate(t, 'confirm_date', row.display)}
-          disabled={!canConfirm}
-          aria-describedby={canConfirm ? undefined : CONFIRM_UNAVAILABLE_ID}
-        >{t('confirm_date')}</button>
-      )}
+      <button
+        type="button"
+        class="button"
+        hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-confirm?proposedDateId=${row.id}`, organizerPassword)}
+        hx-target="#edit-grid"
+        aria-label={controlNameWithDate(t, 'confirm_date', row.display)}
+        disabled={!canConfirm}
+        aria-describedby={canConfirm ? undefined : CONFIRM_UNAVAILABLE_ID}
+      >{t('confirm_date')}</button>
       <dialog id={`delete-proposed-date-${row.id}`} class="padding small-round surface"
               aria-labelledby={`delete-proposed-date-title-${row.id}`}>
         <h4 id={`delete-proposed-date-title-${row.id}`}>{t('delete_proposed_date_confirm_title')}</h4>
@@ -713,8 +710,9 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
                 </div>
                 <DateChips row={row} t={props.t} locale={props.locale}/>
                 <VoteDots row={row} ownTeamResults={props.ownTeamResults} t={props.t}/>
-                <DateActions row={row} sessionId={props.sessionId} t={props.t} confirmed={confirmed}
-                             organizerPassword={props.organizerPassword}/>
+                {/* Confirmed: the other dates are history, nothing to act on. */}
+                {confirmed ? null : <DateActions row={row} sessionId={props.sessionId} t={props.t}
+                                                 organizerPassword={props.organizerPassword}/>}
               </div>
             </article>
           );

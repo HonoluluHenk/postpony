@@ -543,10 +543,21 @@ describe('ProposedDatesRail date actions', () => {
       .toBeLessThan(row.indexOf('proposed-date-confirm'));
   });
 
-  it('hides the confirm control, its reason and the add-date form when the status is Confirmed', () => {
+  it('hides the row actions, the confirm reason and the add-date form when the status is Confirmed', () => {
     const session = buildSession({status: 'Confirmed', proposedDates: [at('pd-1', '01')]});
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
+    expect(html)
+      .toContain('<h4 class="visually-hidden">');
+    expect(html)
+      .not
+      .toContain('date-actions');
+    expect(html)
+      .not
+      .toContain('proposed-date-visibility');
+    expect(html)
+      .not
+      .toContain('proposed-date-delete');
     expect(html)
       .not
       .toContain('proposed-date-confirm');
