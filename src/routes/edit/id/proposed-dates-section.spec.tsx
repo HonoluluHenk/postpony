@@ -1116,12 +1116,8 @@ describe('GenerateForm', () => {
     expect(html)
       .toContain('id="generateVenueNumber"');
     expect(html)
-      .toContain('class="list no-margin generate-time-grid"');
+      .toContain('class="generate-time-grid"');
     // ADR-0021: the generator grid is Monday–Sunday in the locale's order.
-    for (const weekday of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']) {
-      expect(html)
-        .toContain(`>${weekday}</label>`);
-    }
     expect(html)
       .toContain('id="time-0"');
     expect(html)
@@ -1144,10 +1140,51 @@ describe('GenerateForm', () => {
       expect(html)
         .toContain(`<option value="${limit}">${limit}</option>`);
     }
+  });
+
+  it('renders one row per weekday with time and limit side by side under two column headers', () => {
+    const html = renderToString(GenerateForm({
+      sessionId: 'test-session',
+      t,
+      locale: 'en-US',
+      venueOptions: [],
+    }));
+
+    // Column headers name "Time" and the limit once each.
+    expect(html.match(/>Time</g))
+      .toHaveLength(1);
+    expect(html.match(/>Venue match limit</g))
+      .toHaveLength(1);
+    // Each row: visible weekday, then its time and its limit, named with the weekday.
+    const rows = html.match(/<li[^>]*class="generate-time-row"[\s\S]*?<\/li>/g) ?? [];
+    expect(rows)
+      .toHaveLength(7);
+    for (const [index, weekday] of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].entries()) {
+      const row = rows[index] ?? '';
+      expect(row)
+        .toContain(`>${weekday}<`);
+      expect(row)
+        .toMatch(new RegExp(`id="time-${String(index)}"[^>]*aria-label="Time \\(${weekday}\\)"`));
+      expect(row)
+        .toMatch(new RegExp(`id="venueOccupancyLimit-${String(index)}"[^>]*aria-label="Venue match limit \\(${weekday}\\)"`));
+      // No visible per-row field label.
+      expect(row)
+        .not
+        .toContain('<label');
+    }
+  });
+
+  it('drops the "days without a time are skipped" help text', () => {
+    const html = renderToString(GenerateForm({
+      sessionId: 'test-session',
+      t,
+      locale: 'en-US',
+      venueOptions: [],
+    }));
+
     expect(html)
-      .toContain('Venue match limit (Mo)');
-    expect(html)
-      .toContain('Venue match limit (Su)');
+      .not
+      .toContain('skipped');
   });
 
   it('marks the invalid row and shows a success toast with the added count', () => {
@@ -1166,7 +1203,7 @@ describe('GenerateForm', () => {
     expect(html)
       .toContain('id="time-2-error"');
     expect(html)
-      .toContain('>Please provide a valid date and time</span>');
+      .toContain('>Please provide a valid date and time</p>');
     expect(html)
       .toContain('>5 dates added<');
   });

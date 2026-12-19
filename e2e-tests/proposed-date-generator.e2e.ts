@@ -107,7 +107,7 @@ test.describe('Proposed Date Generator', () => {
       // The fixed Monday–Sunday grid ships as seven time inputs (each with a
       // time-only picker trigger), the two From/To picker buttons, and exactly
       // one submit button.
-      await expect(editPage.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/}))
+      await expect(editPage.generateTimeInputs)
         .toHaveCount(7);
       await expect(editPage.generateTimePickerButtons)
         .toHaveCount(7);
@@ -217,67 +217,66 @@ test.describe('Proposed Date Generator', () => {
         .toHaveCount(addedCount - 1);
     });
 
-  test('keeps each weekday time and venue-limit control on its own row on phones and desktop', async ({
-                                                                                                                 page,
-
-                                                                                                               }) => {
-    // Two viewport resizes + a scrape + two a11y scans: tripled to survive
-    // full-suite parallel contention, as with the main generator test.
+  test('shows each weekday as one row with its time and venue limit side by side, and generates from it on a phone', async ({page}) => {
+    // A scrape + a submission + an a11y scan at phone width.
     test.slow();
+    await setViewport(page, 'phone');
     const {editPage} = await EditPage.createSession(page);
-    const timeInputs = editPage.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/});
-    const venueLimitSelects = editPage.generateForm.getByRole('combobox', {name: /Venue match limit/});
+    const timeInputs = editPage.generateTimeInputs;
+    const limitSelects = editPage.generateVenueLimitSelects;
     await expect(timeInputs)
       .toHaveCount(7);
-    await expect(venueLimitSelects)
+    await expect(limitSelects)
       .toHaveCount(7);
+    // Every control is named with its weekday.
+    await expect(editPage.generateForm.getByRole('textbox', {name: 'Time (Mo)', exact: true}))
+      .toBeVisible();
+    await expect(editPage.generateForm.getByRole('combobox', {name: 'Venue match limit (Su)', exact: true}))
+      .toBeVisible();
+    // "Time" and the limit are named once, as column headers; no help sentence.
+    await expect(editPage.generateForm.getByText('Time', {exact: true}))
+      .toHaveCount(1);
+    await expect(editPage.generateForm.getByText('Venue match limit', {exact: true}))
+      .toHaveCount(1);
+    await expect(page.getByText(/days without a time are skipped/))
+      .toHaveCount(0);
 
-    // Phone (390px): every weekday keeps its time and venue limit inside the
-    // viewport. Open the sidebar disclosure after the viewport resize settles.
-    await setViewport(page, 'phone');
-    await editPage.openGenerateForm();
-    const phoneRects = await timeInputs.evaluateAll((els) =>
-      els.map((el) => {
-        const r = el.getBoundingClientRect();
-        return {top: Math.round(r.top), right: Math.round(r.right)};
-      }),
-    );
-    expect(phoneRects)
+    // Seven distinct rows; in each, the limit sits on the same line, right of the time.
+    const rows = await editPage.generateForm.getByRole('listitem')
+      .evaluateAll((items) => items.map((item) => {
+        const time = item.querySelector('input')?.getBoundingClientRect();
+        const limit = item.querySelector('select')?.getBoundingClientRect();
+        return {timeTop: Math.round(time?.top ?? 0), timeRight: Math.round(time?.right ?? 0),
+          limitTop: Math.round(limit?.top ?? -1), limitLeft: Math.round(limit?.left ?? 0)};
+      }));
+    expect(rows)
       .toHaveLength(7);
-    for (const rect of phoneRects) {
-      expect(rect.right)
-        .toBeLessThanOrEqual(viewports.phone.width);
-    }
-    expect(new Set(phoneRects.map((rect) => rect.top)).size)
+    expect(new Set(rows.map((row) => row.timeTop)).size)
       .toBe(7);
-    const phoneLimitRights = await venueLimitSelects.evaluateAll((els) =>
-      els.map((el) => Math.round(el.getBoundingClientRect().right)),
-    );
-    for (const right of phoneLimitRights) {
-      expect(right)
-        .toBeLessThanOrEqual(viewports.phone.width);
+    for (const row of rows) {
+      expect(row.limitTop)
+        .toBe(row.timeTop);
+      expect(row.limitLeft)
+        .toBeGreaterThan(row.timeRight);
     }
+    // Fits 390 px without horizontal scrolling.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(viewports.phone.width);
 
-    // Generating dates still works end-to-end at phone width: fill two
-    // weekdays, submit, and the generated dates land in the list.
-    await editPage.generateProposedDates([...TUPLES]);
-    const successAnnouncement = page.getByRole('status')
-      .filter({hasText: /\d+ dates? added/});
-    await expect(successAnnouncement)
+    // Generate through the grid, one row with a venue limit.
+    await editPage.generateTimeInput(5)
+      .fill('08:00 pm');
+    await editPage.generateForm.getByRole('combobox', {name: 'Venue match limit (Sa)', exact: true})
+      .selectOption('2');
+    await editPage.generateSubmitButton.click();
+    await expect(page.getByRole('status')
+      .filter({hasText: /\d+ dates? added/}))
       .toBeVisible();
     await expect(editPage.proposedDateRows)
       .not
       .toHaveCount(0);
     await expect(page)
       .toBeAccessible();
-
-    // Desktop: each of the seven weekday rows remains distinct.
-    await setViewport(page, 'desktop');
-    const desktopTops = await timeInputs.evaluateAll((els) =>
-      els.map((el) => Math.round(el.getBoundingClientRect().top)),
-    );
-    expect(new Set(desktopTops).size)
-      .toBe(7);
   });
 
   test('hides both date-creation forms while Confirmed and restores them after reopening', async ({page}) => {
@@ -326,7 +325,7 @@ test.describe('Proposed Date Generator', () => {
       .toBeVisible();
     await expect(page.getByRole('button', {name: 'Generate', exact: true}))
       .toBeVisible();
-    await expect(editPage.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/}))
+    await expect(editPage.generateTimeInputs)
       .toHaveCount(7);
     await expect(page)
       .toBeAccessible();

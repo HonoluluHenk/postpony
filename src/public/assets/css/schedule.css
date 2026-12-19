@@ -676,31 +676,41 @@
     }
   }
 
+  /* Weekday grid: weekday | time | venue limit, the two column headers once
+     above. Head and rows share one template so the columns line up; on a
+     390 px phone both inputs shrink below their 12rem / 9rem caps. */
+  .generate-time-head,
   .generate-time-row {
     display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-columns: 2rem minmax(0, 12rem) minmax(0, 9rem);
+    column-gap: var(--space-2);
+    align-items: center;
+  }
+
+  .generate-time-head {
+    font-size: var(--font-size-sm);
+    color: var(--ink-soft);
+    margin-block-end: var(--space-1);
+  }
+
+  .generate-time-grid {
+    display: grid;
     gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
 
-    .generate-time-fields {
-      display: grid;
-      gap: var(--space-2);
+    .field {
+      /* BeerCSS gives fields a 2rem bottom margin for floating labels. */
+      margin: 0;
       min-width: 0;
-
-      > .field {
-        min-width: 0;
-        margin-block-start: 0;
-      }
-    }
-
-    > label {
-      align-self: center;
     }
   }
 
-  .generate-time-row .time-field,
-  .generate-time-row .venue-limit-field {
-    width: auto;
-    min-width: 0;
+  .generate-row-error {
+    grid-column: 2 / -1;
+    margin: 0;
+    font-size: var(--font-size-xs);
   }
 
   /* ------------------------------------------------------------------
@@ -967,18 +977,6 @@
 
       > .field {
         flex-basis: 100%;
-      }
-    }
-
-    /* Keep each weekday's time and venue limit together on narrow screens. */
-    .generate-time-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: var(--space-2);
-      padding-inline-start: 0;
-
-      .generate-time-row {
-        margin-block-start: 0;
       }
     }
   }

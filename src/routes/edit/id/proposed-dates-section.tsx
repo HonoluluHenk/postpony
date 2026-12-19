@@ -312,7 +312,7 @@ function DateActions(props: {
 }
 
 /* ------------------------------------------------------------------ */
-/* Generator form (moved into the sidebar)                             */
+/* Generator form                                                      */
 
 /* ------------------------------------------------------------------ */
 
@@ -342,7 +342,6 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
   // ponytail: 24-hour locales open a numeric keypad on phones; 12-hour locales
   // keep the default letter keypad because users type an `a`/`p` for am/pm.
   const timeInputMode = localeConfig(locale).clock24 ? 'numeric' : undefined;
-  const timeLabel = t('proposed_dates_generate_time_label');
   const submitted = times ?? [];
   const submittedLimits = props.venueOccupancyLimits ?? [];
   const fromValue = fromDate ?? '';
@@ -354,7 +353,6 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
       data-generator-memory-key={props.generatorMemoryKey}
       aria-label={t('proposed_dates_generate_section')}
     >
-      <p class="muted">{t('proposed_dates_generate_help')}</p>
       <input type="hidden" name="generate" value="tuple"/>
       <div class="generate-controls mt-2">
         <div class={`date-field field label border${fromError ? ' invalid' : ''}`}>
@@ -406,50 +404,53 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
           <label for="generateVenueNumber">{t('proposed_date_venue_label')}</label>
         </div>
       </div>
-      <ol class="list no-margin generate-time-grid" aria-label={t('proposed_dates_generate_section')}>
+      <div class="generate-time-head" aria-hidden="true">
+        <span/>
+        <span>{t('proposed_dates_generate_time_label')}</span>
+        <span>{t('proposed_dates_generate_venue_limit_header')}</span>
+      </div>
+      <ol class="generate-time-grid">
         {weekdayLabels[locale].map((weekday, index) => {
           const invalid = props.invalidRow === index;
           const rawValue = submitted[index];
           const value = rawValue !== undefined && rawValue.length > 0 ? rawValue : undefined;
-          const limitId = `venueOccupancyLimit-${index}`;
           const limitValue = submittedLimits[index] ?? '';
           return (
-            <li key={weekday} class="row mt-2 generate-time-row">
-              <label for={`time-${index}`}>{weekday}</label>
-              <div class="generate-time-fields">
-                <div class={`time-field field label border${invalid ? ' invalid' : ''}`}>
-                  <input
-                    id={`time-${index}`}
-                    type="text"
-                    name="time[]"
-                    placeholder={timeFormat}
-                    lang={locale}
-                    autocomplete="off"
-                    inputmode={timeInputMode}
-                    value={value}
-                    aria-invalid={invalid ? 'true' : undefined}
-                    aria-describedby={invalid ? `time-${index}-error` : undefined}
-                  />
-                  <label for={`time-${index}`}>{timeLabel}</label>
-                  {invalid ? <span id={`time-${index}-error`} class="error"
-                                   role="alert">{t('proposed_date_time_invalid')}</span> : null}
-                  <button type="button" id={`time-${index}-picker`} class="button picker-btn"
-                          aria-label={t('proposed_dates_generate_time_picker_label')}
-                          title={t('proposed_dates_generate_time_picker_label')}>
-                    <i aria-hidden="true">schedule</i>
-                  </button>
-                </div>
-                <div class="venue-limit-field field label border">
-                  <select id={limitId} name="venueOccupancyLimit[]">
-                    <option value=""
-                            selected={limitValue === ''}>{t('proposed_dates_generate_venue_limit_no_limit')}</option>
-                    {(['1', '2', '3', '4'] as const).map((limit) => (
-                      <option key={limit} value={limit} selected={limitValue === limit}>{limit}</option>
-                    ))}
-                  </select>
-                  <label for={limitId}>{t('proposed_dates_generate_venue_limit_label', {weekday})}</label>
-                </div>
+            <li key={weekday} class="generate-time-row">
+              <span class="generate-weekday">{weekday}</span>
+              <div class={`field small border${invalid ? ' invalid' : ''}`}>
+                <input
+                  id={`time-${index}`}
+                  type="text"
+                  name="time[]"
+                  aria-label={t('proposed_dates_generate_time_row_label', {weekday})}
+                  placeholder={timeFormat}
+                  lang={locale}
+                  autocomplete="off"
+                  inputmode={timeInputMode}
+                  value={value}
+                  aria-invalid={invalid ? 'true' : undefined}
+                  aria-describedby={invalid ? `time-${index}-error` : undefined}
+                />
+                <button type="button" id={`time-${index}-picker`} class="button picker-btn"
+                        aria-label={t('proposed_dates_generate_time_picker_label')}
+                        title={t('proposed_dates_generate_time_picker_label')}>
+                  <i aria-hidden="true">schedule</i>
+                </button>
               </div>
+              <div class="field small border">
+                <select id={`venueOccupancyLimit-${index}`} name="venueOccupancyLimit[]"
+                        aria-label={t('proposed_dates_generate_venue_limit_label', {weekday})}>
+                  <option value=""
+                          selected={limitValue === ''}>{t('proposed_dates_generate_venue_limit_no_limit')}</option>
+                  {(['1', '2', '3', '4'] as const).map((limit) => (
+                    <option key={limit} value={limit} selected={limitValue === limit}>{limit}</option>
+                  ))}
+                </select>
+              </div>
+              {/* In flow under the row, so it never overlaps the next weekday. */}
+              {invalid ? <p id={`time-${index}-error`} class="error-text generate-row-error"
+                            role="alert">{t('proposed_date_time_invalid')}</p> : null}
             </li>
           );
         })}

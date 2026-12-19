@@ -225,9 +225,17 @@ export class EditPage {
     }
   }
 
+  // One time and one venue-limit control per weekday row, named "Time (Mo)" / "Venue match limit (Mo)".
+  get generateTimeInputs(): Locator {
+    return this.generateForm.getByRole('textbox', {name: /^(Time|Uhrzeit) \(/});
+  }
+
+  get generateVenueLimitSelects(): Locator {
+    return this.generateForm.getByRole('combobox', {name: /^(Venue match limit|Hallenlimit) \(/});
+  }
+
   generateTimeInput(index: number): Locator {
-    return this.generateForm.getByRole('textbox', {name: /(Time|Uhrzeit)$/})
-      .nth(index);
+    return this.generateTimeInputs.nth(index);
   }
 
   // One time-only picker trigger per weekday row (aria-label set per locale).

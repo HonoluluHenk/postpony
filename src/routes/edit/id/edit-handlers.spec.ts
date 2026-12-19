@@ -786,7 +786,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('id="time-1-error"');
       expect(html)
-        .toContain('>Please provide a valid date and time</span>');
+        .toContain('>Please provide a valid date and time</p>');
       // The other rows' submitted values round-trip through the partial.
       expect(html)
         .toContain('value="8:00 pm"');
@@ -974,6 +974,10 @@ describe('edit handlers', () => {
         .toContain('id="fromDate-error"');
       expect(html)
         .toContain('>Please enter a date</span>');
+      // The error sits at the From field only, not repeated as a form-level message.
+      expect(html)
+        .not
+        .toContain('Please provide a valid date and time');
     });
 
     test('tuple branch empty To: required message on the To field, no Proposed Dates added', async () => {

@@ -14,12 +14,13 @@ import { weekdayLabels } from './weekdays';
  */
 const NEW_STRING_KEYS = [
   'proposed_dates_generate_section',
-  'proposed_dates_generate_help',
   'proposed_dates_generate_button',
   'proposed_dates_generate_added',
   'proposed_dates_generate_none',
   'proposed_dates_generate_no_anchor',
   'proposed_dates_generate_time_label',
+  'proposed_dates_generate_time_row_label',
+  'proposed_dates_generate_venue_limit_header',
   'proposed_dates_generate_venue_limit_label',
   'proposed_dates_generate_venue_limit_no_limit',
   'proposed_date_venue_occupancy_limit_invalid',
@@ -107,11 +108,12 @@ describe('translations registry', () => {
       }
     });
 
-    it('rewords the generate help to describe the fill-to-generate grid', () => {
-      expect(translations['en-US'].proposed_dates_generate_help)
-        .toBe('Fill in the time you want on each day; days without a time are skipped.');
-      expect(translations['de-CH'].proposed_dates_generate_help)
-        .toBe('Trag die gewünschte Uhrzeit pro Tag ein; Tage ohne Uhrzeit werden übersprungen.');
+    it('drops the generate help text: an empty time already reads as "skip this day"', () => {
+      for (const locale of ['en-US', 'de-CH'] as const) {
+        expect(translations[locale])
+          .not
+          .toHaveProperty('proposed_dates_generate_help');
+      }
     });
   });
 
@@ -121,6 +123,14 @@ describe('translations registry', () => {
         .toBe('Venue match limit (Tu)');
       expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_label', {weekday: 'Di'}))
         .toBe('Hallenlimit (Di)');
+      expect(getTranslation('en-US', 'proposed_dates_generate_time_row_label', {weekday: 'Tu'}))
+        .toBe('Time (Tu)');
+      expect(getTranslation('de-CH', 'proposed_dates_generate_time_row_label', {weekday: 'Di'}))
+        .toBe('Uhrzeit (Di)');
+      expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_header'))
+        .toBe('Venue match limit');
+      expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_header'))
+        .toBe('Hallenlimit');
       expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_no_limit'))
         .toBe('No limit');
       expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_no_limit'))

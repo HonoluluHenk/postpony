@@ -40,7 +40,7 @@ WCAG 2.2 AA (ADR-0004). Concretely: skip link to `#main-content`, one `<h1>` wit
 compose their accessible name from the control and the row's date through one shared helper (`controlNameWithDate` in `src/routes/partials/control-with-date.ts`), so a screen reader
 hears e.g. "Delete · Tu, Sep 1, 2026, 8:00 PM" rather than a bare control name. Enforced by axe through the `expect(page).toBeAccessible()` matcher (tags `wcag2a/2aa/21a/21aa/22a/22aa`) and dedicated e2e suites (`semantic-structure`, `focus-management`, `responsive`, `organizer-actions-add-date`).
 
-Each weekday row in the Proposed Dates Generator pairs its time input with a separately labeled Venue Occupancy Limit select. The occupancy count remains visible in the error-colored chip, so its threshold status is not conveyed by color alone.
+Each weekday row in the Proposed Dates Generator puts its time input and its Venue Occupancy Limit select side by side under two visible column headers ("Time", "Venue match limit", shown once and `aria-hidden`); each control carries an `aria-label` with its weekday ("Time (Mo)", "Venue match limit (Mo)"), and an invalid time's error sits in flow under its row. From/To errors show only at their field; the form-level message is left for errors a hand-crafted request can cause. The occupancy count remains visible in the error-colored chip, so its threshold status is not conveyed by color alone.
 
 ## 8.8 Observability
 

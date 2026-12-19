@@ -269,12 +269,17 @@ function handleTupleSubmit(
       const validation = v.safeParse(buildTupleSchema(app, session.venues), values);
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);
+        // From/To errors show at their field. The form-level message covers the
+        // rest, which only a hand-crafted request can trigger.
+        const onlyRangeErrors = errors.global === undefined &&
+          Object.keys(errors.fields).every((field) => field === 'fromDate' || field === 'toDate');
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
             times: rawTimes,
             venueOccupancyLimits: rawVenueOccupancyLimits,
-            generatorError: errors.fields['venueOccupancyLimit[]'] ?? errors.fields['venueNumber'] ?? errors.global ??
-              errors.fields['generate'] ?? app.t('proposed_date_time_invalid'),
+            generatorError: onlyRangeErrors ? undefined : errors.fields['venueOccupancyLimit[]'] ??
+              errors.fields['venueNumber'] ?? errors.global ?? errors.fields['generate'] ??
+              app.t('proposed_date_time_invalid'),
             generatorFromError: errors.fields['fromDate'],
             generatorToError: errors.fields['toDate'],
             fromDate: typeof values['fromDate'] === 'string' ? values['fromDate'] : '',
