@@ -101,6 +101,33 @@
     box-shadow: none;
   }
 
+  /* ------------------------------------------------------------------
+     Framework re-theme (ADR-0030). BeerCSS hard-codes pill radii on
+     buttons and MD3 shapes on fields and dialogs; point them at the radius
+     tokens here, once, instead of per component. Every field is outlined
+     (`.field.border`); the filled variant is not used.
+     ------------------------------------------------------------------ */
+  :is(button, .button, .chip, .field, fieldset) {
+    border-radius: var(--radius-control);
+  }
+
+  dialog {
+    border-radius: var(--radius-card);
+  }
+
+  /* `.small-round` sets its radius with !important from ---round, which a
+     higher layer can only reach through the variable. */
+  .small-round {
+    ---round: var(--radius-card);
+  }
+
+  /* BeerCSS removes the outline on every summary; give the disclosures the
+     same visible ring as the framework's buttons and links. */
+  summary:focus-visible {
+    outline: 0.125rem solid var(--primary);
+    outline-offset: 0.125rem;
+  }
+
   .skip-link {
     position: absolute;
     inset-block-start: -100px;
@@ -238,6 +265,11 @@
 
   a:not(.button) {
     text-decoration: underline;
+  }
+
+  /* Links carry the accent (ADR-0030); the skip link keeps its own colours. */
+  a:not(.button, .skip-link) {
+    color: var(--primary);
   }
 
   .mt-2 {

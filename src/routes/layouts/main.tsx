@@ -31,7 +31,6 @@ export function Layout(props: LayoutProps): JSX.Element {
     @layer design;
   </style>`)}
         <script type="module" src="/assets/vendor/js/beer.min.js"></script>
-        <script type="module" src="/assets/vendor/js/material-dynamic-colors.min.js"></script>
         <script src="/assets/vendor/js/air-datepicker.min.js"></script>
         <script src="/assets/vendor/js/air-datepicker-locales.js"></script>
         <script type="module" src="/assets/js/main.js"></script>

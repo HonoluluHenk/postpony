@@ -28,7 +28,7 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
 
       <p>{props.t('confirmed_view_info')}</p>
 
-      <div class="row items-center wrap">
+      <div class="row wrap">
         <p class="chip">{props.t('confirmed_date_label')}: {props.confirmedDateDisplay}</p>
         {props.reopenCount > 0 ? (
           <p class="chip">{props.t('reopened_count', {count: String(props.reopenCount)})}</p>

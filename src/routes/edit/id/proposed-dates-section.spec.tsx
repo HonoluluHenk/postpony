@@ -647,8 +647,6 @@ describe('ProposedDatesRail rail-level controls', () => {
     const html = renderToString(ProposedDatesRail(railProps(session, {success: true})));
 
     expect(html)
-      .toContain('class="toast success top mt-2"');
-    expect(html)
       .toContain('Proposed date added!');
   });
 });

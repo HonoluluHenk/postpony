@@ -1,6 +1,5 @@
 import {Spinner} from './spinner-module.js';
 import {
-  initTheme,
   initThemeColor,
   initLanguage,
   initHtmx,
@@ -39,7 +38,6 @@ initSortRadios();
 initPersistedDetails();
 
 window.addEventListener('load', () => {
-  initTheme();
   initThemeColor();
   initLanguage();
   initHtmx(spinner);

@@ -27,7 +27,7 @@ export function ScrapeStepError(props: ScrapeStepErrorProps): JSX.Element {
         </div>
       </div>
 
-      <div class="row items-center">
+      <div class="row">
         <a class="button" href={props.retryHref}>
           {props.t('scrape_retry')}
         </a>

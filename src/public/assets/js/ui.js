@@ -53,15 +53,6 @@ export function initHtmx(spinner) {
 }
 
 /**
- * Initializes the UI theme using BeerCSS.
- */
-export function initTheme() {
-  if (typeof ui === 'function') {
-    ui('theme', '#1a237e');
-  }
-}
-
-/**
  * Copies the --theme-color design token into the theme-color meta, so the
  * surface hex lives in one place (the token files) instead of the layout.
  */

@@ -33,7 +33,7 @@ export function TeamSection(props: TeamSectionProps): JSX.Element {
       </ul>
       <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)} hx-target="#edit-grid" class="mt-4">
         <input type="hidden" name="teamId" value="home" />
-        <div class={`field label border fill${homeInvalid ? ' invalid' : ''}`}>
+        <div class={`field label border${homeInvalid ? ' invalid' : ''}`}>
           {homeInvalid ? (
             <input
               type="text"
@@ -66,7 +66,7 @@ export function TeamSection(props: TeamSectionProps): JSX.Element {
       </ul>
       <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)} hx-target="#edit-grid" class="mt-4">
         <input type="hidden" name="teamId" value="away" />
-        <div class={`field label border fill${awayInvalid ? ' invalid' : ''}`}>
+        <div class={`field label border${awayInvalid ? ' invalid' : ''}`}>
           {awayInvalid ? (
             <input
               type="text"

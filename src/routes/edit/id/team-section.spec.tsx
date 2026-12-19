@@ -76,7 +76,7 @@ describe('TeamSection component', () => {
     })));
 
     expect(html)
-      .toContain('class="field label border fill invalid"');
+      .toContain('class="field label border invalid"');
     expect(html)
       .toContain('value="x"');
     expect(html)

@@ -15,7 +15,6 @@ import {
   initProposedDateTimePicker,
   initRedesignDisclosures,
   initSortRadios,
-  initTheme,
   initThemeColor,
   initVoteForm,
   initGeneratorMemory,
@@ -867,10 +866,6 @@ describe('initVoteForm', () => {
 });
 
 describe('vendor init no-ops', () => {
-  it('initTheme is a no-op when ui is absent', () => {
-    expect(() => initTheme()).not.toThrow();
-  });
-
   it('initProposedDateTimePicker is a no-op when AirDatepicker is absent', () => {
     expect(() => initProposedDateTimePicker()).not.toThrow();
   });
@@ -1345,18 +1340,6 @@ describe('additional branch coverage', () => {
       document.dispatchEvent(ok);
       expect(ok.detail.shouldSwap).toBe(true);
 
-      vi.unstubAllGlobals();
-    });
-  });
-
-  describe('initTheme with ui present', () => {
-    it('applies the BeerCSS theme', () => {
-      const ui = vi.fn();
-      vi.stubGlobal('ui', ui);
-
-      initTheme();
-
-      expect(ui).toHaveBeenCalledWith('theme', '#1a237e');
       vi.unstubAllGlobals();
     });
   });

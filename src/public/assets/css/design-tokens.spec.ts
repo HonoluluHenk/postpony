@@ -8,9 +8,9 @@ const tokensCss = read('./design-tokens.css');
 const scheduleCss = read('./schedule.css');
 
 function rootDeclarations(): string {
-  const match = /:root\s*{([\s\S]*?)}/.exec(tokensCss);
+  const match = /:root,\s*body\s*{([\s\S]*?)}/.exec(tokensCss);
   if (match === null) {
-    throw new Error('design-tokens.css declares no :root block');
+    throw new Error('design-tokens.css declares no :root, body block');
   }
   return match[1] ?? '';
 }
@@ -36,6 +36,21 @@ describe('design tokens — app-wide type family and color-scheme', () => {
   it('sources the theme-color token from the surface token', () => {
     expect(rootDeclarations())
       .toContain('--theme-color: var(--surface);');
+  });
+
+  it('re-points the framework colour roles to the neutral ramp with indigo as the only accent', () => {
+    expect(rootDeclarations())
+      .toContain('--primary: #1a237e;');
+    expect(rootDeclarations())
+      .toContain('--surface: #f5f7fa;');
+    expect(rootDeclarations())
+      .toContain('--secondary: #4b5565;');
+  });
+
+  it('declares no pill radius', () => {
+    expect(tokensCss + scheduleCss)
+      .not
+      .toMatch(/999px|radius-pill/);
   });
 
   it('keeps the condensed face scoped to the edit date cells only', () => {

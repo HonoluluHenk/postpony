@@ -296,7 +296,7 @@ function DateActions(props: {
               aria-labelledby={`delete-proposed-date-title-${row.id}`}>
         <h4 id={`delete-proposed-date-title-${row.id}`}>{t('delete_proposed_date_confirm_title')}</h4>
         <p>{t('delete_proposed_date_confirm_message', {date: row.display})}</p>
-        <div class="row items-center gap">
+        <div class="row">
           <button type="button" class="button border" data-dismiss-dialog>{t('cancel')}</button>
           <form
             hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-delete?proposedDateId=${row.id}`, organizerPassword)}
@@ -412,7 +412,7 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
           const limitId = `venueOccupancyLimit-${index}`;
           const limitValue = submittedLimits[index] ?? '';
           return (
-            <li key={weekday} class="row items-center gap mt-2 generate-time-row">
+            <li key={weekday} class="row mt-2 generate-time-row">
               <label for={`time-${index}`}>{weekday}</label>
               <div class="generate-time-fields">
                 <div class={`time-field field label border${invalid ? ' invalid' : ''}`}>
@@ -452,12 +452,12 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
           );
         })}
       </ol>
-      <div class="row items-center gap mt-4">
+      <div class="row mt-4">
         <button type="submit">{t('proposed_dates_generate_button')}</button>
       </div>
       {props.error ? <p class="error mt-2" role="alert">{props.error}</p> : null}
       {typeof props.successCount === 'number' && props.successCount > 0 ? (
-        <div class="toast success top mt-2">
+        <div class="mt-2">
           <i aria-hidden="true">check_circle</i>
           <div class="max">
             <p>{t('proposed_dates_generate_added', {count: String(props.successCount)})}</p>
@@ -487,8 +487,8 @@ function AddDateForm(props: {
   return (
     <form hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-dates`, props.organizerPassword)}
           hx-target="#edit-grid" class="mt-4">
-      <div class="row items-center gap">
-        <div class={`field label border fill max${props.error ? ' invalid' : ''}`}>
+      <div class="row">
+        <div class={`field label border max${props.error ? ' invalid' : ''}`}>
           <input
             type="text"
             id="proposedDateTime"
@@ -575,7 +575,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
   return (
     <section id="proposed-dates-management" class="edit-rail">
       <h2>{props.t('proposed_dates_management')}</h2>
-      <div class="row items-center gap wrap mt-2">
+      <div class="row wrap mt-2">
         {props.proposedDates.some((pd) => pd.votable) ? (
           <a class="button border" href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`} hx-boost="false"
              data-no-spinner>
@@ -690,7 +690,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         />
       ) : null}
       {props.success ? (
-        <div class="toast success top mt-2">
+        <div class="mt-2">
           <i aria-hidden="true">check_circle</i>
           <div class="max">
             <p>{props.t('proposed_date_added')}</p>

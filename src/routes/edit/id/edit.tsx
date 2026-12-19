@@ -140,7 +140,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             <a class="button border" href="#sharing-links-heading" data-organizer-action>
               {props.t('sharing_links')}
             </a>
-            <div class="row items-center gap mt-4">
+            <div class="row mt-4">
               <button type="button" class="button border" data-dismiss-dialog>{props.t('cancel')}</button>
             </div>
           </dialog>

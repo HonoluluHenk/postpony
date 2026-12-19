@@ -873,7 +873,7 @@ describe('join handlers', () => {
       expect(body)
         .toContain('<!DOCTYPE html>');
       expect(body)
-        .toContain('class="toast success top" role="status"');
+        .toContain('<div role="status"');
       expect(body)
         .toContain('Your votes have been saved!');
     });

@@ -57,7 +57,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
   return (
     <div id="vote-region">
       {props.updated ? (
-        <div class="toast success top" role="status">
+        <div role="status">
           <i aria-hidden="true">check_circle</i>
           <div class="max">
             <p>{props.t('vote_updated')}</p>

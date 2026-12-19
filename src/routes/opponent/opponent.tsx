@@ -241,7 +241,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
           hx-target="#opponent-view"
           class="mt-4"
         >
-          <div class={`field label border fill${props.playerError ? ' invalid' : ''}`}>
+          <div class={`field label border${props.playerError ? ' invalid' : ''}`}>
             {props.playerError ? (
               <input
                 type="text"
@@ -268,7 +268,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
 
       <section id="opponent-dates">
         <h2>{props.t('proposed_dates_management')}</h2>
-        <div class="row items-center gap wrap mt-2">
+        <div class="row wrap mt-2">
           {props.refreshCheckable && props.dates.length > 0 ? (
             <div class="refresh-check-tooltip">
               <button

@@ -1894,7 +1894,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('<section id="proposed-dates-management"');
       expect(html)
-        .toContain('toast success');
+        .toContain('<p>Proposed date added!</p>');
       expect(html)
         .toContain('class="vote-dots"');
       // The success outcome is announced once via the shared OOB status element.

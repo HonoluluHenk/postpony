@@ -23,10 +23,6 @@
       color: var(--ink);
     }
 
-    a:not(.button) {
-      color: var(--primary);
-    }
-
     /* Condensed, tabular date numerals so the day/month/time block reads as
        one tight, aligned unit. */
     .date-cell,
@@ -48,9 +44,8 @@
     margin-inline-start: var(--space-2);
   }
 
-  /* The one-time "bookmark this page" callout on the edit page. Intended to
-     be noticed but not shout: a light card with a primary accent, rather than
-     the full-bleed BeerCSS `.toast primary`. */
+  /* The one-time "bookmark this page" callout on the edit page: a plain
+     white card on the paper page, no accent stripe. */
   .bookmark-toast {
     display: flex;
     align-items: flex-start;
@@ -59,9 +54,8 @@
     margin-inline: auto;
     margin-block-end: var(--space-4);
     padding: var(--space-4);
-    border: 1px solid var(--primary);
-    border-inline-start-width: 4px;
-    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
     background: var(--surface-container-lowest);
     box-shadow: var(--shadow-sm);
 
@@ -110,7 +104,7 @@
     align-items: center;
     padding: var(--space-3);
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     background: var(--surface-container-lowest);
   }
 
@@ -198,7 +192,7 @@
     align-items: start;
     padding: var(--space-4);
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     background: var(--surface-container-lowest);
     box-shadow: var(--shadow-sm);
 
@@ -256,7 +250,7 @@
       gap: var(--space-1);
       font-size: var(--font-size-xs);
       padding: var(--space-0-5) var(--space-2);
-      border-radius: var(--radius-pill);
+      border-radius: var(--radius-sm);
       border: 1px solid var(--line);
       color: var(--ink);
       background: var(--surface-container-lowest);
@@ -264,7 +258,6 @@
 
     .chip--clean {
       color: var(--chip-clean-fg);
-      border-color: var(--primary);
       background: var(--chip-clean-bg);
     }
 
@@ -306,14 +299,14 @@
   .vote-dot {
     width: 0.85rem;
     height: 0.85rem;
-    border-radius: var(--radius-pill);
+    border-radius: 50%;
     border: 1.5px solid var(--line);
     background: transparent;
     flex: 0 0 auto;
 
     &--yes {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: var(--success);
+      border-color: var(--success);
     }
 
     &--no {
@@ -394,13 +387,13 @@
   details.availability-band {
     border: 1px solid var(--line);
     background: var(--surface-container-lowest);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     margin-block-start: var(--space-3);
 
     > summary {
       cursor: pointer;
       padding: var(--space-2-5) var(--space-4);
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-card);
       background: var(--surface-container-lowest);
 
       /* BeerCSS kills the summary outline; restore a visible focus ring so
@@ -454,7 +447,7 @@
     details {
       border: 1px solid var(--line);
       background: var(--surface-container-lowest);
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-card);
       padding: var(--space-4);
       margin-bottom: var(--space-3);
 
@@ -490,7 +483,7 @@
       font-family: inherit;
       font-size: var(--font-size-sm);
       padding: var(--space-1-5) var(--space-3-5);
-      border-radius: var(--radius-pill);
+      border-radius: var(--radius-control);
       cursor: pointer;
       border: 1px solid var(--line);
       background: var(--surface-container-lowest);
@@ -540,7 +533,7 @@
   .side-block {
     border: 1px solid var(--line);
     background: var(--surface-container-lowest);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     padding: var(--space-4);
     margin-bottom: var(--space-4);
     box-shadow: var(--shadow-sm);
@@ -617,7 +610,7 @@
     align-items: center;
     border: 1px solid var(--line);
     background: var(--surface-container-lowest);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
     padding: var(--space-0-5) var(--space-2);
     font-size: var(--font-size-xs);
     color: var(--ink-soft);
@@ -796,7 +789,7 @@
     gap: var(--space-2) var(--space-4);
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     background: var(--surface-container-lowest);
     box-shadow: var(--shadow-sm);
 
@@ -861,7 +854,7 @@
     gap: var(--space-2) var(--space-4);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     padding: var(--space-2) var(--space-4);
 
     > legend {
@@ -882,7 +875,7 @@
     margin-block-start: var(--space-5);
     padding: var(--space-4);
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-card);
     background: var(--surface-container-lowest);
     box-shadow: var(--shadow-sm);
 

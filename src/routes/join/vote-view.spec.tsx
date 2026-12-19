@@ -118,7 +118,7 @@ describe('renderVoteStep', () => {
     expect(body)
       .toContain('Vote on Proposed Dates');
     expect(body)
-      .toContain('class="toast success top" role="status"');
+      .toContain('<div role="status"');
     expect(body)
       .toContain('Your votes have been saved!');
     expect(body)

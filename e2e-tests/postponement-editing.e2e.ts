@@ -124,13 +124,13 @@ test.describe('Postponement Editing', () => {
     const editPage = new EditPage(page);
     // Add proposed dates
     await editPage.addProposedDate('2026-06-01T20:00');
-    await expect(page.locator('.toast.success')
-      .filter({hasText: 'Proposed date added!'}))
+    await expect(page.getByRole('paragraph')
+        .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
 
     await editPage.addProposedDate('2026-06-15T18:30');
-    await expect(page.locator('.toast.success')
-      .filter({hasText: 'Proposed date added!'}))
+    await expect(page.getByRole('paragraph')
+        .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
 
     const editUrl = page.url();
@@ -473,8 +473,8 @@ test.describe('Postponement Editing', () => {
   test('opens the players disclosure with Enter and Space on its summary', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
-    await expect(page.locator('.toast.success')
-      .filter({hasText: 'Proposed date added!'}))
+    await expect(page.getByRole('paragraph')
+        .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
 
     // The redesigned sidebar keeps roster/generator in native <details>. The
@@ -560,13 +560,13 @@ test.describe('Postponement Editing', () => {
   test('maintains accessibility on the edit page with votes visible', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
-    await expect(page.locator('.toast.success')
-      .filter({hasText: 'Proposed date added!'}))
+    await expect(page.getByRole('paragraph')
+        .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
 
     await editPage.addProposedDate('2026-06-15T18:30');
-    await expect(page.locator('.toast.success')
-      .filter({hasText: 'Proposed date added!'}))
+    await expect(page.getByRole('paragraph')
+        .filter({hasText: 'Proposed date added!'}))
       .toBeVisible();
 
     const editUrl = page.url();
