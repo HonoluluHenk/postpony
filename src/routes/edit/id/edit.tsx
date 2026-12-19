@@ -136,7 +136,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       {confirmed ? (
         // The result's actions: put it in the calendar (the one filled button), or go back to Voting.
         <div class="row wrap confirmed-actions">
-          {props.proposedDates.some((row) => row.votable) ? <ExportCalendarLink {...props} primary/> : null}
+          {confirmedRow(props)?.votable ? <ExportCalendarLink {...props} primary/> : null}
           <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/reopen`, props.organizerPassword)}
                 hx-target="#edit-grid">
             <button type="submit" class="button border">{props.t('reopen')}</button>
@@ -155,21 +155,24 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       </section>
       <ProposedDatesRail {...props} />
       <VotesByPlayer {...props}/>
-      <details id="players" class="edit-section" open={props.playersOpen === true}>
-        <summary><h2>{props.t('players')}</h2></summary>
-        <TeamSection
-          sessionId={props.sessionId}
-          players={props.session.players}
-          organizerTeam={props.organizerTeam}
-          homeTeam={props.homeTeam}
-          guestTeam={props.guestTeam}
-          t={props.t}
-          playerName={props.playerName}
-          teamId={props.teamId}
-          error={props.playerError}
-          organizerPassword={props.organizerPassword}
-        />
-      </details>
+      {confirmed && props.session.players.length === 0 ? null : (
+        <details id="players" class="edit-section" open={props.playersOpen === true}>
+          <summary><h2>{props.t('players')}</h2></summary>
+          <TeamSection
+            sessionId={props.sessionId}
+            players={props.session.players}
+            organizerTeam={props.organizerTeam}
+            homeTeam={props.homeTeam}
+            guestTeam={props.guestTeam}
+            t={props.t}
+            playerName={props.playerName}
+            teamId={props.teamId}
+            error={props.playerError}
+            organizerPassword={props.organizerPassword}
+            readOnly={confirmed}
+          />
+        </details>
+      )}
     </div>
   );
 }

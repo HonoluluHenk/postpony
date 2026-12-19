@@ -52,6 +52,28 @@ describe('TeamSection component', () => {
       .toContain('id="playerNameAway"');
   });
 
+  it('keeps the rosters but offers no add-player form when read-only', () => {
+    const html = renderToString(TeamSection(baseProps({readOnly: true})));
+
+    expect(html)
+      .toContain('<ul id="home-player-list" class="player-list" aria-label="Home team"><li>Home A</li><li>Home B</li></ul>');
+    expect(html)
+      .toContain('<ul id="away-player-list" class="player-list" aria-label="Away team"><li>Away A</li></ul>');
+    expect(html)
+      .not
+      .toContain('add-player-form');
+  });
+
+  it('leaves out a team without players when read-only', () => {
+    const html = renderToString(TeamSection(baseProps({readOnly: true, players: [homePlayerA]})));
+
+    expect(html)
+      .toContain('<h3>Home team</h3>');
+    expect(html)
+      .not
+      .toContain('Away team');
+  });
+
   it('names the rosters after the teams and puts the guest team first when it organizes', () => {
     const html = renderToString(TeamSection(baseProps({organizerTeam: 'away', homeTeam: 'Thun', guestTeam: 'Ostermundigen'})));
 

@@ -4,7 +4,8 @@ import { buildIcal, icalFilename, icalResponseHeaders } from '../../../lib/ical'
 /**
  * Read-only calendar export for the organizer's edit page. Matches the edit
  * page's public-read model: no password is required. An unknown session id is a
- * 404; the serialization lives in `buildIcal`.
+ * 404; the serialization lives in `buildIcal`. Once Confirmed the export holds
+ * the result only; the participants' export (shared `buildIcal`) is unchanged.
  */
 export const handleEditIcalGet = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
@@ -13,8 +14,11 @@ export const handleEditIcalGet = async (app: App): Promise<Response> => {
     app.notFound(app.t('session_not_found'));
   }
   const {session} = stored;
+  const exported = session.status === 'Confirmed'
+                   ? {...session, proposedDates: session.proposedDates.filter((pd) => pd.id === session.confirmedProposedDateId)}
+                   : session;
 
-  const body = buildIcal(session, {
+  const body = buildIcal(exported, {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     linkLabels: {open: app.t('ical_open_edit')},

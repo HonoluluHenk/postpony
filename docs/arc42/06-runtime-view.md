@@ -112,7 +112,7 @@ The opponent re-check (`POST /opponent/:id/refresh-clashes`) flows through the s
 
 ## 6.5 iCal export
 
-`GET /edit/:id/calendar.ics` (no password) and `GET /join/:id/:team/calendar.ics` (token-gated) both build an RFC 5545 calendar — one `VEVENT` per votable date, `STATUS:CONFIRMED` only when locked, `TZID=Europe/Zurich`, plus per-date one-click vote links in `X-ALT-DESC`.
+`GET /edit/:id/calendar.ics` (no password) and `GET /join/:id/:team/calendar.ics` (token-gated) both build an RFC 5545 calendar — one `VEVENT` per votable date, `STATUS:CONFIRMED` only when locked, `TZID=Europe/Zurich`, plus per-date one-click vote links in `X-ALT-DESC`. Once Confirmed, the Organizer's export holds only the confirmed date (`handleEditIcalGet` narrows the dates before `buildIcal`); the Participants' export is unchanged.
 
 ## 6.6 Locale resolution (every request)
 

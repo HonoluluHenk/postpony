@@ -58,6 +58,27 @@ test.describe('Organizer page: Confirmed', () => {
       .toHaveCount(1);
     await expect(editPage.proposedDateRows.getByRole('heading', {level: 4}))
       .toHaveText('Sa, Oct 17, 2026, 6:00 PM');
+    // History is read-only: no Hide/Show, no Delete.
+    await expect(editPage.proposedDateRows.getByRole('button', {name: /^(Hide|Show|Delete)\b/}))
+      .toHaveCount(0);
+
+    // The rosters stay, adding players does not.
+    await editPage.openDisclosure(editPage.playersDisclosure);
+    await expect(editPage.playerItems.first())
+      .toBeVisible();
+    await expect(page.getByRole('button', {name: 'Add player'}))
+      .toHaveCount(0);
+    await expect(page.getByLabel('New player name'))
+      .toHaveCount(0);
+
+    // The calendar gets the result only.
+    const ics = await (await page.request.get(await editPage.exportCalendarLink.getAttribute('href') ?? '')).text();
+    expect(ics.match(/BEGIN:VEVENT/g))
+      .toHaveLength(1);
+    expect(ics)
+      .toContain('DTSTART;TZID=Europe/Zurich:20261010T180000');
+    expect(ics)
+      .toContain('STATUS:CONFIRMED');
 
     // No way to add dates while Confirmed.
     await expect(editPage.addDatesButton)

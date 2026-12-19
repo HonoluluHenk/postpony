@@ -69,6 +69,26 @@ describe('handleEditIcalGet', () => {
       .toContain('STATUS:CONFIRMED');
   });
 
+  test('exports only the confirmed date while Confirmed', async () => {
+    const session = aSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-confirmed',
+      proposedDates: [aProposedDate({id: 'pd-other'}), aProposedDate({id: 'pd-confirmed'})],
+    });
+    const app = createApp({params: {id: session.id}});
+    await app.store.save(session, 0);
+
+    const body = await (await handleEditIcalGet(app)).text();
+
+    expect(body.match(/BEGIN:VEVENT/g))
+      .toHaveLength(1);
+    expect(body)
+      .toContain('UID:pd-confirmed@postpony');
+    expect(body)
+      .not
+      .toContain('TENTATIVE');
+  });
+
   test('stays tokenless and carries no vote links or URL property (edit export unchanged)', async () => {
     const session = aSession({
       status: 'Voting',

@@ -199,6 +199,24 @@ describe('EditPage Confirmed view', () => {
       .toContain('<details id="players" class="edit-section"><summary>');
   });
 
+  it('keeps the player lists but offers no add-player form', () => {
+    const html = renderToString(EditGrid(baseProps({session: confirmed()})));
+
+    expect(html)
+      .toContain('id="home-player-list"');
+    expect(html)
+      .not
+      .toContain('add-player-form');
+  });
+
+  it('leaves the players section out when neither team has players', () => {
+    const html = renderToString(EditGrid(baseProps({session: {...confirmed(), players: []}})));
+
+    expect(html)
+      .not
+      .toContain('id="players"');
+  });
+
   it('leaves the other proposed dates out when the confirmed date is the only one', () => {
     // lodash merge cannot shorten an array, so drop the second date by spreading.
     const session = confirmed();
@@ -248,6 +266,10 @@ describe('EditPage Confirmed view', () => {
     expect(html)
       .not
       .toContain('edit-head-matchup');
+    // The export would hold no event without the confirmed date, so it is not offered.
+    expect(html)
+      .not
+      .toContain('calendar.ics');
   });
 });
 
