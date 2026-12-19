@@ -54,17 +54,19 @@ const VOTE_RADIO_GROUP = `
     <div class="vote-option"><label class="radio"><input type="radio" name="vote-vote-date-1" value="No"><span>No</span></label></div>
   </fieldset>`;
 
-// Edit rail (src/routes/partials/sort-control.tsx and
-// src/routes/edit/id/proposed-dates-section.tsx): sort radios and the votable
-// checkbox, all wrapped by their labels.
-const EDIT_RAIL_CONTROLS = `
+// Edit rail sort radios (src/routes/partials/sort-control.tsx), wrapped by their labels.
+const SORT_CONTROL = `
   <div class="sort-control" role="radiogroup" aria-label="Sort by">
     <span class="sort-label">Sort by</span>
     <label class="sort-option"><input type="radio" name="sort" value="date" checked><span>Date</span></label>
     <label class="sort-option"><input type="radio" name="sort" value="availability"><span>Availability</span></label>
-  </div>
+  </div>`;
+
+// Opponent page toggles (src/routes/opponent/opponent.tsx `DateActions`).
+const OPPONENT_TOGGLES = `
   <div class="date-actions">
-    <label class="action action--votable" title="Allow voting"><input type="checkbox" checked>Votable</label>
+    <label class="action action--votable action--opponent-votable"><input type="checkbox" checked>Votable</label>
+    <label class="action action--votable action--accepted"><input type="checkbox">Accepted</label>
   </div>`;
 
 // Vote summary table (src/routes/partials/vote-tally.tsx) plus the edit-rail
@@ -91,16 +93,33 @@ describe('target size (WCAG 2.5.8)', () => {
     }
   });
 
-  it('gives the edit-rail sort radios and votable toggle at least a 24x24 click target', () => {
-    render(EDIT_RAIL_CONTROLS);
+  it('gives the edit-rail sort radios at least a 24x24 click target', () => {
+    render(SORT_CONTROL);
 
-    for (const selector of ['.sort-option', '.action--votable']) {
-      const boxes = rects(selector);
-      expect(boxes.length).toBeGreaterThan(0);
-      for (const box of boxes) {
-        expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
-        expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
-      }
+    const boxes = rects('.sort-option');
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    }
+  });
+
+  it('gives the Opponent page toggles at least a 24x24 click target, checkbox and text side by side', () => {
+    render(OPPONENT_TOGGLES);
+
+    const labels = document.querySelectorAll('.action--votable');
+    expect(labels).toHaveLength(2);
+    for (const label of labels) {
+      const box = label.getBoundingClientRect();
+      expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+
+      const checkbox = label.querySelector('input').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(label.lastChild);
+      const text = range.getBoundingClientRect();
+      expect(text.left - checkbox.right, 'gap between checkbox and text').toBeGreaterThan(0);
+      expect(checkbox.top + checkbox.height / 2).toBeCloseTo(text.top + text.height / 2, 0);
     }
   });
 });

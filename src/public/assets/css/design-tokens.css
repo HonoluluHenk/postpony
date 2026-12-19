@@ -162,7 +162,7 @@
        ------------------------------------------------------------------ */
     --motion-fast: 150ms;
     --motion-normal: 200ms;
-    --spinner-size: 3rem;
+    --spinner-size: 2.5rem;
     --spinner-border-width: 4px;
     --spinner-speed: 0.8s;
 
@@ -177,8 +177,7 @@
     /* ------------------------------------------------------------------
        Spinner overlay
        ------------------------------------------------------------------ */
-    --spinner-overlay: rgb(0 0 0 / 0.25);
-    --spinner-label-bg: rgb(0 0 0 / 0.65);
+    --spinner-overlay: color-mix(in srgb, var(--paper) 50%, transparent);
 
     /* ------------------------------------------------------------------
        Chips — semantic tint pairs (edit/opponent rail + vote page).

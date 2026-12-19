@@ -84,8 +84,10 @@ export function Layout(props: LayoutProps): JSX.Element {
         </footer>
       </div>
       <div id="global-spinner" class="global-spinner" role="status" aria-live="polite" aria-hidden="true">
-        <div class="global-spinner__circle" aria-hidden="true"></div>
-        <span class="global-spinner__label">{props.t('loading')}</span>
+        <div class="global-spinner__card">
+          <div class="global-spinner__circle" aria-hidden="true"></div>
+          <span class="global-spinner__label">{props.t('loading')}</span>
+        </div>
       </div>
       </body>
       </html>

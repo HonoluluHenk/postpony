@@ -141,12 +141,6 @@ function DateActions(props: {
 export function OpponentPage(props: OpponentPageProps): JSX.Element {
   const title = props.title ?? props.t('opponent_title');
 
-  const headingTitle = (
-    <span class="redesign-headline">
-      <span>{props.opponentTeamName}</span>
-    </span>
-  );
-
   const content = (
     <>
       <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
@@ -171,7 +165,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, title, props.globalError, headingTitle);
+  return pageLayout(props, content, title, props.globalError, props.opponentTeamName);
 }
 
 /**

@@ -437,7 +437,7 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
           const limitValue = submittedLimits[index] ?? '';
           return (
             <li key={weekday} class="generate-time-row">
-              <span class="generate-weekday">{weekday}</span>
+              <span>{weekday}</span>
               <div class={`field small border${invalid ? ' invalid' : ''}`}>
                 <input
                   id={`time-${index}`}

@@ -406,7 +406,6 @@
     color: var(--ink-soft);
   }
 
-  /* Flat modifier selectors: native nesting cannot join `&--yes` onto a class name. */
   .vote-dot {
     display: inline-block;
     vertical-align: middle;
@@ -416,26 +415,26 @@
     border: 1.5px solid var(--line);
     background: transparent;
     flex: 0 0 auto;
-  }
 
-  .vote-dot--yes {
-    background: var(--success);
-    border-color: var(--success);
-  }
+    &.vote-dot--yes {
+      background: var(--success);
+      border-color: var(--success);
+    }
 
-  /* Shape backs up colour (WCAG 1.4.1): Yes solid, If necessary half, No a thick ring, no vote a thin ring. */
-  .vote-dot--no {
-    border: 0.25rem solid var(--error);
-  }
+    /* Shape backs up colour (WCAG 1.4.1): Yes solid, If necessary half, No a thick ring, no vote a thin ring. */
+    &.vote-dot--no {
+      border: 0.25rem solid var(--error);
+    }
 
-  .vote-dot--ifnecessary {
-    background: linear-gradient(to right, var(--warning) 50%, transparent 50%);
-    border-color: var(--warning);
-  }
+    &.vote-dot--ifnecessary {
+      background: linear-gradient(to right, var(--warning) 50%, transparent 50%);
+      border-color: var(--warning);
+    }
 
-  .vote-dot--none {
-    border-color: var(--ink-soft);
-    background: var(--paper);
+    &.vote-dot--none {
+      border-color: var(--ink-soft);
+      background: var(--paper);
+    }
   }
 
   .vote-dot-count {
@@ -678,7 +677,7 @@
       background: var(--surface-container-lowest);
       color: var(--ink);
 
-      &--votable {
+      &.action--votable {
         display: inline-flex;
         align-items: center;
         gap: var(--space-1-5);

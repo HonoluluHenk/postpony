@@ -30,12 +30,7 @@ const ALLOWED_HOOKS: Readonly<Record<string, string>> = {
  * Markup that expects styling which does not exist. Recorded, not fixed, so the
  * test passes today; delete an entry once its markup or CSS is repaired.
  */
-const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {
-  'action--votable': 'schedule.css nests it as `&--votable`; native nesting never concatenates',
-  'global-spinner__label': 'style.css nests it as `&__label`; native nesting never concatenates',
-  'redesign-headline': 'its rule was dropped in the CSS rebuild (5fddb51)',
-  'generate-weekday': 'never styled or targeted',
-};
+const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {};
 
 /**
  * Nested `&--x` / `&__x` rules in the app stylesheets. Native CSS nesting does not
@@ -44,11 +39,8 @@ const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {
  * an entry once its rule is rewritten (`.block--x` or `&.block--x`).
  */
 const KNOWN_DROPPED_RULES: readonly string[] = [
-  'schedule.css &--votable',
   'schedule.css &__list',
   'schedule.css &__title',
-  'style.css &__circle',
-  'style.css &__label',
 ];
 
 function read(relativePath: string): string {
