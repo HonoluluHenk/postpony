@@ -63,7 +63,7 @@ function buildSession(overrides: Parameters<typeof aSession>[0] = {}): Postponem
 interface PageOptions {
   session?: Postponement;
   organizerPassword?: string;
-  proposedDateTimeDisplay?: string;
+  originalMatchDateTimeDisplay?: string;
   isPartial?: boolean;
   currentUrl?: string;
 }
@@ -81,7 +81,7 @@ function baseProps(options: PageOptions = {}): EditPageProps {
     ...buildEditPartialsData(session, 'en-US'),
     organizerPassword: options.organizerPassword,
     currentUrl: options.currentUrl ?? `${BASE_URL}/edit/sess-1`,
-    proposedDateTimeDisplay: options.proposedDateTimeDisplay ?? 'Tue, Sep 1, 2026, 8:00 PM',
+    originalMatchDateTimeDisplay: options.originalMatchDateTimeDisplay ?? 'Tue, Sep 1, 2026, 8:00 PM',
   };
 }
 
@@ -94,39 +94,45 @@ function renderToString(node: unknown): string {
   }).toString();
 }
 
-describe('EditPage single-line header', () => {
-  it('renders the match-up and the proposed datetime on one headline line', () => {
+describe('EditPage page head', () => {
+  it('puts the match-up alone in the page h1 and the original date and status beneath it', () => {
     const html = renderToString(EditPage(baseProps()));
 
     expect(html)
-      .toMatch(/<h1 class="site-header__title"[^>]*>\s*<span class="redesign-headline">/);
+      .toMatch(/<header id="edit-head" class="edit-head">\s*<h1>Home Team vs Guest Team<\/h1>/);
     expect(html)
-      .toContain('Home Team vs Guest Team');
-    expect(html)
-      .toContain('<span class="redesign-headline-sep">·</span>');
-    expect(html)
-      .toContain('Tue, Sep 1, 2026, 8:00 PM');
-  });
-
-  it('omits the datetime span and separator when no display datetime is provided', () => {
-    const html = renderToString(EditPage(baseProps({proposedDateTimeDisplay: ''})));
-
-    expect(html)
-      .toContain('Home Team vs Guest Team');
+      .toMatch(/<\/h1>\s*<div class="edit-head-meta">\s*<span>Tue, Sep 1, 2026, 8:00 PM<\/span>\s*<p class="chip" id="status-chip">Status: Voting<\/p>/);
     expect(html)
       .not
-      .toContain('redesign-headline-sep');
+      .toContain('site-header__title');
+    expect(/<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0])
+      .not
+      .toContain('·');
+    expect(html.match(/<h1[\s>]/g))
+      .toHaveLength(1);
   });
 
-  it('renders a bare headline when the session carries no team names', () => {
+  it('omits the date when no display datetime is provided', () => {
+    const html = renderToString(EditPage(baseProps({originalMatchDateTimeDisplay: ''})));
+
+    expect(html)
+      .toMatch(/<div class="edit-head-meta">\s*<p class="chip" id="status-chip">/);
+  });
+
+  it('renders a bare match-up when the session carries no team names', () => {
     const session: Postponement = {...aSession(), homeTeam: undefined, guestTeam: undefined};
     const html = renderToString(EditPage(baseProps({session})));
 
     expect(html)
-      .toContain(' vs ');
+      .toContain('<h1> vs </h1>');
+  });
+
+  it('shows the reopen count beside the status once the postponement was reopened', () => {
+    const session = buildSession({reopenCount: 2});
+    const html = renderToString(EditPage(baseProps({session})));
+
     expect(html)
-      .not
-      .toContain('Home Team vs Guest Team');
+      .toMatch(/id="status-chip">Status: Voting<\/p>\s*<span class="muted">Reopened 2 time\(s\)<\/span>/);
   });
 });
 
@@ -148,41 +154,30 @@ describe('EditPage reduced-strength player range', () => {
   });
 });
 
-describe('EditPage bookmark toast', () => {
-  it('announces the bookmark hint as a status with a copy button for the current URL', () => {
+describe('EditPage bookmark reminder', () => {
+  it('is one plain line under the head with a copy button for the current URL', () => {
     const html = renderToString(EditPage(baseProps({organizerPassword: 'pw-123'})));
 
     expect(html)
-      .toContain('<div class="bookmark-toast" role="status">');
-    expect(html)
-      .toContain('Bookmark this page');
-    expect(html)
-      .toContain('without this link, you can never access it again');
-    expect(html)
-      .not
-      .toContain('Your Organizer Password');
-    expect(html)
-      .not
-      .toContain('password-display');
-    expect(html)
-      .not
-      .toContain('role="alert"');
-  });
-
-  it('renders a copy button with the page-link label on the line above', () => {
-    const html = renderToString(EditPage(baseProps({organizerPassword: 'pw-123'})));
-
-    expect(html)
-      .toContain('Copy link to this page: ');
-    expect(html)
-      .toMatch(/Copy link to this page: <button[^>]*data-copy="https:\/\/game-scheduler\.localhost:3000\/edit\/sess-1[^"]*"/);
+      .toMatch(/<\/header>\s*<p class="bookmark-line">Bookmark this page\. It is the only way back to this postponement\.\s*<button class="copy-btn" data-copy="https:\/\/game-scheduler\.localhost:3000\/edit\/sess-1"/);
     expect(html)
       .toContain('aria-label="Copy the page address"');
     expect(html)
       .toContain('data-copied-label="Copied to clipboard"');
+    expect(html)
+      .not
+      .toContain('bookmark-toast');
   });
 
-  it('omits the toast on a partial render', () => {
+  it('is shown in every status', () => {
+    for (const status of ['Draft', 'Voting', 'Confirmed'] as const) {
+      const session = {...buildSession(), status};
+      expect(renderToString(EditPage(baseProps({session}))))
+        .toContain('class="bookmark-line"');
+    }
+  });
+
+  it('is omitted on a partial render', () => {
     const html = renderToString(EditPage(baseProps({isPartial: true})));
 
     expect(html)
@@ -191,22 +186,32 @@ describe('EditPage bookmark toast', () => {
   });
 });
 
-describe('EditPage redesigned grid and sidebar', () => {
-  it('renders the edit grid and the sidebar status chip', () => {
+describe('EditPage single column', () => {
+  it('renders one column without a sidebar, the sharing links under an h2', () => {
     const html = renderToString(EditPage(baseProps()));
 
     expect(html)
-      .toContain('<div class="edit-redesign">');
-    expect(html)
       .toContain('<div id="edit-grid" class="edit-grid">');
     expect(html)
-      .toContain('class="edit-sidebar"');
+      .not
+      .toContain('edit-sidebar');
     expect(html)
-      .toContain('<p class="chip" id="status-chip">Status: Voting</p>');
+      .not
+      .toContain('edit-rail-column');
+    expect(html)
+      .toMatch(/<section class="edit-section">\s*<h2 id="sharing-links-heading" tabindex="-1">Sharing links<\/h2>/);
+    expect(html)
+      .toContain('<summary id="proposed-dates-generator-summary"><h2>Generate proposed dates</h2></summary>');
+    expect(html)
+      .toContain('<summary><h2>Players</h2></summary>');
   });
 
   it('renders the invite links with icon-only copy buttons', () => {
     const html = renderToString(EditPage(baseProps()));
+
+    // Full page loads: a boosted swap would keep this page's head (no h1 in the site header).
+    expect(html)
+      .toContain('<div class="invite" hx-boost="false">');
 
     expect(html)
       .toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
@@ -311,8 +316,8 @@ describe('EditPage week-grouped date rows', () => {
   });
 });
 
-describe('EditPage sidebar roster and generator', () => {
-  it('renders the roster management block and the date generator in the sidebar', () => {
+describe('EditPage roster and generator', () => {
+  it('renders the roster management block and the date generator', () => {
     const html = renderToString(EditPage(baseProps()));
 
     expect(html)

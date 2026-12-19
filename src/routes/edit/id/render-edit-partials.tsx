@@ -8,7 +8,7 @@ import { ErrorContainer } from '../../partials/error-container';
 import { currentSortParam, type DateSort, reducedStrengthPlayerRange } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
-import { EditGrid, EditPage, type EditPageProps } from './edit';
+import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { buildOwnTeamView } from './own-team-view';
 import type { EditGridProps, EditPartialsData } from './proposed-dates-section';
@@ -79,6 +79,9 @@ export function buildEditPartialsData(
     organizerTeam: session.organizerTeam,
     homeTeam: session.homeTeam,
     guestTeam: session.guestTeam,
+    originalMatchDateTimeDisplay: session.originalMatchDateTime
+                                  ? formatProposedDateDisplay(session.originalMatchDateTime, locale)
+                                  : '',
     sort,
     availabilityBands: rules.availabilityRanking(session, session.organizerTeam)
       .map((group) => ({kind: group.kind, ids: group.dates.map((date) => date.id)})),
@@ -103,24 +106,26 @@ export type EditPartialExtras = Pick<
   EditGridProps,
   Exclude<keyof EditGridProps, keyof ViewContext | keyof EditPartialsData>
 > & Pick<EditPageProps, 'globalError'> & {
-  /** Status-changing mutations re-render the OOB workflow instructions block. */
-  renderWorkflowInstructions?: boolean;
+  /** Status-changing mutations re-render the OOB page head and workflow instructions. */
+  statusChanged?: boolean;
 };
 
 /**
  * The `#edit-grid` swap target as a standalone HTMX fragment, plus the
- * out-of-band error container and status announcement. The OOB elements live
- * outside the grid, so replacing the grid never destroys their targets.
+ * out-of-band error container and status announcement, and on a status change
+ * the page head and workflow instructions. The OOB elements live outside the
+ * grid, so replacing the grid never destroys their targets.
  */
 export function renderEditGridPartial(
   app: App,
-  props: EditPageProps & Pick<EditPartialExtras, 'renderWorkflowInstructions'>,
+  props: EditPageProps & Pick<EditPartialExtras, 'statusChanged'>,
 ): string {
   return app.render(
     <>
       <ErrorContainer globalError={props.globalError} isOob={true}/>
       <StatusAnnouncement message={props.statusMessage} isOob={true}/>
-      {props.renderWorkflowInstructions ? (
+      {props.statusChanged ? <EditHead {...props} isOob={true}/> : null}
+      {props.statusChanged ? (
         <OrganizerWorkflowInstructions
           t={props.t}
           confirmed={props.session.status === 'Confirmed'}

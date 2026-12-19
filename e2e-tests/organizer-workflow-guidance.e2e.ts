@@ -31,13 +31,16 @@ test.describe('Organizer workflow guidance', () => {
     await expect(firstDate.getByRole('button', {name: 'Confirm date · Mo, Feb 1, 2027, 8:00 PM'}))
       .toHaveAccessibleName('Confirm date · Mo, Feb 1, 2027, 8:00 PM');
 
-    await expect(editPage.bookmarkToast)
+    // Twenty dates in one column never scroll sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      .toBe(true);
+
+    await expect(editPage.bookmarkReminder)
       .toBeVisible();
 
-    const copyButton = editPage.bookmarkToast.getByRole('button', {name: 'Copy the page address'});
-    await expect(copyButton)
+    await expect(editPage.bookmarkCopyButton)
       .toBeVisible();
-    await copyButton.click();
+    await editPage.bookmarkCopyButton.click();
     await expect(editPage.clipboardStatus)
       .toHaveText('Copied to clipboard');
 

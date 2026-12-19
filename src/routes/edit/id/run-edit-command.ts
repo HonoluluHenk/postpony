@@ -67,9 +67,9 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
     return app.html(renderEditPartials(app, updated, {
       ...extras,
       ...(message === undefined ? {} : {statusMessage: message}),
-      // Only status changes alter the workflow instructions; shipping them on
-      // every swap would pop a collapsed block open again.
-      renderWorkflowInstructions: session.status !== updated.status,
+      // Only status changes alter the page head and the workflow instructions;
+      // shipping the instructions on every swap would pop a collapsed block open again.
+      statusChanged: session.status !== updated.status,
     }));
   }
 

@@ -67,6 +67,8 @@ export type EditPartialsData = OwnTeamView & {
   organizerTeam: Team;
   homeTeam?: string;
   guestTeam?: string;
+  /** Original match datetime in the locale's Intl reading format (page head); empty when unknown. */
+  originalMatchDateTimeDisplay: string;
   /** Rail ordering; `date` is week-grouped, `availability` renders the domain bands. */
   sort: DateSort;
   /** The organizer team's ranked availability bands, in the domain's order (ADR-0027). */

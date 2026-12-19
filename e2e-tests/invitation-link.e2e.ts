@@ -104,7 +104,7 @@ test.describe('Invitation Link', () => {
                                                                                                 }) => {
     const {editPage} = await EditPage.createSession(page);
 
-    await expect(editPage.bookmarkToast)
+    await expect(editPage.bookmarkReminder)
       .toBeVisible();
 
     await editPage.bookmarkCopyButton.click();

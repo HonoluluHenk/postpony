@@ -170,7 +170,7 @@
 
   /* BeerCSS gives `main.responsive` `overflow-x: hidden`, which turns it into
      a scroll container and silently breaks `position: sticky` for every
-     sticky descendant (the edit sidebar AND the vote "Set all" bar). `clip`
+     sticky descendant (such as the vote "Set all" bar). `clip`
      clamps the same horizontal overflow without creating a scroll container,
      so sticky elements pin to the viewport again. */
   main.responsive {
@@ -216,6 +216,8 @@
 
   .site-header__lang {
     flex: 0 0 auto;
+    /* Stays at the end of the row on pages whose h1 lives in the content. */
+    margin-inline-start: auto;
   }
 
   /* ------------------------------------------------------------------

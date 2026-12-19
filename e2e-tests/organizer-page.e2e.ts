@@ -1,0 +1,112 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { EditPage, OpponentPage } from './pages';
+import { expectNoSkippedHeadings } from './semantic-asserts';
+import { setViewport } from './viewports';
+import { waitForIdle } from './wait-for-idle';
+
+const MATCHUP = 'Ostermundigen vs Thun';
+const ORIGINAL_DATE = /^Th, Jan 14, 2027, \d{1,2}:\d{2}\s?[AP]M$/;
+
+async function box(locator: Locator): Promise<{ x: number; y: number; height: number }> {
+  const found = await locator.boundingBox();
+  if (found === null) {
+    throw new Error('expected a visible element');
+  }
+  return found;
+}
+
+/**
+ * The single-column Organizer page at the current viewport: the match-up is
+ * the only h1, date and status sit beneath it, the bookmark reminder follows,
+ * the sections stack in one column, and nothing scrolls sideways.
+ */
+async function expectSingleColumnPage(page: Page, editPage: EditPage, status: string): Promise<void> {
+  await expect(editPage.heading)
+    .toHaveText(MATCHUP);
+  const date = page.getByText(ORIGINAL_DATE);
+  await expect(date)
+    .toBeVisible();
+  await expect(editPage.status)
+    .toHaveText(`Status: ${status}`);
+  await expect(editPage.bookmarkReminder)
+    .toBeVisible();
+  await expect(editPage.bookmarkCopyButton)
+    .toBeVisible();
+
+  const heading = await box(editPage.heading);
+  const dateBox = await box(date);
+  const statusBox = await box(editPage.status);
+  const reminder = await box(editPage.bookmarkReminder);
+  expect(dateBox.y)
+    .toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+  expect(statusBox.y)
+    .toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+  expect(reminder.y)
+    .toBeGreaterThan(dateBox.y);
+
+  // One column: every section starts at the same left edge, each below the last.
+  const sections = [
+    page.getByRole('heading', {name: 'Sharing links', level: 2}),
+    page.getByRole('heading', {name: 'Proposed dates', level: 2}),
+    page.getByRole('heading', {name: 'Players', level: 2}),
+  ];
+  const boxes = await Promise.all(sections.map(box));
+  for (const [index, current] of boxes.entries()) {
+    expect(Math.abs(current.x - heading.x))
+      .toBeLessThanOrEqual(1);
+    if (index > 0) {
+      expect(current.y)
+        .toBeGreaterThan((boxes[index - 1] ?? current).y);
+    }
+  }
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+    .toBe(true);
+  await expectNoSkippedHeadings(page);
+}
+
+async function expectAtBothWidths(page: Page, editPage: EditPage, status: string, baseline: string): Promise<void> {
+  for (const width of ['phone', 'desktop'] as const) {
+    await setViewport(page, width);
+    // Reload so width-dependent defaults (e.g. "How it works" closed on phones) apply as on a real visit.
+    await page.reload();
+    await expectSingleColumnPage(page, editPage, status);
+    await waitForIdle(page);
+    await expect(page)
+      .toHaveScreenshot(`${baseline}-${width}.png`, {fullPage: true});
+  }
+  await expect(page)
+    .toBeAccessible();
+}
+
+test.describe('Organizer page: one column', () => {
+  test('Draft', async ({page}) => {
+    const {editPage} = await EditPage.createSession(page);
+
+    await expectAtBothWidths(page, editPage, 'Draft', 'organizer-draft');
+  });
+
+  test('Voting', async ({page}) => {
+    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+
+    await expectAtBothWidths(page, editPage, 'Voting', 'organizer-voting');
+  });
+
+  test('Confirmed, reached by an HTMX update that also re-renders the page head', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const opponentPage = new OpponentPage(page);
+    await opponentPage.goto(session.opponentCaptainHref);
+    await opponentPage.toggleAccepted(0);
+    await editPage.goto(session.editUrl);
+
+    await editPage.confirmDate(0);
+
+    // No reload: the status beneath the title follows the swap.
+    await expect(editPage.status)
+      .toHaveText('Status: Confirmed');
+    await expect(editPage.bookmarkReminder)
+      .toBeVisible();
+    await expectAtBothWidths(page, editPage, 'Confirmed', 'organizer-confirmed');
+  });
+});

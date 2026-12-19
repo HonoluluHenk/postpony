@@ -35,22 +35,22 @@ test.describe('Postponement Creation', () => {
 
     // 4. The name is derived from the scraped match details in the creator's locale.
     await expect(editPage.heading)
-      .toContainText('Thun vs Ostermundigen');
-    await expect(editPage.heading)
-      .toContainText('Sa, Aug 29, 2026, 4:00 PM');
+      .toHaveText('Thun vs Ostermundigen');
+    await expect(page.getByText('Sa, Aug 29, 2026, 4:00 PM', {exact: true}))
+      .toBeVisible();
 
     // 5. The schedule section heading is the renamed plain-language label.
     await expect(page.getByRole('heading', {name: 'Proposed dates', level: 2}))
       .toBeVisible();
 
     // 6. Verify the bookmark hint is displayed.
-    await expect(editPage.bookmarkToast)
+    await expect(editPage.bookmarkReminder)
       .toBeVisible();
 
     // 7. Verify status and invite links.
     await expect(editPage.status)
       .toContainText('Draft');
-    await expect(page.getByText('Invite participants using these links'))
+    await expect(page.getByRole('heading', {name: 'Sharing links', level: 2}))
       .toBeVisible();
 
     await expect(page)

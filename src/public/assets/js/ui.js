@@ -635,7 +635,9 @@ export function initFocusManagement() {
       // id) after a swap, with preventScroll; only fall back to the heading
       // when there is nothing to restore, and never scroll the page for it.
       if (el.contains(document.activeElement)) return;
-      var heading = el.querySelector('h2, h3, h4');
+      // In the one-column edit grid the sharing links come first; the
+      // Proposed dates heading is still the place to land.
+      var heading = el.querySelector('#proposed-dates-management h2') || el.querySelector('h2, h3, h4');
       if (heading) {
         heading.setAttribute('tabindex', '-1');
         heading.focus({preventScroll: true});
@@ -645,9 +647,8 @@ export function initFocusManagement() {
 }
 
 export function initRedesignDisclosures() {
-  // ponytail: the redesigned edit sidebar keeps roster/generator in open
-  // disclosures on desktop but collapses them on phones, so the week rail is
-  // the first thing the organizer sees. Re-applied on load, on HTMX swaps and
+  // ponytail: the edit page keeps roster/generator in open disclosures on
+  // desktop but collapses them on phones, so the long column stays short. Re-applied on load, on HTMX swaps and
   // on the breakpoint crossing; a manual toggle survives until one of those.
   var mq = window.matchMedia('(max-width: 1023px)');
 

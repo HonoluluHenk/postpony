@@ -8,4 +8,4 @@ Terms specific to the architecture (not domain vocabulary):
 - **Seam** — an overridable point of non-determinism (`newId`/`now`, `SessionStore`, scraper fixture loading) that tests substitute.
 - **Fixture mode** — the scraper reads local HTML instead of the network when `click-tt-fixtures-dir` is set; e2e always runs in this mode.
 - **Worker/Node parity** — one codebase runs on Cloudflare Workers (prod) and Node (dev); Node-only imports are loaded dynamically to stay out of the Worker bundle.
-- **OOB (out-of-band) swap** — an `hx-swap-oob` element updated outside the primary swap target (e.g. `#error-container`, `#status-chip`).
+- **OOB (out-of-band) swap** — an `hx-swap-oob` element updated outside the primary swap target (e.g. `#error-container`, `#edit-head`).

@@ -38,7 +38,7 @@ describe('TeamSection component', () => {
     expect(html)
       .toContain('<div id="team-management">');
     expect(html)
-      .toContain('<h4>Home team</h4>');
+      .toContain('<h3>Home team</h3>');
     expect(html)
       .toContain('<ul id="home-player-list" class="list" aria-label="Home team">');
     expect(html)

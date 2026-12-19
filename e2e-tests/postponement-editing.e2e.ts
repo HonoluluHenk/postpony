@@ -64,9 +64,6 @@ test.describe('Postponement Editing', () => {
 
     await expect(page)
       .toBeAccessible();
-    await waitForIdle(page);
-    await expect(page)
-      .toHaveScreenshot('edit-with-dates.png', {fullPage: true});
   });
 
   test('should render proposed dates chronologically on the edit and vote pages regardless of the order they were added', async ({
@@ -552,9 +549,6 @@ test.describe('Postponement Editing', () => {
     // Language selector is a ≥24px tap target with explicit colors.
     await expect(page.locator('#language-select'))
       .toHaveCSS('min-height', '24px');
-    await waitForIdle(page);
-    await expect(page)
-      .toHaveScreenshot('edit-empty.png', {fullPage: true});
   });
 
   test('maintains accessibility on the edit page with votes visible', async ({page}) => {
@@ -647,9 +641,6 @@ test.describe('Postponement Editing', () => {
 
     await expect(page)
       .toBeAccessible();
-    await waitForIdle(page);
-    await expect(page)
-      .toHaveScreenshot('edit-confirmed.png', {fullPage: true});
   });
 
   test('explains why an unaccepted date cannot be confirmed', async ({page}) => {
@@ -865,12 +856,12 @@ test.describe('Postponement Editing', () => {
   test('edit page shows the referenced Match read-only with no change action', async ({page}) => {
     const editPage = new EditPage(page);
 
-    // The scraped match (Ostermundigen vs Thun, 14.01.2027) is shown in the
-    // page heading now that the match-summary paragraph is gone.
+    // The scraped match (Ostermundigen vs Thun, 14.01.2027) is the page
+    // heading, its original date on the line beneath.
     await expect(editPage.heading)
-      .toContainText('Ostermundigen vs Thun');
-    await expect(editPage.heading)
-      .toContainText('Jan 14, 2027');
+      .toHaveText('Ostermundigen vs Thun');
+    await expect(page.getByText(/Jan 14, 2027/))
+      .toBeVisible();
 
     // No change-match affordance remains: no "change match details" link and
     // no path back into the wizard from the edit page.

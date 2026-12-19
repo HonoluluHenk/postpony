@@ -1,5 +1,5 @@
 import type { App } from '../../../app';
-import { formatIsoToLocaleTokens, formatProposedDateDisplay } from '../../../lib/temporal-utils';
+import { formatIsoToLocaleTokens } from '../../../lib/temporal-utils';
 import { EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest, requireOrganizerCaptain } from './edit-auth';
 import { defaultGeneratorDateRange } from './proposed-dates-post';
@@ -15,15 +15,12 @@ export const handleEditGet = async (app: App): Promise<Response> => {
   const {session} = stored;
   await requireOrganizerCaptain(app, session);
 
-  const organizerPassword = organizerPasswordFromRequest(app) || undefined;
+  const organizerPassword = organizerPasswordFromRequest(app);
   const locale = app.locale;
 
   const originalMatchDateTime = session.originalMatchDateTime
                                 ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
                                 : '';
-  const originalMatchDateTimeDisplay = session.originalMatchDateTime
-                                       ? formatProposedDateDisplay(session.originalMatchDateTime, locale)
-                                       : '';
 
   const {fromDate, toDate} = defaultGeneratorDateRange(locale, session.originalMatchDateTime);
   const sort = currentSortParam(app);
@@ -35,7 +32,6 @@ export const handleEditGet = async (app: App): Promise<Response> => {
     organizerPassword,
     currentUrl: app.currentUrl(),
     proposedDateTime: originalMatchDateTime,
-    proposedDateTimeDisplay: originalMatchDateTimeDisplay,
     fromDate,
     toDate,
     ...buildEditPartialsData(session, locale, sort),

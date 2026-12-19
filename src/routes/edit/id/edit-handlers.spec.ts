@@ -2120,6 +2120,30 @@ describe('edit handlers', () => {
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>');
     });
 
+    test('re-renders the page head out of band because the status changed', async () => {
+      const session = seedSession({
+        status: 'Voting',
+        homeTeam: 'Home Team',
+        guestTeam: 'Guest Team',
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
+      });
+      const app = editApp({
+        params: {id: session.id},
+        queries: {proposedDateId: 'pd-1'},
+        headers: {'HX-Request': 'true'},
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleConfirmDatePost(app)).text();
+
+      expect(html)
+        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Home Team vs Guest Team<\/h1>\s*<div class="edit-head-meta">\s*<span>We, Sep 2, 2026, 4:00 PM<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
+      expect(html)
+        .not
+        .toContain('class="bookmark-line"');
+    });
+
     test('confirming with a missing proposedDateId is a no-op (no save, voting stays unlocked)', async () => {
       const session = seedSession({
         status: 'Voting',
@@ -2279,8 +2303,6 @@ describe('edit handlers', () => {
         .toContain('proposedDateId=pd-1');
       expect(html)
         .toContain('proposedDateId=pd-2');
-      expect(html)
-        .toContain('id="status-chip"');
       // The deleted outcome is announced via the shared OOB status element.
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>');
@@ -2790,10 +2812,24 @@ describe('edit handlers', () => {
       const session = seedSession({matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5}});
       const app = editApp({headers: {'HX-Request': 'true'}});
 
-      const html = renderEditPartials(app, session, {renderWorkflowInstructions: true});
+      const html = renderEditPartials(app, session, {statusChanged: true});
 
       expect(html)
         .toContain('reduced strength (2-4 players)');
+    });
+
+    test('renderEditPartials leaves the page head alone when the status did not change', () => {
+      const session = seedSession();
+      const app = editApp({headers: {'HX-Request': 'true'}});
+
+      const html = renderEditPartials(app, session);
+
+      expect(html)
+        .not
+        .toContain('id="edit-head"');
+      expect(html)
+        .not
+        .toContain('id="organizer-workflow"');
     });
 
     test('renderEditPartials defaults to date grouping without the header', () => {

@@ -4,9 +4,12 @@ import { raw } from 'hono/utils/html';
 import type { ViewContext } from '../../app';
 import { ErrorContainer } from '../partials/error-container';
 
+/** Passed as `headingTitle` by a page that renders its own `h1` in the content (the edit page). */
+export const HEADING_IN_CONTENT = Symbol('heading-in-content');
+
 export interface LayoutProps extends ViewContext {
   title: string;
-  headingTitle?: Child;
+  headingTitle?: Child | typeof HEADING_IN_CONTENT;
   globalError?: string;
   children?: Child;
 }
@@ -50,9 +53,11 @@ export function Layout(props: LayoutProps): JSX.Element {
                 headingTitle now renders Intl reading-format dates, so the
                 accessible name must be the visible text itself, not the title
                 string (which embeds the token-format match datetime). */}
-            <h1 class="site-header__title">
-              {props.headingTitle ?? props.title}
-            </h1>
+            {props.headingTitle === HEADING_IN_CONTENT ? null : (
+              <h1 class="site-header__title">
+                {props.headingTitle ?? props.title}
+              </h1>
+            )}
             <nav class="site-header__lang" aria-label={props.t('language_selection')}>
               <form class="no-margin">
                 <label class="visually-hidden" for="language-select">{props.t('language_selection')}</label>
@@ -111,7 +116,7 @@ export function pageLayout(
   content: Child,
   title?: string,
   globalError?: string,
-  headingTitle?: Child,
+  headingTitle?: LayoutProps['headingTitle'],
 ): JSX.Element {
   if (view.isPartial) {
     return <PartialLayout globalError={globalError}>{content}</PartialLayout>;

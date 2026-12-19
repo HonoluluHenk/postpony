@@ -154,8 +154,7 @@
        Layout
        ------------------------------------------------------------------ */
     --container-max-width: 75rem;
-    --edit-max-width: 72rem;
-    --sidebar-width: 300px;
+    --edit-max-width: 46rem;
     --date-cell-width: 11rem;
 
     /* ------------------------------------------------------------------
@@ -211,7 +210,7 @@
        in the media/container queries below. Keep them in sync.
        ------------------------------------------------------------------ */
     --bp-phone: 599px;   /* @media (max-width: 599px)  — stack to one column */
-    --bp-tablet: 992px;  /* @media (max-width: 992px)  — rail stacks below sidebar */
-    --bp-desktop: 993px; /* @media (min-width: 993px)  — two-column rail + sticky sidebar */
+    --bp-tablet: 992px;  /* @media (max-width: 992px)  — date cell wraps, year hidden */
+    --bp-desktop: 993px; /* @media (min-width: 993px)  — date cell stacks in its own column */
   }
 }

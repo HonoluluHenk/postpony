@@ -82,10 +82,8 @@ export class EditPage {
     };
   }
 
-  // The redesign renders the single-line page headline (match + original
-  // datetime) in the Layout h1, so the accessible name is the visible headline
-  // text rather than a fixed "Editing postponement" string. Tests assert the
-  // match/date via `toContainText`.
+  // The page h1 is the match-up; the original date and the status sit on the
+  // line beneath it.
   get heading(): Locator {
     return this.page.getByRole('heading', {level: 1});
   }
@@ -107,14 +105,13 @@ export class EditPage {
     return this.page.getByRole('link', {name: 'Change match details'});
   }
 
-  // The bookmark hint ("Bookmark this page") shown on the full edit page.
-  get bookmarkToast(): Locator {
-    return this.page.getByRole('status')
-      .filter({hasText: 'Bookmark this page'});
+  // The one-line bookmark reminder under the page head.
+  get bookmarkReminder(): Locator {
+    return this.page.getByText('Bookmark this page. It is the only way back to this postponement.');
   }
 
   get bookmarkCopyButton(): Locator {
-    return this.bookmarkToast.locator('button.copy-btn');
+    return this.bookmarkReminder.getByRole('button', {name: 'Copy the page address'});
   }
 
   get playerItems(): Locator {
@@ -197,8 +194,9 @@ export class EditPage {
   // closes on phones (so the week rail is the first thing seen). Call this
   // before reading the time grid at a phone/tablet width.
   async openGenerateForm(): Promise<void> {
-    const summary = this.page.getByText(/^(Generate proposed dates|Termine vorschlagen \(Generator\))$/)
-      .last();
+    // The Organizer actions dialog repeats the label as a link; the disclosure is the summary.
+    const summary = this.page.locator('summary')
+      .filter({hasText: /^(Generate proposed dates|Termine vorschlagen \(Generator\))$/});
     const isOpen = await summary.evaluate((element) => element.parentElement?.hasAttribute('open') ?? false);
     if (!isOpen) {
       await summary.click();

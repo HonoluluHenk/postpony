@@ -22,7 +22,7 @@ export function TeamSection(props: TeamSectionProps): JSX.Element {
 
   return (
     <div id="team-management">
-      <h4>{props.t('home_team')}</h4>
+      <h3>{props.t('home_team')}</h3>
       <ul id="home-player-list" class="list" aria-label={props.t('home_team')}>
         {homePlayers.map((player) => (
           <li key={player.id}>
@@ -55,7 +55,7 @@ export function TeamSection(props: TeamSectionProps): JSX.Element {
         </div>
       </form>
 
-      <h4>{props.t('away_team')}</h4>
+      <h3>{props.t('away_team')}</h3>
       <ul id="away-player-list" class="list" aria-label={props.t('away_team')}>
         {awayPlayers.map((player) => (
           <li key={player.id}>

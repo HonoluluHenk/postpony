@@ -10,12 +10,15 @@
   /* ------------------------------------------------------------------
      Page surface
      ------------------------------------------------------------------ */
+  /* The Organizer page: one column, phone first, centred on wider screens. */
   .edit-redesign {
+    max-width: var(--edit-max-width);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4-5) var(--space-7);
     background: var(--paper);
     color: var(--ink);
     font-size: var(--font-size-md);
     line-height: 1.5;
-    padding-block-end: var(--space-7);
 
     h2,
     h3,
@@ -37,75 +40,107 @@
     color: var(--ink-soft);
   }
 
-  .redesign-headline-date {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    margin-inline-start: var(--space-2);
+  /* Page head: the match-up as title, date and status on the line beneath. */
+  .edit-head {
+    h1 {
+      margin: 0;
+      text-align: start;
+    }
   }
 
-  /* The one-time "bookmark this page" callout on the edit page: a plain
-     white card on the paper page, no accent stripe. */
-  .bookmark-toast {
+  .edit-head-meta {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    max-width: var(--edit-max-width);
-    margin-inline: auto;
-    margin-block-end: var(--space-4);
-    padding: var(--space-4);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--surface-container-lowest);
-    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-block-start: var(--space-2);
+    color: var(--ink-soft);
 
-    > i {
-      color: var(--on-surface-variant);
-      font-size: var(--font-size-xl);
-      flex: 0 0 auto;
+    .chip {
+      margin: 0;
     }
+  }
 
-    .max {
-      min-width: 0;
-    }
+  /* One plain line, no box: the reminder to bookmark plus its copy button. */
+  .bookmark-line {
+    margin-block: var(--space-3) var(--space-4);
+    color: var(--ink-soft);
 
-    p {
-      margin: 0 0 var(--space-1);
-
-      &:last-child {
-        margin-bottom: 0;
-      }
+    .copy-btn {
+      margin-inline-start: var(--space-2);
+      vertical-align: middle;
     }
   }
 
   /* ------------------------------------------------------------------
-     Layout: week rail + sticky sidebar
+     Layout: one column of sections separated by headings and space
      ------------------------------------------------------------------ */
   .edit-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'rail' 'sidebar';
-    gap: var(--space-5);
-    align-items: start;
-    max-width: var(--edit-max-width);
-    margin-inline: auto;
-    padding: var(--space-4) var(--space-4-5) 0;
+    gap: var(--space-6);
+    /* The generator's From/To/Venue row stacks via a container query when the
+       column is narrower than the row it would force. */
+    container-type: inline-size;
   }
 
-  .edit-rail-column {
-    grid-area: rail;
-    display: grid;
-    gap: var(--space-5);
+  /* "How it works" is shared with the opponent page, where it stays a card;
+     on the Organizer page sections are not boxed. */
+  .edit-redesign .workflow-instructions {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    > summary {
+      font-size: var(--font-size-lg);
+      font-weight: 500;
+    }
+  }
+
+  /* BeerCSS gives buttons a side margin; in the column every block starts on its left edge. */
+  .edit-grid > form > .button,
+  .organizer-actions > .button,
+  .edit-rail > .row .button {
+    margin-inline: 0;
+  }
+
+  .edit-section {
     min-width: 0;
+
+    > summary {
+      margin: 0 0 var(--space-2-5);
+      cursor: pointer;
+    }
+
+    > h2,
+    > summary > h2 {
+      display: inline;
+      margin: 0;
+      font-size: var(--font-size-lg);
+      font-weight: 500;
+    }
+
+    > h2 {
+      display: block;
+      margin-block-end: var(--space-2-5);
+    }
+
+    /* Sub-headings (Home team / Away team) stay below the section label in size. */
+    h3 {
+      margin: var(--space-4) 0 var(--space-2);
+      font-size: var(--font-size-md);
+      font-weight: 500;
+    }
+
+    .field label {
+      color: var(--ink-soft);
+    }
   }
 
   .organizer-actions {
     display: flex;
     align-items: center;
-    padding: var(--space-3);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--surface-container-lowest);
   }
 
   .organizer-actions-dialog {
@@ -124,21 +159,13 @@
     }
   }
 
-  .edit-sidebar {
-    /* ponytail: container query for the generate-controls grid, which must
-       stack when the sidebar is narrower than the ~504px 3-column row it
-       would otherwise force. The viewport is often wider than the sidebar,
-       so a viewport media query can't see this overflow. */
-    container-type: inline-size;
-  }
-
   .edit-rail {
     min-width: 0;
 
     h2 {
       font-size: var(--font-size-lg);
       margin: 0 0 var(--space-1);
-      font-weight: 600;
+      font-weight: 500;
     }
   }
 
@@ -528,7 +555,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Sidebar blocks
+     Card blocks (opponent page; "How it works" outside the edit page)
      ------------------------------------------------------------------ */
   .side-block {
     border: 1px solid var(--line);
@@ -557,7 +584,8 @@
 
   /* BeerCSS hides the native disclosure marker; re-add a chevron that points
      right when collapsed and rotates down when open. */
-  details.side-block > summary::before {
+  details.side-block > summary::before,
+  details.edit-section > summary::before {
     content: '';
     display: inline-block;
     width: 0.35em;
@@ -569,7 +597,8 @@
     transition: transform var(--motion-fast) ease;
   }
 
-  details.side-block[open] > summary::before {
+  details.side-block[open] > summary::before,
+  details.edit-section[open] > summary::before {
     transform: rotate(45deg);
   }
 
@@ -637,8 +666,9 @@
       margin-block-start: 0;
     }
 
+    /* Wide enough for a full MM/DD/YYYY or DD.MM.YYYY value beside the picker button. */
     .date-field {
-      width: 9rem;
+      width: 11rem;
     }
 
     .venue-field {
@@ -904,26 +934,9 @@
   }
 
   /* ------------------------------------------------------------------
-     Responsive: desktop two-column sticky sidebar, phone single column.
-     Nested media queries keep each breakpoint next to its component.
+     Responsive: date rows by viewport width.
      ------------------------------------------------------------------ */
   @media (min-width: 993px) {
-    .edit-grid {
-      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-      grid-template-areas: 'sidebar rail';
-    }
-
-    .edit-sidebar {
-      grid-area: sidebar;
-      position: sticky;
-      inset-block-start: var(--space-4);
-      align-self: start;
-    }
-
-    .edit-rail-column {
-      grid-area: rail;
-    }
-
     .date-row {
       grid-template-columns: var(--date-cell-width) minmax(0, 1fr);
     }
@@ -935,19 +948,6 @@
   }
 
   @media (max-width: 992px) {
-    .edit-grid {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'rail' 'sidebar';
-    }
-
-    .edit-sidebar {
-      grid-area: sidebar;
-    }
-
-    .edit-rail-column {
-      grid-area: rail;
-    }
-
     .date-cell {
       flex-wrap: wrap;
     }
@@ -983,10 +983,9 @@
     }
   }
 
-  /* The From/To/Venue generator grid is 3 columns wide (~504px), but it lives
-     in the 300px edit sidebar, which is narrower than the viewport. Stack the
-     fields full-width whenever the sidebar itself is too narrow for the row
-     (container query, not a viewport media query). */
+  /* The From/To/Venue generator grid is 3 columns wide (~504px). Stack the
+     fields full-width whenever the edit column is too narrow for the row
+     (container query on .edit-grid). */
   @container (max-width: 599px) {
     .generate-controls {
       grid-template-columns: 1fr;

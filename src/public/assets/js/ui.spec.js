@@ -397,6 +397,22 @@ describe('initFocusManagement', () => {
     expect(document.activeElement).toBe(h2);
   });
 
+  it('falls back to the Proposed dates heading, not the first heading, in #edit-grid', () => {
+    const grid = document.createElement('div');
+    grid.id = 'edit-grid';
+    grid.innerHTML = '<section><h2>Sharing links</h2></section>'
+      + '<section id="proposed-dates-management"><h2>Proposed dates</h2></section>';
+    document.body.appendChild(grid);
+    cleanup = () => document.body.removeChild(grid);
+
+    grid.dispatchEvent(new CustomEvent('htmx:afterSettle', {
+      bubbles: true,
+      detail: {elt: grid},
+    }));
+
+    expect(document.activeElement?.textContent).toBe('Proposed dates');
+  });
+
   it('does not steal focus htmx restored to a control inside the section', () => {
     const el = document.createElement('div');
     el.id = 'proposed-dates-management';

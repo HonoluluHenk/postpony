@@ -22,7 +22,7 @@ test.describe('Organizer actions', () => {
 
     const actionsButton = page.getByRole('button', {name: 'Organizer actions', exact: true});
     const datesHeading = page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2});
-    const generatorSummary = page.getByText('Generate proposed dates', {exact: true}).last();
+    const generatorSummary = page.locator('summary', {hasText: 'Generate proposed dates'});
     await expect(actionsButton)
       .toBeVisible();
     await expect(datesHeading)
@@ -94,9 +94,9 @@ test.describe('Organizer actions', () => {
     await chooseSharingLinksFromMenu();
 
     const sharingLinksHeading = page.getByRole('heading', {
-      name: 'Invite participants using these links:',
+      name: 'Sharing links',
       exact: true,
-      level: 3,
+      level: 2,
     });
     const ownTeamParticipantLink = page.getByRole('link', {name: /^My team invitation link/});
     const opponentCaptainLink = page.getByRole('link', {name: /^Opponent captain link/});
