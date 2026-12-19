@@ -29,15 +29,15 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
       <p>{props.t('confirmed_view_info')}</p>
 
       <div class="row items-center wrap">
-        <p class="chip outline">{props.t('confirmed_date_label')}: {props.confirmedDateDisplay}</p>
+        <p class="chip">{props.t('confirmed_date_label')}: {props.confirmedDateDisplay}</p>
         {props.reopenCount > 0 ? (
-          <p class="chip outline">{props.t('reopened_count', {count: String(props.reopenCount)})}</p>
+          <p class="chip">{props.t('reopened_count', {count: String(props.reopenCount)})}</p>
         ) : null}
       </div>
 
       {props.hasVotableDates ? (
         <a
-          class="button outline"
+          class="button border"
           href={`${props.baseUrl}/join/${props.sessionId}/${props.team}/calendar.ics?token=${props.token}${props.playerId ? `&playerId=${props.playerId}` : ''}`}
           hx-boost="false"
           data-no-spinner

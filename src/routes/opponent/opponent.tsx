@@ -273,7 +273,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
             <div class="refresh-check-tooltip">
               <button
                 type="button"
-                class="button outline"
+                class="button border"
                 hx-post={withOpponentPassword(`/opponent/${props.session.id}/refresh-clashes`, props.opponentCaptainPassword)}
                 hx-target="#opponent-view"
                 aria-describedby="opponent-refresh-clash-tooltip"

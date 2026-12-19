@@ -185,7 +185,7 @@ BeerCSS provides MD3-themed classes for nearly everything. Use them first; reach
 ### Components
 
 - `.button`, `.field`, `.label`, `.radio`, `.checkbox`, `.chip`, `.list`, `.table`, `.toast`, `.badge`, `.tabs`, `.tooltip`, `.slider`
-- Variants: `.fill`, `.border`, `.outline`, `.circle`, `.transparent`, `.error`, `.success`, `.primary`, `.surface-variant`
+- Variants: `.fill`, `.border` (outlined; BeerCSS has no `.outline`), `.circle`, `.transparent`, `.error`, `.success`, `.primary`, `.surface-variant`
 
 ### Utilities
 

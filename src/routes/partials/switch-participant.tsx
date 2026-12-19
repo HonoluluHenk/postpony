@@ -20,7 +20,7 @@ export function SwitchParticipantLink(props: {
 
   return (
     <p class="right-align">
-      <a id="switch-participant" class="button outline" href={href} hx-boost="false">
+      <a id="switch-participant" class="button border" href={href} hx-boost="false">
         {props.t('vote_switch_player')}
       </a>
       {/* ponytail: interpolated values are a generated id and a validated team,

@@ -85,7 +85,7 @@ function SidebarStatus(props: {
       {confirmed ? (
         <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/reopen`, props.organizerPassword)}
               hx-target="#edit-grid" class="mt-4">
-          <button type="submit" class="button outline">{props.t('reopen')}</button>
+          <button type="submit" class="button border">{props.t('reopen')}</button>
         </form>
       ) : null}
     </div>
@@ -114,7 +114,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
           <div class="organizer-actions">
             <button
               type="button"
-              class="button outline"
+              class="button border"
               data-open-dialog="organizer-actions-dialog"
               aria-haspopup="dialog"
               aria-controls="organizer-actions-dialog"
@@ -131,17 +131,17 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             aria-labelledby="organizer-actions-dialog-title"
           >
             <h2 id="organizer-actions-dialog-title">{props.t('organizer_actions')}</h2>
-            <a class="button outline" href="#proposedDateTime" data-organizer-action>
+            <a class="button border" href="#proposedDateTime" data-organizer-action>
               {props.t('add_proposed_date')}
             </a>
-            <a class="button outline" href="#proposed-dates-generator-summary" data-organizer-action>
+            <a class="button border" href="#proposed-dates-generator-summary" data-organizer-action>
               {props.t('proposed_dates_generate_section')}
             </a>
-            <a class="button outline" href="#sharing-links-heading" data-organizer-action>
+            <a class="button border" href="#sharing-links-heading" data-organizer-action>
               {props.t('sharing_links')}
             </a>
             <div class="row items-center gap mt-4">
-              <button type="button" class="button outline" data-dismiss-dialog>{props.t('cancel')}</button>
+              <button type="button" class="button border" data-dismiss-dialog>{props.t('cancel')}</button>
             </div>
           </dialog>
         ) : null}

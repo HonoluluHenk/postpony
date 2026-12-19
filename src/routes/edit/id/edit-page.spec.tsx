@@ -202,7 +202,7 @@ describe('EditPage redesigned grid and sidebar', () => {
     expect(html)
       .toContain('class="edit-sidebar"');
     expect(html)
-      .toContain('<p class="chip outline" id="status-chip">Status: Voting</p>');
+      .toContain('<p class="chip" id="status-chip">Status: Voting</p>');
   });
 
   it('renders the invite links with icon-only copy buttons', () => {

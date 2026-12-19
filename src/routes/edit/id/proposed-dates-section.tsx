@@ -297,7 +297,7 @@ function DateActions(props: {
         <h4 id={`delete-proposed-date-title-${row.id}`}>{t('delete_proposed_date_confirm_title')}</h4>
         <p>{t('delete_proposed_date_confirm_message', {date: row.display})}</p>
         <div class="row items-center gap">
-          <button type="button" class="button outline" data-dismiss-dialog>{t('cancel')}</button>
+          <button type="button" class="button border" data-dismiss-dialog>{t('cancel')}</button>
           <form
             hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-delete?proposedDateId=${row.id}`, organizerPassword)}
             hx-target="#edit-grid">
@@ -577,7 +577,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
       <h2>{props.t('proposed_dates_management')}</h2>
       <div class="row items-center gap wrap mt-2">
         {props.proposedDates.some((pd) => pd.votable) ? (
-          <a class="button outline" href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`} hx-boost="false"
+          <a class="button border" href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`} hx-boost="false"
              data-no-spinner>
             <i aria-hidden="true">download</i>
             {props.t('export_calendar')}
@@ -585,7 +585,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         ) : null}
         {props.clashCheckable && props.proposedDates.length > 0 ? (
           <div class="refresh-check-tooltip">
-            <button type="button" class="button outline"
+            <button type="button" class="button border"
                     hx-post={withOrganizerPassword(`/edit/${props.sessionId}/refresh-clashes`, props.organizerPassword)}
                     hx-target="#edit-grid"
                     aria-describedby="edit-refresh-clash-tooltip">
