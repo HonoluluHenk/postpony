@@ -7,8 +7,8 @@ test.describe('Localization', () => {
       .goto();
 
     // Check default English (Playwright sends Accept-Language: en-US)
-    await expect(startPage.welcomeHeading)
-      .toContainText('Welcome to PostPony');
+    await expect(startPage.heading)
+      .toContainText('Find a date both teams can make for your postponed match.');
 
     // The dropdown lists all four locales, each with its language-country flag.
     await expect(page.locator('#language-select option'))
@@ -26,15 +26,15 @@ test.describe('Localization', () => {
     await startPage.switchLanguage('de-CH');
 
     // Verify German text
-    await expect(startPage.welcomeHeading)
-      .toContainText('Willkommen bei PostPony');
+    await expect(startPage.heading)
+      .toContainText('Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.');
 
     // Switch back to English
     await startPage.switchLanguage('en-US');
 
     // Verify English text
-    await expect(startPage.welcomeHeading)
-      .toContainText('Welcome to PostPony');
+    await expect(startPage.heading)
+      .toContainText('Find a date both teams can make for your postponed match.');
 
     await expect(page)
       .toBeAccessible();
@@ -45,12 +45,12 @@ test.describe('Localization', () => {
       .goto();
 
     await startPage.switchLanguage('fr-CH');
-    await expect(startPage.welcomeHeading)
-      .toContainText('Welcome to PostPony');
+    await expect(startPage.heading)
+      .toContainText('Find a date both teams can make for your postponed match.');
 
     await startPage.switchLanguage('it-CH');
-    await expect(startPage.welcomeHeading)
-      .toContainText('Welcome to PostPony');
+    await expect(startPage.heading)
+      .toContainText('Find a date both teams can make for your postponed match.');
   });
 
   test('should persist language via query parameter and cookie', async ({page}) => {
@@ -58,8 +58,8 @@ test.describe('Localization', () => {
     const startPage = new StartPage(page);
     await page.goto('/?lang=de-CH');
 
-    await expect(startPage.welcomeHeading)
-      .toContainText('Willkommen bei PostPony');
+    await expect(startPage.heading)
+      .toContainText('Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.');
 
     // Navigate to another page, language should persist (via cookie)
     await page.goto('/create/scrape');
@@ -78,8 +78,8 @@ test.describe('Localization', () => {
     await startPage.switchLanguage('de-CH');
 
     // Wait for the language-switch navigation to settle before touching the page.
-    await expect(startPage.welcomeHeading)
-      .toContainText('Willkommen bei PostPony');
+    await expect(startPage.heading)
+      .toContainText('Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.');
 
     // Check localStorage
     const storedLang = await page.evaluate(() => localStorage.getItem('lang'));
@@ -92,8 +92,8 @@ test.describe('Localization', () => {
 
     // Reload page - it should redirect to /?lang=de-CH because of localStorage sync
     await startPage.goto();
-    await expect(startPage.welcomeHeading)
-      .toContainText('Willkommen bei PostPony');
+    await expect(startPage.heading)
+      .toContainText('Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.');
 
     await expect(page)
       .toBeAccessible();

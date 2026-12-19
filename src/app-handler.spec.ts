@@ -69,13 +69,13 @@ describe('App.requireParam', () => {
     it('should translate keys correctly', () => {
       mockContext.get.mockReturnValue('en-US');
       const appEn = createApp(mockContext);
-      expect(appEn.t('welcome'))
-        .toBe('Welcome to PostPony');
+      expect(appEn.t('app_summary'))
+        .toBe('Find a date both teams can make for your postponed match.');
 
       mockContext.get.mockReturnValue('de-CH');
       const appDe = createApp(mockContext);
-      expect(appDe.t('welcome'))
-        .toBe('Willkommen bei PostPony');
+      expect(appDe.t('app_summary'))
+        .toBe('Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.');
     });
 
     it('should handle parameters in translations', () => {

@@ -27,12 +27,12 @@ test.describe('Focus management after HTMX swaps', () => {
   });
 
   test('should move focus to heading after boosted navigation', async ({page}) => {
-    await page.goto('/');
-    await page.getByRole('link', {name: 'Find your match (click-tt.ch)'})
+    // The start page's button loads the wizard in full; wizard steps after it are boosted.
+    await page.goto('/create/scrape');
+    await page.getByRole('link', {name: 'MTTV 2026/27'})
       .click();
-    await page.waitForURL('/create/scrape');
 
-    await expect(page.getByRole('heading', {name: 'Choose your league', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Choose your group', level: 2}))
       .toBeFocused();
     await expect(page)
       .toBeAccessible();
