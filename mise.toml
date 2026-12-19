@@ -3,3 +3,7 @@ mkcert = "1"
 node = "26"
 sqlite = "latest"
 turso = "latest"
+
+[settings]
+# ponytail: lock only linux-x64 (dev + CI ubuntu); add platforms if contributors use others.
+lockfile_platforms = ["linux-x64"]
