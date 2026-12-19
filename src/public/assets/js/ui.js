@@ -645,12 +645,14 @@ export function initFocusManagement() {
 }
 
 /**
- * Persists the open/closed state of every `details[data-persist-details]`
- * element in localStorage under the attribute's value (e.g. the role
- * instructions blocks on the organizer/opponent pages). State is read back on
- * init; the `toggle` event is captured on `document` because it does not
- * bubble. `data-default-open="desktop"` uses a collapsed default at phone and
- * tablet widths when no saved state exists.
+ * Remembers the user's own open/closed choice for every
+ * `details[data-persist-details]` in localStorage under the attribute's value
+ * (the "How it works" blocks). The server renders the default (`open` or not);
+ * a stored choice wins over it on load and after every htmx swap.
+ *
+ * Only a click on the summary (mouse, Enter or Space) counts as a choice:
+ * `toggle` also fires when a server-rendered `open` is parsed or when `apply()`
+ * changes the state, and storing those would freeze the default.
  */
 export function initPersistedDetails() {
   function apply() {
@@ -659,24 +661,22 @@ export function initPersistedDetails() {
         const stored = localStorage.getItem(details.dataset.persistDetails);
         if (stored !== null) {
           details.open = stored === 'true';
-        } else if (details.dataset.defaultOpen === 'desktop') {
-          details.open = !window.matchMedia('(max-width: 1023px)').matches;
         }
       });
   }
 
   apply();
 
-  document.addEventListener('toggle', function (e) {
-    const details = e.target?.closest?.('details[data-persist-details]');
-    if (!details) {
+  document.addEventListener('click', function (e) {
+    const summary = e.target?.closest?.('details[data-persist-details] > summary');
+    if (!summary) {
       return;
     }
-    localStorage.setItem(details.dataset.persistDetails, String(details.open));
-  }, true);
+    // The click runs before the details toggles, so the choice is the opposite.
+    localStorage.setItem(summary.parentElement.dataset.persistDetails, String(!summary.parentElement.open));
+  });
 
-  // An OOB swap restores the server-rendered state; re-apply the saved or
-  // responsive default (e.g. keep the organizer instructions compact on phones).
+  // An OOB swap on a status change ships the new status default; re-apply the choice.
   document.body.addEventListener('htmx:afterSwap', apply);
 }
 

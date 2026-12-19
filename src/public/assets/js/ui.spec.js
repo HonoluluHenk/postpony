@@ -1502,105 +1502,80 @@ describe('additional branch coverage', () => {
   });
 
   describe('initPersistedDetails', () => {
-    let realMatchMedia;
-
     beforeEach(() => {
-      realMatchMedia = window.matchMedia;
       document.body.innerHTML = '';
       localStorage.clear();
     });
 
-    afterEach(() => {
-      window.matchMedia = realMatchMedia;
-    });
-
-    function installDetails(open, defaultOpen) {
-      const details = document.createElement('details');
-      details.setAttribute('data-persist-details', 'test-key');
-      if (defaultOpen) {
-        details.dataset.defaultOpen = defaultOpen;
-      }
-      if (open) {
-        details.setAttribute('open', '');
-      }
-      document.body.append(details);
-      return details;
+    /** Renders the block as the server does: `open` is the status default. */
+    function renderDetails(open) {
+      document.body.innerHTML =
+        `<details data-persist-details="test-key"${open ? ' open' : ''}><summary>How it works</summary><p>Steps</p></details>`;
+      return document.querySelector('details');
     }
 
-    it('applies a stored closed state over the SSR-open default', () => {
-      localStorage.setItem('test-key', 'false');
-      const details = installDetails(true);
-
-      initPersistedDetails();
-
-      expect(details.open).toBe(false);
-    });
-
-    it('applies a stored open state over a closed element', () => {
-      localStorage.setItem('test-key', 'true');
-      const details = installDetails(false);
-
-      initPersistedDetails();
-
-      expect(details.open).toBe(true);
-    });
-
-    it('keeps the rendered state when nothing is stored', () => {
-      const details = installDetails(false);
-
-      initPersistedDetails();
-
-      expect(details.open).toBe(false);
-    });
+    /** `toggle` is queued as a task; let it run before asserting on storage. */
+    function nextTask() {
+      return new Promise((resolve) => setTimeout(resolve, 0));
+    }
 
     it.each([
-      {viewport: 'phone', matches: true, expectedOpen: false},
-      {viewport: 'desktop', matches: false, expectedOpen: true},
-    ])('sets compact workflow instructions default at $viewport widths', ({matches, expectedOpen}) => {
-      window.matchMedia = vi.fn(() => ({matches}));
-      const details = installDetails(false, 'desktop');
+      {status: 'Draft', open: true},
+      {status: 'Voting', open: false},
+    ])('keeps the server default ($status) and stores nothing on load', async ({open}) => {
+      const details = renderDetails(open);
 
       initPersistedDetails();
+      await nextTask();
 
-      expect(details.open).toBe(expectedOpen);
+      expect(details.open).toBe(open);
+      expect(localStorage.getItem('test-key')).toBeNull();
     });
 
-    it('persists toggles under the storage key', () => {
-      const details = installDetails(true);
+    it('stores the user\'s own toggle and lets it win over the status default after a reload', async () => {
       initPersistedDetails();
-
-      details.open = false;
-      details.dispatchEvent(new Event('toggle'));
+      renderDetails(true).querySelector('summary').click();
+      await nextTask();
       expect(localStorage.getItem('test-key')).toBe('false');
 
-      details.open = true;
-      details.dispatchEvent(new Event('toggle'));
+      // Reload: a fresh server render with the Draft default, then the script.
+      const reloaded = renderDetails(true);
+      initPersistedDetails();
+
+      expect(reloaded.open).toBe(false);
+    });
+
+    it('stores reopening too, so a closed Voting default opens on the next visit', async () => {
+      initPersistedDetails();
+      renderDetails(false).querySelector('summary').click();
+      await nextTask();
       expect(localStorage.getItem('test-key')).toBe('true');
-    });
 
-    it('ignores toggles of details without a storage key', () => {
-      const untracked = document.createElement('details');
-      document.body.append(untracked);
+      const reloaded = renderDetails(false);
       initPersistedDetails();
 
-      untracked.open = true;
-      untracked.dispatchEvent(new Event('toggle', {bubbles: true}));
-
-      expect(localStorage.length).toBe(0);
+      expect(reloaded.open).toBe(true);
     });
 
-    it('re-applies the stored state after an htmx swap', () => {
-      const details = installDetails(true);
+    it('re-applies the stored choice when an htmx swap ships the status default again', () => {
+      localStorage.setItem('test-key', 'false');
       initPersistedDetails();
-
-      details.open = false;
-      details.dispatchEvent(new Event('toggle'));
-      // An OOB swap ships the SSR-open default again.
-      details.open = true;
+      // A status change re-sends the block out of band, open again.
+      const swapped = renderDetails(true);
 
       document.body.dispatchEvent(new Event('htmx:afterSwap'));
 
-      expect(details.open).toBe(false);
+      expect(swapped.open).toBe(false);
+    });
+
+    it('ignores details without a storage key', async () => {
+      document.body.innerHTML = '<details><summary>Other</summary></details>';
+      initPersistedDetails();
+
+      document.querySelector('summary').click();
+      await nextTask();
+
+      expect(localStorage.length).toBe(0);
     });
   });
 

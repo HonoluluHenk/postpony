@@ -2507,7 +2507,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain(`hx-post="/edit/${session.id}/proposed-date-confirm?proposedDateId=pd-1&amp;organizerPassword=${ORGANIZER_PASSWORD}"`);
       expect(html)
-        .toContain('Reopened 1 time(s)');
+        .toContain('Times reopened: 1');
       expect(html)
         .toContain('id="status-chip"');
       expect(html)
@@ -2858,14 +2858,16 @@ describe('edit handlers', () => {
         .toContain('<span>Not playable (2)</span>');
     });
 
-    test('renderEditPartials includes the match-format range in the OOB workflow tip', () => {
-      const session = seedSession({matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5}});
+    test('renderEditPartials re-sends "How it works" out of band with the new status default', () => {
       const app = editApp({headers: {'HX-Request': 'true'}});
 
-      const html = renderEditPartials(app, session, {statusChanged: true});
+      const voting = renderEditPartials(app, seedSession({proposedDates: [aProposedDate()]}), {statusChanged: true});
+      const draft = renderEditPartials(app, seedSession(), {statusChanged: true});
 
-      expect(html)
-        .toContain('reduced strength (2-4 players)');
+      expect(voting)
+        .toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true">/);
+      expect(draft)
+        .toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true" open="">/);
     });
 
     test('renderEditPartials leaves the page head alone when the status did not change', () => {

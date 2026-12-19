@@ -88,7 +88,7 @@ export class OpponentPage {
   acceptedCheckbox(dateIndex: number): Locator {
     return this.dateRows
       .nth(dateIndex)
-      .getByRole('checkbox', {name: /Accept .+ — the organizer may confirm it/});
+      .getByRole('checkbox', {name: /^Accepted: /});
   }
 
   async toggleOpponentVotable(dateIndex: number): Promise<void> {

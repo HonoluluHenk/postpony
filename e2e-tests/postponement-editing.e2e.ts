@@ -445,25 +445,26 @@ test.describe('Postponement Editing', () => {
       .toBeAccessible();
   });
 
-  test('collapses the workflow instructions and remembers it across reloads', async ({page}) => {
+  test('"How it works" is open in Draft, closed in Voting, and remembers the organizer\'s own choice', async ({page}) => {
     const editPage = new EditPage(page);
 
-    // The instructions render open with the five organizer steps.
+    // Draft: open with the five steps and nothing after them.
     const instructions = editPage.workflowInstructions;
     await expect(instructions)
       .toHaveAttribute('open', '');
     await expect(instructions.locator('summary'))
       .toHaveText('How it works');
-    await expect(instructions.locator('li'))
+    await expect(instructions.getByRole('listitem'))
       .toHaveCount(5);
-    // The availability-sort explanation rides along in the block.
     await expect(instructions)
-      .toContainText('Tip: sorting by availability');
+      .not
+      .toContainText('Tip:');
 
-    // Collapse; the closed state survives a reload.
-    await instructions.locator('summary')
-      .click();
-    await expect(instructions)
+    // The first date switches to Voting without a reload: closed by default.
+    await editPage.addProposedDate('2026-03-05T20:00');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(1);
+    await expect(editPage.workflowInstructions)
       .not
       .toHaveAttribute('open');
     await page.reload();
@@ -471,7 +472,7 @@ test.describe('Postponement Editing', () => {
       .not
       .toHaveAttribute('open');
 
-    // Re-open; the open state survives a reload too.
+    // The organizer opens it: the choice wins over the Voting default after a reload.
     await editPage.workflowInstructions.locator('summary')
       .click();
     await expect(editPage.workflowInstructions)
@@ -548,11 +549,12 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.confirmButton(0))
       .toHaveCount(0);
 
-    // The workflow instructions condense to a closing note once locked.
+    // "How it works" keeps its steps, closed by default once voting has started.
     await expect(editPage.workflowInstructions)
-      .toContainText('The date is confirmed');
+      .not
+      .toHaveAttribute('open');
     await expect(editPage.workflowInstructions.locator('li'))
-      .toHaveCount(0);
+      .toHaveCount(5);
 
     await expect(page)
       .toBeAccessible();
@@ -638,7 +640,7 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.status)
       .toContainText('Voting');
     await expect(editPage.reopenedCountNote())
-      .toContainText('Reopened 1 time(s)');
+      .toContainText('Times reopened: 1');
     // The previously proposed date keeps its votable flag.
     await expect(editPage.hideButton(0))
       .toBeVisible();

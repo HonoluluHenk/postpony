@@ -99,7 +99,7 @@ test.describe('Organizer page: Confirmed', () => {
     await expect(editPage.heading)
       .toHaveText(MATCHUP);
     await expect(editPage.reopenedCountNote())
-      .toHaveText('Reopened 1 time(s)');
+      .toHaveText('Times reopened: 1');
     await expect(editPage.clipboardStatus)
       .toHaveText('Postponement reopened');
     await expect(page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}))

@@ -4,7 +4,6 @@ import type { Postponement, Team } from '../../../lib/models';
 import { matchUpLine } from '../../../lib/postponement';
 import { HEADING_IN_CONTENT, pageLayout } from '../../layouts/main';
 import { controlNameWithDate } from '../../partials/control-with-date';
-import { reducedStrengthPlayerRange } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
@@ -203,10 +202,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
 
       <OrganizerWorkflowInstructions
         t={props.t}
-        confirmed={props.session.status === 'Confirmed'}
-        tip={props.t('workflow_sort_tip', {
-          playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
-        })}
+        status={props.session.status}
       />
 
       <EditGrid {...props} />

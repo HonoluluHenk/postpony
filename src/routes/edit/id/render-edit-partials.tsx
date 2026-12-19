@@ -5,7 +5,7 @@ import { PostponementRules, sortedProposedDates, type VoteTally } from '../../..
 import { formatProposedDateDisplay, formatProposedDateDisplayShort } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
 import { ErrorContainer } from '../../partials/error-container';
-import { currentSortParam, type DateSort, reducedStrengthPlayerRange } from '../../partials/sort-control';
+import { currentSortParam, type DateSort } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
@@ -106,10 +106,7 @@ export function renderEditGridPartial(
       {props.statusChanged ? (
         <OrganizerWorkflowInstructions
           t={props.t}
-          confirmed={props.session.status === 'Confirmed'}
-          tip={props.t('workflow_sort_tip', {
-            playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
-          })}
+          status={props.session.status}
           isOob={true}
         />
       ) : null}
