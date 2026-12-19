@@ -1,6 +1,6 @@
 {
   "actions": "Aktionen",
-  "add_one_date": "Einzelnen Termin vorschlagen",
+  "add_one_date": "Einen Termin vorschlagen",
   "add_player": "Spieler hinzufügen",
   "add_proposed_date": "Termin vorschlagen",
   "app_summary": "Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.",
@@ -121,7 +121,7 @@
   "proposed_dates_generate_from_picker_label": "Kalender für das Von-Datum öffnen",
   "proposed_dates_generate_to_label": "Bis",
   "proposed_dates_generate_to_picker_label": "Kalender für das Bis-Datum öffnen",
-  "proposed_dates_generate_section": "Termine vorschlagen (Generator)",
+  "proposed_dates_generate_section": "Mehrere Termine vorschlagen",
   "proposed_dates_generate_help": "Trag die gewünschte Uhrzeit pro Tag ein; Tage ohne Uhrzeit werden übersprungen.",
   "proposed_dates_generate_button": "Generieren",
   "proposed_dates_generate_date_required": "Bitte gib ein Datum ein",

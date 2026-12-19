@@ -530,7 +530,7 @@ export function AddDateForm(props: {
           <label for="venueNumber">{t('proposed_date_venue_label')}</label>
         </div>
       </div>
-      <div class="right-align">
+      <div class="row mt-4">
         <button type="submit" id="add-proposed-date-submit" class="button border">{t('add_proposed_date')}</button>
       </div>
     </form>

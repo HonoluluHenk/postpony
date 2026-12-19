@@ -193,7 +193,7 @@ export class EditPage {
   }
 
   get generateForm(): Locator {
-    return this.page.getByRole('form', {name: /^(Generate proposed dates|Termine vorschlagen \(Generator\))$/});
+    return this.page.getByRole('form', {name: /^(Generate proposed dates|Mehrere Termine vorschlagen)$/});
   }
 
   // The date-cell is split across `.date-day/.date-num/.date-time/.date-year`
@@ -215,7 +215,7 @@ export class EditPage {
   async openGenerateForm(): Promise<void> {
     // The Organizer actions dialog repeats the label as a link; the disclosure is the summary.
     const summary = this.page.locator('summary')
-      .filter({hasText: /^(Generate proposed dates|Termine vorschlagen \(Generator\))$/});
+      .filter({hasText: /^(Generate proposed dates|Mehrere Termine vorschlagen)$/});
     if (await summary.count() === 0) {
       return;
     }

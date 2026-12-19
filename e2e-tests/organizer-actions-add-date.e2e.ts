@@ -237,7 +237,7 @@ test.describe('Organizer actions', () => {
     }))
       .toBeVisible();
     await expect(page.getByRole('dialog', {name: 'Aktionen für den Organisator'}).getByRole('link', {
-      name: 'Termine vorschlagen (Generator)',
+      name: 'Mehrere Termine vorschlagen',
       exact: true,
     }))
       .toBeVisible();
