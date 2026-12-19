@@ -4,16 +4,15 @@ import {
   initClipboard,
   initDatePicker,
   initDeleteDialogs,
+  initDisclosureButtons,
   initFocusManagement,
   initGeneratorDatePickers,
   initGeneratorTimePickers,
   initHtmx,
   initLanguage,
   initOccupancyTooltips,
-  initOrganizerActionNavigation,
   initPersistedDetails,
   initProposedDateTimePicker,
-  initRedesignDisclosures,
   initSortRadios,
   initThemeColor,
   initVoteForm,
@@ -122,30 +121,64 @@ describe('initDeleteDialogs', () => {
   });
 });
 
-describe('initOrganizerActionNavigation', () => {
-  it('opens a collapsed destination disclosure, closes the dialog, and focuses its summary', () => {
-    const dialog = document.createElement('dialog');
-    const link = document.createElement('a');
-    link.href = '#generator-summary';
-    link.dataset.organizerAction = '';
-    dialog.appendChild(link);
+describe('initDisclosureButtons', () => {
+  function install() {
+    document.body.innerHTML = `
+      <button type="button" aria-expanded="false" aria-controls="panel">Add dates</button>
+      <div id="panel" hidden><input type="hidden" name="h"><input id="first"><input id="second"></div>`;
+    return {
+      button: document.querySelector('button'),
+      panel: document.getElementById('panel'),
+    };
+  }
 
-    const disclosure = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.id = 'generator-summary';
-    disclosure.appendChild(summary);
-    document.body.append(dialog, disclosure);
+  beforeAll(() => {
+    // Delegated on document: one registration covers every test and every swapped-in button.
+    initDisclosureButtons();
+  });
 
-    initOrganizerActionNavigation();
-    dialog.showModal();
-    link.click();
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
 
-    expect(dialog.open).toBe(false);
-    expect(disclosure.open).toBe(true);
-    expect(document.activeElement).toBe(summary);
+  it('reveals the panel and moves focus into its first field', () => {
+    const {button, panel} = install();
 
-    dialog.remove();
-    disclosure.remove();
+    button.click();
+
+    expect(panel.hidden).toBe(false);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.id).toBe('first');
+  });
+
+  it('hides the panel again on a second click and leaves focus on the button', () => {
+    const {button, panel} = install();
+    button.click();
+
+    button.focus();
+    button.click();
+
+    expect(panel.hidden).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('keeps working for a button swapped in after init', () => {
+    install();
+    const {button, panel} = install();
+
+    button.click();
+
+    expect(panel.hidden).toBe(false);
+  });
+
+  it('ignores a button whose panel is missing', () => {
+    document.body.innerHTML = '<button type="button" aria-expanded="false" aria-controls="missing">x</button>';
+    const button = document.querySelector('button');
+
+    button.click();
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
@@ -1442,49 +1475,6 @@ describe('additional branch coverage', () => {
       document.dispatchEvent(new CustomEvent('htmx:afterSettle', {detail: {elt: section}}));
 
       expect(main.querySelector('h2, h3, h4')).toBe(null);
-    });
-  });
-
-  describe('initRedesignDisclosures', () => {
-    let realMatchMedia;
-
-    beforeEach(() => {
-      realMatchMedia = window.matchMedia;
-      document.body.innerHTML = '';
-    });
-
-    afterEach(() => {
-      window.matchMedia = realMatchMedia;
-      document.body.innerHTML = '';
-    });
-
-    function installDisclosure() {
-      const wrap = document.createElement('div');
-      wrap.className = 'edit-redesign';
-      const details = document.createElement('details');
-      details.className = 'side-details';
-      wrap.append(details);
-      document.body.append(wrap);
-      return details;
-    }
-
-    it('collapses side details on phone widths and opens them on desktop', () => {
-      const details = installDisclosure();
-
-      window.matchMedia = vi.fn(() => ({matches: true, addEventListener: vi.fn()}));
-      initRedesignDisclosures();
-      expect(details.open).toBe(false);
-
-      window.matchMedia = vi.fn(() => ({matches: false, addEventListener: vi.fn()}));
-      initRedesignDisclosures();
-      expect(details.open).toBe(true);
-    });
-
-    it('skips the change listener when matchMedia lacks addEventListener', () => {
-      installDisclosure();
-      window.matchMedia = vi.fn(() => ({matches: true}));
-
-      expect(() => initRedesignDisclosures()).not.toThrow();
     });
   });
 

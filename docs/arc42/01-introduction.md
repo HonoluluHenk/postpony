@@ -20,7 +20,7 @@ The following capabilities describe the system **as built** (each is traceable t
 10. **Export** the candidate dates as an iCal feed with per-date one-click vote links. (`/edit/:id/calendar.ics`, `/join/:id/:team/calendar.ics`)
 11. **Opponent-captain scoped view** — the opposing captain manages their own team's roster, shares their team's player invitation link, turns a date's Votable off (which also takes it out of their own team's poll), and marks dates accepted, seeing only their own team's tallies and clash lines (with a clean chip on checked-clean dates), and re-checks their own side's schedule on demand. (`/opponent/:id`, ADR-0025, ADR-0026)
 12. **Restrict crawling and indexing to the start page** — `robots.txt` and `ai.txt` express the policy, a request filter 403s known bot/AI user-agents off every non-start route, and non-start pages carry `X-Robots-Tag: noindex`. (`/robots.txt`, `/ai.txt`, §8.10)
-13. **Reach organizer actions on mobile** — a non-sticky row before the Proposed Dates rail opens a localized dialog linking to the existing Add Proposed Date form, Generator disclosure, and sharing-links block. Choosing a destination closes the dialog and focuses its context; the row remains in HTMX edit-grid updates. (`/edit/:id`, §6.2.1)
+13. **Share and add dates on a long phone page** — in Voting the two sharing links sit in a compact row above the Proposed Dates, and an "Add dates" button at the "Proposed dates" heading reveals the generator and the single-date form inline, so neither needs scrolling past the list. (`/edit/:id`, §6.2.1)
 
 ### 1.1.1 Explicitly not built
 

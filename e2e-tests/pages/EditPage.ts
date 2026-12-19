@@ -209,19 +209,18 @@ export class EditPage {
       }));
   }
 
-  // From Voting on, the generator lives in a disclosure that closes on phones.
-  // Call this before reading the time grid at a phone/tablet width. In Draft
-  // the generator is a plain section, so there is nothing to open.
-  async openGenerateForm(): Promise<void> {
-    // The Organizer actions dialog repeats the label as a link; the disclosure is the summary.
-    const summary = this.page.locator('summary')
-      .filter({hasText: /^(Generate proposed dates|Mehrere Termine vorschlagen)$/});
-    if (await summary.count() === 0) {
+  // From Voting on, both add forms sit behind the "Add dates" button at the
+  // "Proposed dates" heading. In Draft they are plain sections and there is no button.
+  get addDatesButton(): Locator {
+    return this.page.getByRole('button', {name: /^(Add dates|Termine hinzufügen)$/});
+  }
+
+  async openAddDates(): Promise<void> {
+    if (await this.addDatesButton.count() === 0) {
       return;
     }
-    const isOpen = await summary.evaluate((element) => element.parentElement?.hasAttribute('open') ?? false);
-    if (!isOpen) {
-      await summary.click();
+    if (await this.addDatesButton.getAttribute('aria-expanded') !== 'true') {
+      await this.addDatesButton.click();
     }
   }
 
@@ -409,6 +408,7 @@ export class EditPage {
   async addProposedDate(dt: string): Promise<void> {
     const lang = await this.page.locator('html')
       .getAttribute('lang');
+    await this.openAddDates();
     await this.proposedDateTimeInput.fill(isoToLocaleTokens(lang, dt));
     await this.addProposedDateButton.click();
   }

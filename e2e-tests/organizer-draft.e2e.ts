@@ -141,7 +141,7 @@ test.describe('Organizer page: Draft', () => {
       .toHaveText('Status: Voting');
     await expect(editPage.proposedDateTimeInput)
       .toBeVisible();
-    await editPage.openGenerateForm();
+    await editPage.openAddDates();
     await expect(editPage.generateSubmitButton)
       .toBeVisible();
   });

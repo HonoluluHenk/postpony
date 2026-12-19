@@ -398,22 +398,19 @@ export function initDeleteDialogs() {
 }
 
 /**
- * Closes the Organizer actions dialog and focuses its selected destination.
- * Delegated on `document`, so the entry point keeps working after HTMX swaps.
+ * Disclosure buttons (`button[aria-expanded][aria-controls]`, e.g. "Add dates"):
+ * a click shows or hides the controlled panel; opening moves focus to the
+ * panel's first field. Delegated on `document`, so swapped-in buttons work too.
  */
-export function initOrganizerActionNavigation() {
+export function initDisclosureButtons() {
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('[data-organizer-action]');
-    if (!link) return;
-    const dialog = link.closest('dialog');
-    const targetId = link.getAttribute('href')?.slice(1);
-    const destination = targetId ? document.getElementById(targetId) : null;
-    if (!dialog || !destination || typeof dialog.close !== 'function') return;
-    event.preventDefault();
-    const disclosure = destination.closest('details');
-    if (disclosure) disclosure.open = true;
-    dialog.close();
-    destination.focus();
+    const button = event.target.closest('button[aria-expanded][aria-controls]');
+    const panel = button && document.getElementById(button.getAttribute('aria-controls'));
+    if (!panel) return;
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+    if (open) panel.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
   });
 }
 
@@ -619,7 +616,6 @@ export function initFocusManagement() {
     initProposedDateTimePicker();
     initGeneratorTimePickers();
     initGeneratorDatePickers();
-    initRedesignDisclosures();
 
     if (el.matches('#main-content')) {
       var h = el.querySelector('h2, h3, h4');
@@ -644,24 +640,6 @@ export function initFocusManagement() {
       }
     }
   });
-}
-
-export function initRedesignDisclosures() {
-  // ponytail: the edit page keeps roster/generator in open disclosures on
-  // desktop but collapses them on phones, so the long column stays short. Re-applied on load, on HTMX swaps and
-  // on the breakpoint crossing; a manual toggle survives until one of those.
-  var mq = window.matchMedia('(max-width: 1023px)');
-
-  function apply() {
-    document.querySelectorAll('.edit-redesign details.side-details').forEach(function (details) {
-      details.open = !mq.matches;
-    });
-  }
-
-  apply();
-  if (mq.addEventListener) {
-    mq.addEventListener('change', apply);
-  }
 }
 
 /**

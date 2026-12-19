@@ -282,7 +282,8 @@ test.describe('Proposed Date Generator', () => {
   test('hides both date-creation forms while Confirmed and restores them after reopening', async ({page}) => {
     const {editPage, session} = await EditPage.createSession(page, ['2026-09-20T20:00']);
 
-    // In Voting, both ways to propose dates are available.
+    // In Voting, both ways to propose dates are available behind "Add dates".
+    await editPage.openAddDates();
     await expect(editPage.proposedDateTimeInput)
       .toBeVisible();
     await expect(page.getByRole('button', {name: 'Generate', exact: true}))
@@ -321,6 +322,7 @@ test.describe('Proposed Date Generator', () => {
 
     await expect(editPage.status)
       .toContainText('Voting');
+    await editPage.openAddDates();
     await expect(editPage.proposedDateTimeInput)
       .toBeVisible();
     await expect(page.getByRole('button', {name: 'Generate', exact: true}))
@@ -606,6 +608,7 @@ test.describe('Proposed Date Generator', () => {
       // Full reload: the generator prefilters the remembered weekday times and
       // venue from localStorage (Saturday 20:00, Wednesday 19:30, venue 2).
       await page.reload();
+      await editPage.openAddDates();
       await expect(editPage.generateTimeInput(5))
         .toHaveValue('08:00 pm');
       await expect(editPage.generateTimeInput(2))
@@ -617,6 +620,7 @@ test.describe('Proposed Date Generator', () => {
       await page.goto(`${editUrl}&lang=de-CH`);
       await expect(page.locator('html'))
         .toHaveAttribute('lang', 'de-CH');
+      await editPage.openAddDates();
       await expect(editPage.generateTimeInput(5))
         .toHaveValue('20:00');
       await expect(editPage.generateTimeInput(2))
@@ -628,6 +632,7 @@ test.describe('Proposed Date Generator', () => {
       // A votable-toggle HTMX swap re-renders the (empty server-side) generator;
       // the afterSettle prefill restores the remembered grid.
       await editPage.toggleVotable(0);
+      await editPage.openAddDates();
       await expect(editPage.generateTimeInput(5))
         .toHaveValue('20:00');
       await expect(editPage.generateTimeInput(2))

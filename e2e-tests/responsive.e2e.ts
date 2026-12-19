@@ -103,18 +103,6 @@ test.describe('Responsive Layout', () => {
     await expect(editPage.votableToggle(0))
       .toBeVisible();
     await expectFullyInViewport(editPage.votableToggle(0));
-
-    // The roster/generator side-details collapse on phones so the rail is the
-    // first thing the organizer sees.
-    const sideDetails = page.locator('.edit-redesign details.side-details');
-    await expect(sideDetails)
-      .toHaveCount(2);
-    await expect(sideDetails.first())
-      .not
-      .toHaveAttribute('open');
-    await expect(sideDetails.nth(1))
-      .not
-      .toHaveAttribute('open');
   });
 
   test('desktop viewport: container caps at 1200px', async ({page}) => {

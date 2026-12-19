@@ -275,6 +275,7 @@ function handleTupleSubmit(
           Object.keys(errors.fields).every((field) => field === 'fromDate' || field === 'toDate');
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
+            addDatesOpen: true,
             times: rawTimes,
             venueOccupancyLimits: rawVenueOccupancyLimits,
             generatorError: onlyRangeErrors ? undefined : errors.fields['venueOccupancyLimit[]'] ??
@@ -299,6 +300,7 @@ function handleTupleSubmit(
         // security guard against a hand-crafted oversized time[] array.
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
+            addDatesOpen: true,
             generatorError: app.t('proposed_date_time_invalid'),
             fromDate: fromDateToken,
             toDate: toDateToken,
@@ -312,6 +314,7 @@ function handleTupleSubmit(
       if (parsed.invalidRowIndex !== undefined) {
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
+            addDatesOpen: true,
             times,
             venueOccupancyLimits: rawVenueOccupancyLimits,
             generatorInvalidRow: parsed.invalidRowIndex,
@@ -423,6 +426,7 @@ function handleTupleSubmit(
       updated = await withClashCheck(updated, addedIds);
 
       extras = {
+        addDatesOpen: true,
         times,
         venueOccupancyLimits: rawVenueOccupancyLimits,
         generatorSuccessCount: generated.added.length,
@@ -460,6 +464,7 @@ function handleSingleSubmit(
         const errors = mapValidationToErrors(validation);
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
+            addDatesOpen: true,
             proposedDateTime: rawDateTime,
             error: errors.fields['proposedDateTime'],
             globalError: errors.fields['venueNumber'] ?? errors.global,
@@ -479,6 +484,7 @@ function handleSingleSubmit(
       const updated = await withClashCheck(proposed.session, [proposed.proposedDate.id]);
 
       extras = {
+        addDatesOpen: true,
         success: true,
         ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
       };
@@ -507,7 +513,7 @@ function renderPartial(
   updatedSession: Postponement = session,
 ): Response {
   if (app.isPartial) {
-    return app.html(renderEditPartials(app, updatedSession, extras));
+    return app.html(renderEditPartials(app, updatedSession, {...extras, addDatesOpen: true}));
   }
   return app.redirect(`/edit/${session.id}`);
 }

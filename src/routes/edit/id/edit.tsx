@@ -1,20 +1,15 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Postponement, Team } from '../../../lib/models';
-import { canCreateProposedDates, matchUpLine } from '../../../lib/postponement';
+import { matchUpLine } from '../../../lib/postponement';
 import { HEADING_IN_CONTENT, pageLayout } from '../../layouts/main';
+import { controlNameWithDate } from '../../partials/control-with-date';
 import { reducedStrengthPlayerRange } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
 import { inviteLinkLabels } from './invite-link-labels';
-import {
-  AddDateForm,
-  type EditGridProps,
-  GenerateForm,
-  ProposedDatesRail,
-  venueOptionElements,
-} from './proposed-dates-section';
+import { EditAddDateForm, EditGenerateForm, type EditGridProps, ProposedDatesRail } from './proposed-dates-section';
 import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
 
@@ -62,7 +57,7 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
             class="copy-btn"
             data-copy={link.href}
             data-copied-label={props.t('copied_to_clipboard')}
-            aria-label={props.t('copy_to_clipboard')}
+            aria-label={controlNameWithDate(t, 'copy_to_clipboard', link.label)}
             type="button"
           >
             <i aria-hidden="true">content_copy</i>
@@ -94,29 +89,6 @@ export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Elemen
 }
 
 export function EditGrid(props: EditPageProps): JSX.Element {
-  const canCreateDates = canCreateProposedDates(props.status);
-  const venueOptions = venueOptionElements(props.venues);
-  const generateForm = (
-    <GenerateForm
-      primary={props.status === 'Draft'}
-      sessionId={props.sessionId}
-      t={props.t}
-      locale={props.locale}
-      venueOptions={venueOptions}
-      times={props.times}
-      venueOccupancyLimits={props.venueOccupancyLimits}
-      invalidRow={props.generatorInvalidRow}
-      error={props.generatorError}
-      successCount={props.generatorSuccessCount}
-      fromError={props.generatorFromError}
-      toError={props.generatorToError}
-      fromDate={props.fromDate}
-      toDate={props.toDate}
-      organizerPassword={props.organizerPassword}
-      generatorMemoryKey={props.generatorMemoryKey}
-    />
-  );
-
   // Draft has no Proposed Date yet, so the page has one job: propose dates.
   // Nothing that needs a date (sharing, players, votes, list actions) is rendered.
   if (props.status === 'Draft') {
@@ -124,20 +96,11 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       <div id="edit-grid" class="edit-grid">
         <section class="edit-section">
           <h2>{props.t('proposed_dates_generate_section')}</h2>
-          {generateForm}
+          <EditGenerateForm {...props}/>
         </section>
         <section class="edit-section">
           <h2>{props.t('add_one_date')}</h2>
-          <AddDateForm
-            sessionId={props.sessionId}
-            t={props.t}
-            locale={props.locale}
-            inputFormat={props.inputFormat}
-            venueOptions={venueOptions}
-            proposedDateTime={props.proposedDateTime}
-            error={props.error}
-            organizerPassword={props.organizerPassword}
-          />
+          <EditAddDateForm {...props}/>
         </section>
       </div>
     );
@@ -151,32 +114,12 @@ export function EditGrid(props: EditPageProps): JSX.Element {
           <button type="submit" class="button border">{props.t('reopen')}</button>
         </form>
       ) : null}
-      {canCreateDates ? (
-        <div class="organizer-actions">
-          <button
-            type="button"
-            class="button border"
-            data-open-dialog="organizer-actions-dialog"
-            aria-haspopup="dialog"
-            aria-controls="organizer-actions-dialog"
-          >
-            {props.t('organizer_actions')}
-          </button>
-        </div>
-      ) : null}
-      <section class="edit-section">
-        <h2 id="sharing-links-heading" tabindex={-1}>{props.t('sharing_links')}</h2>
+      <section class="edit-section sharing-row">
+        <h2>{props.t('sharing_links')}</h2>
         <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t}/>
-        <p class="muted">{props.t('organizer_join_note')}</p>
       </section>
       <ProposedDatesRail {...props} />
-      {canCreateDates ? (
-        <details class="edit-section side-details" open>
-          <summary id="proposed-dates-generator-summary"><h2>{props.t('proposed_dates_generate_section')}</h2></summary>
-          {generateForm}
-        </details>
-      ) : null}
-      <details class="edit-section side-details" open>
+      <details class="edit-section" open>
         <summary><h2>{props.t('players')}</h2></summary>
         <TeamSection
           sessionId={props.sessionId}
@@ -190,27 +133,6 @@ export function EditGrid(props: EditPageProps): JSX.Element {
           organizerPassword={props.organizerPassword}
         />
       </details>
-      {canCreateDates ? (
-        <dialog
-          id="organizer-actions-dialog"
-          class="organizer-actions-dialog padding small-round surface"
-          aria-labelledby="organizer-actions-dialog-title"
-        >
-          <h2 id="organizer-actions-dialog-title">{props.t('organizer_actions')}</h2>
-          <a class="button border" href="#proposedDateTime" data-organizer-action>
-            {props.t('add_proposed_date')}
-          </a>
-          <a class="button border" href="#proposed-dates-generator-summary" data-organizer-action>
-            {props.t('proposed_dates_generate_section')}
-          </a>
-          <a class="button border" href="#sharing-links-heading" data-organizer-action>
-            {props.t('sharing_links')}
-          </a>
-          <div class="row mt-4">
-            <button type="button" class="button border" data-dismiss-dialog>{props.t('cancel')}</button>
-          </div>
-        </dialog>
-      ) : null}
     </div>
   );
 }

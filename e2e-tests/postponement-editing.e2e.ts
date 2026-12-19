@@ -481,10 +481,10 @@ test.describe('Postponement Editing', () => {
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
-    // The redesigned sidebar keeps roster/generator in native <details>. The
-    // players disclosure is open by default on desktop; close it first, then
-    // toggle it back via keyboard on its summary.
-    const playersDetails = page.locator('details.side-details', {hasText: 'Players'});
+    // The players disclosure is open by default; close it first, then toggle
+    // it back via keyboard on its summary.
+    const playersDetails = page.getByRole('group')
+      .filter({has: page.getByRole('heading', {name: 'Players', exact: true, level: 2})});
     const playersSummary = playersDetails.locator('summary');
     await expect(playersDetails)
       .toHaveAttribute('open', '');

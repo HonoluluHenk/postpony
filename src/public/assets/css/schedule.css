@@ -100,7 +100,7 @@
 
   /* BeerCSS gives buttons a side margin; in the column every block starts on its left edge. */
   .edit-grid > form > .button,
-  .organizer-actions > .button,
+  .rail-head > .button,
   .edit-rail > .row .button {
     margin-inline: 0;
   }
@@ -138,36 +138,52 @@
     }
   }
 
-  .organizer-actions {
-    display: flex;
-    align-items: center;
-  }
-
-  .organizer-actions-dialog {
-    max-inline-size: calc(100vw - var(--space-4) - var(--space-4));
-
-    h2 {
-      margin-block-start: 0;
-    }
-
-    > .button {
-      inline-size: 100%;
-    }
-
-    > .row {
-      justify-content: flex-end;
-    }
-  }
-
   .edit-rail {
     min-width: 0;
 
     h2 {
       font-size: var(--font-size-lg);
-      margin: 0 0 var(--space-1);
+      margin: 0;
       font-weight: 500;
     }
   }
+
+  /* "Proposed dates" with its "Add dates" toggle on the same line. */
+  .rail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .add-dates-toggle {
+    > i {
+      transition: transform var(--motion-fast) ease;
+    }
+
+    &[aria-expanded="true"] > i {
+      transform: rotate(180deg);
+    }
+  }
+
+  /* A hairline closes the panel, so the list actions below don't read as part of the forms. */
+  .add-dates-panel {
+    margin-block: var(--space-4) var(--space-5);
+    padding-block-end: var(--space-5);
+    border-block-end: 1px solid var(--line);
+
+    h3 {
+      margin: var(--space-5) 0 var(--space-2);
+      font-size: var(--font-size-md);
+      font-weight: 500;
+
+      &:first-child {
+        margin-block-start: 0;
+      }
+    }
+  }
+
 
   /* ------------------------------------------------------------------
      Week / band dividers
@@ -626,6 +642,27 @@
     gap: var(--space-2) var(--space-4-5);
     font-size: var(--font-size-md);
 
+    /* The copy button stays beside its link; a long label wraps inside the link. */
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    /* Phones: one link per line, the copy buttons in one column on the right. */
+    @media (max-width: 599px) {
+      display: grid;
+
+      > span {
+        display: grid;
+        grid-template-columns: 1fr auto;
+      }
+
+      a {
+        justify-self: start;
+      }
+    }
+
     a {
       display: inline-flex;
       align-items: center;
@@ -680,8 +717,15 @@
       width: 11rem;
     }
 
+    /* Fills the rest of the row; a long venue name is cut, never wrapped out of the field. */
     .venue-field {
-      width: 12.5rem;
+      min-width: 12.5rem;
+
+      select {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
   }
 

@@ -5,7 +5,7 @@ import {
   initHtmx,
   initClipboard,
   initDeleteDialogs,
-  initOrganizerActionNavigation,
+  initDisclosureButtons,
   initFocusManagement,
   initOccupancyTooltips,
   initSortRadios,
@@ -13,7 +13,6 @@ import {
   initGeneratorTimePickers,
   initGeneratorDatePickers,
   initProposedDateTimePicker,
-  initRedesignDisclosures,
   initPersistedDetails,
   initGeneratorMemory
 } from './ui.js';
@@ -43,12 +42,11 @@ window.addEventListener('load', () => {
   initHtmx(spinner);
   initClipboard();
   initDeleteDialogs();
-  initOrganizerActionNavigation();
+  initDisclosureButtons();
   initFocusManagement();
   initOccupancyTooltips();
   initProposedDateTimePicker();
   initGeneratorTimePickers();
   initGeneratorDatePickers();
-  initRedesignDisclosures();
   initGeneratorMemory();
 });

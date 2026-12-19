@@ -112,6 +112,8 @@ export interface EditGridProps extends EditPartialsData {
   statusMessage?: string;
   /** Organizer-captain password, appended to every edit-mutation URL so the guard passes. */
   organizerPassword?: string;
+  /** Render "Add dates" open: the response to an add-form submit keeps its result (and HTMX's focus target) visible. */
+  addDatesOpen?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -475,6 +477,46 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
   );
 }
 
+/** The generator wired to the edit view's props; Generate is filled only in Draft. */
+export function EditGenerateForm(props: EditGridProps): JSX.Element {
+  return (
+    <GenerateForm
+      primary={props.status === 'Draft'}
+      sessionId={props.sessionId}
+      t={props.t}
+      locale={props.locale}
+      venueOptions={venueOptionElements(props.venues)}
+      times={props.times}
+      venueOccupancyLimits={props.venueOccupancyLimits}
+      invalidRow={props.generatorInvalidRow}
+      error={props.generatorError}
+      successCount={props.generatorSuccessCount}
+      fromError={props.generatorFromError}
+      toError={props.generatorToError}
+      fromDate={props.fromDate}
+      toDate={props.toDate}
+      organizerPassword={props.organizerPassword}
+      generatorMemoryKey={props.generatorMemoryKey}
+    />
+  );
+}
+
+/** The single-date form wired to the edit view's props. */
+export function EditAddDateForm(props: EditGridProps): JSX.Element {
+  return (
+    <AddDateForm
+      sessionId={props.sessionId}
+      t={props.t}
+      locale={props.locale}
+      inputFormat={props.inputFormat}
+      venueOptions={venueOptionElements(props.venues)}
+      proposedDateTime={props.proposedDateTime}
+      error={props.error}
+      organizerPassword={props.organizerPassword}
+    />
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* The rail: week-grouped dense date list + add-date form              */
 
@@ -573,7 +615,8 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
   const confirmed = props.status === 'Confirmed';
   const canCreateDates = canCreateProposedDates(props.status);
   const roster = props.organizerPlayers.map((p) => ({id: p.id, name: p.name}));
-  const venueOptions = venueOptionElements(props.venues);
+  // With no date left there is nothing to scroll past, so the forms stay open.
+  const addDatesOpen = props.addDatesOpen === true || props.proposedDates.length === 0;
   const sort = props.sort;
   const rows = sortedRows(props.proposedDates);
   const homeTallies = tallyById(props.homeProposedDates);
@@ -586,7 +629,27 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
 
   return (
     <section id="proposed-dates-management" class="edit-rail">
-      <h2>{props.t('proposed_dates_management')}</h2>
+      <div class="rail-head">
+        <h2>{props.t('proposed_dates_management')}</h2>
+        {canCreateDates ? (
+          <button type="button" class="button border add-dates-toggle" aria-expanded={String(addDatesOpen)}
+                  aria-controls="add-dates-panel">
+            <i aria-hidden="true">expand_more</i>
+            {props.t('add_dates')}
+          </button>
+        ) : null}
+      </div>
+      {canCreateDates ? (
+        <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
+          <h3>{props.t('proposed_dates_generate_section')}</h3>
+          <EditGenerateForm {...props}/>
+          <h3>{props.t('add_one_date')}</h3>
+          <EditAddDateForm {...props}/>
+          {props.success ? (
+            <p class="mt-2">{props.t('proposed_date_added')}</p>
+          ) : null}
+        </div>
+      ) : null}
       <div class="row wrap mt-2">
         {props.proposedDates.some((pd) => pd.votable) ? (
           <a class="button border" href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`} hx-boost="false"
@@ -687,27 +750,6 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
 
       {props.proposedDates.length === 0 ? (
         <p class="muted mt-2">{props.t('proposed_dates_none')}</p>
-      ) : null}
-
-      {canCreateDates ? (
-        <AddDateForm
-          sessionId={props.sessionId}
-          t={props.t}
-          locale={props.locale}
-          inputFormat={props.inputFormat}
-          venueOptions={venueOptions}
-          proposedDateTime={props.proposedDateTime}
-          error={props.error}
-          organizerPassword={props.organizerPassword}
-        />
-      ) : null}
-      {props.success ? (
-        <div class="mt-2">
-          <i aria-hidden="true">check_circle</i>
-          <div class="max">
-            <p>{props.t('proposed_date_added')}</p>
-          </div>
-        </div>
       ) : null}
 
       {props.proposedDates.length > 0 ? (

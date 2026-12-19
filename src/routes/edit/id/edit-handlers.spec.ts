@@ -1900,7 +1900,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('<section id="proposed-dates-management"');
       expect(html)
-        .toContain('<p>Proposed date added</p>');
+        .toContain('<p class="mt-2">Proposed date added</p>');
       expect(html)
         .toContain('class="vote-dots"');
       // The success outcome is announced once via the shared OOB status element.
@@ -2918,6 +2918,54 @@ describe('edit handlers', () => {
 
       expect(response.status)
         .toBe(200);
+    });
+  });
+
+  describe('"Add dates" open state in the edit-grid partial', () => {
+    const OPEN = 'aria-expanded="true" aria-controls="add-dates-panel"';
+    const CLOSED = 'aria-expanded="false" aria-controls="add-dates-panel"';
+    const votingSession = (): Postponement => seedSession({
+      originalMatchDateTime: '2026-09-02T16:00',
+      proposedDates: [aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-10T20:00', end: '2026-09-10T22:00'}})],
+    });
+    const generate = (times: string[]): Record<string, unknown> => ({
+      generate: 'tuple',
+      'time[]': times,
+      fromDate: FROM_TOKEN,
+      toDate: TO_TOKEN_ANCHOR,
+    });
+
+    test.each([
+      ['a single date is added', {proposedDateTime: '09/01/2026 08:00 pm'}],
+      ['the single date is invalid', {proposedDateTime: 'not a date'}],
+      ['the generator adds dates', generate(['8:00 pm'])],
+      ['a generator row is invalid', generate(['nonsense'])],
+      ['the generator has no time', generate([''])],
+      ['the generator range is invalid', {...generate(['8:00 pm']), fromDate: ''}],
+    ])('keeps the forms open when %s', async (_case, body) => {
+      const session = votingSession();
+      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, body});
+      await app.store.save(session, 0);
+
+      const html = await (await handleEditProposedDatesPost(app)).text();
+
+      expect(html)
+        .toContain(OPEN);
+    });
+
+    test('renders the forms closed after any other edit', async () => {
+      const session = votingSession();
+      const app = editApp({
+        params: {id: session.id},
+        headers: {'HX-Request': 'true'},
+        queries: {proposedDateId: 'pd-1', votable: 'false'},
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleProposedDateVisibilityPost(app)).text();
+
+      expect(html)
+        .toContain(CLOSED);
     });
   });
 

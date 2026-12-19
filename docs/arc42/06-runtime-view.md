@@ -53,9 +53,9 @@ The `save(updated, version)` above is optimistic-locked: it writes only when the
 
 Proposing dates branches on `generate === 'tuple'` (single date vs generator). The generator copies each weekday/time row's optional Venue Occupancy Limit onto all dates it creates; the single-date path has no limit. Both paths end in `withClashCheck`, which scrapes both teams' schedules and the home club's meetings, computes Clashes + Venue Occupancy, auto-deselects newly-added team-Clashing dates (ADR-0023), and makes any date at or above its limit non-votable. Organizer refresh runs the same threshold rule across existing dates; a below-limit result never re-enables a date. A failed or inapplicable occupancy scrape leaves the count unchecked and does not trigger the limit.
 
-### 6.2.1 Organizer actions shortcuts
+### 6.2.1 "Add dates"
 
-The edit grid renders the Organizer actions button and native dialog above the Proposed Dates rail. Opening the button's dialog places keyboard focus inside it; its three links target the existing single-date form, Generator disclosure summary, and sharing-links heading. Selecting a link opens the Generator's containing disclosure when needed, closes the dialog, and moves focus to that destination. Escape or Cancel closes the dialog without navigating. The `#edit-grid` HTMX partial contains the same button and dialog, and the document-level handlers keep both operable after each swap.
+From Voting on, the "Proposed dates" heading carries an "Add dates" disclosure button (`aria-expanded`, `aria-controls="add-dates-panel"`). The panel under the heading holds the generator and the single-date form (each under an `h3`). `initDisclosureButtons` in `ui.js` (delegated on `document`, so swapped-in buttons work) toggles the panel's `hidden` and, on opening, focuses its first field. The panel is server-rendered closed, except in responses to an add-form submit (`addDatesOpen`, set by `proposed-dates-post.ts` for successes and errors alike, so the result stays visible and HTMX can restore focus by id) and when no date is left. Confirmed renders neither button nor panel.
 
 ## 6.3 Join and vote
 

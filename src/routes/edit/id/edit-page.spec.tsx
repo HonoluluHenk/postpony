@@ -199,9 +199,7 @@ describe('EditPage single column', () => {
       .not
       .toContain('edit-rail-column');
     expect(html)
-      .toMatch(/<section class="edit-section">\s*<h2 id="sharing-links-heading" tabindex="-1">Sharing links<\/h2>/);
-    expect(html)
-      .toContain('<summary id="proposed-dates-generator-summary"><h2>Generate proposed dates</h2></summary>');
+      .toMatch(/<section class="edit-section sharing-row">\s*<h2>Sharing links<\/h2>/);
     expect(html)
       .toContain('<summary><h2>Players</h2></summary>');
   });
@@ -225,7 +223,9 @@ describe('EditPage single column', () => {
     expect(html)
       .toMatch(/class="copy-btn"[^>]*data-copy="https:\/\/game-scheduler.localhost:3000\/opponent\/test-session\?opponentCaptainPassword=opponent-captain-pw"/);
     expect(html)
-      .toContain('aria-label="Copy to clipboard"');
+      .toContain('aria-label="Copy to clipboard · My team invitation link (Home Team)"');
+    expect(html)
+      .toContain('aria-label="Copy to clipboard · Opponent captain link (Guest Team)"');
     expect(html)
       .toContain('My team invitation link (Home Team)');
     expect(html)
@@ -458,6 +458,12 @@ describe('EditPage Voting view without dates', () => {
     const html = renderToString(EditGrid(baseProps({session})));
 
     expect(html)
+      .toContain('aria-expanded="true"');
+    expect(html)
+      .not
+      .toMatch(/id="add-dates-panel"[^>]*hidden/);
+
+    expect(html)
       .toContain('No dates have been proposed yet.');
     expect(html)
       .toContain('id="proposedDateTime"');
@@ -465,5 +471,86 @@ describe('EditPage Voting view without dates', () => {
       .toContain('id="fromDate"');
     expect(html)
       .toContain('Sharing links');
+  });
+});
+
+describe('EditPage Voting sharing row and Add dates', () => {
+  const addDatesButton = /<button type="button" class="button border add-dates-toggle" aria-expanded="(true|false)" aria-controls="add-dates-panel">/;
+
+  it('puts the sharing row above the proposed dates without the join note', () => {
+    const html = renderToString(EditGrid(baseProps()));
+
+    expect(html.indexOf('class="invite"'))
+      .toBeLessThan(html.indexOf('id="proposed-dates-management"'));
+    expect(html)
+      .not
+      .toContain('invitation link to join');
+  });
+
+  it('offers a collapsed Add dates control at the Proposed dates heading that holds both add forms', () => {
+    const html = renderToString(EditGrid(baseProps()));
+
+    expect(html)
+      .toMatch(/<h2>Proposed dates<\/h2>\s*<button[^>]*aria-controls="add-dates-panel"[^>]*>/);
+    expect(addDatesButton.exec(html)?.[1])
+      .toBe('false');
+    const panel = html.indexOf('<div id="add-dates-panel" class="add-dates-panel" hidden="">');
+    expect(panel)
+      .toBeGreaterThan(html.indexOf('<h2>Proposed dates</h2>'));
+    const generator = html.indexOf('<h3>Generate proposed dates</h3>');
+    const addOne = html.indexOf('<h3>Add one date</h3>');
+    expect(generator)
+      .toBeGreaterThan(panel);
+    expect(html.indexOf('id="fromDate"'))
+      .toBeGreaterThan(generator);
+    expect(addOne)
+      .toBeGreaterThan(generator);
+    expect(html.indexOf('id="proposedDateTime"'))
+      .toBeGreaterThan(addOne);
+    // The forms come before the list actions and the dates.
+    expect(html.indexOf('calendar.ics'))
+      .toBeGreaterThan(html.indexOf('id="add-proposed-date-submit"'));
+    expect(html.indexOf('class="date-row'))
+      .toBeGreaterThan(html.indexOf('calendar.ics'));
+    expect(html.indexOf('role="radiogroup"'))
+      .toBeGreaterThan(html.indexOf('calendar.ics'));
+    expect(html)
+      .not
+      .toContain('<details class="edit-section side-details" open><summary id="proposed-dates-generator-summary">');
+  });
+
+  it('renders the Add dates forms open after an add-dates submit', () => {
+    const html = renderToString(EditGrid({...baseProps(), addDatesOpen: true, success: true}));
+
+    expect(addDatesButton.exec(html)?.[1])
+      .toBe('true');
+    expect(html)
+      .toContain('<div id="add-dates-panel" class="add-dates-panel">');
+    expect(html.indexOf('Proposed date added'))
+      .toBeGreaterThan(html.indexOf('id="add-proposed-date-submit"'));
+    expect(html.indexOf('Proposed date added'))
+      .toBeLessThan(html.indexOf('class="date-row'));
+  });
+
+  it('has no Organizer actions entry point or dialog', () => {
+    const html = renderToString(EditPage(baseProps()));
+
+    for (const absent of ['Organizer actions', 'organizer-actions', 'data-organizer-action', 'sharing-links-heading']) {
+      expect(html)
+        .not
+        .toContain(absent);
+    }
+  });
+
+  it('offers no Add dates once a date is confirmed', () => {
+    const session = buildSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'});
+    const html = renderToString(EditGrid(baseProps({session})));
+
+    expect(html)
+      .not
+      .toContain('add-dates');
+    expect(html)
+      .not
+      .toContain('id="proposedDateTime"');
   });
 });
