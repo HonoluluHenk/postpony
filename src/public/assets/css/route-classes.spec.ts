@@ -45,8 +45,6 @@ const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {
  */
 const KNOWN_DROPPED_RULES: readonly string[] = [
   'schedule.css &--votable',
-  'schedule.css &__list',
-  'schedule.css &__title',
   'style.css &__circle',
   'style.css &__label',
 ];

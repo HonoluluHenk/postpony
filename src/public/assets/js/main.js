@@ -7,7 +7,6 @@ import {
   initDeleteDialogs,
   initDisclosureButtons,
   initFocusManagement,
-  initOccupancyTooltips,
   initSortRadios,
   initVoteForm,
   initGeneratorTimePickers,
@@ -47,7 +46,6 @@ window.addEventListener('load', () => {
   initClipboard();
   initDeleteDialogs();
   initFocusManagement();
-  initOccupancyTooltips();
   initProposedDateTimePicker();
   initGeneratorTimePickers();
   initGeneratorDatePickers();
