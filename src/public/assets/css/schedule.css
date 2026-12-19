@@ -60,7 +60,7 @@
     box-shadow: var(--shadow-sm);
 
     > i {
-      color: var(--primary);
+      color: var(--on-surface-variant);
       font-size: var(--font-size-xl);
       flex: 0 0 auto;
     }
@@ -250,7 +250,7 @@
       gap: var(--space-1);
       font-size: var(--font-size-xs);
       padding: var(--space-0-5) var(--space-2);
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-control);
       border: 1px solid var(--line);
       color: var(--ink);
       background: var(--surface-container-lowest);
@@ -485,7 +485,7 @@
       padding: var(--space-1-5) var(--space-3-5);
       border-radius: var(--radius-control);
       cursor: pointer;
-      border: 1px solid var(--line);
+      border: 1px solid var(--outline);
       background: var(--surface-container-lowest);
       color: var(--ink);
 
@@ -608,7 +608,7 @@
   .copy-btn {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--line);
+    border: 1px solid var(--outline);
     background: var(--surface-container-lowest);
     border-radius: var(--radius-control);
     padding: var(--space-0-5) var(--space-2);

@@ -111,8 +111,16 @@
     border-radius: var(--radius-control);
   }
 
+  /* Dialogs are white cards over the page, not page-grey panels. */
   dialog {
     border-radius: var(--radius-card);
+    background-color: var(--surface-container-lowest);
+  }
+
+  /* BeerCSS paints header and footer --surface-container, a fourth grey. */
+  footer {
+    background-color: var(--background);
+    border-block-start: 1px solid var(--line);
   }
 
   /* `.small-round` sets its radius with !important from ---round, which a
@@ -121,11 +129,19 @@
     ---round: var(--radius-card);
   }
 
-  /* BeerCSS removes the outline on every summary; give the disclosures the
-     same visible ring as the framework's buttons and links. */
-  summary:focus-visible {
+  /* BeerCSS removes the outline on every summary, and native checkboxes and
+     selects get the UA's faint ring; give them the framework's indigo one. */
+  summary:focus-visible,
+  input[type='checkbox']:focus-visible,
+  select:focus-visible {
     outline: 0.125rem solid var(--primary);
     outline-offset: 0.125rem;
+  }
+
+  /* BeerCSS `all: unset`s a list row's only link, which drops its own ring. */
+  .list > li > a:focus-visible {
+    outline: 0.125rem solid var(--primary);
+    outline-offset: -0.125rem;
   }
 
   .skip-link {
@@ -470,16 +486,16 @@
     --adp-color: var(--on-surface);
     --adp-color-secondary: var(--on-surface-variant);
     --adp-accent-color: var(--primary);
-    --adp-color-current-date: var(--primary);
+    --adp-color-current-date: var(--on-surface);
     --adp-color-other-month: var(--on-surface-variant);
     --adp-color-disabled: var(--on-surface-variant);
     --adp-border-color: var(--outline-variant);
     --adp-border-color-inner: var(--outline-variant);
-    --adp-border-radius: var(--radius-xs);
+    --adp-border-radius: var(--radius-card);
     --adp-nav-arrow-color: var(--on-surface-variant);
     --adp-nav-color-secondary: var(--on-surface-variant);
-    --adp-day-name-color: var(--primary);
-    --adp-day-name-color-hover: var(--primary);
+    --adp-day-name-color: var(--on-surface-variant);
+    --adp-day-name-color-hover: var(--on-surface-variant);
     --adp-cell-border-radius: var(--radius-xs);
     --adp-cell-background-color-hover: var(--surface-container-high);
     --adp-cell-background-color-selected: var(--primary);

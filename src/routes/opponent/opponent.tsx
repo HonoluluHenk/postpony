@@ -194,7 +194,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
                       : props.t('invite_link_own_label_named', {teamName});
 
   return (
-    <div id="opponent-view" class="opponent-view">
+    <div id="opponent-view">
       <div class="side-block">
         <StatusChip status={props.session.status} t={props.t}/>
       </div>
