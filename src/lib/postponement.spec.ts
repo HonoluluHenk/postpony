@@ -11,6 +11,7 @@ import {
   type AvailabilityGroup,
   type AvailabilityGroupKind,
   type CreatePostponementInput,
+  canChangeDatesAndPlayers,
   canCreateProposedDates,
   derivePostponementName,
   PostponementRules,
@@ -106,6 +107,17 @@ describe('postponement', () => {
       ['Confirmed', false],
     ] as const)('allows date creation for %s: %s', (status, expected) => {
       expect(canCreateProposedDates(status))
+        .toBe(expected);
+    });
+  });
+
+  describe('canChangeDatesAndPlayers', () => {
+    test.each([
+      ['Draft', true],
+      ['Voting', true],
+      ['Confirmed', false],
+    ] as const)('allows adding players and hiding/deleting dates for %s: %s', (status, expected) => {
+      expect(canChangeDatesAndPlayers(status))
         .toBe(expected);
     });
   });

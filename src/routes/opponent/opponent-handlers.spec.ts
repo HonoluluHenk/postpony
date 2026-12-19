@@ -302,6 +302,21 @@ describe('opponent handlers', () => {
         .toContain('aria-invalid="true"');
     });
 
+    // Shares the Organizer's `addPlayer`, so it is locked the same way (ticket 15).
+    test('rejects adding a player while Confirmed', async () => {
+      const session = seedSession({status: 'Confirmed'});
+      const app = opponentApp({params: {id: session.id}, body: {playerName: 'Alice'}, headers: {'HX-Request': 'true'}});
+      await app.store.save(session, 0);
+      const saveSpy = vi.spyOn(app.store, 'save');
+
+      await expect(handleOpponentPlayersPost(app))
+        .rejects
+        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer add players.'});
+      expect(saveSpy)
+        .not
+        .toHaveBeenCalled();
+    });
+
     test('rejects a wrong opponent-captain password', async () => {
       const session = seedSession();
       const app = createApp({params: {id: session.id}, body: {playerName: 'Alice'}});

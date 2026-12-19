@@ -66,9 +66,10 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
       status === 'Confirmed'
       ? editPage.otherProposedDates
       : page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
-      // The two closed disclosures; their h2 sits after the disclosure chevron.
+      // The closed disclosures; their h2 sits after the disclosure chevron.
       editPage.votesByPlayer,
-      editPage.playersDisclosure,
+      // Confirmed has no "Players": "Votes by player" names everyone.
+      ...(status === 'Confirmed' ? [] : [editPage.playersDisclosure]),
     ];
   const boxes = await Promise.all(sections.map(box));
   for (const [index, current] of boxes.entries()) {

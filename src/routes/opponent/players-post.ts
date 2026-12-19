@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import type { App } from '../../app';
 import { mapValidationToErrors } from '../../lib/map-validation-to-errors';
+import { canChangeDatesAndPlayers } from '../../lib/postponement';
 import { opponentPasswordFromRequest, opponentTeam } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
 import { runOpponentCommand } from './run-opponent-command';
@@ -26,6 +27,10 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
         return rules.removePlayer(session, playerId);
       }
 
+      // Shares the Organizer's `addPlayer`, so a Confirmed Postponement locks it too.
+      if (!canChangeDatesAndPlayers(session.status)) {
+        app.failure(app.t('opponent_confirmed_players_closed'), 409);
+      }
       const validation = v.safeParse(PlayerSchema, values);
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);

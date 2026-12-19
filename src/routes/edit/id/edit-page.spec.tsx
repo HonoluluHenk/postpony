@@ -195,26 +195,17 @@ describe('EditPage Confirmed view', () => {
       .toContain('<h4 class="visually-hidden">Tu, Sep 8, 2026, 8:00 PM</h4>');
     expect(html)
       .toContain('<details id="votes-by-player" class="edit-section"><summary>');
-    expect(html)
-      .toContain('<details id="players" class="edit-section"><summary>');
   });
 
-  it('keeps the player lists but offers no add-player form', () => {
+  it('leaves the players section out: "Votes by player" already names everyone', () => {
     const html = renderToString(EditGrid(baseProps({session: confirmed()})));
-
-    expect(html)
-      .toContain('id="home-player-list"');
-    expect(html)
-      .not
-      .toContain('add-player-form');
-  });
-
-  it('leaves the players section out when neither team has players', () => {
-    const html = renderToString(EditGrid(baseProps({session: {...confirmed(), players: []}})));
 
     expect(html)
       .not
       .toContain('id="players"');
+    expect(html)
+      .not
+      .toContain('add-player-form');
   });
 
   it('leaves the other proposed dates out when the confirmed date is the only one', () => {

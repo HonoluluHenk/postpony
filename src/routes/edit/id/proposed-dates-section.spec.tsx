@@ -543,6 +543,23 @@ describe('ProposedDatesRail date actions', () => {
       .toBeLessThan(row.indexOf('proposed-date-confirm'));
   });
 
+  it('says "not accepted" without the pending "yet" when the status is Confirmed', () => {
+    const session = buildSession({
+      status: 'Confirmed',
+      proposedDates: [at('pd-open', '08'), at('pd-accepted', '15', {accepted: true})],
+    });
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    // Confirmed rows carry no actions, so `rowHtml` (anchored on Hide/Show) can't find them.
+    expect(html)
+      .toContain('<span class="date-opponent">Opponent captain: not accepted</span>');
+    expect(html)
+      .toContain('<span class="date-opponent">Opponent captain: accepted</span>');
+    expect(html)
+      .not
+      .toContain('not accepted yet');
+  });
+
   it('hides the row actions, the confirm reason and the add-date form when the status is Confirmed', () => {
     const session = buildSession({status: 'Confirmed', proposedDates: [at('pd-1', '01')]});
     const html = renderToString(ProposedDatesRail(railProps(session)));

@@ -96,6 +96,14 @@ export function canCreateProposedDates(status: Postponement['status']): boolean 
 }
 
 /**
+ * A Confirmed Postponement is locked until a reopen: no players are added and no
+ * Proposed Date is hidden, shown or deleted (the confirmed date and its history stay).
+ */
+export function canChangeDatesAndPlayers(status: Postponement['status']): boolean {
+  return status !== 'Confirmed';
+}
+
+/**
  * The Postponement domain module: the rules for one postponement, as pure operations that
  * take a session and return a new session (handlers write it back to the store).
  *
