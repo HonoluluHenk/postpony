@@ -27,6 +27,10 @@ const spinner = new Spinner();
 // load callback so a vote click that races the page's load event is never lost.
 initVoteForm(spinner);
 
+// Delegated on document too: an "Add dates" click right after the page appears
+// must not depend on the load event having run.
+initDisclosureButtons();
+
 // Registered before the load/pageshow events so the sort radio group is
 // re-synced after Firefox's form-state restore on reload.
 initSortRadios();
@@ -42,7 +46,6 @@ window.addEventListener('load', () => {
   initHtmx(spinner);
   initClipboard();
   initDeleteDialogs();
-  initDisclosureButtons();
   initFocusManagement();
   initOccupancyTooltips();
   initProposedDateTimePicker();

@@ -632,6 +632,10 @@ test.describe('Proposed Date Generator', () => {
       // A votable-toggle HTMX swap re-renders the (empty server-side) generator;
       // the afterSettle prefill restores the remembered grid.
       await editPage.toggleVotable(0);
+      // Wait for the swap, so "Add dates" is opened on the new grid, not the old one.
+      await expect(editPage.clipboardStatus)
+        .not
+        .toBeEmpty();
       await editPage.openAddDates();
       await expect(editPage.generateTimeInput(5))
         .toHaveValue('20:00');
