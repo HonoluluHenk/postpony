@@ -23,15 +23,15 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 
 ## Quick reference
 
-| Command                | What it does                                                                       |
-|------------------------|------------------------------------------------------------------------------------|
-| `npm run dev`          | Dev server with fixtures on port 3000                                              |
-| `npm run dev:live`     | Dev server against live click-tt.ch                                                |
-| `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                |
-| `npm run lint`         | `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0` |
-| `npm run e2e`          | Playwright (starts its own server on `$E2E_APP_PORT`, default 3001)                |
-| `npm run e2e-baseline` | Build and regenerate all Playwright screenshot baselines (local maintenance only)  |
-| `npm run verify`       | lint → test → build → e2e (full CI gate)                                           |
+| Command                | What it does                                                                                                  |
+|------------------------|---------------------------------------------------------------------------------------------------------------|
+| `npm run dev`          | Dev server with fixtures on port 3000                                                                         |
+| `npm run dev:live`     | Dev server against live click-tt.ch                                                                           |
+| `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                           |
+| `npm run lint`         | `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                            |
+| `npm run e2e`          | Playwright in the E2E container (image build first: slow on first run/poor network); host: `npm run e2e:host` |
+| `npm run e2e-baseline` | Regenerate all screenshot baselines in the E2E container (local only); host: `npm run e2e-baseline:host`      |
+| `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                      |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
 
@@ -39,7 +39,7 @@ Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
 
 For local development, copy `.env-template` to `.env` (git-ignored) and adjust the values there. `src/config.ts` loads `.env` from the repo root at startup via native `process.loadEnvFile`; already-set env vars (shell/npm scripts) take precedence.
 
-The e2e test server port is `E2E_APP_PORT` (default 3001); `playwright.config.ts` loads `.env` itself, so an exported shell value wins (e.g. `E2E_APP_PORT=3007 npm run e2e`). Parallel worktrees: see the `app-setup-worktree` skill.
+The e2e test server port is `E2E_APP_PORT` (default 3001); `playwright.config.ts` loads `.env` itself, so an exported shell value wins (e.g. `E2E_APP_PORT=3007 npm run e2e:host`; the container fixes its own port). Parallel worktrees: see the `app-setup-worktree` skill.
 
 ## HTTPS & certificates
 

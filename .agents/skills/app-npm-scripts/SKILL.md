@@ -92,6 +92,8 @@ npm run verify
 This chains `lint → test → build → e2e` via `npm-run-all` (and `lint`
 itself fans out to `lint:source` + `lint:e2e`). Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
 
+Run gate commands (`lint`, `test`, `e2e`, `verify`) unpiped, or under `set -o pipefail`: piping through `tail`/`grep` replaces their exit code with the pipe's.
+
 ## Conventions and Gotchas
 
 - Node.js is pinned to **v26** via `mise.toml`; run `mise install` if your local Node version is wrong. `package.json` documents the floor as `"engines": { "node": ">=26" }`.
