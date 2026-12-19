@@ -4,7 +4,7 @@ import type { VoteType } from './pages/JoinPage';
 import type { SessionFixture } from './test-session';
 import { waitForIdle } from './wait-for-idle';
 
-const confirmEligibilityMessage = 'Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.';
+const confirmEligibilityMessage = 'Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.';
 
 test.describe('Postponement Editing', () => {
   let session: SessionFixture;
@@ -51,7 +51,7 @@ test.describe('Postponement Editing', () => {
 
     // The shared visually-hidden status element announces the short outcome.
     await expect(editPage.clipboardStatus)
-      .toHaveText('Proposed date added!');
+      .toHaveText('Proposed date added');
 
     // Verify the proposed date is in the rail
     await expect(editPage.proposedDateList)
@@ -125,12 +125,12 @@ test.describe('Postponement Editing', () => {
     // Add proposed dates
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
     await editPage.addProposedDate('2026-06-15T18:30');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
     const editUrl = page.url();
@@ -442,8 +442,8 @@ test.describe('Postponement Editing', () => {
     await page.goto(editUrl);
 
     const ownVotes = editPage.ownTeamVotesDisclosure;
-    const homeVotes = editPage.votesDisclosure('Home Team Votes');
-    const awayVotes = editPage.votesDisclosure('Away Team Votes');
+    const homeVotes = editPage.votesDisclosure('Home team votes');
+    const awayVotes = editPage.votesDisclosure('Away team votes');
 
     // All three tables are closed by default.
     await expect(ownVotes)
@@ -474,7 +474,7 @@ test.describe('Postponement Editing', () => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
     // The redesigned sidebar keeps roster/generator in native <details>. The
@@ -561,12 +561,12 @@ test.describe('Postponement Editing', () => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
     await editPage.addProposedDate('2026-06-15T18:30');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
     const editUrl = page.url();

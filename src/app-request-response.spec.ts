@@ -78,6 +78,6 @@ describe('App request/response seam', () => {
     const app = createApp();
 
     expect(() => app.internal())
-      .toThrow(new InternalError('Internal Server Error'));
+      .toThrow(new InternalError('Internal server error'));
   });
 });

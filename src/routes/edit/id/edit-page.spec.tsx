@@ -290,9 +290,9 @@ describe('EditPage week-grouped date rows', () => {
     expect(html)
       .toContain('<details id="own-team-votes" class="votes-details">');
     expect(html)
-      .toContain('<h3 id="vote-summary-home-title">Home Team Votes</h3>');
+      .toContain('<h3 id="vote-summary-home-title">Home team votes</h3>');
     expect(html)
-      .toContain('<h3 id="vote-summary-away-title">Away Team Votes</h3>');
+      .toContain('<h3 id="vote-summary-away-title">Away team votes</h3>');
   });
 
   it('renders inline team tallies and the sort control on the full edit page', () => {

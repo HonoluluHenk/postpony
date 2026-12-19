@@ -71,7 +71,7 @@ const EDIT_RAIL_CONTROLS = `
 // tallies and voted count.
 const TALLIES = `
   <table>
-    <thead><tr><th scope="col">Proposed Date &amp; Time</th><th scope="col" class="num">Yes</th></tr></thead>
+    <thead><tr><th scope="col">Proposed date &amp; time</th><th scope="col" class="num">Yes</th></tr></thead>
     <tbody><tr><td>Fr, 5. Sept. 20:00</td><td class="num">3</td></tr></tbody>
   </table>
   <div class="team-tallies"><span class="team-tally">Thun: 3 (2/1/0)</span></div>

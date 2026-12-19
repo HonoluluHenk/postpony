@@ -90,7 +90,7 @@ describe('renderVoteStep date visibility', () => {
       .toContain('name="vote-');
     expect(body)
       .not
-      .toContain('Vote Summary');
+      .toContain('Vote summary');
   });
 });
 
@@ -116,20 +116,20 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('Vote on Proposed Dates');
+      .toContain('Vote on proposed dates');
     expect(body)
       .toContain('<div role="status"');
     expect(body)
-      .toContain('Your votes have been saved!');
+      .toContain('Your votes have been saved');
     expect(body)
       .toContain('name="vote-proposed-date-1"');
     expect(body)
       .toContain('value="Yes" checked=""');
     expect(body)
-      .toContain('<h3 id="vote-summary-title">Vote Summary</h3>');
+      .toContain('<h3 id="vote-summary-title">Vote summary</h3>');
   });
 
-  test('keeps "Vote on Proposed Dates" only on the page heading and leads the section with "Your availability"', async () => {
+  test('keeps "Vote on proposed dates" only on the page heading and leads the section with "Your availability"', async () => {
     const player = aPlayer({id: 'player-1', name: 'Alice'});
     const session = aSession({
       status: 'Voting',
@@ -149,13 +149,13 @@ describe('renderVoteStep', () => {
 
     // the shared page <h1> keeps the title…
     expect(body)
-      .toContain('<h1 class="site-header__title">Vote on Proposed Dates</h1>');
+      .toContain('<h1 class="site-header__title">Vote on proposed dates</h1>');
     // …and the in-article heading is a distinct informant, not a duplicate.
     expect(body)
       .toContain('<h2>Your availability</h2>');
     expect(body)
       .not
-      .toContain('<h2>Vote on Proposed Dates</h2>');
+      .toContain('<h2>Vote on proposed dates</h2>');
   });
 
   test('leads the German vote section with "Deine Verfügbarkeit" while the title stays singular', async () => {
@@ -509,7 +509,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('Postponement Confirmed');
+      .toContain('Postponement confirmed');
     expect(body)
       .toContain('Voting is closed');
     expect(body)
@@ -1365,7 +1365,7 @@ describe('renderConfirmedInfo', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('Postponement Confirmed');
+      .toContain('Postponement confirmed');
     expect(body)
       .toContain('Sep 1, 2025');
     expect(body)
@@ -1468,7 +1468,7 @@ describe('renderConfirmedInfo', () => {
       .toString();
 
     expect(html)
-      .toContain('<h2>Postponement Confirmed</h2>');
+      .toContain('<h2>Postponement confirmed</h2>');
   });
 });
 

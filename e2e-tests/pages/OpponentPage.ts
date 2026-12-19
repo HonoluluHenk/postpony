@@ -23,7 +23,7 @@ export class OpponentPage {
   }
 
   get roster(): Locator {
-    return this.page.getByRole('list', {name: 'Your Team Roster'});
+    return this.page.getByRole('list', {name: 'Your team roster'});
   }
 
   // The invite block lives inside the roster section; the link is the away/home
@@ -45,12 +45,12 @@ export class OpponentPage {
   }
 
   get playerNameInput(): Locator {
-    return this.page.getByLabel('New Player Name');
+    return this.page.getByLabel('New player name');
   }
 
   async addPlayer(name: string): Promise<void> {
     await this.playerNameInput.fill(name);
-    await this.page.getByRole('button', {name: 'Add Player'})
+    await this.page.getByRole('button', {name: 'Add player'})
       .click();
   }
 
@@ -158,7 +158,7 @@ export class OpponentPage {
   // The opponent side's cached clash snapshot might be stale (a player or a
   // player job upstream changed); refreshes it.
   get refreshButton(): Locator {
-    return this.page.getByRole('button', {name: 'Refresh Schedule Check'});
+    return this.page.getByRole('button', {name: 'Refresh schedule check'});
   }
 
   get announcement(): Locator {

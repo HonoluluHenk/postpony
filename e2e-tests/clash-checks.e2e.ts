@@ -42,7 +42,7 @@ test.describe('Clash checks', () => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-12-04T18:00');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
     await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
@@ -55,7 +55,7 @@ test.describe('Clash checks', () => {
     // 3. A second, clean date: no scheduled game within 10.10.2026 18:00 ± 2h.
     await editPage.addProposedDate('2026-10-10T18:00');
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
     await expect(editPage.proposedDateList.getByText('Team schedule check: no clashes', {exact: true}))
       .toBeVisible();
@@ -71,7 +71,7 @@ test.describe('Clash checks', () => {
       .toBeVisible();
 
     // 4. The manual refresh action exists and keeps the same snapshot.
-    await expect(page.getByRole('button', {name: 'Refresh Schedule Check'}))
+    await expect(page.getByRole('button', {name: 'Refresh schedule check'}))
       .toBeVisible();
 
     // 5. Only votable dates reach the polls: the organizer's auto-deselect
@@ -122,7 +122,7 @@ test.describe('Clash checks', () => {
     await editPage.addProposedDateButton.click();
 
     await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added!'}))
+        .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
     // This date is schedule-clean; its occupied venue remains a separate status.
     const occupiedRow = editPage.proposedDateRows.nth(0);

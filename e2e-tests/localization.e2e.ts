@@ -64,7 +64,7 @@ test.describe('Localization', () => {
     // Navigate to another page, language should persist (via cookie)
     await page.goto('/create/scrape');
     await expect(page.getByRole('heading', {level: 2}))
-      .toContainText('Wählen Sie Ihre Liga');
+      .toContainText('Wähle deine Liga');
 
     await expect(page)
       .toBeAccessible();

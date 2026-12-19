@@ -27,8 +27,8 @@ describe('VoteTally component', () => {
     expect(node).not.toBeNull();
     const html = renderToString(node);
 
-    expect(html).toContain('<h3 id="vote-tally-title">Vote Summary</h3>');
-    expect(html).toContain('<caption class="visually-hidden">Vote Summary</caption>');
+    expect(html).toContain('<h3 id="vote-tally-title">Vote summary</h3>');
+    expect(html).toContain('<caption class="visually-hidden">Vote summary</caption>');
   });
 
   it('supports custom heading-level variants and custom titleId/title', () => {
@@ -49,7 +49,7 @@ describe('VoteTally component', () => {
       headingLevel: 4,
     });
     const htmlH4 = renderToString(nodeH4);
-    expect(htmlH4).toContain('<h4 id="vote-tally-title">Vote Summary</h4>');
+    expect(htmlH4).toContain('<h4 id="vote-tally-title">Vote summary</h4>');
   });
 
   it('wraps the tally in a closed details with the heading inside the summary when disclosure is set', () => {
@@ -58,7 +58,7 @@ describe('VoteTally component', () => {
 
     expect(html).toContain('<details>');
     expect(html).toContain('</details>');
-    expect(html).toMatch(/<summary>\s*<h3 id="vote-tally-title">Vote Summary<\/h3>\s*<\/summary>/);
+    expect(html).toMatch(/<summary>\s*<h3 id="vote-tally-title">Vote summary<\/h3>\s*<\/summary>/);
     // Closed by default: no `open` attribute on the details.
     expect(html).not.toContain('<details open');
     // The table sits inside the details, after the summary.
@@ -70,24 +70,24 @@ describe('VoteTally component', () => {
 
     expect(html).not.toContain('<details');
     expect(html).not.toContain('<summary');
-    expect(html).toContain('<h3 id="vote-tally-title">Vote Summary</h3>');
+    expect(html).toContain('<h3 id="vote-tally-title">Vote summary</h3>');
   });
 
   it('renders table headers and tally values for each date', () => {
     const node = VoteTally({ proposedDates: sampleDates, t });
     const html = renderToString(node);
 
-    expect(html).toContain('<th scope="col">Proposed Date &amp; Time</th>');
+    expect(html).toContain('<th scope="col">Proposed date &amp; time</th>');
     expect(html).toContain('<th scope="col" class="num">Yes</th>');
     expect(html).toContain('<th scope="col" class="num">If necessary</th>');
     expect(html).toContain('<th scope="col" class="num">No</th>');
 
-    expect(html).toContain('<td data-label="Proposed Date &amp; Time">10.10.2026 19:00</td>');
+    expect(html).toContain('<td data-label="Proposed date &amp; time">10.10.2026 19:00</td>');
     expect(html).toContain('<td data-label="Yes" class="num">3</td>');
     expect(html).toContain('<td data-label="If necessary" class="num">1</td>');
     expect(html).toContain('<td data-label="No" class="num">0</td>');
 
-    expect(html).toContain('<td data-label="Proposed Date &amp; Time">12.10.2026 20:00</td>');
+    expect(html).toContain('<td data-label="Proposed date &amp; time">12.10.2026 20:00</td>');
     expect(html).toContain('<td data-label="Yes" class="num">1</td>');
     expect(html).toContain('<td data-label="If necessary" class="num">2</td>');
     expect(html).toContain('<td data-label="No" class="num">2</td>');

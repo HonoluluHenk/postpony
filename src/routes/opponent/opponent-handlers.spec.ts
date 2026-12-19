@@ -122,10 +122,10 @@ describe('opponent handlers', () => {
 
       expect(body)
         .not
-        .toContain('Confirm Date');
+        .toContain('Confirm date');
       expect(body)
         .not
-        .toContain('Add Proposed Date');
+        .toContain('Add proposed date');
       expect(body)
         .not
         .toContain('Allow voting');

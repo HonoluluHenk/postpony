@@ -10,7 +10,7 @@ test.describe('Organizer workflow guidance', () => {
       `2027-02-${String(index + 1).padStart(2, '0')}T20:00`);
     const {session, editPage} = await EditPage.createSession(page, dates);
 
-    await expect(page.getByRole('heading', {name: 'Proposed Dates', exact: true, level: 2}))
+    await expect(page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}))
       .toBeInViewport({ratio: 1});
     await expect(editPage.heading)
       .toHaveCount(1);
@@ -28,8 +28,8 @@ test.describe('Organizer workflow guidance', () => {
       .toHaveAccessibleName('Allow voting · Mo, Feb 1, 2027, 8:00 PM');
     await expect(firstDate.getByRole('button', {name: 'Delete · Mo, Feb 1, 2027, 8:00 PM'}))
       .toHaveAccessibleName('Delete · Mo, Feb 1, 2027, 8:00 PM');
-    await expect(firstDate.getByRole('button', {name: 'Confirm Date · Mo, Feb 1, 2027, 8:00 PM'}))
-      .toHaveAccessibleName('Confirm Date · Mo, Feb 1, 2027, 8:00 PM');
+    await expect(firstDate.getByRole('button', {name: 'Confirm date · Mo, Feb 1, 2027, 8:00 PM'}))
+      .toHaveAccessibleName('Confirm date · Mo, Feb 1, 2027, 8:00 PM');
 
     await expect(editPage.bookmarkToast)
       .toBeVisible();

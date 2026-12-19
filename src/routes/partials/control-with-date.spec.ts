@@ -13,7 +13,7 @@ describe('controlNameWithDate', () => {
     expect(controlNameWithDate(t('en-US'), 'votable_toggle', 'Tu, Sep 1, 2026, 8:00 PM'))
       .toBe('Allow voting · Tu, Sep 1, 2026, 8:00 PM');
     expect(controlNameWithDate(t('en-US'), 'confirm_date', 'Tu, Sep 1, 2026, 8:00 PM'))
-      .toBe('Confirm Date · Tu, Sep 1, 2026, 8:00 PM');
+      .toBe('Confirm date · Tu, Sep 1, 2026, 8:00 PM');
   });
 
   it('uses the German control names and date wording', () => {

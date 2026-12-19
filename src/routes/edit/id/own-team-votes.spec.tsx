@@ -44,9 +44,9 @@ describe('OwnTeamVotes component', () => {
     expect(html)
       .toContain('<details id="own-team-votes" class="votes-details">');
     expect(html)
-      .toContain('<summary>Your Team Votes</summary>');
+      .toContain('<summary>Your team votes</summary>');
     expect(html)
-      .toContain('<caption class="visually-hidden">Your Team Votes</caption>');
+      .toContain('<caption class="visually-hidden">Your team votes</caption>');
     expect(html)
       .toContain('<th scope="col">Alice</th>');
     expect(html)

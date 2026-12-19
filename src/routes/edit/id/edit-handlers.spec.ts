@@ -74,7 +74,7 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
     .rejects
     .toMatchObject({
       status: 409,
-      message: 'Reopen the Postponement to Voting before adding Proposed Dates.',
+      message: 'Reopen the postponement to voting before adding proposed dates.',
     });
 
   expect((await app.store.get(session.id))?.session)
@@ -1836,7 +1836,7 @@ describe('edit handlers', () => {
         .toContain('error padding white-text');
       expect(html)
         .not
-        .toContain('Your Team Votes');
+        .toContain('Your team votes');
       // The success outcome is announced once via the shared OOB status element.
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Player added</p>');
@@ -1894,12 +1894,12 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('<section id="proposed-dates-management"');
       expect(html)
-        .toContain('<p>Proposed date added!</p>');
+        .toContain('<p>Proposed date added</p>');
       expect(html)
         .toContain('class="vote-dots"');
       // The success outcome is announced once via the shared OOB status element.
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date added!</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date added</p>');
       // The re-rendered generator keeps a populated (never empty) From/To
       // range formatted as locale tokens — today and today+4w for an anchorless
       // session under the fixed test clock.
@@ -2140,7 +2140,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
     });
 
     test('is a no-op for a date that is not accepted and announces the feedback', async () => {
@@ -2167,7 +2167,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
       expect(html)
         .not
         .toContain('Date confirmed');
@@ -2193,7 +2193,7 @@ describe('edit handlers', () => {
       expect(stored?.confirmedProposedDateId)
         .toBeUndefined();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
     });
 
     test('does not replace a confirmed date when a direct request targets another eligible date', async () => {
@@ -2226,7 +2226,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status">Only dates accepted by the Opponent Captain and left open for voting can be confirmed while the Postponement is in Voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
       expect(html)
         .not
         .toContain('Date confirmed');

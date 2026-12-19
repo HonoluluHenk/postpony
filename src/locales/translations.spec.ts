@@ -38,7 +38,33 @@ const PROPOSED_DATE_STATUS_KEYS = [
   'venue_occupancy_line_one',
 ] as const satisfies readonly TranslationKeys[];
 
+/**
+ * Phrases with "Sie"/"Ihr"/"Ihnen" that legitimately do not address the user.
+ * Key → the exact phrase allowed in that key; any other formal form still fails.
+ */
+const FORMAL_ADDRESS_ALLOWLIST: Partial<Record<TranslationKeys, string>> = {
+  // Third person plural ("the dates disappear"), not a form of address.
+  workflow_opponent_step2: 'Sie verschwinden',
+};
+const FORMAL_ADDRESS = /\b(?:Sie|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres|Ihnen)\b/gu;
+
 describe('translations registry', () => {
+  describe('copy rules', () => {
+    it.each(['en-US', 'de-CH'] as const)('%s contains no exclamation mark', (locale) => {
+      const offenders = Object.entries(translations[locale]).filter(([, text]) => text.includes('!'));
+      expect(offenders)
+        .toEqual([]);
+    });
+
+    it('addresses the user with "du" in German (no Sie/Ihr/Ihnen)', () => {
+      const offenders = Object.entries(translations['de-CH']).flatMap(([key, text]) =>
+        [...text.replace(FORMAL_ADDRESS_ALLOWLIST[key as TranslationKeys] ?? '\u0000', '').matchAll(FORMAL_ADDRESS)]
+          .map(([word]) => `${key}: ${word}`));
+      expect(offenders)
+        .toEqual([]);
+    });
+  });
+
   describe('Proposed Date schedule and venue status labels', () => {
     it('distinguishes team-schedule Clash results from Venue Occupancy in English and German', () => {
       expect(getTranslation('en-US', 'team_schedule_check_clean'))
@@ -85,7 +111,7 @@ describe('translations registry', () => {
       expect(translations['en-US'].proposed_dates_generate_help)
         .toBe('Fill in the time you want on each day; days without a time are skipped.');
       expect(translations['de-CH'].proposed_dates_generate_help)
-        .toBe('Tragen Sie die gewünschte Uhrzeit pro Tag ein; Tage ohne Uhrzeit werden übersprungen.');
+        .toBe('Trag die gewünschte Uhrzeit pro Tag ein; Tage ohne Uhrzeit werden übersprungen.');
     });
   });
 

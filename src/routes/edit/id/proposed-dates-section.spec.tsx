@@ -382,7 +382,7 @@ describe('ProposedDatesRail vote dots', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="vote-dots-label">Your Team Votes</span>');
+      .toContain('<span class="vote-dots-label">Your team votes</span>');
     expect(html)
       .toContain('<div class="vote-dots-group" role="list">');
     expect(html)
@@ -474,7 +474,7 @@ describe('ProposedDatesRail date actions', () => {
       .toContain('>Delete</button>');
   });
 
-  it('announces the Confirm Date control with its date', () => {
+  it('announces the Confirm date control with its date', () => {
     const session = buildSession({
       proposedDates: [
         aProposedDate({
@@ -488,10 +488,10 @@ describe('ProposedDatesRail date actions', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('aria-label="Confirm Date · Tu, Sep 1, 2026, 8:00 PM"');
+      .toContain('aria-label="Confirm date · Tu, Sep 1, 2026, 8:00 PM"');
     // The visible button text stays the plain control name.
     expect(html)
-      .toContain('>Confirm Date</button>');
+      .toContain('>Confirm date</button>');
   });
 
   it('keeps accessible names of two rows apart via their different dates', () => {
@@ -516,7 +516,7 @@ describe('ProposedDatesRail date actions', () => {
     // No bare control label appears without its date in an aria-label.
     expect(html)
       .not
-      .toMatch(/aria-label="(Delete|Allow voting|Confirm Date)"/);
+      .toMatch(/aria-label="(Delete|Allow voting|Confirm date)"/);
     expect(html)
       .toContain('aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM"');
     expect(html)
@@ -647,7 +647,7 @@ describe('ProposedDatesRail rail-level controls', () => {
     const html = renderToString(ProposedDatesRail(railProps(session, {success: true})));
 
     expect(html)
-      .toContain('Proposed date added!');
+      .toContain('Proposed date added');
   });
 });
 
@@ -719,11 +719,11 @@ describe('ProposedDatesRail restored vote tables', () => {
     expect(html)
       .toContain('<details id="own-team-votes" class="votes-details">');
     expect(html)
-      .toContain('<summary>Your Team Votes</summary>');
+      .toContain('<summary>Your team votes</summary>');
     expect(html)
-      .toMatch(/<details>\s*<summary><h3 id="vote-summary-home-title">Home Team Votes<\/h3><\/summary>/);
+      .toMatch(/<details>\s*<summary><h3 id="vote-summary-home-title">Home team votes<\/h3><\/summary>/);
     expect(html)
-      .toMatch(/<details>\s*<summary><h3 id="vote-summary-away-title">Away Team Votes<\/h3><\/summary>/);
+      .toMatch(/<details>\s*<summary><h3 id="vote-summary-away-title">Away team votes<\/h3><\/summary>/);
     // All three disclosures are closed by default: no `open` attribute on any.
     expect(html)
       .not
@@ -1061,7 +1061,7 @@ describe('ProposedDatesRail availability band collapse', () => {
       .toContain('<span>Full strength (7)</span>');
   });
 
-  it('keeps the Delete / Votable / Confirm Date controls inside the disclosure', () => {
+  it('keeps the Delete / Votable / Confirm date controls inside the disclosure', () => {
     const html = renderToString(ProposedDatesRail(railProps(nDates(7, false), {sort: 'availability'})));
 
     const detailsOpen = html.indexOf('<details class="availability-band">');

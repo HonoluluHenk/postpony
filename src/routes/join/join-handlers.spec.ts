@@ -74,7 +74,7 @@ describe('join handlers', () => {
       expect(response.status)
         .toBe(200);
       expect(body)
-        .toContain('Join the Postponement');
+        .toContain('Join the postponement');
       expect(body)
         .toContain('Select your name');
       expect(body)
@@ -596,7 +596,7 @@ describe('join handlers', () => {
         .toContain('name="vote-');
       expect(body)
         .not
-        .toContain('Vote Summary');
+        .toContain('Vote summary');
     });
 
     test('renders the confirmed-info view on the vote route when the session is Confirmed', async () => {
@@ -629,7 +629,7 @@ describe('join handlers', () => {
         .toContain('name="vote-');
       expect(body)
         .not
-        .toContain('Vote Summary');
+        .toContain('Vote summary');
     });
 
     test('renders the confirmed-info view on the join route when the session is Confirmed', async () => {
@@ -875,7 +875,7 @@ describe('join handlers', () => {
       expect(body)
         .toContain('<div role="status"');
       expect(body)
-        .toContain('Your votes have been saved!');
+        .toContain('Your votes have been saved');
     });
 
     test('ignores a malformed vote value instead of failing the no-JS submission', async () => {
@@ -926,7 +926,7 @@ describe('join handlers', () => {
         .toString();
 
       expect(html)
-        .toContain('<h2>Join the Postponement</h2>');
+        .toContain('<h2>Join the postponement</h2>');
     });
 
     test('defaults pending votes to empty, leaving the register action unpolluted', () => {

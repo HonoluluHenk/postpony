@@ -47,9 +47,9 @@ test.describe('Opponent Captain', () => {
       .toBeChecked();
 
     // No organizer affordances: propose, votable toggle, or confirm.
-    await expect(page.getByRole('button', {name: 'Add Proposed Date'}))
+    await expect(page.getByRole('button', {name: 'Add proposed date'}))
       .toHaveCount(0);
-    await expect(page.getByRole('button', {name: 'Confirm Date'}))
+    await expect(page.getByRole('button', {name: 'Confirm date'}))
       .toHaveCount(0);
     await expect(page.getByText('Allow voting'))
       .toHaveCount(0);

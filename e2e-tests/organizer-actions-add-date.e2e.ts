@@ -3,7 +3,7 @@ import { EditPage, JoinPage, OpponentPage } from './pages';
 import { setViewport } from './viewports';
 
 test.describe('Organizer actions', () => {
-  test('organizer can reach Add Proposed Date, the Generator, and sharing links from a long phone edit page', async ({page}) => {
+  test('organizer can reach Add proposed date, the Generator, and sharing links from a long phone edit page', async ({page}) => {
     // The 20-date session setup, navigation flow, and repeated axe scans need
     // more than the default 30-second budget under full-suite contention.
     test.slow();
@@ -21,8 +21,8 @@ test.describe('Organizer actions', () => {
       .toHaveCount(20);
 
     const actionsButton = page.getByRole('button', {name: 'Organizer actions', exact: true});
-    const datesHeading = page.getByRole('heading', {name: 'Proposed Dates', exact: true, level: 2});
-    const generatorSummary = page.getByText('Generate Proposed Dates', {exact: true}).last();
+    const datesHeading = page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2});
+    const generatorSummary = page.getByText('Generate proposed dates', {exact: true}).last();
     await expect(actionsButton)
       .toBeVisible();
     await expect(datesHeading)
@@ -40,8 +40,8 @@ test.describe('Organizer actions', () => {
       .toBe(true);
 
     const dialog = page.getByRole('dialog', {name: 'Organizer actions'});
-    const addDateLink = dialog.getByRole('link', {name: 'Add Proposed Date', exact: true});
-    const generatorLink = dialog.getByRole('link', {name: 'Generate Proposed Dates', exact: true});
+    const addDateLink = dialog.getByRole('link', {name: 'Add proposed date', exact: true});
+    const generatorLink = dialog.getByRole('link', {name: 'Generate proposed dates', exact: true});
     const sharingLinksLink = dialog.getByRole('link', {name: 'Sharing links', exact: true});
     const cancelButton = dialog.getByRole('button', {name: 'Cancel', exact: true});
 
@@ -260,9 +260,9 @@ test.describe('Organizer actions', () => {
       await localizedActionsButton.click();
 
       const localizedDialog = page.getByRole('dialog', {name: 'Organizer actions'});
-      await expect(localizedDialog.getByRole('link', {name: 'Add Proposed Date', exact: true}))
+      await expect(localizedDialog.getByRole('link', {name: 'Add proposed date', exact: true}))
         .toBeVisible();
-      await expect(localizedDialog.getByRole('link', {name: 'Generate Proposed Dates', exact: true}))
+      await expect(localizedDialog.getByRole('link', {name: 'Generate proposed dates', exact: true}))
         .toBeVisible();
       await expect(localizedDialog.getByRole('link', {name: 'Sharing links', exact: true}))
         .toBeVisible();

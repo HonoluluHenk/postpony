@@ -40,7 +40,7 @@ test.describe('Postponement Creation', () => {
       .toContainText('Sa, Aug 29, 2026, 4:00 PM');
 
     // 5. The schedule section heading is the renamed plain-language label.
-    await expect(page.getByRole('heading', {name: 'Proposed Dates', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Proposed dates', level: 2}))
       .toBeVisible();
 
     // 6. Verify the bookmark hint is displayed.

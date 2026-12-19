@@ -563,7 +563,7 @@ describe('OpponentPage schedule re-check', () => {
     expect(html)
       .toContain('/opponent/test-session/refresh-clashes');
     expect(html)
-      .toContain('Refresh Schedule Check');
+      .toContain('Refresh schedule check');
     expect(html)
       .toContain('aria-describedby="opponent-refresh-clash-tooltip"');
     expect(html)
@@ -582,7 +582,7 @@ describe('OpponentPage schedule re-check', () => {
       .toContain('refresh-clashes');
     expect(html)
       .not
-      .toContain('Refresh Schedule Check');
+      .toContain('Refresh schedule check');
   });
 
   it('offers no re-check button when no dates exist', () => {

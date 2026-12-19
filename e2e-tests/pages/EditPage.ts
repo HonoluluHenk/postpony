@@ -84,7 +84,7 @@ export class EditPage {
 
   // The redesign renders the single-line page headline (match + original
   // datetime) in the Layout h1, so the accessible name is the visible headline
-  // text rather than a fixed "Editing Postponement" string. Tests assert the
+  // text rather than a fixed "Editing postponement" string. Tests assert the
   // match/date via `toContainText`.
   get heading(): Locator {
     return this.page.getByRole('heading', {level: 1});
@@ -122,11 +122,11 @@ export class EditPage {
   }
 
   get homePlayerList(): Locator {
-    return this.page.getByRole('list', {name: 'Home Team'});
+    return this.page.getByRole('list', {name: 'Home team'});
   }
 
   get awayPlayerList(): Locator {
-    return this.page.getByRole('list', {name: 'Away Team'});
+    return this.page.getByRole('list', {name: 'Away team'});
   }
 
   playerItem(name: string): Locator {
@@ -141,18 +141,18 @@ export class EditPage {
       .filter({
         has: this.page.locator(`input[name="teamId"][value="${team}"]`),
       });
-    await form.getByLabel('New Player Name')
+    await form.getByLabel('New player name')
       .fill(name);
-    await form.getByRole('button', {name: 'Add Player'})
+    await form.getByRole('button', {name: 'Add player'})
       .click();
   }
 
   get proposedDateTimeInput(): Locator {
-    return this.page.getByLabel('Proposed Date & Time');
+    return this.page.getByLabel('Proposed date & time');
   }
 
   get addProposedDateButton(): Locator {
-    return this.page.getByRole('button', {name: 'Add Proposed Date'});
+    return this.page.getByRole('button', {name: 'Add proposed date'});
   }
 
   get pickerButton(): Locator {
@@ -177,7 +177,7 @@ export class EditPage {
   }
 
   get generateForm(): Locator {
-    return this.page.getByRole('form', {name: /^(Generate Proposed Dates|Termine vorschlagen \(Generator\))$/});
+    return this.page.getByRole('form', {name: /^(Generate proposed dates|Termine vorschlagen \(Generator\))$/});
   }
 
   // The date-cell is split across `.date-day/.date-num/.date-time/.date-year`
@@ -197,7 +197,7 @@ export class EditPage {
   // closes on phones (so the week rail is the first thing seen). Call this
   // before reading the time grid at a phone/tablet width.
   async openGenerateForm(): Promise<void> {
-    const summary = this.page.getByText(/^(Generate Proposed Dates|Termine vorschlagen \(Generator\))$/)
+    const summary = this.page.getByText(/^(Generate proposed dates|Termine vorschlagen \(Generator\))$/)
       .last();
     const isOpen = await summary.evaluate((element) => element.parentElement?.hasAttribute('open') ?? false);
     if (!isOpen) {
@@ -348,7 +348,7 @@ export class EditPage {
   }
 
   // A vote table in its disclosure, matched by its summary title
-  // ("Your Team Votes" / "Home Team Votes" / "Away Team Votes").
+  // ("Your team votes" / "Home team votes" / "Away team votes").
   votesDisclosure(title: string): Locator {
     return this.page.locator('.edit-votes details')
       .filter({has: this.page.locator('summary', {hasText: title})});
@@ -398,11 +398,11 @@ export class EditPage {
   }
 
   confirmButton(dateIndex: number): Locator {
-    // The accessible name carries the row's date ("Confirm Date · Tu, Sep 1,
+    // The accessible name carries the row's date ("Confirm date · Tu, Sep 1,
     // …"), so match on the control substring rather than the full name.
     return this.proposedDateRows
       .nth(dateIndex)
-      .getByRole('button', {name: 'Confirm Date'});
+      .getByRole('button', {name: 'Confirm date'});
   }
 
   deleteButton(dateIndex: number): Locator {
