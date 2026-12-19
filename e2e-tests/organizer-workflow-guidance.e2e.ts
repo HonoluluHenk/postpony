@@ -55,7 +55,7 @@ test.describe('Organizer workflow guidance', () => {
     await page.keyboard.press('Enter');
     await expect(workflowInstructions.getByRole('listitem'))
       .toHaveCount(5);
-    await expect(workflowInstructions.getByText(/Propose dates:/))
+    await expect(workflowInstructions.getByText('Propose dates.', {exact: true}))
       .toBeVisible();
     await expect(page)
       .toBeAccessible();
