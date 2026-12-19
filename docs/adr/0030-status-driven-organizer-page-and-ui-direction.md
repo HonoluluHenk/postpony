@@ -16,6 +16,8 @@ The Organizer's edit page showed every block in every status: bookmark box, work
 - **Voting:** sharing links as a compact row, then the Proposed Dates. Adding dates expands inline from a button at the heading.
 - **Confirmed:** the confirmed date is the page heading; other dates are collapsed.
 
+**Back to Draft when the last date goes** (user decision, 2026-12-19). Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`PostponementRules.deleteProposedDate`), so the page shows the Draft view through the normal status branch instead of an empty Voting view. This is the one domain-rule change of the redesign; it supersedes the spec's "no changes to status transitions" for this case. A Confirmed Postponement keeps its status.
+
 **Phone-first single column**, centred at about 46rem on desktop. No sidebar.
 
 **Layout over labels.** Grouping, order and one primary action carry the meaning. Secondary labels, helper text and section descriptions are added only where the layout cannot. Field labels and accessible names stay.
@@ -32,6 +34,7 @@ The Organizer's edit page showed every block in every status: bookmark box, work
 - Check chips are shown for exceptions only. "Not checked" keeps a chip, so no chip means checked and clear. This changes issue 04 of that spec.
 - Confirm stays disabled until the Opponent Captain accepts, as in issue 03, but the reason is stated once above the list instead of under every date.
 - The restyle changes every screenshot baseline once, including the captain and participant views before their layout is redone.
+- Voting with no Proposed Date no longer arises from a delete, so the Voting view has no empty state.
 - "How it works" stays at the top: open in Draft, closed from Voting on, with the Organizer's own choice remembered per browser.
 
 ## Alternatives considered

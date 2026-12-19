@@ -48,6 +48,12 @@
     }
   }
 
+  /* Confirmed: the date is the title, the match-up the line beneath it. */
+  .edit-head-matchup {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-lg);
+  }
+
   .edit-head-meta {
     display: flex;
     flex-wrap: wrap;
@@ -99,7 +105,7 @@
   }
 
   /* BeerCSS gives buttons a side margin; in the column every block starts on its left edge. */
-  .edit-grid > form > .button,
+  .confirmed-actions .button,
   .rail-head > .button,
   .edit-rail > .row .button {
     margin-inline: 0;
@@ -331,12 +337,6 @@
     .chip--clean {
       color: var(--chip-clean-fg);
       background: var(--chip-clean-bg);
-    }
-
-    .chip--warn {
-      color: var(--chip-warn-fg);
-      border-color: var(--warning);
-      background: var(--chip-warn-bg);
     }
 
     .chip--error {

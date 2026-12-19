@@ -96,7 +96,7 @@ test.describe('Clash checks', () => {
       .toBeAccessible();
   });
 
-  test('scrape-created match shows the venue occupancy count on the edit page', async ({page}) => {
+  test('scrape-created match counts venue occupancy for the poll without an edit-page chip below the limit', async ({page}) => {
     // 1. Scrape the return match (14.01.2027) where Ostermundigen is the home
     // team: the session then carries Ostermundigen's real club id (33282), so
     // the occupancy check fires against the club-meetings fixture.
@@ -124,24 +124,14 @@ test.describe('Clash checks', () => {
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    // This date is schedule-clean; its occupied venue remains a separate status.
+    // This date is schedule-clean. One other home match at the venue is below
+    // any limit (a single date has none), so the row shows no chip at all.
     const occupiedRow = editPage.proposedDateRows.nth(0);
-    await expect(occupiedRow.getByText(/Team schedule/))
+    await expect(occupiedRow.getByText(/Team schedule|Venue occupancy/))
       .toHaveCount(0);
-    const occupancyChip = occupiedRow.getByText('Venue occupancy: 1 other home match at this venue', {exact: true});
-    await expect(occupancyChip)
-      .toBeVisible();
     // Venue Occupancy alone is informational and does not close the date.
     await expect(editPage.hideButton(0))
       .toBeVisible();
-    // The occupancy count chip is painted with the informational warning
-    // container/on-container pair: at least one other match occupies the venue
-    // (Venue Occupancy > 0), deliberately distinct from the error clash tint,
-    // and meeting WCAG 2.2 AA text contrast (10.5:1).
-    await expect(occupancyChip)
-      .toHaveCSS('background-color', 'rgb(255, 224, 130)');
-    await expect(occupancyChip)
-      .toHaveCSS('color', 'rgb(61, 43, 0)');
 
     // 3. The participant poll folds the same count into the legend, without a
     // tooltip button.

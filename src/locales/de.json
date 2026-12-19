@@ -97,6 +97,7 @@
   "opponent_state_accepted": "Gegner-Kapitän: angenommen",
   "opponent_state_hidden": "Gegner-Kapitän: ausgeblendet",
   "opponent_state_open": "Gegner-Kapitän: noch nicht angenommen",
+  "other_proposed_dates": "Weitere vorgeschlagene Termine",
   "opponent_team_votes": "Stimmen der Mannschaft <%= it.team %>",
   "opponent_title": "Gegner-Kapitän",
   "opponent_votable": "Abstimmbar",

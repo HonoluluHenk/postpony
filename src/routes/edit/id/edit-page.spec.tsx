@@ -136,6 +136,92 @@ describe('EditPage page head', () => {
   });
 });
 
+describe('EditPage Confirmed view', () => {
+  const confirmed = (overrides: Parameters<typeof aSession>[0] = {}): Postponement =>
+    buildSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1', ...overrides});
+
+  it('makes the confirmed date the h1 and puts the match-up on the line beneath it', () => {
+    const html = renderToString(EditPage(baseProps({session: confirmed()})));
+
+    expect(html)
+      .toMatch(/<header id="edit-head" class="edit-head">\s*<h1>Tu September 1 8:00 PM 2026<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>/);
+    expect(html.match(/<h1[\s>]/g))
+      .toHaveLength(1);
+  });
+
+  it('leads the content with calendar export as the only filled button and Reopen as a secondary one', () => {
+    const html = renderToString(EditGrid(baseProps({session: confirmed()})));
+
+    const exportLink = html.indexOf('<a class="button" href="https://game-scheduler.localhost:3000/edit/test-session/calendar.ics"');
+    const reopen = html.indexOf('<button type="submit" class="button border">Reopen</button>');
+    // After the confirm swap, focus lands on the result (the h1), not on a closed section.
+    expect(html)
+      .toContain('<div id="edit-grid" class="edit-grid" data-focus-heading="#edit-head h1">');
+    expect(exportLink)
+      .toBeGreaterThan(html.indexOf('<div id="edit-grid"'));
+    expect(reopen)
+      .toBeGreaterThan(exportLink);
+    expect(html.indexOf('Sharing links'))
+      .toBeGreaterThan(reopen);
+    expect(html.match(/calendar\.ics/g))
+      .toHaveLength(1);
+    // No other filled control: the export link is the one `class="button"` outside the delete dialogs.
+    const withoutDialogs = html.replace(/<dialog[\s\S]*?<\/dialog>/g, '');
+    expect(withoutDialogs.match(/class="button"/g))
+      .toHaveLength(1);
+  });
+
+  it('shows the confirm clash warning above the closed sections', () => {
+    const html = renderToString(EditGrid({...baseProps({session: confirmed()}), confirmClashWarning: true}));
+
+    expect(html.indexOf('confirm-clash-warning'))
+      .toBeGreaterThan(-1);
+    expect(html.indexOf('confirm-clash-warning'))
+      .toBeLessThan(html.indexOf('Sharing links'));
+  });
+
+  it('puts the other proposed dates, without the confirmed one, in a closed section', () => {
+    const html = renderToString(EditGrid(baseProps({session: confirmed()})));
+
+    expect(html)
+      .toContain('<details id="proposed-dates-management" class="edit-section edit-rail"><summary><h2>Other proposed dates</h2></summary>');
+    expect(html)
+      .not
+      .toContain('<h2>Proposed dates</h2>');
+    expect(html)
+      .not
+      .toContain('<h4 class="visually-hidden">Tu, Sep 1, 2026, 8:00 PM</h4>');
+    expect(html)
+      .toContain('<h4 class="visually-hidden">Tu, Sep 8, 2026, 8:00 PM</h4>');
+    expect(html)
+      .toContain('<details id="votes-by-player" class="edit-section"><summary>');
+    expect(html)
+      .toContain('<details id="players" class="edit-section"><summary>');
+  });
+
+  it('leaves the other proposed dates out when the confirmed date is the only one', () => {
+    // lodash merge cannot shorten an array, so drop the second date by spreading.
+    const session = confirmed();
+    const html = renderToString(EditGrid(baseProps({session: {...session, proposedDates: session.proposedDates.slice(0, 1)}})));
+
+    expect(html)
+      .not
+      .toContain('proposed-dates-management');
+    expect(html)
+      .toContain('calendar.ics');
+  });
+
+  it('falls back to the match-up as h1 when the confirmed date is gone', () => {
+    const html = renderToString(EditPage(baseProps({session: confirmed({confirmedProposedDateId: 'deleted'})})));
+
+    expect(html)
+      .toContain('<h1>Home Team vs Guest Team</h1>');
+    expect(html)
+      .not
+      .toContain('edit-head-matchup');
+  });
+});
+
 describe('EditPage reduced-strength player range', () => {
   it('shows the match-format range in the workflow tip and band tooltip', () => {
     const session = buildSession({
@@ -434,28 +520,6 @@ describe('EditPage Draft view', () => {
       .toContain('<button type="submit">Generate</button>');
     expect(html)
       .toContain('<button type="submit" id="add-proposed-date-submit" class="button border">');
-  });
-});
-
-describe('EditPage Voting view without dates', () => {
-  it('says there are no proposed dates and offers both add forms', () => {
-    const session = {...buildSession(), proposedDates: [], votes: []};
-    const html = renderToString(EditGrid(baseProps({session})));
-
-    expect(html)
-      .toContain('aria-expanded="true"');
-    expect(html)
-      .not
-      .toMatch(/id="add-dates-panel"[^>]*hidden/);
-
-    expect(html)
-      .toContain('No dates have been proposed yet.');
-    expect(html)
-      .toContain('id="proposedDateTime"');
-    expect(html)
-      .toContain('id="fromDate"');
-    expect(html)
-      .toContain('Sharing links');
   });
 });
 

@@ -446,6 +446,29 @@ describe('initFocusManagement', () => {
     expect(document.activeElement?.textContent).toBe('Proposed dates');
   });
 
+  it('lands on the page h1 when the grid names it (Confirmed leads with the confirmed date)', () => {
+    const head = document.createElement('header');
+    head.id = 'edit-head';
+    head.innerHTML = '<h1>Tu September 1 8:00 PM 2026</h1>';
+    const grid = document.createElement('div');
+    grid.id = 'edit-grid';
+    grid.dataset.focusHeading = '#edit-head h1';
+    grid.innerHTML = '<section><h2>Sharing links</h2></section>'
+      + '<details id="proposed-dates-management"><summary><h2>Other proposed dates</h2></summary></details>';
+    document.body.append(head, grid);
+    cleanup = () => {
+      head.remove();
+      grid.remove();
+    };
+
+    grid.dispatchEvent(new CustomEvent('htmx:afterSettle', {
+      bubbles: true,
+      detail: {elt: grid},
+    }));
+
+    expect(document.activeElement?.textContent).toBe('Tu September 1 8:00 PM 2026');
+  });
+
   it('does not steal focus htmx restored to a control inside the section', () => {
     const el = document.createElement('div');
     el.id = 'proposed-dates-management';

@@ -47,7 +47,7 @@ H -->> B: redirect to /edit/:id?organizerPassword=…
 end
 ```
 
-The organizer-captain password is verified on every edit GET and POST (`edit-auth.ts`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message.
+The organizer-captain password is verified on every edit GET and POST (`edit-auth.ts`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
 
 The `save(updated, version)` above is optimistic-locked: it writes only when the stored `version` still equals the one this request loaded, and bumps it. If a rival writer saved in between, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice out-of-band into `#error-container` (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
 
@@ -55,7 +55,7 @@ Proposing dates branches on `generate === 'tuple'` (single date vs generator). T
 
 ### 6.2.1 "Add dates"
 
-From Voting on, the "Proposed dates" heading carries an "Add dates" disclosure button (`aria-expanded`, `aria-controls="add-dates-panel"`). The panel under the heading holds the generator and the single-date form (each under an `h3`). `initDisclosureButtons` in `ui.js` (delegated on `document`, so swapped-in buttons work) toggles the panel's `hidden` and, on opening, focuses its first field. The panel is server-rendered closed, except in responses to an add-form submit (`addDatesOpen`, set by `proposed-dates-post.ts` for successes and errors alike, so the result stays visible and HTMX can restore focus by id) and when no date is left. Confirmed renders neither button nor panel.
+From Voting on, the "Proposed dates" heading carries an "Add dates" disclosure button (`aria-expanded`, `aria-controls="add-dates-panel"`). The panel under the heading holds the generator and the single-date form (each under an `h3`). `initDisclosureButtons` in `ui.js` (delegated on `document`, so swapped-in buttons work) toggles the panel's `hidden` and, on opening, focuses its first field. The panel is server-rendered closed, except in responses to an add-form submit (`addDatesOpen`, set by `proposed-dates-post.ts` for successes and errors alike, so the result stays visible and HTMX can restore focus by id). Confirmed renders neither button nor panel.
 
 ## 6.3 Join and vote
 

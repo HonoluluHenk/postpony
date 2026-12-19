@@ -959,18 +959,43 @@ describe('postponement', () => {
         .toBeUndefined();
     });
 
-    test('leaves the status untouched when deleting the last proposed date', () => {
+    test('moves a Voting Postponement back to Draft when its last proposed date is deleted', () => {
       const session = aSession({
         status: 'Voting',
+        reopenCount: 1,
         proposedDates: [aProposedDate({id: 'pd-1'})],
+        votes: [aVote({id: 'v1', proposedDateId: 'pd-1'})],
+      });
+
+      const updated = new FakePostponementRules().deleteProposedDate(session, 'pd-1');
+
+      expect(updated)
+        .toMatchObject({status: 'Draft', proposedDates: [], votes: [], reopenCount: 1});
+    });
+
+    test('keeps Voting while other proposed dates remain', () => {
+      const session = aSession({
+        status: 'Voting',
+        proposedDates: [aProposedDate({id: 'pd-1'}), aProposedDate({id: 'pd-2'})],
       });
 
       const updated = new FakePostponementRules().deleteProposedDate(session, 'pd-1');
 
       expect(updated.status)
         .toBe('Voting');
-      expect(updated.proposedDates)
-        .toHaveLength(0);
+    });
+
+    test('leaves a Confirmed status untouched when its last proposed date is deleted', () => {
+      const session = aSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: 'pd-1',
+        proposedDates: [aProposedDate({id: 'pd-1'})],
+      });
+
+      const updated = new FakePostponementRules().deleteProposedDate(session, 'pd-1');
+
+      expect(updated.status)
+        .toBe('Confirmed');
     });
   });
 

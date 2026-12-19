@@ -369,6 +369,11 @@ export class EditPage {
       .getByRole('listitem');
   }
 
+  // Confirmed: the Proposed Dates other than the confirmed one, in a closed disclosure.
+  get otherProposedDates(): Locator {
+    return this.disclosure('Other proposed dates');
+  }
+
   // ---- "Votes by player": one closed disclosure, a table per team named after the team. ----
   get votesByPlayer(): Locator {
     return this.disclosure('Votes by player');

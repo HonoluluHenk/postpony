@@ -252,34 +252,42 @@ describe('ProposedDatesRail check chips', () => {
                  + '<span class="chip chip--error">Venue occupancy: 1 other home match at this venue</span>');
   });
 
-  it('renders a busy venue below its limit as a warning chip with the count', () => {
+  it('renders no chip for a busy venue below its limit or without a limit', () => {
     const session = buildSession({
-      proposedDates: [at('pd-occ-warn', '01', {
+      proposedDates: [
+        at('pd-occ-below', '01', {
+          clashes: {home: [], away: []},
+          venueOccupancyLimit: 3,
+          venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+        }),
+        at('pd-occ-no-limit', '08', {
+          clashes: {home: [], away: []},
+          venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-08T19:30'}]},
+        }),
+      ],
+    });
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html)
+      .not
+      .toContain('class="date-chips"');
+    expect(html)
+      .not
+      .toContain('Venue occupancy');
+  });
+
+  it('renders the plural occupancy line at the limit', () => {
+    const session = buildSession({
+      proposedDates: [at('pd-occ-two', '01', {
         clashes: {home: [], away: []},
-        venueOccupancyLimit: 3,
+        venueOccupancyLimit: 2,
         venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
       })],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--warn">Venue occupancy: 2 other home matches at this venue</span>');
-    expect(html)
-      .not
-      .toContain('Team schedule');
-  });
-
-  it('renders the single-match occupancy line for a count of one', () => {
-    const session = buildSession({
-      proposedDates: [at('pd-occ-one', '01', {
-        clashes: {home: [], away: []},
-        venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-      })],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-
-    expect(html)
-      .toContain('<span class="chip chip--warn">Venue occupancy: 1 other home match at this venue</span>');
+      .toContain('<span class="chip chip--error">Venue occupancy: 2 other home matches at this venue</span>');
   });
 });
 
@@ -300,6 +308,26 @@ describe('ProposedDatesRail Opponent Captain acceptance', () => {
       .toContain('<span class="date-opponent">Opponent captain: not accepted yet</span>');
     expect(rowHtml(html, 'pd-opponent-off'))
       .toContain('<span class="date-opponent">Opponent captain: hidden</span>');
+  });
+
+  it('dims a date the Opponent Captain hid, without the Organizer\'s "Hidden" mark', () => {
+    const session = buildSession({
+      proposedDates: [
+        at('pd-open', '01'),
+        at('pd-opponent-off', '08', {opponentVotable: false}),
+      ],
+    });
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html)
+      .toMatch(/<article class="date-row date-row--hidden"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 8/);
+    expect(html)
+      .toMatch(/<article class="date-row"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 1/);
+    expect(rowHtml(html, 'pd-opponent-off'))
+      .not
+      .toContain('date-hidden-mark');
+    expect(rowHtml(html, 'pd-opponent-off'))
+      .toContain('>Hide</button>');
   });
 });
 
@@ -594,33 +622,12 @@ describe('ProposedDatesRail rail-level controls', () => {
       .toContain('click-tt.ch schedules for clashes with these dates.');
   });
 
-  it('shows the empty message when no dates have been proposed', () => {
-    const session = aSession({
-      homeTeam: 'Home Team',
-      guestTeam: 'Guest Team',
-      homeTeamIdentity: identities.home,
-      guestTeamIdentity: identities.away,
-      players: [
-        aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-
-    expect(html)
-      .toContain('No dates have been proposed yet.');
-  });
-
-  it('announces a refresh failure and a confirm-clash warning when set', () => {
+  it('announces a refresh failure when set', () => {
     const session = buildSession();
-    const html = renderToString(ProposedDatesRail(railProps(session, {
-      refreshError: true,
-      confirmClashWarning: true,
-    })));
+    const html = renderToString(ProposedDatesRail(railProps(session, {refreshError: true})));
 
     expect(html)
       .toContain('Couldn&#39;t refresh the schedule check — showing the previous results.');
-    expect(html)
-      .toContain('A scheduled game clashes with this date.');
   });
 
   it('warns that the clash data is stale when the last check failed transiently', () => {

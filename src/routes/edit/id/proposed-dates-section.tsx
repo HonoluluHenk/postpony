@@ -62,6 +62,8 @@ export type EditPartialsData = OwnTeamView & {
   matchFormat: MatchFormat;
   status: PostponementStatus;
   reopenCount: number;
+  /** The date the Postponement is (or was, before a reopen) confirmed on. */
+  confirmedProposedDateId?: string;
   /** Which team the organizer belongs to; drives the "Available" sort. */
   organizerTeam: Team;
   homeTeam?: string;
@@ -200,13 +202,26 @@ export function dateParts(iso: string, locale: AppLocale): { day: string; date: 
   };
 }
 
+/** The date parts on one line, e.g. "Th January 14 8:00 PM 2027": the page head's dates. */
+export function datePartsLine(iso: string, locale: AppLocale): string {
+  return Object.values(dateParts(iso, locale))
+    .join(' ');
+}
+
+/** The confirmed date's row while Confirmed; undefined otherwise (a reopen keeps the id as history). */
+export function confirmedRow(props: Pick<EditPartialsData, 'status' | 'confirmedProposedDateId' | 'proposedDates'>): ProposedDateTallyItem | undefined {
+  return props.status === 'Confirmed'
+         ? props.proposedDates.find((row) => row.id === props.confirmedProposedDateId)
+         : undefined;
+}
+
 /** A Proposed Date can be confirmed once both sides leave it open and the Opponent Captain accepted it. */
 function confirmable(row: ProposedDateTallyItem): boolean {
   return row.votable && row.opponentVotable && row.accepted;
 }
 
 /**
- * Chips only for exceptions (a Clash, a busy venue) and for "not checked", so
+ * Chips only for exceptions (a Clash, Venue Occupancy at its limit) and for "not checked", so
  * a date without chips is checked and clear. Clash and Venue Occupancy stay
  * separate chips.
  */
@@ -235,13 +250,10 @@ function DateChips(props: {
   }
   if (row.venueOccupancy === undefined) {
     chips.push(<span class="chip">{t('venue_occupancy_not_checked')}</span>);
-  } else if (row.venueOccupancy.count > 0) {
-    const occupancyClass = row.venueOccupancyLimit !== undefined
-                           && row.venueOccupancy.count >= row.venueOccupancyLimit
-                           ? 'chip--error'
-                           : 'chip--warn';
+  } else if (row.venueOccupancyLimit !== undefined && row.venueOccupancy.count >= row.venueOccupancyLimit) {
+    // Only at the limit; a busy venue below it (or without a limit) is no exception.
     chips.push(
-      <span class={`chip ${occupancyClass}`}>
+      <span class="chip chip--error">
         {row.venueOccupancy.count === 1
          ? t('venue_occupancy_line_one')
          : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
@@ -591,29 +603,51 @@ export function AddDateForm(props: {
   );
 }
 
-export function ProposedDatesRail(props: EditGridProps): JSX.Element {
+/** The calendar export link; filled only where it is the view's main action (Confirmed). */
+export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessionId' | 't'> & { primary?: boolean }): JSX.Element {
+  return (
+    <a class={props.primary ? 'button' : 'button border'} href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`}
+       hx-boost="false" data-no-spinner>
+      <i aria-hidden="true">download</i>
+      {props.t('export_calendar')}
+    </a>
+  );
+}
+
+/**
+ * The Proposed Dates with their list actions. In Confirmed the export moved
+ * to the page's main action, and the rest is history: the other dates sit in
+ * a closed disclosure, and there is none when only the confirmed date exists.
+ */
+export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
   const confirmed = props.status === 'Confirmed';
   const canCreateDates = canCreateProposedDates(props.status);
-  // With no date left there is nothing to scroll past, so the forms stay open.
-  const addDatesOpen = props.addDatesOpen === true || props.proposedDates.length === 0;
+  const addDatesOpen = props.addDatesOpen === true;
   const sort = props.sort;
-  const rows = sortedRows(props.proposedDates);
+  const confirmedId = confirmedRow(props)?.id;
+  const visibleDates = props.proposedDates.filter((row) => row.id !== confirmedId);
+  if (confirmed && visibleDates.length === 0) {
+    return null;
+  }
+  const rows = sortedRows(visibleDates);
   const groups = sort === 'availability'
                  ? groupByAvailabilityBands(rows, props.availabilityBands, props.t)
                  : groupByWeek(rows, props.locale, props.t);
 
-  return (
-    <section id="proposed-dates-management" class="edit-rail">
-      <div class="rail-head">
-        <h2>{props.t('proposed_dates_management')}</h2>
-        {canCreateDates ? (
-          <button type="button" class="button border add-dates-toggle" aria-expanded={String(addDatesOpen)}
-                  aria-controls="add-dates-panel">
-            <i aria-hidden="true">expand_more</i>
-            {props.t('add_dates')}
-          </button>
-        ) : null}
-      </div>
+  const content = (
+    <>
+      {confirmed ? null : (
+        <div class="rail-head">
+          <h2>{props.t('proposed_dates_management')}</h2>
+          {canCreateDates ? (
+            <button type="button" class="button border add-dates-toggle" aria-expanded={String(addDatesOpen)}
+                    aria-controls="add-dates-panel">
+              <i aria-hidden="true">expand_more</i>
+              {props.t('add_dates')}
+            </button>
+          ) : null}
+        </div>
+      )}
       {canCreateDates ? (
         <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
           <h3>{props.t('proposed_dates_generate_section')}</h3>
@@ -626,13 +660,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         </div>
       ) : null}
       <div class="row wrap mt-2">
-        {props.proposedDates.some((pd) => pd.votable) ? (
-          <a class="button border" href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`} hx-boost="false"
-             data-no-spinner>
-            <i aria-hidden="true">download</i>
-            {props.t('export_calendar')}
-          </a>
-        ) : null}
+        {!confirmed && props.proposedDates.some((pd) => pd.votable) ? <ExportCalendarLink {...props}/> : null}
         {props.clashCheckable && props.proposedDates.length > 0 ? (
           <div class="refresh-check-tooltip">
             <button type="button" class="button border"
@@ -651,14 +679,8 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
       {props.refreshError ? <p class="error mt-2" role="alert">{props.t('clash_check_refresh_failed')}</p> : null}
       {props.clashDataStale && !props.refreshError ? <p class="error mt-2"
                                                         role="alert">{props.t('clash_data_stale')}</p> : null}
-      {props.confirmClashWarning ? (
-        <p class="confirm-clash-warning mt-2">
-          <i aria-hidden="true">warning</i>
-          {props.t('clash_check_confirm_warning')}
-        </p>
-      ) : null}
 
-      {props.proposedDates.length > 1 ? <SortControl sort={sort} t={props.t}
+      {visibleDates.length > 1 ? <SortControl sort={sort} t={props.t}
                                                      selectUrl={withOrganizerPassword(`/edit/${props.sessionId}`, props.organizerPassword)}
                                                      target="#edit-grid"/> : null}
 
@@ -670,7 +692,9 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         const rows = group.rows.map((row) => {
           const parts = dateParts(row.dateTimeRange.start, props.locale);
           const hasClashes = isDateClashing(row.clashes);
-          const rowClass = `date-row${row.votable ? '' : ' date-row--hidden'}${hasClashes ? ' clash-row' : ''}`;
+          // Dimmed when either side hid it; only the Organizer's own Hide adds the "Hidden" mark.
+          const dimmed = !row.votable || !row.opponentVotable;
+          const rowClass = `date-row${dimmed ? ' date-row--hidden' : ''}${hasClashes ? ' clash-row' : ''}`;
           return (
             <article key={row.id} class={rowClass} role={hasClashes ? 'group' : undefined}
                      aria-label={hasClashes ? props.t('team_schedule_clash_row_label', {date: row.display}) : undefined}>
@@ -720,10 +744,15 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         );
       })}
 
-      {props.proposedDates.length === 0 ? (
-        <p class="muted mt-2">{props.t('proposed_dates_none')}</p>
-      ) : null}
+    </>
+  );
 
-    </section>
+  return confirmed ? (
+    <details id="proposed-dates-management" class="edit-section edit-rail">
+      <summary><h2>{props.t('other_proposed_dates')}</h2></summary>
+      {content}
+    </details>
+  ) : (
+    <section id="proposed-dates-management" class="edit-rail">{content}</section>
   );
 }

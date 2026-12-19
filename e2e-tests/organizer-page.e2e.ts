@@ -7,6 +7,7 @@ import { waitForIdle } from './wait-for-idle';
 
 const MATCHUP = 'Ostermundigen vs Thun';
 const ORIGINAL_DATE = /^Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
+const CONFIRMED_DATE = 'Th March 5 8:00 PM 2026';
 
 async function box(locator: Locator): Promise<{ x: number; y: number; height: number }> {
   const found = await locator.boundingBox();
@@ -22,8 +23,14 @@ async function box(locator: Locator): Promise<{ x: number; y: number; height: nu
  * the sections stack in one column, and nothing scrolls sideways.
  */
 async function expectSingleColumnPage(page: Page, editPage: EditPage, status: string): Promise<void> {
+  // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   await expect(editPage.heading)
-    .toHaveText(MATCHUP);
+    .toHaveText(status === 'Confirmed' ? CONFIRMED_DATE : MATCHUP);
+  if (status === 'Confirmed') {
+    const matchUp = page.getByText(MATCHUP, {exact: true});
+    expect((await box(matchUp)).y)
+      .toBeGreaterThanOrEqual((await box(editPage.heading)).y + (await box(editPage.heading)).height - 1);
+  }
   const date = page.getByText(ORIGINAL_DATE);
   await expect(date)
     .toBeVisible();
@@ -54,7 +61,10 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
     ]
                    : [
       page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}),
-      page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
+      // Confirmed: the other dates are history in a closed disclosure.
+      status === 'Confirmed'
+      ? editPage.otherProposedDates
+      : page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
       // The two closed disclosures; their h2 sits after the disclosure chevron.
       editPage.votesByPlayer,
       editPage.playersDisclosure,
@@ -102,7 +112,7 @@ test.describe('Organizer page: one column', () => {
   });
 
   test('Confirmed, reached by an HTMX update that also re-renders the page head', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T20:00']);
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);

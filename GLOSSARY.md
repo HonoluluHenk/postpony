@@ -21,7 +21,7 @@ The primary entity: one postponed match, from draft to a confirmed new date. Per
     - `setVotable` — toggle whether either team may vote on a Proposed Date (formerly `setVotableByOpponent`, now symmetric for home and away).
     - `confirmDate` — lock a Proposed Date as final: sets `confirmedProposedDateId` and moves to `Confirmed`; a no-op for dates that are not `votable`, not `accepted`, or not `opponentVotable`.
         - `reopen` — soft-reopen a Confirmed session back to `Voting`; `reopenCount` + 1, history/votes/flags preserved.
-        - `deleteProposedDate` — delete a Proposed Date; cascade-deletes its Votes and clears a dangling `confirmedProposedDateId` if that date was the confirmed-history date. A no-op for an unknown date id; status is left untouched.
+        - `deleteProposedDate` — delete a Proposed Date; cascade-deletes its Votes and clears a dangling `confirmedProposedDateId` if that date was the confirmed-history date. A no-op for an unknown date id. Deleting the last date of a Voting Postponement moves it back to `Draft` (ADR-0030); other statuses are left untouched.
         - `removePlayer` — remove a roster Player; cascade-deletes their Votes.
     - `setOpponentVotable` — toggle a Proposed Date's `opponentVotable` flag (only on votable dates).
     - `setAccepted` — toggle a Proposed Date's `accepted` flag.
@@ -128,4 +128,4 @@ The user-facing language/region, one of `de-CH | fr-CH | it-CH | en-US` (default
 
 ## Status
 
-The lifecycle of a Postponement: `Draft → Voting → Confirmed`. A Postponement starts in Draft, moves to Voting with its first Proposed Date, and becomes Confirmed when the Organizer locks a date; additional dates may be created only in Draft or Voting, so the Organizer must reopen a Confirmed Postponement to Voting before proposing again (`reopenCount` + 1).
+The lifecycle of a Postponement: `Draft → Voting → Confirmed`. A Postponement starts in Draft, moves to Voting with its first Proposed Date (and back to Draft when its last one is deleted), and becomes Confirmed when the Organizer locks a date; additional dates may be created only in Draft or Voting, so the Organizer must reopen a Confirmed Postponement to Voting before proposing again (`reopenCount` + 1).

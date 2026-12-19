@@ -560,7 +560,8 @@ export class PostponementRules {
   /**
    * Deletes a Proposed Date and cascade-deletes its Votes. A no-op for an unknown
    * date id, so deleting twice or deleting a never-existing date leaves the session
-   * unchanged. Status is left untouched: the organizer decides what happens next.
+   * unchanged. Deleting the last date of a Voting Postponement moves it back to
+   * Draft (ADR-0030), mirroring `proposeDate`'s Draft→Voting; other statuses stay.
    * If the deleted date is the confirmed-history date (after a reopen), the dangling
    * `confirmedProposedDateId` is cleared with it.
    */
@@ -571,9 +572,11 @@ export class PostponementRules {
     if (!session.proposedDates.some((pd) => pd.id === proposedDateId)) {
       return session;
     }
+    const proposedDates = session.proposedDates.filter((pd) => pd.id !== proposedDateId);
     return {
       ...session,
-      proposedDates: session.proposedDates.filter((pd) => pd.id !== proposedDateId),
+      status: session.status === 'Voting' && proposedDates.length === 0 ? 'Draft' : session.status,
+      proposedDates,
       votes: session.votes.filter((v) => v.proposedDateId !== proposedDateId),
       confirmedProposedDateId:
         session.confirmedProposedDateId === proposedDateId

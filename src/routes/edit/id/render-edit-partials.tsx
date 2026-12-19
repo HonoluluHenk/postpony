@@ -11,7 +11,7 @@ import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructi
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { buildOwnTeamView } from './own-team-view';
-import { dateParts, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
+import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 
 /**
  * Shared shape for the edit page and the HTMX partials: the session-derived display
@@ -58,9 +58,9 @@ export function buildEditPartialsData(
     organizerTeam: session.organizerTeam,
     homeTeam: session.homeTeam,
     guestTeam: session.guestTeam,
+    confirmedProposedDateId: session.confirmedProposedDateId,
     originalMatchDateTimeDisplay: session.originalMatchDateTime
-                                  ? Object.values(dateParts(session.originalMatchDateTime, locale))
-                                    .join(' ')
+                                  ? datePartsLine(session.originalMatchDateTime, locale)
                                   : '',
     sort,
     availabilityBands: rules.availabilityRanking(session, session.organizerTeam)

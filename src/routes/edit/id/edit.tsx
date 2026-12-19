@@ -9,7 +9,15 @@ import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
 import { inviteLinkLabels } from './invite-link-labels';
-import { EditAddDateForm, EditGenerateForm, type EditGridProps, ProposedDatesRail } from './proposed-dates-section';
+import {
+  confirmedRow,
+  datePartsLine,
+  EditAddDateForm,
+  EditGenerateForm,
+  type EditGridProps,
+  ExportCalendarLink,
+  ProposedDatesRail,
+} from './proposed-dates-section';
 import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
 import { VotesByPlayer } from './votes-by-player';
@@ -75,9 +83,17 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * re-render it out of band (`statusChanged`).
  */
 export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Element {
+  const matchUp = matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '');
+  // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
+  const confirmedDate = confirmedRow(props);
   return (
     <header id="edit-head" class="edit-head" hx-swap-oob={props.isOob ? 'true' : undefined}>
-      <h1>{matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '')}</h1>
+      {confirmedDate ? (
+        <>
+          <h1>{datePartsLine(confirmedDate.dateTimeRange.start, props.locale)}</h1>
+          <p class="edit-head-matchup">{matchUp}</p>
+        </>
+      ) : <h1>{matchUp}</h1>}
       <div class="edit-head-meta">
         {props.originalMatchDateTimeDisplay ? <span>{props.originalMatchDateTimeDisplay}</span> : null}
         <StatusChip status={props.status} t={props.t}/>
@@ -107,13 +123,24 @@ export function EditGrid(props: EditPageProps): JSX.Element {
     );
   }
 
+  const confirmed = props.status === 'Confirmed';
   return (
-    <div id="edit-grid" class="edit-grid">
-      {props.status === 'Confirmed' ? (
-        <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/reopen`, props.organizerPassword)}
-              hx-target="#edit-grid">
-          <button type="submit" class="button border">{props.t('reopen')}</button>
-        </form>
+    <div id="edit-grid" class="edit-grid" data-focus-heading={confirmed ? '#edit-head h1' : undefined}>
+      {confirmed ? (
+        // The result's actions: put it in the calendar (the one filled button), or go back to Voting.
+        <div class="row wrap confirmed-actions">
+          {props.proposedDates.some((row) => row.votable) ? <ExportCalendarLink {...props} primary/> : null}
+          <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/reopen`, props.organizerPassword)}
+                hx-target="#edit-grid">
+            <button type="submit" class="button border">{props.t('reopen')}</button>
+          </form>
+        </div>
+      ) : null}
+      {props.confirmClashWarning ? (
+        <p class="confirm-clash-warning">
+          <i aria-hidden="true">warning</i>
+          {props.t('clash_check_confirm_warning')}
+        </p>
       ) : null}
       <section class="edit-section sharing-row">
         <h2>{props.t('sharing_links')}</h2>

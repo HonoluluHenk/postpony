@@ -152,8 +152,6 @@ Semantic tint pairs for the edit-page chips. The warn pair reuses the MD3 warnin
 |--------------------|--------------------------|
 | `--chip-clean-bg`  | `var(--surface-container-lowest)` |
 | `--chip-clean-fg`  | `var(--on-surface-variant)`       |
-| `--chip-warn-bg`   | `var(--warning-container)`    |
-| `--chip-warn-fg`   | `var(--on-warning-container)` |
 | `--chip-error-bg`  | `#fdecec`                |
 | `--chip-error-fg`  | `var(--error)`           |
 
@@ -268,7 +266,7 @@ Add to `design-tokens.css` when:
 
 - BeerCSS declares `--primary` with `#6750a4` (its default). Our `design-tokens.css` overrides it via the `@layer` cascade (`design` > `vendor`), so `var(--primary)` resolves to `#1a237e` everywhere.
 - The heading size chain uses `calc()` on top of a `clamp()` base — `--h6-size` expands to a nested `calc()` string in DevTools but resolves to `~1.0258rem` once `--h1-size` hits its `2rem` ceiling.
-- `--space-5` (`1.5rem`) is aliased as `.mt-4` margin-top utility for backward compatibility with templates.- `--chip-warn-bg` / `--chip-warn-fg` point at `--warning-container` / `--on-warning-container`; retheming the warning pair moves the chip with it.
+- `--space-5` (`1.5rem`) is aliased as `.mt-4` margin-top utility for backward compatibility with templates.
 - `--overlay` from BeerCSS is `rgb(0 0 0 / .5)`; the spinner uses custom `--spinner-overlay` at `0.25` opacity because the default is too heavy for a loading overlay.
 
 ## Relative paths

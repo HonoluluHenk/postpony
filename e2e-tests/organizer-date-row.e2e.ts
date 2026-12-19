@@ -118,9 +118,10 @@ test.describe('Organizer page: Proposed Date row', () => {
       .toHaveText('Status: Confirmed');
   });
 
-  test('chips only for exceptions: a clear date has none, a Clash or a busy venue has one', async ({page}) => {
+  test('chips only for exceptions: a Clash has one, a clear date and a venue below its limit have none', async ({page}) => {
     // 10.10.2026 is clear; 04.12.2026 clashes with Burgdorf vs Thun; 30.03.2027
-    // at venue 3 overlaps another Ostermundigen home match.
+    // at venue 3 overlaps another Ostermundigen home match, but a single date
+    // has no Venue Occupancy Limit, so that is no exception.
     const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-12-04T18:00']);
     await editPage.openAddDates();
     await editPage.proposedDateTimeInput.fill('03/30/2027 08:00 pm');
@@ -143,7 +144,7 @@ test.describe('Organizer page: Proposed Date row', () => {
       await expect(clash.getByText(CHECK_CHIP))
         .toHaveText(['Team schedule clash (away): 7:30 PM vs Burgdorf']);
       await expect(busy.getByText(CHECK_CHIP))
-        .toHaveText(['Venue occupancy: 1 other home match at this venue']);
+        .toHaveCount(0);
     }
 
     await expect(page)

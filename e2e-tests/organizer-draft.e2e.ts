@@ -109,21 +109,24 @@ test.describe('Organizer page: Draft', () => {
       .toContain('Generate');
   });
 
-  test('deleting the last date in Voting says there are none and offers both add forms', async ({page}) => {
+  test('deleting the last date returns to Draft without a reload', async ({page}) => {
     const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    await markDocument(page);
 
     await editPage.deleteProposedDate(0);
 
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(0);
-    await expect(page.getByText('No dates have been proposed yet.'))
-      .toBeVisible();
     await expect(editPage.status)
-      .toHaveText('Status: Voting');
+      .toHaveText('Status: Draft');
+    await expect(page.getByRole('heading', {name: 'Generate proposed dates', exact: true, level: 2}))
+      .toBeVisible();
     await expect(editPage.proposedDateTimeInput)
       .toBeVisible();
-    await editPage.openAddDates();
-    await expect(editPage.generateSubmitButton)
-      .toBeVisible();
+    for (const heading of ['Sharing links', 'Proposed dates', 'Players', 'Votes by player']) {
+      await expect(page.getByRole('heading', {name: heading, exact: true}))
+        .toHaveCount(0);
+    }
+    expect(await filledButtonNames(page))
+      .toEqual(['Generate']);
+    await expectSameDocument(page);
   });
 });

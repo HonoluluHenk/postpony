@@ -632,8 +632,10 @@ export function initFocusManagement() {
       // when there is nothing to restore, and never scroll the page for it.
       if (el.contains(document.activeElement)) return;
       // In the one-column edit grid the sharing links come first; the
-      // Proposed dates heading is still the place to land.
-      var heading = el.querySelector('#proposed-dates-management h2') || el.querySelector('h2, h3, h4');
+      // Proposed dates heading is still the place to land, unless the grid
+      // names another (Confirmed: the confirmed date, the page h1).
+      var named = el.dataset.focusHeading ? document.querySelector(el.dataset.focusHeading) : null;
+      var heading = named || el.querySelector('#proposed-dates-management h2') || el.querySelector('h2, h3, h4');
       if (heading) {
         heading.setAttribute('tabindex', '-1');
         heading.focus({preventScroll: true});

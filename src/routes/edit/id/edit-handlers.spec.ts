@@ -1579,8 +1579,10 @@ describe('edit handlers', () => {
           // The clash snapshot still attaches in the same pass.
           expect(stored?.proposedDates[0]?.clashes)
             .toEqual({home: [], away: []});
+          // A single date carries no Venue Occupancy Limit, so a busy venue is no exception chip.
           expect(html)
-            .toContain('Venue occupancy: 1 other home match at this venue');
+            .not
+            .toContain('Venue occupancy');
         });
 
         test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
@@ -2125,15 +2127,15 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html)
-        .toContain('<section id="proposed-dates-management"');
-      expect(html)
         .toContain(`hx-post="/edit/${session.id}/reopen?organizerPassword=${ORGANIZER_PASSWORD}"`);
       expect(html)
         .not
         .toContain('proposed-date-confirm');
       expect(html)
         .toContain('id="status-chip"');
+      // The confirmed date leads as the h1; with no other date there is no date list.
       expect(html)
+        .not
         .toContain('<article class="date-row');
       // The confirmed outcome is announced via the shared OOB status element.
       expect(html)
@@ -2158,7 +2160,7 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html)
-        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Home Team vs Guest Team<\/h1>\s*<div class="edit-head-meta">\s*<span>We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
+        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
       expect(html)
         .not
         .toContain('class="bookmark-line"');
@@ -2326,6 +2328,33 @@ describe('edit handlers', () => {
       // The deleted outcome is announced via the shared OOB status element.
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>');
+    });
+
+    test('deleting the last date returns to the Draft view and re-sends the page head', async () => {
+      const session = seedSession({
+        status: 'Voting',
+        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+      });
+      const app = editApp({
+        params: {id: session.id},
+        queries: {proposedDateId: 'pd-1'},
+        headers: {'HX-Request': 'true'},
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleProposedDateDeletePost(app)).text();
+
+      expect((await app.store.get(session.id))?.session.status)
+        .toBe('Draft');
+      expect(html)
+        .toContain('<p class="chip" id="status-chip">Status: Draft</p>');
+      expect(html)
+        .toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
+      expect(html)
+        .toContain('<h2>Generate proposed dates</h2>');
+      expect(html)
+        .not
+        .toContain('Sharing links');
     });
 
     test('deleting with a missing proposedDateId is a no-op', async () => {
@@ -2641,6 +2670,7 @@ describe('edit handlers', () => {
           aProposedDate({
             id: 'pd-1',
             clashes: {home: [], away: []},
+            venueOccupancyLimit: 1,
             venueOccupancy: {count: 0, matches: []},
           }),
         ],

@@ -49,7 +49,7 @@ test.describe('Focus management after HTMX swaps', () => {
       .toBeAccessible();
   });
 
-  test('should move focus to the section heading after confirming a date', async ({page}) => {
+  test('should move focus to the confirmed date (the page h1) after confirming a date', async ({page}) => {
     const {editPage, session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
 
     // The opponent captain accepts the second date before the
@@ -62,9 +62,11 @@ test.describe('Focus management after HTMX swaps', () => {
     await editPage.confirmDate(1);
 
     // Confirming locks the session, so the per-row confirm controls are gone;
-    // focus falls back to the rail section heading rather than <body>.
-    await expect(page.locator('#proposed-dates-management h2'))
+    // focus lands on the result, the confirmed date as the h1, rather than <body>.
+    await expect(editPage.heading)
       .toBeFocused();
+    await expect(editPage.heading)
+      .toHaveText('Sa March 7 6:00 PM 2026');
     await expect(page)
       .toBeAccessible();
   });

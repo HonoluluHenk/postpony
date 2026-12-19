@@ -182,14 +182,10 @@
 
     /* ------------------------------------------------------------------
        Chips — semantic tint pairs (edit/opponent rail + vote page).
-       The clean chip is neutral: "all clear" carries no colour. The warn
-       pair reuses the MD3 warning container so it survives a theme change
-       and meets WCAG AA.
+       The clean chip is neutral: "all clear" carries no colour.
        ------------------------------------------------------------------ */
     --chip-clean-bg: var(--surface-container-lowest);
     --chip-clean-fg: var(--on-surface-variant);
-    --chip-warn-bg: var(--warning-container);
-    --chip-warn-fg: var(--on-warning-container);
     --chip-error-bg: #fdecec;
     --chip-error-fg: var(--error);
 
