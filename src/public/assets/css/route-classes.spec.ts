@@ -43,6 +43,26 @@ const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {
   'opponent-view': 'never styled or targeted; the id carries the hook',
 };
 
+/**
+ * Nested `&--x` / `&__x` rules in the app stylesheets. Native CSS nesting does not
+ * join names, so the browser drops them. This catches what the class scan cannot:
+ * classes built in helper functions (the vote dots). Recorded, not fixed; delete
+ * an entry once its rule is rewritten (`.block--x` or `&.block--x`).
+ */
+const KNOWN_DROPPED_RULES: readonly string[] = [
+  'schedule.css &--ifnecessary',
+  'schedule.css &--no',
+  'schedule.css &--none',
+  'schedule.css &--outline',
+  'schedule.css &--primary',
+  'schedule.css &--votable',
+  'schedule.css &--yes',
+  'schedule.css &__list',
+  'schedule.css &__title',
+  'style.css &__circle',
+  'style.css &__label',
+];
+
 function read(relativePath: string): string {
   return readFileSync(`${srcDir}${relativePath}`, 'utf8');
 }
@@ -132,6 +152,18 @@ function usedClasses(): Map<string, string[]> {
   return used;
 }
 
+/** `<file> &--x` for every nested rule the browser drops, in the app stylesheets. */
+function droppedRules(): string[] {
+  return stylesheets
+    .filter((sheet) => !sheet.includes('/vendor/'))
+    .flatMap((sheet) => {
+      const css = read(sheet).replace(/\/\*[\s\S]*?\*\//g, '');
+      const file = sheet.slice(sheet.lastIndexOf('/') + 1);
+      return [...css.matchAll(/&(?:--|__)[\w-]+/g)].map(([rule]) => `${file} ${rule}`);
+    })
+    .sort();
+}
+
 describe('route component classes', () => {
   const defs = definitions();
   const used = usedClasses();
@@ -150,5 +182,9 @@ describe('route component classes', () => {
       .map((name) => `${name}: ${used.has(name) ? 'now defined by a stylesheet' : 'no longer used'}, remove it`);
 
     expect(stale).toEqual([]);
+  });
+
+  it('has no nested `&--x` / `&__x` rules beyond the recorded ones', () => {
+    expect(droppedRules(), 'the browser drops these; write `.block--x` or `&.block--x`').toEqual(KNOWN_DROPPED_RULES);
   });
 });
