@@ -484,7 +484,7 @@ export class EditPage {
   }
 
   reopenedCountNote(): Locator {
-    return this.page.getByText(/Reopened/);
+    return this.page.getByText(/Times reopened/);
   }
 
   async confirmDate(dateIndex: number): Promise<void> {

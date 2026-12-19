@@ -2,7 +2,7 @@
 
 **What to build:** Later agent sessions follow the redesign without being told: `docs/ux-guidelines.md` matches what was built, the CSS skill points to it instead of repeating it, the docs match the code, and every touched page has passed the anti-slop gate and the `ux-reviewer` agent.
 
-**Blocked by:** 03 and 11.
+**Blocked by:** 03, 11, 16 and 17.
 
 **Status:** ready-for-agent
 

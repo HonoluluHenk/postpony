@@ -7,10 +7,11 @@ const t = (key: TranslationKeys, params?: Record<string, string>): string => get
 
 const base = {
   id: 'organizer-workflow',
-  storageKey: 'postpony-workflow-organizer',
+  storageKey: 'test-key',
+  open: true,
   heading: t('workflow_heading'),
   steps: [t('workflow_organizer_step1')],
-  confirmedNote: t('workflow_organizer_confirmed'),
+  confirmedNote: t('workflow_opponent_confirmed'),
 };
 
 describe('WorkflowInstructions', () => {
@@ -27,7 +28,7 @@ describe('WorkflowInstructions', () => {
       .toContain('<strong>Tip:</strong>');
     expect(html)
       .not
-      .toContain(t('workflow_organizer_confirmed'));
+      .toContain(t('workflow_opponent_confirmed'));
   });
 
   test('omits an absent tip and swaps in-band without isOob', () => {
@@ -58,5 +59,19 @@ describe('WorkflowInstructions', () => {
       .toContain('voting is closed');
     expect(html)
       .toContain('hx-swap-oob="true"');
+  });
+
+  test('keeps the steps when confirmed without a note, and renders the closed default', () => {
+    const html = renderToString(WorkflowInstructions({
+      ...base,
+      confirmedNote: undefined,
+      confirmed: true,
+      open: false,
+    }));
+
+    expect(html)
+      .toContain('<li>');
+    expect(html)
+      .toMatch(/<details id="organizer-workflow" class="side-block workflow-instructions" data-persist-details="test-key">/);
   });
 });

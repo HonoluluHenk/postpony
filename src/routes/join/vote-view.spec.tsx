@@ -923,7 +923,7 @@ describe('renderVoteStep availability description', () => {
     expect(body)
       .toContain('ablehnen kannst.<br/>Oft ist es einfacher');
     expect(body)
-      .toContain('Oft ist es einfacher, zuerst alle Termine zu akzeptieren');
+      .toContain('Oft ist es einfacher, zuerst allen Terminen zuzusagen');
   });
 
   test('keeps the description outside the HTMX-swapped vote region', async () => {
@@ -1370,7 +1370,7 @@ describe('renderConfirmedInfo', () => {
       .toContain('Sep 1, 2025');
     expect(body)
       .not
-      .toContain('Reopened');
+      .toContain('Times reopened');
   });
 
   test('renders the export-calendar link when votable dates remain', async () => {

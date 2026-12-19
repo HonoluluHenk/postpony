@@ -6,7 +6,7 @@
 
 **Blocked by:** None. It should be resolved before ticket 01 lands, because the fixture-sheet look relies on the vote dots.
 
-**Status:** ready-for-human
+**Status:** done
 
 ## Facts (looked up, not to be asked)
 
@@ -39,7 +39,23 @@
 
 ## Answer
 
-*(to be filled when resolved)*
+Resolved 2026-12-19. Follow-ups: tickets 16 and 17.
+
+**Overtaken by the redesign.** When grilled, 01, 08 and 09 were done on `organizer-redesign`: 09 rewrote the four vote-dot rules as flat selectors, 08 deleted `--primary` and `--outline` with their markup, 01 removed `gap`, `items-center`, `toast`, `success` and `opponent-view`; `votes-details` and `redesign-headline-sep` are gone too. Questions 2, 5 and the `toast` part of 6 are closed by that. Left: `&--votable`, `&__title`, `&__list`, `&__circle`, `&__label`, plus the dead classes `redesign-headline` and `generate-weekday`.
+
+1. **Where:** on `organizer-redesign` (ticket 16), no separate patch on `main`; production gets it with the redesign.
+2. **Target size:** not urgent. `target-size.spec.js` passes with `&--votable` dropped: padding and checkbox already give 24×24 px. Its fixture still shows the edit-rail toggle 08 removed; 16 points it at the Opponent page's two toggles.
+3. **Form:** valid native nesting (MDN: `&` is a selector, it never joins names). Modifiers as `&.block--x`, elements as `.block__el` inside the block. 09's flat vote-dot rules move into that form too. No build step.
+4. **Names:** stay BEM.
+5. **Variants:** settled by 08 (deleted). `&.action--votable` comes back for the Opponent page's two toggles: checkbox and text side by side, centred, with a gap, 24×24 px minimum as backstop.
+6. **Dead classes:** `redesign-headline` (with its extra span) and `generate-weekday` come out of the markup; neither is styled. The rest were settled by 01.
+7. **Guardrail:** enough. The nested-rule check stays in once its list is empty; no helper-function scan, no stylelint.
+8. **Evidence:** the CSSOM check counts. 16 takes one screenshot each of the spinner and the Opponent toggles; baselines are regenerated only where they change.
+9. **Who:** ticket 16 (unblocked); 12 waits on it.
+
+**Spinner (prototype).** The circle spins again. The label sits in a white card (hairline border, card radius) under the circle, indigo on a grey track, page lightly washed out instead of dimmed (variant B). The four variants live on the throwaway branch `prototype/spinner-label` (`?variant=A–D` on any page).
+
+**Occupancy conflict list.** The tooltip listing the conflicting matches stopped rendering in the week-rail redesign `ed89887`; `8cde8a5` deleted the component as dead. Its CSS, `initOccupancyTooltips` and two locale keys were left over. Decision: bring the list back, on the Organizer page only, as an inline native `<details>` on the occupancy chip (the pattern of 09's vote dots), not as a tooltip. Ticket 17.
 
 ## Comments
 

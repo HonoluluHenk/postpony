@@ -132,7 +132,7 @@ describe('EditPage page head', () => {
     const html = renderToString(EditPage(baseProps({session})));
 
     expect(html)
-      .toMatch(/id="status-chip">Status: Voting<\/p>\s*<span class="muted">Reopened 2 time\(s\)<\/span>/);
+      .toMatch(/id="status-chip">Status: Voting<\/p>\s*<span class="muted">Times reopened: 2<\/span>/);
   });
 });
 
@@ -265,7 +265,7 @@ describe('EditPage Confirmed view', () => {
 });
 
 describe('EditPage reduced-strength player range', () => {
-  it('shows the match-format range in the workflow tip and band tooltip', () => {
+  it('shows the match-format range in the band tooltip', () => {
     const session = buildSession({
       matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5},
       votes: [
@@ -275,8 +275,6 @@ describe('EditPage reduced-strength player range', () => {
     });
     const html = renderToString(EditPage({...baseProps({session}), sort: 'availability'}));
 
-    expect(html)
-      .toContain('reduced strength (2-4 players)');
     expect(html)
       .toContain('short-handed (2-4 players).');
   });
@@ -380,11 +378,36 @@ describe('EditPage single column', () => {
     const html = renderToString(EditPage(baseProps({session})));
 
     expect(html)
-      .toContain('Reopened 2 time(s)');
+      .toContain('Times reopened: 2');
     expect(html)
       .toContain('hx-post="/edit/test-session/reopen"');
     expect(html)
       .toContain('>Reopen</button>');
+  });
+});
+
+describe('EditPage "How it works"', () => {
+  const draft = (): Postponement => ({...buildSession(), status: 'Draft', proposedDates: [], votes: []});
+
+  it.each([
+    {status: 'Draft', session: draft, open: true},
+    {status: 'Voting', session: (): Postponement => buildSession(), open: false},
+    {status: 'Confirmed', session: (): Postponement => buildSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}), open: false},
+  ])('sits under the bookmark line with the steps, $status default open=$open', ({session, open}) => {
+    const html = renderToString(EditPage(baseProps({session: session()})));
+
+    const [, attributes = '', body = ''] = /<details id="organizer-workflow"([^>]*)>(.*?)<\/details>/.exec(html) ?? [];
+    expect(attributes)
+      .toContain('data-persist-details="postpony-how-it-works"');
+    expect(attributes.includes(' open'))
+      .toBe(open);
+    expect(html.indexOf('class="bookmark-line"'))
+      .toBeLessThan(html.indexOf('id="organizer-workflow"'));
+    // Five steps in every status, nothing after them (no sort tip, no Confirmed sentence).
+    expect(body.match(/<li>/g))
+      .toHaveLength(5);
+    expect(body)
+      .toMatch(/<\/ol>$/);
   });
 });
 

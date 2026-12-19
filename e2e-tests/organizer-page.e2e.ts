@@ -89,7 +89,7 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
 async function expectAtBothWidths(page: Page, editPage: EditPage, status: string, baseline: string): Promise<void> {
   for (const width of ['phone', 'desktop'] as const) {
     await setViewport(page, width);
-    // Reload so width-dependent defaults (e.g. "How it works" closed on phones) apply as on a real visit.
+    // Reload so the page renders at this width as on a real visit.
     await page.reload();
     await expectSingleColumnPage(page, editPage, status);
     await waitForIdle(page);

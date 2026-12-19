@@ -623,7 +623,7 @@ describe('join handlers', () => {
       expect(body)
         .toContain('Sep 1, 2025');
       expect(body)
-        .toContain('Reopened');
+        .toContain('Times reopened');
       expect(body)
         .not
         .toContain('name="vote-');

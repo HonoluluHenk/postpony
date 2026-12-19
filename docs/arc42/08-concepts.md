@@ -10,7 +10,7 @@ Valibot schemas at every trust boundary (`MatchSchema`, `PlayerSchema`, `buildSi
 
 ## 8.3 Internationalisation
 
-The availability sort interpolates the localized reduced-strength player range (`minPlayers` through `maxPlayers - 1`) into its workflow tip and band tooltip.
+The availability sort interpolates the localized reduced-strength player range (`minPlayers` through `maxPlayers - 1`) into its band tooltip and the opponent page's "How it works" tip.
 
 `AppLocale = de-CH | fr-CH | it-CH | en-US` (default `de-CH`); fr-CH/it-CH reuse English text (ADR-0016). Translations are JSON with `<%= it.x %>` placeholders; `TranslationKeys` are derived from `en.json` keys. `t`, `locale`, `inputFormat`, `languageOptions` flow as props via `ViewContext`. Locale drives the input grammar and date/time formatting (per-locale `dateFormat`/`timeFormat`/`clock24`/`dayFirst`). Generator limit labels and the Venue Occupancy chip use localized “matches” wording. A language `<select>` in the header writes `localStorage.lang` and reloads with `?lang=`. Copy rules (sentence case, German "du", no exclamation marks) are guarded by `src/locales/translations.spec.ts`: it fails on any `!` in either file and on "Sie"/"Ihr"/"Ihnen" in `de.json`, with a per-key allowlist for third-person uses.
 

@@ -309,9 +309,9 @@ describe('OpponentPage toggle accessible names', () => {
     expect(html)
       .toContain('aria-label="Your team may vote on Tu, Sep 8, 2026, 8:00 PM"');
     expect(html)
-      .toContain('aria-label="Accept Tu, Sep 1, 2026, 8:00 PM — the organizer may confirm it"');
+      .toContain('aria-label="Accepted: Tu, Sep 1, 2026, 8:00 PM"');
     expect(html)
-      .toContain('aria-label="Accept Tu, Sep 8, 2026, 8:00 PM — the organizer may confirm it"');
+      .toContain('aria-label="Accepted: Tu, Sep 8, 2026, 8:00 PM"');
   });
 });
 
