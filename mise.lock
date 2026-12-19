@@ -49,6 +49,12 @@ specifiers = ["26"]
 checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
 
+[[tools."npm:github:AdrianKrebs/design-slop-cop"]]
+version = "e2fab6ce71ac5aef06663205d245a5b7ed96da75"
+aube = { path = ".mise/locks/npm-github-adrian-krebs-design-slop-cop/e2fab6ce71ac5aef06663205d245a5b7ed96da75", digest = "sha256:13007f417206d294c3744c5b01662672cf61b1c5eac252143e22c427ab14dfa4" }
+backend = "npm:github:AdrianKrebs/design-slop-cop"
+specifiers = ["e2fab6ce71ac5aef06663205d245a5b7ed96da75"]
+
 [[tools.sqlite]]
 version = "3.55.0"
 backend = "conda:sqlite"

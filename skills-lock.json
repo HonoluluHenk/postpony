@@ -252,6 +252,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "unslop": {
+      "commit": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd",
+      "computedHash": "b18de44e5c6f82ec0d31d47a0845ef84b900cff8a23517bdab1dec629a937a5e",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "heydamir/unslop",
+      "sourceType": "github"
+    },
     "wait-what": {
       "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "computedHash": "70c9bf9f5a84b6849760f9492f569d5aa12307a0310323fde5f583144730c26c",

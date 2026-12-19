@@ -11,6 +11,9 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'node_modules/**',
+      // Agent skills (third-party scripts, e.g. unslop) aren't app code.
+      '.agents/**',
+      '.claude/**',
       // Git worktree checkouts contain their own config-file copies that would
       // blow past the allowDefaultProject file cap below.
       'worktrees/**',

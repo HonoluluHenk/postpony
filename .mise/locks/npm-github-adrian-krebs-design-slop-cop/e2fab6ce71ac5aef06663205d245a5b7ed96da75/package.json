@@ -1,0 +1,7 @@
+{
+  "name": "mise-npm-install",
+  "private": true,
+  "dependencies": {
+    "design-slop-cop": "github:AdrianKrebs/design-slop-cop#e2fab6ce71ac5aef06663205d245a5b7ed96da75"
+  }
+}
