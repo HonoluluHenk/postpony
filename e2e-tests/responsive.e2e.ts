@@ -226,7 +226,7 @@ test.describe('Proposed date row full visibility', () => {
 test.describe('Invitation link row on phone', () => {
   test('copy buttons stay reachable and nothing overflows the viewport', async ({page}) => {
     await setViewport(page, 'phone');
-    const {editPage} = await EditPage.createSession(page);
+    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     for (const linkAndBtn of [
       [editPage.homeInviteLink, editPage.homeCopyButton()],

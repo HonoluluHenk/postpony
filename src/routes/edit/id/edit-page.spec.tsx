@@ -413,3 +413,57 @@ describe('buildEditPartialsData accepted flag', () => {
       ]);
   });
 });
+
+describe('EditPage Draft view', () => {
+  const draft = (): Postponement => ({...buildSession(), status: 'Draft', proposedDates: [], votes: []});
+
+  it('leads with the generator and offers one date below it', () => {
+    const html = renderToString(EditPage(baseProps({session: draft()})));
+
+    const generator = html.indexOf('<h2>Generate proposed dates</h2>');
+    const addOne = html.indexOf('<h2>Add one date</h2>');
+    expect(generator)
+      .toBeGreaterThan(html.indexOf('<div id="edit-grid"'));
+    expect(addOne)
+      .toBeGreaterThan(generator);
+    expect(html.indexOf('id="proposedDateTime"'))
+      .toBeGreaterThan(addOne);
+  });
+
+  it('renders nothing that needs a proposed date', () => {
+    const html = renderToString(EditGrid(baseProps({session: draft()})));
+
+    for (const absent of ['Sharing links', 'class="invite"', 'team-management', 'Players', 'Organizer actions',
+      'proposed-dates-management', 'No dates have been proposed yet', 'calendar.ics', 'refresh-clashes',
+      'own-team-votes', 'vote-summary']) {
+      expect(html)
+        .not
+        .toContain(absent);
+    }
+  });
+
+  it('keeps Generate the only filled button', () => {
+    const html = renderToString(EditGrid(baseProps({session: draft()})));
+
+    expect(html)
+      .toContain('<button type="submit">Generate</button>');
+    expect(html)
+      .toContain('<button type="submit" id="add-proposed-date-submit" class="button border">');
+  });
+});
+
+describe('EditPage Voting view without dates', () => {
+  it('says there are no proposed dates and offers both add forms', () => {
+    const session = {...buildSession(), proposedDates: [], votes: []};
+    const html = renderToString(EditGrid(baseProps({session})));
+
+    expect(html)
+      .toContain('No dates have been proposed yet.');
+    expect(html)
+      .toContain('id="proposedDateTime"');
+    expect(html)
+      .toContain('id="fromDate"');
+    expect(html)
+      .toContain('Sharing links');
+  });
+});

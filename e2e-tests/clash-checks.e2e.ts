@@ -116,9 +116,7 @@ test.describe('Clash checks', () => {
     const lang = await page.locator('html')
       .getAttribute('lang');
     await editPage.proposedDateTimeInput.fill(isoToLocaleTokens(lang, '2027-03-30T20:00'));
-    await page.getByRole('combobox', {name: 'Venue'})
-      .first()
-      .selectOption('3');
+    await editPage.addDateVenueSelect.selectOption('3');
     await editPage.addProposedDateButton.click();
 
     await expect(page.getByRole('paragraph')

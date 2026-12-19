@@ -23,14 +23,20 @@ export class EditPage {
     return this;
   }
 
+  /**
+   * Mints a Postponement through the scrape wizard and lands on its edit page.
+   * Without dates it stays a Draft, which renders no sharing links, so only
+   * the edit page comes back; with dates the sharing links are read as well.
+   */
+  static async createSession(page: Page): Promise<{ editPage: EditPage }>;
   static async createSession(
     page: Page,
-    dates?: string[],
-  ): Promise<{
-    session: SessionFixture;
-    editPage: EditPage
-  }>
-  {
+    dates: readonly [string, ...string[]],
+  ): Promise<{ session: SessionFixture; editPage: EditPage }>;
+  static async createSession(
+    page: Page,
+    dates: readonly string[] = [],
+  ): Promise<{ session?: SessionFixture; editPage: EditPage }> {
     const scrapePage = await new ScrapePage(page)
       .goto();
     await scrapePage.pickLeague(SCRAPE_LEAGUE);
@@ -45,30 +51,39 @@ export class EditPage {
     ]);
     const editPage = new EditPage(page);
 
-    for (const [i, dt] of (dates ?? []).entries()) {
+    for (const [i, dt] of dates.entries()) {
       await editPage.addProposedDate(dt);
       await expect(editPage.proposedDateRows)
         .toHaveCount(i + 1);
     }
 
-    const homeHref = await editPage.homeInviteLink.getAttribute('href');
+    return dates.length > 0 ? {session: await editPage.readSession(), editPage} : {editPage};
+  }
+
+  /**
+   * Reads the sharing links (rendered once a Proposed Date exists) and the
+   * opponent team's link from the opponent captain page, then returns to the
+   * edit page.
+   */
+  async readSession(): Promise<SessionFixture> {
+    const homeHref = await this.homeInviteLink.getAttribute('href');
     if (!homeHref) {
       throw new Error('home invitation link was not rendered');
     }
 
-    const opponentCaptainHref = await editPage.opponentCaptainInviteLink.getAttribute('href');
+    const opponentCaptainHref = await this.opponentCaptainInviteLink.getAttribute('href');
     if (!opponentCaptainHref) {
       throw new Error('opponent captain link was not rendered');
     }
 
     // The away invite link moved to the opponent captain page; read it there,
     // then return to the edit page so callers land on the editor as before.
-    const editUrl = page.url();
-    const awayHref = await editPage.getOpponentTeamInviteHref();
+    const editUrl = this.page.url();
+    const awayHref = await this.getOpponentTeamInviteHref();
     if (!awayHref) {
       throw new Error('away invitation link was not rendered on the opponent page');
     }
-    await editPage.goto(editUrl);
+    await this.goto(editUrl);
 
     const url = new URL(homeHref);
     const id = url.pathname.split('/')[2] ?? '';
@@ -76,10 +91,7 @@ export class EditPage {
     const awayUrl = new URL(awayHref);
     const awayToken = awayUrl.searchParams.get('token') ?? '';
 
-    return {
-      session: {id, homeToken, awayToken, opponentCaptainHref, homeHref, awayHref, editUrl},
-      editPage,
-    };
+    return {id, homeToken, awayToken, opponentCaptainHref, homeHref, awayHref, editUrl};
   }
 
   // The page h1 is the match-up; the original date and the status sit on the
@@ -152,6 +164,13 @@ export class EditPage {
     return this.page.getByRole('button', {name: 'Add proposed date'});
   }
 
+  // The single-date form's venue; the generator has a second "Venue" select.
+  get addDateVenueSelect(): Locator {
+    return this.page.locator('form')
+      .filter({has: this.proposedDateTimeInput})
+      .getByRole('combobox', {name: 'Venue'});
+  }
+
   get pickerButton(): Locator {
     return this.page.getByRole('button', {name: 'Open calendar', exact: true});
   }
@@ -190,13 +209,16 @@ export class EditPage {
       }));
   }
 
-  // The generator lives in a collapsible sidebar disclosure that the redesign
-  // closes on phones (so the week rail is the first thing seen). Call this
-  // before reading the time grid at a phone/tablet width.
+  // From Voting on, the generator lives in a disclosure that closes on phones.
+  // Call this before reading the time grid at a phone/tablet width. In Draft
+  // the generator is a plain section, so there is nothing to open.
   async openGenerateForm(): Promise<void> {
     // The Organizer actions dialog repeats the label as a link; the disclosure is the summary.
     const summary = this.page.locator('summary')
       .filter({hasText: /^(Generate proposed dates|Termine vorschlagen \(Generator\))$/});
+    if (await summary.count() === 0) {
+      return;
+    }
     const isOpen = await summary.evaluate((element) => element.parentElement?.hasAttribute('open') ?? false);
     if (!isOpen) {
       await summary.click();

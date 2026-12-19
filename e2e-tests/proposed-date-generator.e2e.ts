@@ -593,7 +593,8 @@ test.describe('Proposed Date Generator', () => {
       // Scrape + generate + reload + locale switch + votable swap: tripled to
       // survive full-suite parallel contention, as with the main generator test.
       test.slow();
-      const {editPage, session} = await EditPage.createSession(page);
+      const {editPage} = await EditPage.createSession(page);
+      const editUrl = page.url();
 
       await editPage.generateVenueSelect.selectOption('2');
       await editPage.generateProposedDates([...TUPLES]);
@@ -614,7 +615,7 @@ test.describe('Proposed Date Generator', () => {
         .toHaveValue('2');
 
       // Same device, different locale: the canonical slate re-renders in 24h.
-      await page.goto(`${session.editUrl}&lang=de-CH`);
+      await page.goto(`${editUrl}&lang=de-CH`);
       await expect(page.locator('html'))
         .toHaveAttribute('lang', 'de-CH');
       await expect(editPage.generateTimeInput(5))

@@ -3,8 +3,8 @@ import { EditPage, OpponentPage } from './pages';
 
 test.describe('Focus management after HTMX swaps', () => {
   test('should move focus to the section heading after adding a player', async ({page}) => {
-    const editPage = new EditPage(page);
-    await EditPage.createSession(page);
+    // Players are listed once a Proposed Date exists.
+    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     await editPage.addPlayer('Alice');
 
     // The whole edit grid swaps and the roster sidebar disclosure collapses the

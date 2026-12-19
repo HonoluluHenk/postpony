@@ -8,7 +8,13 @@ import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
 import { inviteLinkLabels } from './invite-link-labels';
-import { type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
+import {
+  AddDateForm,
+  type EditGridProps,
+  GenerateForm,
+  ProposedDatesRail,
+  venueOptionElements,
+} from './proposed-dates-section';
 import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
 
@@ -89,18 +95,52 @@ export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Elemen
 
 export function EditGrid(props: EditPageProps): JSX.Element {
   const canCreateDates = canCreateProposedDates(props.status);
-  const venueOptions = props.venues.length > 0
-                       ? props.venues.map((venue) => (
-      <option key={venue.venueNumber} value={venue.venueNumber}>
-        ({venue.venueNumber}) - {venue.shortName}
-      </option>
-    ))
-                       : Array.from({length: props.proposedDates.length === 0 ? 10 : props.venues.length}, (
-      _,
-      index,
-    ) => (
-      <option key={index + 1} value={index + 1}>{index + 1}</option>
-    ));
+  const venueOptions = venueOptionElements(props.venues);
+  const generateForm = (
+    <GenerateForm
+      sessionId={props.sessionId}
+      t={props.t}
+      locale={props.locale}
+      venueOptions={venueOptions}
+      times={props.times}
+      venueOccupancyLimits={props.venueOccupancyLimits}
+      invalidRow={props.generatorInvalidRow}
+      error={props.generatorError}
+      successCount={props.generatorSuccessCount}
+      fromError={props.generatorFromError}
+      toError={props.generatorToError}
+      fromDate={props.fromDate}
+      toDate={props.toDate}
+      organizerPassword={props.organizerPassword}
+      generatorMemoryKey={props.generatorMemoryKey}
+    />
+  );
+
+  // Draft has no Proposed Date yet, so the page has one job: propose dates.
+  // Nothing that needs a date (sharing, players, votes, list actions) is rendered.
+  if (props.status === 'Draft') {
+    return (
+      <div id="edit-grid" class="edit-grid">
+        <section class="edit-section">
+          <h2>{props.t('proposed_dates_generate_section')}</h2>
+          {generateForm}
+        </section>
+        <section class="edit-section">
+          <h2>{props.t('add_one_date')}</h2>
+          <AddDateForm
+            sessionId={props.sessionId}
+            t={props.t}
+            locale={props.locale}
+            inputFormat={props.inputFormat}
+            venueOptions={venueOptions}
+            proposedDateTime={props.proposedDateTime}
+            error={props.error}
+            organizerPassword={props.organizerPassword}
+          />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div id="edit-grid" class="edit-grid">
@@ -132,23 +172,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       {canCreateDates ? (
         <details class="edit-section side-details" open>
           <summary id="proposed-dates-generator-summary"><h2>{props.t('proposed_dates_generate_section')}</h2></summary>
-          <GenerateForm
-            sessionId={props.sessionId}
-            t={props.t}
-            locale={props.locale}
-            venueOptions={venueOptions}
-            times={props.times}
-            venueOccupancyLimits={props.venueOccupancyLimits}
-            invalidRow={props.generatorInvalidRow}
-            error={props.generatorError}
-            successCount={props.generatorSuccessCount}
-            fromError={props.generatorFromError}
-            toError={props.generatorToError}
-            fromDate={props.fromDate}
-            toDate={props.toDate}
-            organizerPassword={props.organizerPassword}
-            generatorMemoryKey={props.generatorMemoryKey}
-          />
+          {generateForm}
         </details>
       ) : null}
       <details class="edit-section side-details" open>

@@ -46,13 +46,19 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
     .toBeGreaterThan(dateBox.y);
 
   // One column: every section starts at the same left edge, each below the last.
-  const sections = [
-    page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}),
-    page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
-    // The Players disclosure; its h2 sits after the disclosure chevron.
-    page.getByRole('group')
-      .filter({has: page.getByRole('heading', {name: 'Players', exact: true, level: 2})}),
-  ];
+  // Draft has nothing that needs a date: only the two add forms.
+  const sections = status === 'Draft'
+                   ? [
+      page.getByRole('heading', {name: 'Generate proposed dates', exact: true, level: 2}),
+      page.getByRole('heading', {name: 'Add one date', exact: true, level: 2}),
+    ]
+                   : [
+      page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}),
+      page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
+      // The Players disclosure; its h2 sits after the disclosure chevron.
+      page.getByRole('group')
+        .filter({has: page.getByRole('heading', {name: 'Players', exact: true, level: 2})}),
+    ];
   const boxes = await Promise.all(sections.map(box));
   for (const [index, current] of boxes.entries()) {
     expect(Math.abs(current.x - heading.x))

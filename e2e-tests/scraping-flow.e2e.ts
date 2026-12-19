@@ -136,6 +136,11 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.proposedDateTimeInput)
       .toHaveValue('08/29/2026 04:00 pm');
 
+    // Players (and the sharing links) appear once a Proposed Date exists.
+    await editPage.addProposedDate('2026-09-15T20:00');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(1);
+
     // 8. Players scraped from both teams' rosters are prefilled.
     // The scraper navigated for Ostermundigen; in the chosen match
     // (29.08.2026) Ostermundigen is the guest team and Thun is the home team.
@@ -207,6 +212,11 @@ test.describe('Scraping Flow', () => {
       .toBeVisible();
     await expect(editPage.status)
       .toContainText('Draft');
+
+    // Players (and the sharing links) appear once a Proposed Date exists.
+    await editPage.addProposedDate('2026-09-15T20:00');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(1);
 
     // Organizer roster (Ostermundigen) is stored as the home team, Thun as the
     // away team.

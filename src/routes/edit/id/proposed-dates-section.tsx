@@ -475,7 +475,20 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
 
 /* ------------------------------------------------------------------ */
 
-function AddDateForm(props: {
+/** The venue `<option>`s both add forms offer: the scraped venues, or 1..FALLBACK_VENUE_COUNT without them. */
+export function venueOptionElements(venues: readonly Venue[]): JSX.Element[] {
+  return venues.length > 0
+         ? venues.map((venue) => (
+      <option key={venue.venueNumber} value={venue.venueNumber}>
+        ({venue.venueNumber}) - {venue.shortName}
+      </option>
+    ))
+         : Array.from({length: FALLBACK_VENUE_COUNT}, (_, index) => (
+      <option key={index + 1} value={index + 1}>{index + 1}</option>
+    ));
+}
+
+export function AddDateForm(props: {
   sessionId: string;
   t: TranslateFn;
   locale: AppLocale;
@@ -488,7 +501,7 @@ function AddDateForm(props: {
   const {sessionId, t, locale, inputFormat, venueOptions} = props;
   return (
     <form hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-dates`, props.organizerPassword)}
-          hx-target="#edit-grid" class="mt-4">
+          hx-target="#edit-grid" class="add-date-form mt-4">
       <div class="row">
         <div class={`field label border max${props.error ? ' invalid' : ''}`}>
           <input
@@ -518,7 +531,7 @@ function AddDateForm(props: {
         </div>
       </div>
       <div class="right-align">
-        <button type="submit" id="add-proposed-date-submit">{t('add_proposed_date')}</button>
+        <button type="submit" id="add-proposed-date-submit" class="button border">{t('add_proposed_date')}</button>
       </div>
     </form>
   );
@@ -555,15 +568,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
   const confirmed = props.status === 'Confirmed';
   const canCreateDates = canCreateProposedDates(props.status);
   const roster = props.organizerPlayers.map((p) => ({id: p.id, name: p.name}));
-  const venueOptions = props.venues.length > 0
-                       ? props.venues.map((venue) => (
-      <option key={venue.venueNumber} value={venue.venueNumber}>
-        ({venue.venueNumber}) - {venue.shortName}
-      </option>
-    ))
-                       : Array.from({length: FALLBACK_VENUE_COUNT}, (_, index) => (
-      <option key={index + 1} value={index + 1}>{index + 1}</option>
-    ));
+  const venueOptions = venueOptionElements(props.venues);
   const sort = props.sort;
   const rows = sortedRows(props.proposedDates);
   const homeTallies = tallyById(props.homeProposedDates);

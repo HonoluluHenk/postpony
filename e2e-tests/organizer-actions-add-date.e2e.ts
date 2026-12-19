@@ -9,8 +9,8 @@ test.describe('Organizer actions', () => {
     test.slow();
     await setViewport(page, 'phone');
 
-    const dates = Array.from({length: 20}, (_, index) =>
-      `2027-02-${String(index + 1).padStart(2, '0')}T20:00`);
+    const dates: [string, ...string[]] = ['2027-02-01T20:00', ...Array.from({length: 19}, (_, index) =>
+      `2027-02-${String(index + 2).padStart(2, '0')}T20:00`)];
     const {session, editPage} = await EditPage.createSession(page, dates);
 
     await expect(page.locator('html'))

@@ -962,7 +962,7 @@
      picker button obscures the input, tripping axe target-size. Stack the two
      fields so the input keeps a full-width, unobscured touch target. */
   @media (max-width: 599px) {
-    .edit-rail form > .row {
+    .add-date-form > .row {
       flex-wrap: wrap;
 
       > .field {

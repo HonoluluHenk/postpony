@@ -39,19 +39,19 @@ test.describe('Postponement Creation', () => {
     await expect(page.getByText('Sa, Aug 29, 2026, 4:00 PM', {exact: true}))
       .toBeVisible();
 
-    // 5. The schedule section heading is the renamed plain-language label.
-    await expect(page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}))
+    // 5. A new Postponement is a Draft: the page offers the date generator first.
+    await expect(page.getByRole('heading', {name: 'Generate proposed dates', exact: true, level: 2}))
       .toBeVisible();
 
     // 6. Verify the bookmark hint is displayed.
     await expect(editPage.bookmarkReminder)
       .toBeVisible();
 
-    // 7. Verify status and invite links.
+    // 7. Verify the status; sharing links wait for the first Proposed Date.
     await expect(editPage.status)
       .toContainText('Draft');
     await expect(page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}))
-      .toBeVisible();
+      .toHaveCount(0);
 
     await expect(page)
       .toBeAccessible();

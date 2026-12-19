@@ -16,7 +16,7 @@ function extractVoteLink(body: string, choice: 'Yes' | 'IfNecessary' | 'No'): st
 
 test.describe('Join and Voting', () => {
   test('shows inline validation error when submitting empty join form', async ({page}) => {
-    const {session} = await EditPage.createSession(page);
+    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     // Submit empty form with no name selection
     const joinPage = await new JoinPage(page)
@@ -80,7 +80,7 @@ test.describe('Join and Voting', () => {
 
                                                                                            }) => {
     await page.setViewportSize({width: 1024, height: 400});
-    const dates = [
+    const dates: [string, ...string[]] = [
       '2026-03-05T20:00',
       '2026-03-06T20:00',
       '2026-03-07T20:00',
@@ -324,7 +324,11 @@ test.describe('Join and Voting', () => {
   });
 
   test('shows a message when no dates are proposed yet', async ({page}) => {
-    const {session} = await EditPage.createSession(page);
+    // The join link exists only once a date did; deleting it leaves none.
+    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    await editPage.deleteProposedDate(0);
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(0);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);

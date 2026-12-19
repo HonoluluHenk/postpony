@@ -1,20 +1,19 @@
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
-import type { SessionFixture } from './test-session';
 import { waitForIdle } from './wait-for-idle';
 
 const confirmEligibilityMessage = 'Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.';
 
 test.describe('Postponement Editing', () => {
-  let session: SessionFixture;
-
+  // A fresh Draft per test; tests read the sharing links (`readSession`) once they have added a date.
   test.beforeEach(async ({page}) => {
-    ({session} = await EditPage.createSession(page));
+    await EditPage.createSession(page);
   });
 
   test('refuses a bare edit URL without the organizer password', async ({page}) => {
-    const response = await page.goto(`/edit/${session.id}`);
+    const id = new URL(page.url()).pathname.split('/')[2] ?? '';
+    const response = await page.goto(`/edit/${id}`);
 
     expect(response?.status())
       .toBe(403);
@@ -26,6 +25,10 @@ test.describe('Postponement Editing', () => {
 
   test('should add players to the home team', async ({page}) => {
     const editPage = new EditPage(page);
+    // Players are listed once a Proposed Date exists.
+    await editPage.addProposedDate('2026-03-05T20:00');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(1);
     await editPage.addPlayer('John Doe');
 
     // The shared visually-hidden status element announces the short outcome.
@@ -133,6 +136,7 @@ test.describe('Postponement Editing', () => {
     const editUrl = page.url();
 
     // Join as Alice and vote
+    const session = await editPage.readSession();
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await joinPage.join('Alice');
@@ -240,6 +244,7 @@ test.describe('Postponement Editing', () => {
     const editUrl = page.url();
 
     // An organizer-team member votes via the own-team link.
+    const session = await editPage.readSession();
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await joinPage.join('John Doe');
@@ -280,6 +285,7 @@ test.describe('Postponement Editing', () => {
     const editUrl = page.url();
 
     // Alice (organizer/home team) can play this date.
+    const session = await editPage.readSession();
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await joinPage.join('Alice');
@@ -431,6 +437,7 @@ test.describe('Postponement Editing', () => {
 
     const editUrl = page.url();
 
+    const session = await editPage.readSession();
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await joinPage.join('Alice');
@@ -565,6 +572,7 @@ test.describe('Postponement Editing', () => {
 
     const editUrl = page.url();
 
+    const session = await editPage.readSession();
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await joinPage.join('Alice');
@@ -614,6 +622,7 @@ test.describe('Postponement Editing', () => {
 
     // The opponent captain accepts the date before the organizer
     // confirms it.
+    const session = await editPage.readSession();
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -670,6 +679,7 @@ test.describe('Postponement Editing', () => {
       .toHaveCount(1);
 
     // The opponent captain accepts the date but takes it out of their own poll.
+    const session = await editPage.readSession();
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -707,6 +717,7 @@ test.describe('Postponement Editing', () => {
 
     // The opponent captain accepts the date before the organizer
     // confirms it.
+    const session = await editPage.readSession();
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -749,6 +760,7 @@ test.describe('Postponement Editing', () => {
 
     // A home-team voter casts a Yes on the first date and a No on the second;
     // each radio change posts the form (votes save incrementally).
+    const session = await editPage.readSession();
     const joinPage = new JoinPage(page);
     await joinPage.goto(session.homeHref);
     await joinPage.join('Alice');

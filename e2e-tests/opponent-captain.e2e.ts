@@ -205,23 +205,16 @@ test.describe('Opponent Captain', () => {
   test('shows the own clash lines and clean chip while hiding organizer-side info', async ({page}) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
-    const {session, editPage} = await EditPage.createSession(page);
-
     // Organizer-only clash: Ostermundigen hosts Port on 07.09.2026 00:00, Thun
     // is free that night. Both-sides clash: Ostermundigen hosts Heimberg and
     // Aarberg hosts Thun, both on 26.10.2026 00:00. Opponent-only clash:
     // Burgdorf hosts Thun on 04.12.2026 19:30. Clean: nothing on 10.10.2026.
-    const dates = [
+    const {session, editPage} = await EditPage.createSession(page, [
       '2026-09-07T01:00',
       '2026-10-10T18:00',
       '2026-10-26T01:00',
       '2026-12-04T18:00',
-    ];
-    for (const [i, dt] of dates.entries()) {
-      await editPage.addProposedDate(dt);
-      await expect(editPage.proposedDateRows)
-        .toHaveCount(i + 1);
-    }
+    ]);
 
     // Clashing dates arrive auto-deselected; re-enable them so they reach the
     // opponent poll. Chronological rows: 07.09 (0), 10.10 (1), 26.10 (2), 04.12 (3).
@@ -311,21 +304,14 @@ test.describe('Opponent Captain', () => {
   test('refreshes the own clash snapshot without touching the organizer side', async ({page}) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
-    const {session, editPage} = await EditPage.createSession(page);
-
     // Organizer-only clash (07.09), clean (10.10), both-sides (26.10),
     // opponent-only (04.12) — the same verified candidate dates as above.
-    const dates = [
+    const {session, editPage} = await EditPage.createSession(page, [
       '2026-09-07T01:00',
       '2026-10-10T18:00',
       '2026-10-26T01:00',
       '2026-12-04T18:00',
-    ];
-    for (const [i, dt] of dates.entries()) {
-      await editPage.addProposedDate(dt);
-      await expect(editPage.proposedDateRows)
-        .toHaveCount(i + 1);
-    }
+    ]);
 
     // Clashing dates arrive auto-deselected; re-enable them so they reach the
     // opponent poll, waiting for each server-rendered hx-post to flip.

@@ -43,8 +43,10 @@ const ORGANIZER_PASSWORD = 'organizer-pw';
 // organizer-captain guard can be satisfied without a PBKDF2 derivation per test.
 const organizerPasswordHash = await hashPassword(ORGANIZER_PASSWORD);
 
+// A Postponement with Proposed Dates is never a Draft (the first date moves it to Voting).
 function seedSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-  return aSession({organizerCaptainPasswordHash: organizerPasswordHash, ...overrides});
+  const status = (overrides.proposedDates?.length ?? 0) > 0 ? 'Voting' : 'Draft';
+  return aSession({organizerCaptainPasswordHash: organizerPasswordHash, status, ...overrides});
 }
 
 function editApp(options: MockOptions = {}): App {
@@ -1811,7 +1813,7 @@ describe('edit handlers', () => {
     const partialHeaders = {'HX-Request': 'true'};
 
     test('players: renders the team section with an empty error-container on success', async () => {
-      const session = seedSession();
+      const session = seedSession({status: 'Voting'});
       const app = editApp({
         params: {id: session.id},
         headers: partialHeaders,
@@ -1843,7 +1845,7 @@ describe('edit handlers', () => {
     });
 
     test('players: renders the error-container and keeps the invalid input on failure', async () => {
-      const session = seedSession();
+      const session = seedSession({status: 'Voting'});
       const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: ''}});
       await app.store.save(session, 0);
 
@@ -1864,7 +1866,7 @@ describe('edit handlers', () => {
     });
 
     test('players: a missing player name is rendered as an empty field on a partial failure', async () => {
-      const session = seedSession();
+      const session = seedSession({status: 'Voting'});
       const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {}});
       await app.store.save(session, 0);
 
