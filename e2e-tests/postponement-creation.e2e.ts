@@ -40,7 +40,7 @@ test.describe('Postponement Creation', () => {
       .toBeVisible();
 
     // 5. The schedule section heading is the renamed plain-language label.
-    await expect(page.getByRole('heading', {name: 'Proposed dates', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}))
       .toBeVisible();
 
     // 6. Verify the bookmark hint is displayed.
@@ -50,7 +50,7 @@ test.describe('Postponement Creation', () => {
     // 7. Verify status and invite links.
     await expect(editPage.status)
       .toContainText('Draft');
-    await expect(page.getByRole('heading', {name: 'Sharing links', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}))
       .toBeVisible();
 
     await expect(page)

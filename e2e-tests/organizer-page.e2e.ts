@@ -47,9 +47,11 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
 
   // One column: every section starts at the same left edge, each below the last.
   const sections = [
-    page.getByRole('heading', {name: 'Sharing links', level: 2}),
-    page.getByRole('heading', {name: 'Proposed dates', level: 2}),
-    page.getByRole('heading', {name: 'Players', level: 2}),
+    page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}),
+    page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
+    // The Players disclosure; its h2 sits after the disclosure chevron.
+    page.getByRole('group')
+      .filter({has: page.getByRole('heading', {name: 'Players', exact: true, level: 2})}),
   ];
   const boxes = await Promise.all(sections.map(box));
   for (const [index, current] of boxes.entries()) {
