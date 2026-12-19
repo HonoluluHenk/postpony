@@ -99,11 +99,14 @@ test.describe('Join and Voting', () => {
     // the preventScroll focus restore must not scroll the radio back into view.
     await page.waitForLoadState('load');
     const group = joinPage.voteGroup(5);
+    const saved = joinPage.waitForVoteSave();
     await group.getByText('No', {exact: true})
       .click();
     await page.evaluate(() => {
       window.scrollTo(0, 0);
     });
+    // Assert on the swapped-in region, not the pre-save DOM.
+    await saved;
 
     await expect(group.getByRole('radio', {name: 'No'}))
       .toBeFocused();

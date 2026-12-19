@@ -143,7 +143,7 @@ export class JoinPage {
   // The vote form saves with an HTMX swap of #vote-region, so there is no
   // navigation to wait on: wait for the vote POST response, then for htmx to
   // drop its request class, which it only does once the swap is applied.
-  private async waitForVoteSave(): Promise<void> {
+  async waitForVoteSave(): Promise<void> {
     const response = this.page.waitForResponse((resp) =>
       resp.request()
         .method() === 'POST' && new URL(resp.url()).pathname.endsWith('/vote'));
