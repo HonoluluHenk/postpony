@@ -58,15 +58,14 @@ test.describe('Organizer page: Confirmed', () => {
       .toHaveCount(1);
     await expect(editPage.proposedDateRows.getByRole('heading', {level: 4}))
       .toHaveText('Sa, Oct 17, 2026, 6:00 PM');
-    // History is read-only: no Hide/Show, no Delete.
+    // History is read-only: no Hide/Show, no Delete, and it reads final ("not accepted", no "yet").
     await expect(editPage.proposedDateRows.getByRole('button', {name: /^(Hide|Show|Delete)\b/}))
       .toHaveCount(0);
-
-    // The rosters stay, adding players does not.
-    await editPage.openDisclosure(editPage.playersDisclosure);
-    await expect(editPage.playerItems.first())
+    await expect(editPage.proposedDateRows.getByText('Opponent captain: not accepted', {exact: true}))
       .toBeVisible();
-    await expect(page.getByRole('button', {name: 'Add player'}))
+
+    // No "Players" section: "Votes by player" already names everyone, and players can't be added.
+    await expect(editPage.playersDisclosure)
       .toHaveCount(0);
     await expect(page.getByLabel('New player name'))
       .toHaveCount(0);
