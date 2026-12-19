@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Manual GitHub & Cloudflare setup), 02 (Gate-only workflow), 03 (Release script)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] A `deploy-prod` job fires on `v*` tag pushes only (never on merge, PR, or dispatch) and requires `unit` + `e2e`.
 - [x] It deploys to the production worker with the production Turso auth token from the GitHub secret; Cloudflare API token and account id come from GitHub secrets.
@@ -22,3 +22,4 @@ AC-5 stays unticked: it requires a real pushed tag, a GitHub Actions run, and th
 - One-line summary: new `deploy-prod` job in `.github/workflows/ci.yml` — `needs: [unit, e2e]`, gated to `push` + `refs/tags/v` (merge/PR/dispatch unreachable), refuses (exit non-zero, before any account operation) unless `GITHUB_REF_NAME` equals `v${package.json version}` at the tagged commit, then fail-loud refreshes the production `TURSO_DB_AUTH_TOKEN` Worker secret from the GitHub secret and runs `npm run worker:deploy` (no `--env` → `postpony` on `spielverlegung.date`). No migration step; `worker:build` in `unit` already dry-runs the exact prod bundle, so no in-job dry-run. Verified: `npm run check:actionlint` green, `wrangler deploy --dry-run --env=""` resolves the prod bundle without credentials, `npm run lint` / `npm run test` / `npm run build` green in the worktree.
 - ADR amendment: ADR-0028 Decision (`Secrets`) + Rationale rewritten so the recorded flow matches the shipped shape — the production Worker secret is refreshed by `deploy-prod` from the GitHub secret on every release deploy (per ticket AC-2), not "put once by a human".
 - Spec drift flagged for ticket 07's reconciliation: spec l.51/l.67 still describe secret provisioning as "put once per env" / out-of-scope automation — same handling as ticket 05 (ADR is decision of record; the spec stays the planning text).
+- 2026-12-19: code done; status `ready-for-human` — only AC-5 remains: `npm run release` + push the tag → production updated; a mismatched tag (e.g. `v9.9.9`) is refused by the guard (delete it afterwards).

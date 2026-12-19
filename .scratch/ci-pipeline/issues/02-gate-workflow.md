@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A workflow runs on push to any branch, pull requests, `workflow_dispatch`, and tag pushes; it is consistent with ADR-0018 (Cloudflare Workers) rather than the old Docker/Coolify path.
 - [x] Two parallel gate jobs: `unit` (lint, unit + browser tests, build, coverage) and `e2e` (Playwright against the dev-server shape with fixtures), both required status checks.
@@ -25,3 +25,4 @@
 - Branch protection on `main` requiring `unit` + `e2e` (AC-8) is a repo-admin step outside this workflow — tracked in ticket 01, not done here.
 - Actionlint runs manually via `npm run check:actionlint` (verified green against `ci.yml`), never in the workflow's own jobs.
 - Review (`be76449`/`f016ca2`): both axes clean — no missing ACs, no scope creep; only doc-honesty nits, both fixed (arc42 Node floor row, `# ponytail` duplication note in `ci.yml`).
+- Naming deviation accepted (2026-12-19): `check:actionlint` stays; spec updated to match.

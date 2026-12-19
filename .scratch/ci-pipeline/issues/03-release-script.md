@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `npm run release` runs the Verify Gate (`npm run verify`) locally and aborts the whole release if it fails.
 - [x] From a `-dev` value (e.g. `1.0.0` → release `1.0.0` → next `1.1.0-dev`) it: bumps `package.json` version to the next `X.Y.Z`, commits, creates an annotated `vX.Y.Z` tag at the bump commit, bumps back to `X.Y.0-dev` and commits.

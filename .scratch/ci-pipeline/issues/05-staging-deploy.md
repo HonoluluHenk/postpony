@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Manual GitHub & Cloudflare setup), 02 (Gate-only workflow)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] Staging Worker configuration exists: separate env block with name `postpony-staging`, workers.dev URL, no custom-domain route, and the staged `TURSO_DB_URL` var; production config untouched.
 - [x] A `deploy-staging` job in the same workflow deploys on `main` merges (needs `unit` + `e2e` first) and on `workflow_dispatch`.
@@ -22,3 +22,4 @@
 - **Staging Turso DB URL is a committed placeholder** (`libsql://postpony-staging.aws-eu-west-1.turso.io`), flagged `REPLACE` in `wrangler.jsonc`; ticket 01 must swap in the real `postpony-staging` DB URL.
 - ADR-0028 amended in `e53cec7`: the Secrets decision + rationale now record staging's CI-per-deploy `wrangler secret put` (fed from the GitHub secret, fail-loud if empty) and production's human one-time put, resolving the review's spec-vs-ADR contradiction.
 - Heads-up on the shared worktree: uncommitted ticket-03 artifacts (`scripts/release.mjs`, `eslint.config.js`, `package.json` `release` script, docs edits) were present and untouched by this ticket; the parallel writer also touched `docs/arc42/07-deployment-view.md`, `.agents/skills/app-npm-scripts/SKILL.md`, and `issues/01-manual-github-setup.md` — all out of this ticket's scope, left for their owners.
+- 2026-12-19: code done; status `ready-for-human` — only AC-5 (staging URL serves the new build after a merge/dispatch) remains, a human check.
