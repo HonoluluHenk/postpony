@@ -26,10 +26,9 @@ test.describe('Organizer page: Confirmed', () => {
     // Two dates in the head: the original one says so.
     await expect(page.getByText(/^Originally Th January 14 /))
       .toBeVisible();
-    // The own team's votes on the result sit right under it.
-    await expect(page.getByRole('banner')
-      .filter({has: editPage.heading})
-      .getByText('Your team votes'))
+    // The own team's votes on the result sit right under it; the other dates' dots stay in the closed section.
+    await expect(page.getByText(/^\d+\/\d+ voted$/)
+      .filter({visible: true}))
       .toHaveCount(1);
     await expect(editPage.clipboardStatus)
       .toHaveText('Date confirmed');
