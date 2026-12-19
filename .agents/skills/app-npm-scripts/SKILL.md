@@ -56,7 +56,7 @@ Use this skill whenever you need to:
 - Unit tests use **Vitest** — run them with `npm test` (one shot) or `npm run dev:test` (watch).
 - E2E tests use **Playwright**. `npm run e2e` runs the canonical HTTPS container recipe; use
   `npm run e2e:host` only for explicit host debugging. Placement and conventions: see the
-  `testing` skill.
+  `app-testing` skill.
 - `npm run e2e-baseline` regenerates **all** screenshot baselines through the canonical container. Review every PNG diff and commit only intentional changes. It is local maintenance only; `npm run e2e` and `npm run verify` compare against committed baselines. Use `npm run e2e-baseline:host` only for explicit host debugging.
 - A11y checks use the `expect(page).toBeAccessible()` matcher in
   `e2e-tests/fixtures.ts` — no separate script is needed.

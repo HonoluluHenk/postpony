@@ -79,14 +79,14 @@ Not lazy about: input validation at trust boundaries, error handling that preven
 
 ```
 src/
-  index.ts            — server entry, Hono app wiring, HTTPS server
+  index.ts            — Node server entry (SQLite store, static assets, HTTP/HTTPS); Hono app wiring in build-app.tsx
   app.ts              — App class wrapping Hono Context (render, t, store, isPartial, requireParam, failure, notFound)
-  config.ts           — convict config: APP_PORT, APP_HOSTNAME, APP_BASE_URL, APP_USE_FIXTURES, APP_CLICK_TT_FIXTURES_DIR, APP_DB_URL, APP_DB_AUTH_TOKEN
-  routes/             — per-feature routers (create/, edit/, join/) with *-get.ts / *-post.ts handlers and .tsx JSX components
+  config.ts           — convict config: every APP_* env var
+  routes/             — per-feature routers (create/, edit/, join/, opponent/) with *-get.ts / *-post.ts handlers and .tsx JSX components
   lib/
     postponement.ts   — domain module: pure operations on Postponement, overridable newId()/now() seam
     models.ts         — Postponement, Player, ProposedDate, Vote interfaces
-    errors.ts         — AppError (400), StateError (404), InternalError (500), ClickTTError
+    errors.ts         — AppError (400), StateError (404), InternalError (500), ConflictError (409), ClickTTError
     temporal-utils.ts — locale-aware date parsing/formatting (parseLocaleDateTime, formatIsoToLocaleTokens); note Temporal's object form *balances* invalid dates, so validation goes through a strict ISO string
     __test-utils__/builders.ts — deep-partial fixture builders (aSession, aPlayer, aProposedDate, aVote)
   locales/            — config.ts (AppLocale = de-CH|fr-CH|it-CH|en-US single source of truth), constants.ts, en.json, de.json; TranslationKeys derived from en.json keys
@@ -94,9 +94,9 @@ src/
     css/design-tokens.css — design tokens in @layer design
     vendor/           — BeerCSS (Material 3) in @layer vendor
 e2e-tests/
-  pages/              — Page Object Model classes (StartPage, CreatePage, EditPage, JoinPage, ScrapePage)
+  pages/              — Page Object Model classes (StartPage, ScrapePage, EditPage, JoinPage, OpponentPage)
   fixtures.ts         — Custom Playwright test and `toBeAccessible` axe matcher
-docs/adr/             — 19 ADRs
+docs/adr/             — ADRs
 ```
 
 ## Framework patterns
@@ -105,7 +105,7 @@ docs/adr/             — 19 ADRs
 - **App class**: all handlers receive `App` (not raw Hono `Context`). Use `app.t()`, `app.render()`, `app.requireParam()`, `app.failure()`, `app.notFound()`, `app.isPartial`.
 - **HTMX**: default swap is `outerHTML`; errors render via `hx-swap-oob="true"` into `#error-container`. **Partial vs initial render**: any UI element an HTMX partial renders must also exist in the initial template (tests hit the initial render, not the partial). See the `app-route-handlers` skill.
 - **Rendering**: `app.render(component)` takes a `JSX.Element` (not a template name). Components are `.tsx` functions with typed `interface` props. Use `pageLayout(view, content, title?)` from `src/routes/layouts/main.tsx` to branch on `view.isPartial` for full-page vs fragment rendering. Translation function (`t`) and `locale` are passed as props (see `ViewContext` in `src/app.ts`). See [ADR 0019](docs/adr/0019-jsx-templates.md).
-- **Locale**: `AppLocale = 'de-CH' | 'fr-CH' | 'it-CH' | 'en-US'` (default `de-CH`), resolved by `languageMiddleware` from `?lang=` → `lang` cookie → `Accept-Language` prefix mapping. fr-CH/it-CH reuse the English UI text (ADR-0016). Input formats and resolution order: see the `localization` skill.
+- **Locale**: `AppLocale = 'de-CH' | 'fr-CH' | 'it-CH' | 'en-US'` (default `de-CH`), resolved by `languageMiddleware` from `?lang=` → `lang` cookie → `Accept-Language` prefix mapping. fr-CH/it-CH reuse the English UI text (ADR-0016). Input formats and resolution order: see the `app-localization` skill.
 - **Validation**: Valibot schemas → `mapValidationToErrors()` for UI.
 - **Error handling**: throw `AppError | StateError` in handlers; caught by `onError` in `src/index.ts`.
 - **Sessions**: `SessionStore` seam (`src/lib/session-store.ts`) with `MemorySessionStore` (tests) and `SqliteSessionStore` (dev/prod). Access via `app.store.get()` / `app.store.save()`. Upgrade path: Turso/SQLite (ADR-0014).
@@ -124,7 +124,7 @@ docs/adr/             — 19 ADRs
 
 ## Testing
 
-Unit and e2e conventions live in the `testing` skill: Page Objects and `createSession`, beer.css radio/checkbox toggling, heading levels, fixture builders, `toMatchObject` vs `toEqual`, a11y via `expect(page).toBeAccessible()`, screenshot baselines. Facts not covered there:
+Unit and e2e conventions live in the `app-testing` skill: Page Objects and `createSession`, beer.css radio/checkbox toggling, heading levels, fixture builders, `toMatchObject` vs `toEqual`, a11y via `expect(page).toBeAccessible()`, screenshot baselines. Facts not covered there:
 
 - **Two Vitest projects** run under one `vitest run`: `unit` (node environment, TypeScript specs) and `browser` (headless Chromium, client-side JS specs). No separate npm script.
 - `npm run e2e-baseline` regenerates all screenshot baselines locally; it is intentionally excluded from `npm run verify` and CI, which compare against committed baselines.
