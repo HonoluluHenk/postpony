@@ -10,8 +10,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
-RUN npm ci \
-    && npx playwright install --with-deps chromium
+RUN npm ci
+RUN npx playwright install --with-deps chromium
 
 RUN mkdir -p "$CAROOT" \
     && mkcert -install \
