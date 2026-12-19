@@ -1174,6 +1174,25 @@ describe('GenerateForm', () => {
     }
   });
 
+  it('names each time picker with its weekday', () => {
+    const html = renderToString(GenerateForm({sessionId: 'test-session', t, locale: 'en-US', venueOptions: []}));
+
+    expect(html)
+      .toMatch(/id="time-0-picker"[^>]*aria-label="Open time picker \(Mo\)"/);
+    expect(html)
+      .toMatch(/id="time-6-picker"[^>]*aria-label="Open time picker \(Su\)"/);
+  });
+
+  it('fills Generate only when it is the primary action', () => {
+    const primary = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: [], primary: true}));
+    const secondary = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
+
+    expect(primary)
+      .toContain('<button type="submit">Generate</button>');
+    expect(secondary)
+      .toContain('<button type="submit" class="button border">Generate</button>');
+  });
+
   it('drops the "days without a time are skipped" help text', () => {
     const html = renderToString(GenerateForm({
       sessionId: 'test-session',
@@ -1203,7 +1222,7 @@ describe('GenerateForm', () => {
     expect(html)
       .toContain('id="time-2-error"');
     expect(html)
-      .toContain('>Please provide a valid date and time</p>');
+      .toContain('>Enter a valid time</p>');
     expect(html)
       .toContain('>5 dates added<');
   });
@@ -1214,8 +1233,8 @@ describe('GenerateForm', () => {
       t,
       locale: 'en-US',
       venueOptions: [],
-      fromError: 'Please enter a date',
-      toError: 'Please enter a date',
+      fromError: 'Enter a date',
+      toError: 'Enter a date',
       error: 'No dates were added. Fill in a time for the days you want to propose.',
     }));
 

@@ -240,7 +240,7 @@ export class EditPage {
 
   // One time-only picker trigger per weekday row (aria-label set per locale).
   get generateTimePickerButtons(): Locator {
-    return this.generateForm.getByRole('button', {name: 'Open time picker'});
+    return this.generateForm.getByRole('button', {name: /^Open time picker \(/});
   }
 
   generateTimePickerButton(index: number): Locator {

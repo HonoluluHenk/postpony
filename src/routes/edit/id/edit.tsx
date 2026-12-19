@@ -98,6 +98,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
   const venueOptions = venueOptionElements(props.venues);
   const generateForm = (
     <GenerateForm
+      primary={props.status === 'Draft'}
       sessionId={props.sessionId}
       t={props.t}
       locale={props.locale}

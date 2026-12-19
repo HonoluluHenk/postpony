@@ -786,7 +786,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('id="time-1-error"');
       expect(html)
-        .toContain('>Please provide a valid date and time</p>');
+        .toContain('>Enter a valid time</p>');
       // The other rows' submitted values round-trip through the partial.
       expect(html)
         .toContain('value="8:00 pm"');
@@ -973,7 +973,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('id="fromDate-error"');
       expect(html)
-        .toContain('>Please enter a date</span>');
+        .toContain('>Enter a date</span>');
       // The error sits at the From field only, not repeated as a form-level message.
       expect(html)
         .not
@@ -1008,7 +1008,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('id="toDate-error"');
       expect(html)
-        .toContain('>Please enter a date</span>');
+        .toContain('>Enter a date</span>');
     });
 
     test('non-partial tuple submit: redirects to the edit page rather than rendering html', async () => {

@@ -332,6 +332,8 @@ export interface GenerateFormProps {
   organizerPassword?: string;
   generatorMemoryKey?: string;
   venueOccupancyLimits?: readonly string[];
+  /** Generate is the view's one filled button (Draft); otherwise bordered. */
+  primary?: boolean;
 }
 
 export function GenerateForm(props: GenerateFormProps): JSX.Element {
@@ -433,8 +435,8 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
                   aria-describedby={invalid ? `time-${index}-error` : undefined}
                 />
                 <button type="button" id={`time-${index}-picker`} class="button picker-btn"
-                        aria-label={t('proposed_dates_generate_time_picker_label')}
-                        title={t('proposed_dates_generate_time_picker_label')}>
+                        aria-label={t('proposed_dates_generate_time_picker_label', {weekday})}
+                        title={t('proposed_dates_generate_time_picker_label', {weekday})}>
                   <i aria-hidden="true">schedule</i>
                 </button>
               </div>
@@ -450,13 +452,15 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
               </div>
               {/* In flow under the row, so it never overlaps the next weekday. */}
               {invalid ? <p id={`time-${index}-error`} class="error-text generate-row-error"
-                            role="alert">{t('proposed_date_time_invalid')}</p> : null}
+                            role="alert">{t('proposed_dates_generate_time_invalid')}</p> : null}
             </li>
           );
         })}
       </ol>
       <div class="row mt-4">
-        <button type="submit">{t('proposed_dates_generate_button')}</button>
+        <button type="submit" class={props.primary ? undefined : 'button border'}>
+          {t('proposed_dates_generate_button')}
+        </button>
       </div>
       {props.error ? <p class="error mt-2" role="alert">{props.error}</p> : null}
       {typeof props.successCount === 'number' && props.successCount > 0 ? (

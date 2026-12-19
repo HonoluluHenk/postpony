@@ -122,6 +122,10 @@ test.describe('Organizer page: Draft', () => {
       .toBeVisible();
     await expectVotingView(page, editPage);
     await expectSameDocument(page);
+    // Generate was Draft's next step; in Voting it is no longer a filled button.
+    expect(await filledButtonNames(page))
+      .not
+      .toContain('Generate');
   });
 
   test('deleting the last date in Voting says there are none and offers both add forms', async ({page}) => {
