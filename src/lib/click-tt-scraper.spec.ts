@@ -185,6 +185,20 @@ describe('click-tt-scraper', () => {
         .toBe(14);
     });
 
+    test('keeps the rescheduled (v) / home-right-exchanged (t) flags as a time suffix', async () => {
+      const matches = await fetchMatches('MTTV 26/27', '219397', '1732193');
+
+      // Faked flags in the team-page fixture: `v`, `t` and `t/v` each occur once.
+      expect(matches)
+        .toEqual(
+          expect.arrayContaining([
+            {day: 'Mon.', date: '22.02.2027', time: '00:00 v', homeTeam: 'Heimberg', guestTeam: 'Ostermundigen'},
+            {day: 'Thu.', date: '04.03.2027', time: '00:00 t/v', homeTeam: 'Ostermundigen', guestTeam: 'Solothurn'},
+            {day: 'Mon.', date: '15.03.2027', time: '00:00 t', homeTeam: 'Aarberg', guestTeam: 'Ostermundigen'},
+          ]),
+        );
+    });
+
     test('parses matches with concrete examples from fixture', async () => {
       const matches = await fetchMatches('MTTV 26/27', '219397', '1732193');
 
@@ -380,7 +394,7 @@ describe('click-tt-scraper', () => {
             {
               day: 'Mi',
               date: '07.09.2026',
-              time: '20:00',
+              time: '20:00 t/v',
               homeTeam: 'Ostermundigen',
               guestTeam: 'Bern',
               venueNumber: 2,
@@ -388,7 +402,7 @@ describe('click-tt-scraper', () => {
             {
               day: 'Di',
               date: '30.03.2027',
-              time: '20:15',
+              time: '20:15 v',
               homeTeam: 'Ostermundigen',
               guestTeam: 'Port',
               venueNumber: 3,
