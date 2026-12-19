@@ -159,7 +159,7 @@ Decisions and rejected alternatives are recorded in ADR-0030.
 - **Buttons.** One filled button per view; secondary actions use the framework's bordered variant; row actions are text buttons.
 - **Copy.** Sentence case in both locale files. German uses "du" throughout. No exclamation marks. Removed keys are deleted from both locale files; English and German stay aligned. French and Italian keep using the English text (ADR-0016).
 - **Start page.** One line stating what the app does and the existing button. The welcome heading, the repeated product title and the "main actions" navigation landmark around a single button are removed.
-- **Design-system skill.** The project's CSS skill gains the direction, the action hierarchy, the page patterns and the copy rules, so later sessions follow them. The UX-guidelines done gate (Design Slop Cop) applies to every page touched.
+- **UX guidelines.** The rules are in the UX guidelines document under `docs/`, applied through the UX-guidelines skill and checked by the `ux-reviewer` agent. The CSS skill points to that document and keeps only how the CSS is organised. The done gate (Design Slop Cop) applies to every page touched.
 - **Docs.** The arc42 sections for the edit page, the UI concepts and the decisions list are updated; the "last verified" line is bumped on commit.
 
 ## Testing Decisions

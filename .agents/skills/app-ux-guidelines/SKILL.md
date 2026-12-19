@@ -5,13 +5,17 @@ description: UX and visual rules for PostPony pages, plus the anti-slop check be
 
 # PostPony UX guidelines
 
-Nothing in PostPony should look AI-made.
+Nothing in PostPony should look AI-made. The rules live in `docs/ux-guidelines.md`: direction, layout, actions, colour and shape, type, copy, and the checklist. This skill is how to apply them.
 
-## Rules
+## Steps
 
-- **Let the layout do the explaining.** Carry meaning with grouping, order, hierarchy and one clear primary action. Add a secondary label, subtitle, helper text or section description only where the layout can't carry the meaning. Visible field labels and accessible names stay: they're accessibility, not decoration.
-- **Every claim is real.** Show only data the app actually has. Never invent testimonials, logos, user counts or stats.
-- **Polishing or redesigning a screen:** run the `unslop` skill. It ranked best for Opus 5.5 on [slop-bench](https://daily.dev/slop-bench.md).
+1. **Read `docs/ux-guidelines.md` in full** before changing any page, view or UI text.
+2. **Build to the rules.** When polishing or redesigning an existing screen, run the `unslop` skill and take its direction from the guidelines' Direction section; the direction is already decided.
+3. **Look at every page you touched** in a browser at 390 px and at 1280 px, in each state it can be in. Walk the guidelines' checklist per page and state. Done when every item passes on every one.
+4. **Pass the done gate** below.
+5. **Hand the pages to the `ux-reviewer` agent** for a read that is not anchored on your work. Fix what it finds, or report why a finding does not apply.
+
+A rule the user decides during the work goes into `docs/ux-guidelines.md`, the single source of truth, and into an ADR when it is hard to reverse.
 
 ## Done gate: Design Slop Cop
 
