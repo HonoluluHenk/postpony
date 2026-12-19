@@ -149,7 +149,7 @@ describe('renderVoteStep', () => {
 
     // the shared page <h1> keeps the title…
     expect(body)
-      .toContain('<h1 class="site-header__title">Vote on proposed dates</h1>');
+      .toContain('<h1 id="site-title" class="site-header__title">Vote on proposed dates</h1>');
     // …and the in-article heading is a distinct informant, not a duplicate.
     expect(body)
       .toContain('<h2>Your availability</h2>');
@@ -177,7 +177,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('<h1 class="site-header__title">Über vorgeschlagene Termine abstimmen</h1>');
+      .toContain('<h1 id="site-title" class="site-header__title">Über vorgeschlagene Termine abstimmen</h1>');
     expect(body)
       .toContain('<h2>Deine Verfügbarkeit</h2>');
   });

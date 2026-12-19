@@ -79,6 +79,11 @@ export function inputFormat(locale: AppLocale): string {
   return `${dateFormat} ${timeFormat}`;
 }
 
+/** A token format as people read it in a placeholder: the 12-hour marker token `aa` shows as "am", the way US forms write "hh:mm AM" ("am/pm" does not fit the generator's time fields at 390 px). */
+export function formatHint(format: string): string {
+  return format.replace('aa', 'am');
+}
+
 export interface LanguageOption {
   code: AppLocale;
   label: string;

@@ -42,6 +42,30 @@ test.describe('Start Page', () => {
       .toBeAccessible();
   });
 
+  test('boosted navigation brings each page\'s own title and a single main', async ({page}) => {
+    await startPage.scrapeLink.click();
+
+    await expect(startPage.heading)
+      .toHaveText('Find your match (click-tt.ch)');
+    await expect(page)
+      .toHaveTitle('Find your match (click-tt.ch)');
+
+    await page.getByRole('link', {name: 'MTTV 2026/27'})
+      .click();
+
+    await expect(startPage.heading)
+      .toHaveText('Choose your group');
+    await expect(startPage.main)
+      .toHaveCount(1);
+
+    await startPage.logoLink.click();
+
+    await expect(startPage.heading)
+      .toHaveText('Find a date both teams can make for your postponed match.');
+    await expect(startPage.main)
+      .toHaveCount(1);
+  });
+
   test('should render an accessible, initially-hidden loading overlay', async ({page}) => {
     await expect(startPage.spinner)
       .toHaveAttribute('role', 'status');

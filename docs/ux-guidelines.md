@@ -2,8 +2,6 @@
 
 The rules for every page, view and piece of UI text. Decided on 2026-12-19; the reasons and rejected alternatives are in [ADR-0030](adr/0030-status-driven-organizer-page-and-ui-direction.md), the sources in [the research note](research/design-system-and-ux-with-claude.md).
 
-The redesign tickets under `.scratch/organizer-redesign/` bring the app in line with these rules. Until they land, the rules describe the target, not every current page.
-
 ## Direction
 
 - **Product:** a team captain finds a new date for a postponed league match that both teams and the hall can make.
@@ -20,7 +18,8 @@ The redesign tickets under `.scratch/organizer-redesign/` bring the app in line 
 - **Layout over labels.** Grouping, order, hierarchy and one primary action carry the meaning. Add a subtitle, helper text or section description only where the layout cannot.
 - **Removal test.** For each heading, helper line, tooltip and paragraph: delete it and look at the page. If the task still works, it stays deleted.
 - **Cards for repeated items only**, such as Proposed Dates. Page sections are separated by headings and space.
-- **Secondary material goes in a native disclosure**, closed by default: players, per-player votes, other dates once one is confirmed.
+- **Secondary material goes in a native disclosure**, closed by default: players, votes by player, a date's own-team votes, other dates once one is confirmed. A disclosure that must sit on a heading's line ("Add dates") is a button with `aria-expanded` that reveals its panel under the heading.
+- **Leave out what would be empty.** A section, list or button with nothing to show is not rendered, rather than shown empty.
 - **One `h1` per page, no skipped level, and no heading that repeats another.**
 
 ## Actions
@@ -30,13 +29,15 @@ The redesign tickets under `.scratch/organizer-redesign/` bring the app in line 
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
 - **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row.
 - **Destructive actions ask first** and say what is lost.
+- **What a status locks, the server refuses too.** Hiding a control is not enough: a stale tab or a hand-made request gets an error, with the way out ("Reopen the postponement to …") where the user has one.
+- **Focus stays on or near the control used** after the page updates: give every control an HTMX swap re-renders an `id`, and name a fallback heading when the control is gone.
 
 ## Colour and shape
 
 - **Surfaces are neutral:** page `#f5f7fa`, cards `#ffffff`, raised `#eceff4`, hairlines as the text colour at about 10%.
-- **Three text roles:** primary `#111827`, secondary `#4b5565`, muted `#6b7487`.
+- **Two text roles:** primary `#111827` and secondary `#4b5565`. The muted grey `#6b7487` (4.4:1) draws field and control borders only; it is too light for small text.
 - **One accent:** brand indigo `#1a237e`, for the primary action, links and selection.
-- **Green, amber and red carry meaning only:** votes, exceptions and errors.
+- **Green, amber and red carry meaning only:** votes (yes, if necessary, no), exceptions and errors.
 - **Radius by size:** controls 8–10 px, cards 12 px. No pills.
 - **One field style:** outlined.
 - **Every control has a visible focus ring**, and text meets WCAG AA contrast.
@@ -45,9 +46,9 @@ The redesign tickets under `.scratch/organizer-redesign/` bring the app in line 
 
 ## Type
 
-- IBM Plex Sans, weights 400 and 500. Hierarchy comes from size and colour.
-- Titles are left-aligned.
-- Dates, times and counts use tabular figures and one format per page.
+- IBM Plex Sans, weights 400 and 500. Hierarchy comes from size and colour. IBM Plex Sans Condensed sets the numerals of a date row.
+- Titles are left-aligned. The shared site header still centres the `h1` of the pages that keep their title there (start page, match wizard, Opponent Captain and Participant pages) until those pages get their own redesign.
+- Dates, times and counts use tabular figures and one format per page. On the Organizer page that is the date row's: weekday, day and month, time, year ("Th March 5 8:00 PM 2026").
 
 ## Copy
 
@@ -56,7 +57,8 @@ The redesign tickets under `.scratch/organizer-redesign/` bring the app in line 
 - **No exclamation marks**, no "please" or "sorry" as filler.
 - **No helper text by default.** Add one short sentence only when a field fails without it, such as an input format.
 - **Labels are not secondary text.** Every field keeps a visible label and every control an accessible name.
-- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear.
+- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear. Venue Occupancy below its limit is not an exception: its chip appears only at the limit.
+- **One word per concept** across pages and roles. German: the Opponent Captain's acceptance is "angenommen" everywhere, reopening is "wieder öffnen".
 - **Status feedback stays**, short: "Votes saved".
 - **English is read by French and Italian speakers too.** Keep it short and plain.
 - **Every claim is real.** Show only data the app has. No invented counts, testimonials or logos.
@@ -66,6 +68,19 @@ The redesign tickets under `.scratch/organizer-redesign/` bring the app in line 
 | Bookmark this page! This is the only way back to this postponement: without this link, you can never access it again. Bookmark it now. | Bookmark this page. It is the only way back to this postponement. |
 | Invite participants using these links: | *(nothing: two named links with copy buttons)* |
 | Your votes have been saved! | Votes saved |
+
+## Page patterns
+
+Built on the Organizer page; reuse them when another page needs the same job done.
+
+- **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count.
+- **Bookmark line:** one sentence with an icon copy button, under the head.
+- **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link.
+- **Section heading with its action:** the `h2` and its secondary action on one line ("Proposed dates" + "Add dates"); list actions follow under it.
+- **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, exception chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
+- **Unavailable reason:** one sentence above the list, rendered only while at least one row's action is disabled; the disabled buttons point at it with `aria-describedby`.
+- **Hidden item:** flat (no card fill), greyed, marked "Hidden" when the user hid it themselves.
+- **Votes table:** one date-by-player table per team in a scroll region, so a large roster scrolls inside it and never the page.
 
 ## Checks
 

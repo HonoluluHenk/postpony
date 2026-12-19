@@ -34,4 +34,29 @@ test.describe('Fixture-sheet look', () => {
     await expect(editPage.addProposedDateButton)
       .toHaveCSS('border-radius', controlRadius);
   });
+
+  test('edit page: a select shows a dropdown chevron and the same focus ring as a text field', async ({page}) => {
+    const {editPage} = await EditPage.createSession(page);
+    const select = editPage.addDateVenueSelect;
+    const input = editPage.proposedDateTimeInput;
+
+    // BeerCSS unsets the native arrow; the field draws its own chevron.
+    const chevron = await select.locator('..')
+      .evaluate((field) => getComputedStyle(field, '::after').maskImage);
+    expect(chevron)
+      .toContain('url(');
+
+    await input.focus();
+    await expect(input)
+      .toHaveCSS('border-top-color', indigo);
+    const inputOutline = await input.evaluate((el) => getComputedStyle(el).outlineStyle);
+
+    // A key press puts the page in keyboard modality, so :focus-visible applies.
+    await page.keyboard.press('Shift+Tab');
+    await select.focus();
+    await expect(select)
+      .toHaveCSS('border-top-color', indigo);
+    await expect(select)
+      .toHaveCSS('outline-style', inputOutline);
+  });
 });

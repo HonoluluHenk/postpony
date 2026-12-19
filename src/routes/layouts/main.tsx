@@ -43,21 +43,15 @@ export function Layout(props: LayoutProps): JSX.Element {
       </head>
       <body class="light">
       <a href="#main-content" class="skip-link">{props.t('skip_to_main')}</a>
-      <div class="container" hx-boost="true" hx-target="#main-content">
+      {/* Boosted links default to an innerHTML swap, which would nest the
+          partial's <main> inside the old one; swap the whole element instead. */}
+      <div class="container" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML">
         <header class="site-header">
           <div class="site-header__inner">
-            <a href="/" class="site-header__logo" aria-label="PostPony home">
+            <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
               <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155"/>
             </a>
-            {/* ponytail: no aria-label override on the heading: the visible
-                headingTitle now renders Intl reading-format dates, so the
-                accessible name must be the visible text itself, not the title
-                string (which embeds the token-format match datetime). */}
-            {props.headingTitle === HEADING_IN_CONTENT ? null : (
-              <h1 class="site-header__title">
-                {props.headingTitle ?? props.title}
-              </h1>
-            )}
+            <SiteTitle headingTitle={props.headingTitle ?? props.title}/>
             <nav class="site-header__lang" aria-label={props.t('language_selection')}>
               <form class="no-margin">
                 <label class="visually-hidden" for="language-select">{props.t('language_selection')}</label>
@@ -95,14 +89,37 @@ export function Layout(props: LayoutProps): JSX.Element {
   );
 }
 
+/**
+ * The header's page title. A page that renders its own `h1` in the content
+ * leaves an empty slot with the same id, so an out-of-band swap can replace
+ * the title in either direction.
+ */
+function SiteTitle(props: { headingTitle: Child | typeof HEADING_IN_CONTENT; isOob?: boolean }): JSX.Element {
+  const oob = props.isOob ? 'true' : undefined;
+  // The accessible name is the visible text itself (no aria-label override):
+  // the heading may render Intl reading-format dates.
+  return props.headingTitle === HEADING_IN_CONTENT
+         ? <span id="site-title" hidden hx-swap-oob={oob}/>
+         : <h1 id="site-title" class="site-header__title" hx-swap-oob={oob}>{props.headingTitle}</h1>;
+}
+
 export interface PartialLayoutProps {
+  title: string;
+  headingTitle: Child | typeof HEADING_IN_CONTENT;
   children?: Child;
   globalError?: string;
 }
 
+/**
+ * The fragment for an HTMX request that replaces `<main>` (boosted navigation).
+ * It re-sends the header title and the document title, because the swap does
+ * not reach them otherwise.
+ */
 export function PartialLayout(props: PartialLayoutProps): JSX.Element {
   return (
     <>
+      <title>{props.title}</title>
+      <SiteTitle headingTitle={props.headingTitle} isOob={true}/>
       <ErrorContainer globalError={props.globalError} isOob={true}/>
       <main id="main-content" class="responsive">
         <article>
@@ -120,14 +137,19 @@ export function pageLayout(
   globalError?: string,
   headingTitle?: LayoutProps['headingTitle'],
 ): JSX.Element {
+  const documentTitle = title ?? view.t('app_title');
   if (view.isPartial) {
-    return <PartialLayout globalError={globalError}>{content}</PartialLayout>;
+    return (
+      <PartialLayout title={documentTitle} headingTitle={headingTitle ?? documentTitle} globalError={globalError}>
+        {content}
+      </PartialLayout>
+    );
   }
 
   return (
     <Layout
       {...view}
-      title={title ?? view.t('app_title')}
+      title={documentTitle}
       headingTitle={headingTitle}
       globalError={globalError}
     >

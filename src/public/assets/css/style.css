@@ -130,12 +130,36 @@
   }
 
   /* BeerCSS removes the outline on every summary, and native checkboxes and
-     selects get the UA's faint ring; give them the framework's indigo one. */
+     selects get the UA's faint ring; give them the framework's indigo one.
+     A select inside a field focuses like the field's text input instead (the
+     2 px indigo border), so all fields share one focus ring. */
   summary:focus-visible,
   input[type='checkbox']:focus-visible,
-  select:focus-visible {
+  select:not(.field > select):focus-visible {
     outline: 0.125rem solid var(--primary);
     outline-offset: 0.125rem;
+  }
+
+  /* BeerCSS `all: unset`s a field's select, which drops the native arrow;
+     draw a chevron so a select reads as a dropdown. */
+  .field:has(> select) {
+    position: relative;
+
+    > select {
+      padding-inline-end: var(--space-6);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: var(--space-2);
+      inline-size: var(--space-5);
+      background-color: var(--ink-soft);
+      mask: var(--icon-chevron-down) center / contain no-repeat;
+      pointer-events: none;
+      z-index: 1;
+    }
   }
 
   /* BeerCSS `all: unset`s a list row's only link, which drops its own ring. */
@@ -463,6 +487,12 @@
       padding-inline-end: 3rem;
       position: relative;
       z-index: 0;
+    }
+
+    /* The generator's narrow time fields: the icon needs less room than its
+       button box, so the "hh:mm am" placeholder fits at 390 px. */
+    &.small > input {
+      padding-inline-end: 2.5rem;
     }
   }
 

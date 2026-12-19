@@ -105,7 +105,7 @@ test.describe('Voting: sharing row and "Add dates"', () => {
       .toBeFocused();
   });
 
-  test('a failed Generate keeps the forms open with the error at the field', async ({page}) => {
+  test('a failed Generate keeps the forms open, the error at the field and focus on Generate', async ({page}) => {
     const {editPage} = await EditPage.createSession(page, ['2027-02-01T20:00']);
     await editPage.goto();
 
@@ -116,6 +116,9 @@ test.describe('Voting: sharing row and "Add dates"', () => {
       .toBeVisible();
     await expect(editPage.addDatesButton)
       .toHaveAttribute('aria-expanded', 'true');
+    // Focus stays on the submit the user pressed, not on <body>.
+    await expect(editPage.generateSubmitButton)
+      .toBeFocused();
   });
 
   test('German names the control "Termine hinzufügen"', async ({page}) => {

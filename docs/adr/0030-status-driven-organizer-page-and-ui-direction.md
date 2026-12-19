@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-19). Not yet implemented; the spec lives under `.scratch/organizer-redesign/`.
+Accepted (2026-12-19). Implemented by the `.scratch/organizer-redesign/` tickets; the rules live on in `docs/ux-guidelines.md`.
 
 ## Context
 

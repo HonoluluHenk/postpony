@@ -582,7 +582,7 @@ describe('EditPage Draft view', () => {
     const html = renderToString(EditGrid(baseProps({session: draft()})));
 
     expect(html)
-      .toContain('<button type="submit">Generate</button>');
+      .toContain('<button type="submit" id="generate-submit">Generate</button>');
     expect(html)
       .toContain('<button type="submit" id="add-proposed-date-submit" class="button border">');
   });

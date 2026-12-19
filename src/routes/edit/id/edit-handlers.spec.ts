@@ -76,7 +76,7 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
     .rejects
     .toMatchObject({
       status: 409,
-      message: 'Reopen the postponement to voting before adding proposed dates.',
+      message: 'Reopen the postponement to add proposed dates.',
     });
 
   expect((await app.store.get(session.id))?.session)

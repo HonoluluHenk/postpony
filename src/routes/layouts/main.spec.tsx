@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getTranslation, languageOptions } from '../../locales';
-import { Layout, pageLayout, type LayoutProps } from './main';
+import { HEADING_IN_CONTENT, Layout, pageLayout, type LayoutProps } from './main';
 
 const t = (key: any, params?: any): string => getTranslation('en-US', key, params);
 
@@ -76,5 +76,33 @@ describe('pageLayout', () => {
     expect(html)
       .not
       .toContain('<!DOCTYPE html>');
+  });
+});
+
+describe('pageLayout title on partial renders', () => {
+  it('sends the page title out of band, so a boosted swap replaces the previous page\'s header h1', () => {
+    const html = renderToString(pageLayout({...baseProps(), isPartial: true}, <p>content</p>, 'Choose your group'));
+
+    expect(html)
+      .toContain('<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Choose your group</h1>');
+    expect(html)
+      .toContain('<title>Choose your group</title>');
+  });
+
+  it('sends an empty title slot for a page whose h1 lives in the content', () => {
+    const html = renderToString(pageLayout({...baseProps(), isPartial: true}, <h1>Thun vs Bern</h1>, 'Edit', undefined, HEADING_IN_CONTENT));
+
+    expect(html)
+      .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+    expect(html)
+      .not
+      .toContain('site-header__title');
+  });
+
+  it('names the logo link in the page language', () => {
+    const html = renderToString(Layout({...baseProps(), locale: 'de-CH', t: (key: any, params?: any): string => getTranslation('de-CH', key, params)}));
+
+    expect(html)
+      .toContain('aria-label="PostPony Startseite"');
   });
 });

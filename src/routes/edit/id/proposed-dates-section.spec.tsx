@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
 import { getTranslation, inputFormat, type TranslationKeys } from '../../../locales';
-import { type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
+import { AddDateForm, type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
 import { buildEditPartialsData } from './render-edit-partials';
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
@@ -1183,9 +1183,19 @@ describe('GenerateForm', () => {
     const secondary = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
 
     expect(primary)
-      .toContain('<button type="submit">Generate</button>');
+      .toContain('<button type="submit" id="generate-submit">Generate</button>');
     expect(secondary)
-      .toContain('<button type="submit" class="button border">Generate</button>');
+      .toContain('<button type="submit" id="generate-submit" class="button border">Generate</button>');
+  });
+
+  it('shows the 12-hour marker as "am" in the time placeholder, not the raw token', () => {
+    const en = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
+    const de = renderToString(GenerateForm({sessionId: 's', t, locale: 'de-CH', venueOptions: []}));
+
+    expect(en)
+      .toMatch(/id="time-0"[^>]*placeholder="hh:mm am"/);
+    expect(de)
+      .toMatch(/id="time-0"[^>]*placeholder="HH:mm"/);
   });
 
   it('drops the "days without a time are skipped" help text', () => {
@@ -1269,6 +1279,15 @@ describe('GenerateForm', () => {
     expect(html)
       .not
       .toContain('data-generator-memory-key');
+  });
+});
+
+describe('AddDateForm', () => {
+  it('shows the 12-hour marker as "am" in the placeholder, not the raw token', () => {
+    const html = renderToString(AddDateForm({sessionId: 's', t, locale: 'en-US', inputFormat: inputFormat('en-US'), venueOptions: []}));
+
+    expect(html)
+      .toContain('placeholder="MM/dd/yyyy hh:mm am"');
   });
 });
 

@@ -13,7 +13,7 @@ import { canCreateProposedDates } from '../../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
-import { localeConfig, weekdayLabels } from '../../../locales';
+import { formatHint, localeConfig, weekdayLabels } from '../../../locales';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
   type AvailabilityBand,
@@ -457,7 +457,7 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
                   type="text"
                   name="time[]"
                   aria-label={t('proposed_dates_generate_time_row_label', {weekday})}
-                  placeholder={timeFormat}
+                  placeholder={formatHint(timeFormat)}
                   lang={locale}
                   autocomplete="off"
                   inputmode={timeInputMode}
@@ -489,7 +489,8 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
         })}
       </ol>
       <div class="row mt-4">
-        <button type="submit" class={props.primary ? undefined : 'button border'}>
+        {/* The id lets HTMX return focus here after the swap (e.g. a failed Generate). */}
+        <button type="submit" id="generate-submit" class={props.primary ? undefined : 'button border'}>
           {t('proposed_dates_generate_button')}
         </button>
       </div>
@@ -588,7 +589,7 @@ export function AddDateForm(props: {
             required={!props.error}
             aria-invalid={props.error ? 'true' : undefined}
             aria-describedby={props.error ? 'proposedDateTime-error' : undefined}
-            placeholder={inputFormat}
+            placeholder={formatHint(inputFormat)}
             lang={locale}
             autocomplete="off"
           />

@@ -212,7 +212,7 @@
     margin: 0;
     padding: var(--space-3-5) 0 var(--space-1-5);
     font-size: var(--font-size-sm);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.01em;
     color: var(--ink-soft);
 
@@ -298,7 +298,7 @@
 
   .date-num {
     font-size: var(--font-size-xl);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .date-day {
@@ -622,7 +622,7 @@
 
     .sort-label {
       font-size: var(--font-size-sm);
-      font-weight: 600;
+      font-weight: 500;
       color: var(--ink-soft);
     }
   }
@@ -977,7 +977,7 @@
     gap: var(--space-2);
     background: var(--error);
     color: var(--on-error);
-    font-weight: 600;
+    font-weight: 500;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-xs);
   }
