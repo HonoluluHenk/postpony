@@ -127,15 +127,12 @@ export class EditPage {
   }
 
   get playerItems(): Locator {
-    return this.page.locator('#team-management .list li');
+    return this.page.locator('#team-management li');
   }
 
-  get homePlayerList(): Locator {
-    return this.page.getByRole('list', {name: 'Home team'});
-  }
-
-  get awayPlayerList(): Locator {
-    return this.page.getByRole('list', {name: 'Away team'});
+  // A team's roster list, named after the team ("Ostermundigen").
+  playerList(team: string): Locator {
+    return this.page.getByRole('list', {name: team});
   }
 
   playerItem(name: string): Locator {
@@ -145,7 +142,13 @@ export class EditPage {
     return this.playerItems.filter({hasText: name});
   }
 
+  // "Players": the closed disclosure at the bottom with both rosters and the add forms.
+  get playersDisclosure(): Locator {
+    return this.disclosure('Players');
+  }
+
   async addPlayer(name: string, team: 'home' | 'away' = 'home'): Promise<void> {
+    await this.openDisclosure(this.playersDisclosure);
     const form = this.page.locator('form[hx-post*="/players"]')
       .filter({
         has: this.page.locator(`input[name="teamId"][value="${team}"]`),
@@ -154,6 +157,20 @@ export class EditPage {
       .fill(name);
     await form.getByRole('button', {name: 'Add player'})
       .click();
+  }
+
+  // A page-level disclosure (`<details>`) by its summary's h2.
+  disclosure(title: string): Locator {
+    return this.page.getByRole('group')
+      .filter({has: this.page.getByRole('heading', {name: title, exact: true, level: 2})});
+  }
+
+  async openDisclosure(details: Locator): Promise<void> {
+    if (await details.getAttribute('open') === null) {
+      await details.locator('summary')
+        .first()
+        .click();
+    }
   }
 
   get proposedDateTimeInput(): Locator {
@@ -327,32 +344,38 @@ export class EditPage {
     return this.page.locator('#clipboard-status');
   }
 
-  // ---- Vote dots (replaces the removed home/away/own-team tally tables). ----
+  // ---- Vote dots: the own team's votes on a date row, expandable to names. ----
   voteDotCount(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
       .locator('.vote-dot-count');
   }
 
-  voteDots(dateIndex: number): Locator {
+  // The dots line is the summary of a disclosure listing the own team's players and votes.
+  ownTeamVotes(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
-      .locator('.vote-dots .vote-dot');
+      .getByRole('group')
+      .filter({has: this.page.locator('summary', {hasText: 'Your team votes'})});
   }
 
-  // ---- Restored inline tallies, sort control and vote tables. ----
-
-  // The two inline team tallies of a date row, in render order (home, away),
-  // e.g. "Ostermundigen: 1 (1/0/0)".
-  teamTallies(dateIndex: number): Locator {
-    return this.proposedDateRows
-      .nth(dateIndex)
-      .locator('.team-tallies .team-tally');
+  ownTeamVotesSummary(dateIndex: number): Locator {
+    return this.ownTeamVotes(dateIndex)
+      .locator('summary');
   }
 
-  teamTally(dateIndex: number, team: string): Locator {
-    return this.teamTallies(dateIndex)
-      .filter({hasText: `${team}:`});
+  ownTeamVoteItems(dateIndex: number): Locator {
+    return this.ownTeamVotes(dateIndex)
+      .getByRole('listitem');
+  }
+
+  // ---- "Votes by player": one closed disclosure, a table per team named after the team. ----
+  get votesByPlayer(): Locator {
+    return this.disclosure('Votes by player');
+  }
+
+  votesTable(team: string): Locator {
+    return this.votesByPlayer.getByRole('table', {name: team});
   }
 
   get sortControl(): Locator {
@@ -372,23 +395,6 @@ export class EditPage {
   // Availability bands ("Full strength (2)") and ISO-week groups share `.week-head`.
   get groupHeads(): Locator {
     return this.proposedDateList.locator('.week-head');
-  }
-
-  // A vote table in its disclosure, matched by its summary title
-  // ("Your team votes" / "Home team votes" / "Away team votes").
-  votesDisclosure(title: string): Locator {
-    return this.page.locator('.edit-votes details')
-      .filter({has: this.page.locator('summary', {hasText: title})});
-  }
-
-  get ownTeamVotesDisclosure(): Locator {
-    return this.page.locator('#own-team-votes');
-  }
-
-  async openVotesDisclosure(title: string): Promise<void> {
-    await this.votesDisclosure(title)
-      .locator('summary')
-      .click();
   }
 
   homeCopyButton(): Locator {

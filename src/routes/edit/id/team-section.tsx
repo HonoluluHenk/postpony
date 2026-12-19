@@ -2,10 +2,12 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { Player, Team } from '../../../lib/models';
 import type { TranslateFn } from '../../../locales';
 import { withOrganizerPassword } from './edit-auth';
-import type { OwnTeamView } from './own-team-view';
 
-export interface TeamSectionProps extends OwnTeamView {
+export interface TeamSectionProps {
   sessionId: string;
+  organizerTeam: Team;
+  homeTeam?: string;
+  guestTeam?: string;
   players: Player[];
   t: TranslateFn;
   playerName?: string;
@@ -14,79 +16,54 @@ export interface TeamSectionProps extends OwnTeamView {
   organizerPassword?: string;
 }
 
-export function TeamSection(props: TeamSectionProps): JSX.Element {
-  const homeInvalid = (!props.teamId || props.teamId === 'home') && !!props.error;
-  const awayInvalid = props.teamId === 'away' && !!props.error;
-  const homePlayers = props.players.filter((player) => player.teamId === 'home');
-  const awayPlayers = props.players.filter((player) => player.teamId === 'away');
+const INPUT_IDS: Record<Team, string> = {home: 'playerName', away: 'playerNameAway'};
 
+function TeamPlayers(props: TeamSectionProps & { team: Team }): JSX.Element {
+  const {t, team} = props;
+  // Named like "Votes by player": the club name, the role only as a fallback.
+  const title = (team === 'home' ? props.homeTeam : props.guestTeam) ?? t(team === 'home' ? 'home_team' : 'away_team');
+  // A failed submit without a team is reported on the home form.
+  const invalid = (props.teamId ?? 'home') === team && !!props.error;
+  const inputId = INPUT_IDS[team];
+  const errorId = `${inputId}-error`;
+  return (
+    <>
+      <h3>{title}</h3>
+      <ul id={`${team}-player-list`} class="player-list" aria-label={title}>
+        {props.players.filter((player) => player.teamId === team).map((player) => (
+          <li key={player.id}>{player.name}</li>
+        ))}
+      </ul>
+      <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)}
+            hx-target="#edit-grid" class="add-player-form">
+        <input type="hidden" name="teamId" value={team}/>
+        <div class={`field label border${invalid ? ' invalid' : ''}`}>
+          <input
+            type="text"
+            id={inputId}
+            name="playerName"
+            value={invalid ? props.playerName : undefined}
+            required={!invalid}
+            autocomplete="off"
+            aria-invalid={invalid ? 'true' : undefined}
+            aria-describedby={invalid ? errorId : undefined}
+          />
+          <label for={inputId}>{t('new_player_name')}</label>
+          {invalid ? <span id={errorId} class="error" role="alert">{props.error}</span> : null}
+        </div>
+        <button type="submit" class="button border">{t('add_player')}</button>
+      </form>
+    </>
+  );
+}
+
+/** Both teams' rosters, the own team first, each with its add-player form; rendered inside the closed "Players" disclosure. */
+export function TeamSection(props: TeamSectionProps): JSX.Element {
+  const opponentTeam: Team = props.organizerTeam === 'home' ? 'away' : 'home';
   return (
     <div id="team-management">
-      <h3>{props.t('home_team')}</h3>
-      <ul id="home-player-list" class="list" aria-label={props.t('home_team')}>
-        {homePlayers.map((player) => (
-          <li key={player.id}>
-            <i aria-hidden="true">person</i>
-            <div class="max">{player.name}</div>
-          </li>
-        ))}
-      </ul>
-      <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)} hx-target="#edit-grid" class="mt-4">
-        <input type="hidden" name="teamId" value="home" />
-        <div class={`field label border${homeInvalid ? ' invalid' : ''}`}>
-          {homeInvalid ? (
-            <input
-              type="text"
-              id="playerName"
-              name="playerName"
-              value={props.playerName}
-              autocomplete="off"
-              aria-invalid="true"
-              aria-describedby="playerName-error"
-            />
-          ) : (
-            <input type="text" id="playerName" name="playerName" required autocomplete="off" />
-          )}
-          <label for="playerName">{props.t('new_player_name')}</label>
-          {homeInvalid ? <span id="playerName-error" class="error" role="alert">{props.error}</span> : null}
-        </div>
-        <div class="right-align">
-          <button type="submit" class="button border">{props.t('add_player')}</button>
-        </div>
-      </form>
-
-      <h3>{props.t('away_team')}</h3>
-      <ul id="away-player-list" class="list" aria-label={props.t('away_team')}>
-        {awayPlayers.map((player) => (
-          <li key={player.id}>
-            <i aria-hidden="true">person</i>
-            <div class="max">{player.name}</div>
-          </li>
-        ))}
-      </ul>
-      <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)} hx-target="#edit-grid" class="mt-4">
-        <input type="hidden" name="teamId" value="away" />
-        <div class={`field label border${awayInvalid ? ' invalid' : ''}`}>
-          {awayInvalid ? (
-            <input
-              type="text"
-              id="playerNameAway"
-              name="playerName"
-              value={props.playerName}
-              autocomplete="off"
-              aria-invalid="true"
-              aria-describedby="playerNameAway-error"
-            />
-          ) : (
-            <input type="text" id="playerNameAway" name="playerName" required autocomplete="off" />
-          )}
-          <label for="playerNameAway">{props.t('new_player_name')}</label>
-          {awayInvalid ? <span id="playerNameAway-error" class="error" role="alert">{props.error}</span> : null}
-        </div>
-        <div class="right-align">
-          <button type="submit" class="button border">{props.t('add_player')}</button>
-        </div>
-      </form>
+      <TeamPlayers {...props} team={props.organizerTeam}/>
+      <TeamPlayers {...props} team={opponentTeam}/>
     </div>
   );
 }

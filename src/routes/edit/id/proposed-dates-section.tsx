@@ -6,6 +6,7 @@ import type {
   Team,
   Venue,
   VenueOccupancyLimit,
+  Vote,
   VoteTallyItem,
 } from '../../../lib/models';
 import { canCreateProposedDates } from '../../../lib/postponement';
@@ -25,10 +26,8 @@ import {
   sortedRows,
 } from '../../partials/sort-control';
 import { VenueChip } from '../../partials/venues';
-import { VoteTally } from '../../partials/vote-tally';
 import { withOrganizerPassword } from './edit-auth';
 import type { OwnTeamView } from './own-team-view';
-import { OwnTeamVotes, VOTE_KEYS } from './own-team-votes';
 
 export interface ProposedDateTallyItem extends VoteTallyItem {
   votable: boolean;
@@ -74,8 +73,6 @@ export type EditPartialsData = OwnTeamView & {
   /** The organizer team's ranked availability bands, in the domain's order (ADR-0027). */
   availabilityBands: AvailabilityBand[];
   proposedDates: ProposedDateTallyItem[];
-  homeProposedDates: VoteTallyItem[];
-  awayProposedDates: VoteTallyItem[];
   clashCheckable: boolean;
   /** The last schedule check failed transiently; clash data may be out of date. */
   clashDataStale: boolean;
@@ -114,60 +111,76 @@ export interface EditGridProps extends EditPartialsData {
   organizerPassword?: string;
   /** Render "Add dates" open: the response to an add-form submit keeps its result (and HTMX's focus target) visible. */
   addDatesOpen?: boolean;
+  /** Render "Players" open: the response to an add-player submit keeps its result (and HTMX's focus target) visible. */
+  playersOpen?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
-/* Vote dots (replaces the three vote tables)                          */
+/* Vote dots: the own team's votes on one date, expandable to names    */
 
 /* ------------------------------------------------------------------ */
 
-function dotClass(vote: OwnTeamView['ownTeamResults'][number]['votes'][number]['vote']): string {
-  if (vote === 'Yes') {
-    return 'vote-dot--yes';
-  }
-  if (vote === 'No') {
-    return 'vote-dot--no';
-  }
-  if (vote === 'IfNecessary') {
-    return 'vote-dot--ifnecessary';
-  }
-  return 'vote-dot--none';
+const VOTE_KEYS: Record<Vote['type'], TranslationKeys> = {
+  Yes: 'vote_yes',
+  No: 'vote_no',
+  IfNecessary: 'vote_if_necessary',
+};
+
+const DOT_CLASSES: Record<Vote['type'], string> = {
+  Yes: 'vote-dot--yes',
+  No: 'vote-dot--no',
+  IfNecessary: 'vote-dot--ifnecessary',
+};
+
+/** The vote dot's colour class; a missing vote is an empty ring. */
+export function dotClass(vote: Vote['type'] | null): string {
+  return vote ? DOT_CLASSES[vote] : 'vote-dot--none';
+}
+
+/** A vote's text: the dot's meaning for screen readers and the expanded list. */
+export function voteText(vote: Vote['type'] | null, t: TranslateFn): string {
+  return t(vote ? VOTE_KEYS[vote] : 'no_vote');
 }
 
 function VoteDots(props: {
   row: ProposedDateTallyItem;
-  roster: readonly {
-    id: string;
-    name: string
-  }[];
   ownTeamResults: EditGridProps['ownTeamResults'];
   t: TranslateFn
-}): JSX.Element {
+}): JSX.Element | null {
   const {t} = props;
   const result = props.ownTeamResults.find((r) => r.dateId === props.row.id);
-  const voteFor = (playerId: string): OwnTeamView['ownTeamResults'][number]['votes'][number]['vote'] =>
-    result?.votes.find((v) => v.playerId === playerId)?.vote ?? null;
-  const voted = result?.voted ?? 0;
-  const total = result?.total ?? 0;
+  if (!result || result.votes.length === 0) {
+    return null;
+  }
+  const count = (type: Vote['type']): string => String(result.votes.filter((cell) => cell.vote === type).length);
+  const notJoined = new Set(result.nonVoters.filter((nonVoter) => !nonVoter.joined).map((nonVoter) => nonVoter.playerId));
   return (
-    <div class="vote-dots">
-      <span class="vote-dots-label">{t('own_team_votes')}</span>
-      <div class="vote-dots-group" role="list">
-        {props.roster.map((player) => {
-          const vote = voteFor(player.id);
-          const voteText = vote ? t(VOTE_KEYS[vote]) : t('no_vote');
-          return (
-            <span
-              key={player.id}
-              role="listitem"
-              class={`vote-dot ${dotClass(vote)}`}
-              aria-label={`${player.name}: ${voteText}`}
-            />
-          );
-        })}
-      </div>
-      <span class="vote-dot-count">{t('voted_count', {voted: String(voted), total: String(total)})}</span>
-    </div>
+    <details class="vote-dots">
+      <summary>
+        {/* Only the own team's dots sit on the row; the count and the names say whose they are. */}
+        <span class="visually-hidden">{t('own_team_votes')}</span>
+        <span class="vote-dots-group" aria-hidden="true">
+          {result.votes.map((cell) => <span key={cell.playerId} class={`vote-dot ${dotClass(cell.vote)}`}/>)}
+        </span>
+        <span class="visually-hidden">
+          {t('vote_dots_text', {yes: count('Yes'), ifNecessary: count('IfNecessary'), no: count('No')})}
+        </span>
+        <span class="vote-dot-count">{t('voted_count', {voted: String(result.voted), total: String(result.total)})}</span>
+        <i aria-hidden="true">expand_more</i>
+      </summary>
+      <ul class="vote-dots-list">
+        {result.votes.map((cell) => (
+          <li key={cell.playerId}>
+            <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>
+            {cell.playerName}{' '}
+            <span class="vote-dots-vote">
+              {voteText(cell.vote, t)}
+              {notJoined.has(cell.playerId) ? ` (${t('not_joined')})` : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -578,48 +591,16 @@ export function AddDateForm(props: {
   );
 }
 
-function tallyById(items: readonly VoteTallyItem[]): Map<string, VoteTallyItem> {
-  return new Map(items.map((item) => [item.id, item]));
-}
-
-/**
- * Both teams' tallies for one date, e.g. `Thun: 3 (2/1/0)`:
- * availability (can play = yes + if-needed), then yes / if-needed / no.
- */
-function TeamTallies(props: {
-  row: ProposedDateTallyItem;
-  homeTeam: string;
-  guestTeam: string;
-  homeTallies: Map<string, VoteTallyItem>;
-  awayTallies: Map<string, VoteTallyItem>;
-}): JSX.Element {
-  const format = (team: string, item: VoteTallyItem | undefined): string =>
-    item
-    ? `${team}: ${item.yes + item.ifNecessary} (${item.yes}/${item.ifNecessary}/${item.no})`
-    : `${team}: 0 (0/0/0)`;
-  return (
-    <div class="team-tallies">
-      <span class="team-tally">{format(props.homeTeam, props.homeTallies.get(props.row.id))}</span>
-      <span class="team-tally">{format(props.guestTeam, props.awayTallies.get(props.row.id))}</span>
-    </div>
-  );
-}
-
 export function ProposedDatesRail(props: EditGridProps): JSX.Element {
   const confirmed = props.status === 'Confirmed';
   const canCreateDates = canCreateProposedDates(props.status);
-  const roster = props.organizerPlayers.map((p) => ({id: p.id, name: p.name}));
   // With no date left there is nothing to scroll past, so the forms stay open.
   const addDatesOpen = props.addDatesOpen === true || props.proposedDates.length === 0;
   const sort = props.sort;
   const rows = sortedRows(props.proposedDates);
-  const homeTallies = tallyById(props.homeProposedDates);
-  const awayTallies = tallyById(props.awayProposedDates);
   const groups = sort === 'availability'
                  ? groupByAvailabilityBands(rows, props.availabilityBands, props.t)
                  : groupByWeek(rows, props.locale, props.t);
-  const homeTeam = props.homeTeam ?? props.t('home_team');
-  const guestTeam = props.guestTeam ?? props.t('away_team');
 
   return (
     <section id="proposed-dates-management" class="edit-rail">
@@ -707,9 +688,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
                   <span class="date-opponent">{props.t(opponentStateKey(row))}</span>
                 </div>
                 <DateChips row={row} t={props.t} locale={props.locale}/>
-                <TeamTallies row={row} homeTeam={homeTeam} guestTeam={guestTeam} homeTallies={homeTallies}
-                             awayTallies={awayTallies}/>
-                <VoteDots row={row} roster={roster} ownTeamResults={props.ownTeamResults} t={props.t}/>
+                <VoteDots row={row} ownTeamResults={props.ownTeamResults} t={props.t}/>
                 <DateActions row={row} sessionId={props.sessionId} t={props.t} confirmed={confirmed}
                              organizerPassword={props.organizerPassword}/>
               </div>
@@ -745,27 +724,6 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
         <p class="muted mt-2">{props.t('proposed_dates_none')}</p>
       ) : null}
 
-      {props.proposedDates.length > 0 ? (
-        <div class="edit-votes">
-          <OwnTeamVotes organizerPlayers={props.organizerPlayers} ownTeamResults={props.ownTeamResults} t={props.t}/>
-          <VoteTally
-            proposedDates={props.homeProposedDates}
-            t={props.t}
-            headingLevel={3}
-            titleId="vote-summary-home-title"
-            title={props.t('vote_summary_home')}
-            disclosure={true}
-          />
-          <VoteTally
-            proposedDates={props.awayProposedDates}
-            t={props.t}
-            headingLevel={3}
-            titleId="vote-summary-away-title"
-            title={props.t('vote_summary_away')}
-            disclosure={true}
-          />
-        </div>
-      ) : null}
     </section>
   );
 }

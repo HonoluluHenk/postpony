@@ -14,10 +14,6 @@ export interface VoteTallyProps {
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
   titleId?: string;
   title?: string;
-  /** When true, the tally collapses into a native disclosure (details/summary)
-   * with the heading as the summary, closed by default. The join vote page keeps
-   * the always-open variant (no prop). */
-  disclosure?: boolean;
 }
 
 export function VoteTally(props: VoteTallyProps): JSX.Element | null {
@@ -55,15 +51,6 @@ export function VoteTally(props: VoteTallyProps): JSX.Element | null {
       </tbody>
     </table>
   );
-
-  if (props.disclosure) {
-    return (
-      <details>
-        <summary>{heading}</summary>
-        {table}
-      </details>
-    );
-  }
 
   return (
     <>

@@ -7,7 +7,7 @@ import { renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
 
 const PlayerSchema = v.object({
-  playerName: v.pipe(v.string(), v.minLength(1, 'Player name is required')),
+  playerName: v.pipe(v.string(), v.trim(), v.minLength(1, 'Player name is required')),
   teamId: v.optional(v.picklist(['home', 'away']), 'home'),
 });
 
@@ -28,6 +28,7 @@ export const handleEditPlayersPost = (app: App): Promise<Response> => {
             teamId: (values['teamId'] as Team | undefined) ?? 'home',
             playerError: errors.fields['playerName'],
             globalError: errors.global,
+            playersOpen: true,
           }), {status: 400});
         }
 
@@ -38,6 +39,7 @@ export const handleEditPlayersPost = (app: App): Promise<Response> => {
       return rules.addPlayer(session, playerName, teamId).session;
     },
     message: app.t('player_added'),
+    extras: {playersOpen: true},
     redirectTo: `/edit/${id}`,
   });
 };

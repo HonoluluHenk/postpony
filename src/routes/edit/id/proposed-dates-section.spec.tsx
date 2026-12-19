@@ -304,12 +304,13 @@ describe('ProposedDatesRail Opponent Captain acceptance', () => {
 });
 
 describe('ProposedDatesRail vote dots', () => {
-  it('renders one dot per roster player with the vote class and the voted count', () => {
-    const session = buildSession({
+  function votesSession(): Postponement {
+    return buildSession({
       players: [
         aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
         aPlayer({id: 'p2', name: 'Bob', teamId: 'home'}),
         aPlayer({id: 'p4', name: 'Dave', teamId: 'home'}),
+        aPlayer({id: 'p5', name: 'Olga', teamId: 'away'}),
       ],
       proposedDates: [
         aProposedDate({
@@ -318,50 +319,82 @@ describe('ProposedDatesRail vote dots', () => {
           votable: true,
           venueNumber: 1,
         }),
-      ],
-      votes: [
-        aVote({id: 'v1', proposedDateId: 'pd-votes', participantId: 'p1', type: 'Yes'}),
-        aVote({id: 'v2', proposedDateId: 'pd-votes', participantId: 'p2', type: 'No'}),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-
-    expect(html)
-      .toContain('<span class="vote-dots-label">Your team votes</span>');
-    expect(html)
-      .toContain('<div class="vote-dots-group" role="list">');
-    expect(html)
-      .toContain('<span role="listitem" class="vote-dot vote-dot--yes" aria-label="Alice: Yes"></span>');
-    expect(html)
-      .toContain('<span role="listitem" class="vote-dot vote-dot--no" aria-label="Bob: No"></span>');
-    expect(html)
-      .toContain('<span role="listitem" class="vote-dot vote-dot--none" aria-label="Dave: No vote"></span>');
-    // The meaning no longer lives only in a hover title.
-    expect(html)
-      .not
-      .toContain('title="Alice: Yes"');
-    expect(html)
-      .toContain('>2/3 voted<');
-  });
-
-  it('classifies an IfNecessary vote with the ifnecessary dot class', () => {
-    const session = buildSession({
-      proposedDates: [
         aProposedDate({
-          id: 'pd-ifnec',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          id: 'pd-other',
+          dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
           votable: true,
           venueNumber: 1,
         }),
       ],
       votes: [
-        aVote({id: 'v1', proposedDateId: 'pd-ifnec', participantId: 'p1', type: 'IfNecessary'}),
+        aVote({id: 'v1', proposedDateId: 'pd-votes', participantId: 'p1', type: 'Yes'}),
+        aVote({id: 'v2', proposedDateId: 'pd-votes', participantId: 'p2', type: 'IfNecessary'}),
+        aVote({id: 'v3', proposedDateId: 'pd-other', participantId: 'p2', type: 'No'}),
+        aVote({id: 'v4', proposedDateId: 'pd-votes', participantId: 'p5', type: 'No'}),
       ],
     });
+  }
+
+  it('summarises the own team in one dot per player, a count and a text alternative, inside a closed disclosure', () => {
+    const html = rowHtml(renderToString(ProposedDatesRail(railProps(votesSession()))), 'pd-votes');
+
+    expect(html)
+      .toContain('<details class="vote-dots"><summary>');
+    // Only the own team's dots sit on the row, so its name is for screen readers only.
+    expect(html)
+      .toContain('<span class="visually-hidden">Your team votes</span>');
+    expect(html)
+      .toContain('<span class="vote-dots-group" aria-hidden="true">'
+        + '<span class="vote-dot vote-dot--yes"></span>'
+        + '<span class="vote-dot vote-dot--ifnecessary"></span>'
+        + '<span class="vote-dot vote-dot--none"></span></span>');
+    expect(html)
+      .toContain('<span class="visually-hidden">1 yes, 1 if necessary, 0 no</span>');
+    expect(html)
+      .toContain('<span class="vote-dot-count">2/3 voted</span>');
+  });
+
+  it('lists the own team players with their vote for that date when expanded, the opponent never', () => {
+    const html = rowHtml(renderToString(ProposedDatesRail(railProps(votesSession()))), 'pd-votes');
+
+    expect(html)
+      .toContain('<li><span class="vote-dot vote-dot--yes" aria-hidden="true"></span>Alice <span class="vote-dots-vote">Yes</span></li>');
+    expect(html)
+      .toContain('<span class="vote-dots-vote">If necessary</span>');
+    // Bob voted elsewhere (joined); Dave never voted anywhere.
+    expect(html)
+      .toContain('Dave <span class="vote-dots-vote">No vote (not joined)</span>');
+    expect(html)
+      .not
+      .toContain('Olga');
+  });
+
+  it('marks a missing vote of a joined player without the not-joined note', () => {
+    const html = rowHtml(renderToString(ProposedDatesRail(railProps(votesSession()))), 'pd-other');
+
+    expect(html)
+      .toContain('Alice <span class="vote-dots-vote">No vote</span>');
+    expect(html)
+      .toContain('<span class="vote-dots-vote">No</span>');
+  });
+
+  it('keeps the row short: no team tallies and no vote tables in the rail', () => {
+    const html = renderToString(ProposedDatesRail(railProps(votesSession())));
+
+    for (const absent of ['team-tall', 'own-team-votes', 'vote-summary', 'votes-by-player']) {
+      expect(html)
+        .not
+        .toContain(absent);
+    }
+  });
+
+  it('shows no dots when the own team has no players', () => {
+    const session = {...buildSession(), players: [aPlayer({id: 'p5', name: 'Olga', teamId: 'away'})]};
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span role="listitem" class="vote-dot vote-dot--ifnecessary" aria-label="Alice: If necessary"></span>');
+      .not
+      .toContain('vote-dots');
   });
 });
 
@@ -613,86 +646,6 @@ describe('ProposedDatesRail rail-level controls', () => {
 
     expect(html)
       .toContain('Proposed date added');
-  });
-});
-
-describe('ProposedDatesRail inline team tallies', () => {
-  it('renders both teams inline tallies as available (yes/if/no) per date', () => {
-    const session = buildSession({
-      homeTeam: 'Ostermundigen',
-      guestTeam: 'Thun',
-      players: [
-        aPlayer({id: 'h1', name: 'H One', teamId: 'home'}),
-        aPlayer({id: 'h2', name: 'H Two', teamId: 'home'}),
-        aPlayer({id: 'a1', name: 'A One', teamId: 'away'}),
-      ],
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-t',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-      votes: [
-        aVote({id: 'v1', proposedDateId: 'pd-t', participantId: 'h1', type: 'Yes'}),
-        aVote({id: 'v2', proposedDateId: 'pd-t', participantId: 'h2', type: 'IfNecessary'}),
-        aVote({id: 'v3', proposedDateId: 'pd-t', participantId: 'a1', type: 'No'}),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session, {homeTeam: 'Ostermundigen', guestTeam: 'Thun'})));
-
-    expect(html)
-      .toContain('<div class="team-tallies">');
-    // Home: two can play (yes + if-needed), one no. Away: one no.
-    expect(html)
-      .toContain('<span class="team-tally">Ostermundigen: 2 (1/1/0)</span>');
-    expect(html)
-      .toContain('<span class="team-tally">Thun: 0 (0/0/1)</span>');
-  });
-
-  it('falls back to a zero tally for a date neither team has voted on', () => {
-    // pd-new has no matching votes (the fixture's votes reference another date).
-    const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-new',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session, {
-      homeTeam: 'Home Team',
-      guestTeam: 'Guest Team',
-    })));
-
-    expect(html)
-      .toContain('<span class="team-tally">Home Team: 0 (0/0/0)</span>');
-    expect(html)
-      .toContain('<span class="team-tally">Guest Team: 0 (0/0/0)</span>');
-  });
-});
-
-describe('ProposedDatesRail restored vote tables', () => {
-  it('renders the own-team, home and away tables in closed disclosures at the rail end', () => {
-    const html = renderToString(ProposedDatesRail(railProps(buildSession())));
-
-    expect(html)
-      .toContain('<div class="edit-votes">');
-    expect(html)
-      .toContain('<details id="own-team-votes" class="votes-details">');
-    expect(html)
-      .toContain('<summary>Your team votes</summary>');
-    expect(html)
-      .toMatch(/<details>\s*<summary><h3 id="vote-summary-home-title">Home team votes<\/h3><\/summary>/);
-    expect(html)
-      .toMatch(/<details>\s*<summary><h3 id="vote-summary-away-title">Away team votes<\/h3><\/summary>/);
-    // All three disclosures are closed by default: no `open` attribute on any.
-    expect(html)
-      .not
-      .toContain('<details open');
   });
 });
 

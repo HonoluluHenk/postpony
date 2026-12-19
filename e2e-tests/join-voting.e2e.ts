@@ -572,7 +572,7 @@ test.describe('Join and Voting', () => {
     const firstDateRow = editPage.proposedDateRows.nth(0);
     await expect(firstDateRow.locator('.vote-dot-count'))
       .toHaveText('2/5 voted');
-    await expect(firstDateRow.locator('.vote-dot--yes'))
+    await expect(firstDateRow.locator('.vote-dots-group .vote-dot--yes'))
       .toHaveCount(2);
 
     // The proposed date is votable by both teams out of the box; have the

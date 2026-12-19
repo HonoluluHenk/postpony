@@ -1,6 +1,6 @@
 import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
-import type { Postponement, ProposedDate, VoteTallyItem } from '../../../lib/models';
+import type { Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates, type VoteTally } from '../../../lib/postponement';
 import { formatProposedDateDisplay, formatProposedDateDisplayShort } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
@@ -13,30 +13,11 @@ import { organizerPasswordFromRequest } from './edit-auth';
 import { buildOwnTeamView } from './own-team-view';
 import { dateParts, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 
-function toVoteTallyItems(
-  proposedDates: ProposedDate[],
-  tallies: Record<string, VoteTally>,
-  locale: AppLocale,
-): VoteTallyItem[] {
-  return proposedDates.map((pd) => {
-    // ponytail: tallies derive from these same proposedDates, so the lookup is
-    // guaranteed; a cast keeps a dead default branch out.
-    const counts = tallies[pd.id] as VoteTally;
-    return {
-      id: pd.id,
-      display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
-      yes: counts.yes,
-      no: counts.no,
-      ifNecessary: counts.ifNecessary,
-    };
-  });
-}
-
 /**
  * Shared shape for the edit page and the HTMX partials: the session-derived display
- * fields, the proposed-date list items (with the votable flag and ISO range), the
- * per-team tallies, and the organizer-team completion view. Used by edit-id-get and
- * every post handler that re-renders the page.
+ * fields, the proposed-date list items (with the votable flag and ISO range) and
+ * both teams' per-player votes. Used by edit-id-get and every post handler that
+ * re-renders the page.
  */
 export function buildEditPartialsData(
   session: Postponement,
@@ -45,8 +26,6 @@ export function buildEditPartialsData(
 ): EditPartialsData {
   const rules = new PostponementRules();
   const tallies = rules.tally(session);
-  const homeTallies = rules.tally(session, 'home');
-  const awayTallies = rules.tally(session, 'away');
   const dates = sortedProposedDates(session.proposedDates);
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
@@ -87,8 +66,6 @@ export function buildEditPartialsData(
     availabilityBands: rules.availabilityRanking(session, session.organizerTeam)
       .map((group) => ({kind: group.kind, ids: group.dates.map((date) => date.id)})),
     proposedDates,
-    homeProposedDates: toVoteTallyItems(dates, homeTallies, locale),
-    awayProposedDates: toVoteTallyItems(dates, awayTallies, locale),
     clashCheckable: session.homeTeamIdentity !== undefined && session.guestTeamIdentity !== undefined,
     clashDataStale: session.clashDataStale === true,
     venues: session.venues,

@@ -1824,6 +1824,9 @@ describe('edit handlers', () => {
 
       expect(html)
         .toContain('<div id="team-management"');
+      // The closed "Players" disclosure stays open on the response, so the new name is in view.
+      expect(html)
+        .toContain('<details id="players" class="edit-section" open="">');
       expect(html)
         .toContain('Alice');
       expect(html)
@@ -1858,10 +1861,26 @@ describe('edit handlers', () => {
         .toContain('Player name is required');
       expect(html)
         .toContain('invalid');
+      expect(html)
+        .toContain('<details id="players" class="edit-section" open="">');
       // Errors stay in the error container; the status element is not touched.
       expect(html)
         .not
         .toContain('id="clipboard-status"');
+    });
+
+    test('players: refuses a whitespace-only name and saves no player', async () => {
+      const session = seedSession({status: 'Voting'});
+      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: '   '}});
+      await app.store.save(session, 0);
+
+      const response = await handleEditPlayersPost(app);
+      expect(response.status)
+        .toBe(400);
+      expect(await response.text())
+        .toContain('Player name is required');
+      expect((await app.store.get(session.id))?.session.players)
+        .toEqual(session.players);
     });
 
     test('players: a missing player name is rendered as an empty field on a partial failure', async () => {
@@ -1897,7 +1916,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('<p class="mt-2">Proposed date added</p>');
       expect(html)
-        .toContain('class="vote-dots"');
+        .toContain('<article class="date-row');
       // The success outcome is announced once via the shared OOB status element.
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date added</p>');
@@ -2115,7 +2134,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('id="status-chip"');
       expect(html)
-        .toContain('class="vote-dots"');
+        .toContain('<article class="date-row');
       // The confirmed outcome is announced via the shared OOB status element.
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>');

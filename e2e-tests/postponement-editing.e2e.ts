@@ -143,7 +143,7 @@ test.describe('Postponement Editing', () => {
     await joinPage.castVote(0, 'Yes');
     await joinPage.castVote(1, 'IfNecessary');
 
-    // Return to edit page; the vote dots are inline (no disclosure to open).
+    // Return to edit page; the vote dots sit on each row.
     await page.goto(editUrl);
 
     // Roster: 3 scraped organizer-team players + Alice = 4. Alice votes on
@@ -151,15 +151,15 @@ test.describe('Postponement Editing', () => {
     const firstRow = editPage.proposedDateRows.nth(0);
     await expect(firstRow.locator('.vote-dot-count'))
       .toHaveText('1/4 voted');
-    await expect(firstRow.locator('.vote-dot--yes'))
+    await expect(firstRow.locator('.vote-dots-group .vote-dot--yes'))
       .toHaveCount(1);
-    await expect(firstRow.locator('.vote-dot--none'))
+    await expect(firstRow.locator('.vote-dots-group .vote-dot--none'))
       .toHaveCount(3);
 
     const secondRow = editPage.proposedDateRows.nth(1);
     await expect(secondRow.locator('.vote-dot-count'))
       .toHaveText('1/4 voted');
-    await expect(secondRow.locator('.vote-dot--ifnecessary'))
+    await expect(secondRow.locator('.vote-dots-group .vote-dot--ifnecessary'))
       .toHaveCount(1);
 
     await expect(page)
@@ -180,9 +180,10 @@ test.describe('Postponement Editing', () => {
     const row = editPage.proposedDateRows.nth(0);
     await expect(row.locator('.vote-dot-count'))
       .toHaveText('0/3 voted');
-    await expect(row.locator('.vote-dot--none'))
+    await expect(row.locator('.vote-dots-group .vote-dot--none'))
       .toHaveCount(3);
-    await expect(row.locator('.vote-dot--yes, .vote-dot--no, .vote-dot--ifnecessary'))
+    await expect(row.locator('.vote-dots-group')
+      .locator('.vote-dot--yes, .vote-dot--no, .vote-dot--ifnecessary'))
       .toHaveCount(0);
 
     await expect(page)
@@ -258,44 +259,28 @@ test.describe('Postponement Editing', () => {
     await expect(firstRow.locator('.vote-dot-count'))
       .toHaveText('1/5 voted');
     // John Doe's Yes on date 1; the other four players' dots are unvoted.
-    await expect(firstRow.locator('.vote-dot--yes'))
+    await expect(firstRow.locator('.vote-dots-group .vote-dot--yes'))
       .toHaveCount(1);
-    await expect(firstRow.locator('.vote-dot--yes'))
-      .toHaveAttribute('aria-label', 'John Doe: Yes');
-    await expect(firstRow.locator('.vote-dot--none'))
+    await editPage.ownTeamVotesSummary(0)
+      .click();
+    await expect(editPage.ownTeamVoteItems(0)
+      .filter({hasText: 'John Doe'}))
+      .toHaveText('John Doe Yes');
+    await expect(firstRow.locator('.vote-dots-group .vote-dot--none'))
       .toHaveCount(4);
 
     const secondRow = editPage.proposedDateRows.nth(1);
     await expect(secondRow.locator('.vote-dot-count'))
       .toHaveText('1/5 voted');
-    await expect(secondRow.locator('.vote-dot--no'))
-      .toHaveAttribute('aria-label', 'John Doe: No');
-
-    await expect(page)
-      .toBeAccessible();
-  });
-
-  test('should show the inline team tallies with the availability count after a vote', async ({page}) => {
-    const editPage = new EditPage(page);
-    await editPage.addProposedDate('2026-06-01T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
-
-    const editUrl = page.url();
-
-    // Alice (organizer/home team) can play this date.
-    const session = await editPage.readSession();
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
-    await joinPage.join('Alice');
-    await joinPage.castVote(0, 'Yes');
-
-    await page.goto(editUrl);
-
-    // Home availability counts Alice's Yes (available = yes + if-needed); the
-    // away team has not voted, so its tally stays zero.
-    await expect(editPage.teamTallies(0))
-      .toHaveText(['Ostermundigen: 1 (1/0/0)', 'Thun: 0 (0/0/0)']);
+    await editPage.ownTeamVotesSummary(1)
+      .click();
+    await expect(editPage.ownTeamVoteItems(1)
+      .filter({hasText: 'John Doe'}))
+      .toHaveText('John Doe No');
+    // Jane Smith never voted anywhere.
+    await expect(editPage.ownTeamVoteItems(1)
+      .filter({hasText: 'Jane Smith'}))
+      .toHaveText('Jane Smith No vote (not joined)');
 
     await expect(page)
       .toBeAccessible();
@@ -425,54 +410,6 @@ test.describe('Postponement Editing', () => {
       .toBeAccessible();
   });
 
-  test('should render the three vote tables collapsed and expand the own-team detail on demand', async ({
-                                                                                                          page,
-
-                                                                                                        }) => {
-    const editPage = new EditPage(page);
-    await editPage.addProposedDate('2026-06-01T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
-
-    const editUrl = page.url();
-
-    const session = await editPage.readSession();
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
-    await joinPage.join('Alice');
-    await joinPage.castVote(0, 'Yes');
-
-    await page.goto(editUrl);
-
-    const ownVotes = editPage.ownTeamVotesDisclosure;
-    const homeVotes = editPage.votesDisclosure('Home team votes');
-    const awayVotes = editPage.votesDisclosure('Away team votes');
-
-    // All three tables are closed by default.
-    await expect(ownVotes)
-      .not
-      .toHaveAttribute('open');
-    await expect(homeVotes)
-      .not
-      .toHaveAttribute('open');
-    await expect(awayVotes)
-      .not
-      .toHaveAttribute('open');
-
-    // Opening the own-team table reveals the per-player vote text.
-    await ownVotes.locator('summary')
-      .click();
-    await expect(ownVotes)
-      .toHaveAttribute('open');
-    await expect(ownVotes.getByRole('columnheader', {name: 'Alice'}))
-      .toBeVisible();
-    await expect(ownVotes.getByRole('cell', {name: 'Yes'}))
-      .toBeVisible();
-
-    await expect(page)
-      .toBeAccessible();
-  });
-
   test('opens the players disclosure with Enter and Space on its summary', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
@@ -480,14 +417,9 @@ test.describe('Postponement Editing', () => {
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
-    // The players disclosure is open by default; close it first, then toggle
-    // it back via keyboard on its summary.
-    const playersDetails = page.getByRole('group')
-      .filter({has: page.getByRole('heading', {name: 'Players', exact: true, level: 2})});
+    // The players disclosure is closed by default; toggle it via keyboard on its summary.
+    const playersDetails = editPage.playersDisclosure;
     const playersSummary = playersDetails.locator('summary');
-    await expect(playersDetails)
-      .toHaveAttribute('open', '');
-    await playersSummary.click();
     await expect(playersDetails)
       .not
       .toHaveAttribute('open');
@@ -770,7 +702,7 @@ test.describe('Postponement Editing', () => {
       .locator('.vote-dot-count'))
       .toHaveText('1/4 voted');
     await expect(editPage.proposedDateRows.nth(0)
-      .locator('.vote-dot--no'))
+      .locator('.vote-dots-group .vote-dot--no'))
       .toHaveCount(1);
 
     await expect(page)

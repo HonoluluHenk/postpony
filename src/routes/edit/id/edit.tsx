@@ -12,6 +12,7 @@ import { inviteLinkLabels } from './invite-link-labels';
 import { EditAddDateForm, EditGenerateForm, type EditGridProps, ProposedDatesRail } from './proposed-dates-section';
 import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
+import { VotesByPlayer } from './votes-by-player';
 
 export interface EditPageProps extends ViewContext, EditGridProps {
   title?: string;
@@ -119,13 +120,15 @@ export function EditGrid(props: EditPageProps): JSX.Element {
         <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t}/>
       </section>
       <ProposedDatesRail {...props} />
-      <details class="edit-section" open>
+      <VotesByPlayer {...props}/>
+      <details id="players" class="edit-section" open={props.playersOpen === true}>
         <summary><h2>{props.t('players')}</h2></summary>
         <TeamSection
           sessionId={props.sessionId}
           players={props.session.players}
-          organizerPlayers={props.organizerPlayers}
-          ownTeamResults={props.ownTeamResults}
+          organizerTeam={props.organizerTeam}
+          homeTeam={props.homeTeam}
+          guestTeam={props.guestTeam}
           t={props.t}
           playerName={props.playerName}
           teamId={props.teamId}

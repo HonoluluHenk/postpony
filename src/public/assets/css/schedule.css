@@ -250,8 +250,7 @@
     box-shadow: none;
 
     .date-num,
-    .date-time,
-    .team-tallies {
+    .date-time {
       color: var(--ink-soft);
     }
   }
@@ -348,13 +347,28 @@
   }
 
   /* ------------------------------------------------------------------
-     Inline per-player vote dots
+     Inline per-player vote dots: the own team's votes on one date. The
+     summary is the dots line; opening it lists the players by name.
      ------------------------------------------------------------------ */
-  .vote-dots {
+  .vote-dots > summary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-2) var(--space-3);
+    inline-size: fit-content;
+    min-block-size: 1.5rem;
+    cursor: pointer;
+    border-radius: var(--radius-control);
+
+    > i {
+      font-size: 1.125rem;
+      color: var(--ink-soft);
+      transition: transform var(--motion-fast) ease;
+    }
+  }
+
+  .vote-dots[open] > summary > i {
+    transform: rotate(180deg);
   }
 
   .vote-dots-group {
@@ -363,38 +377,55 @@
     gap: var(--space-1-5);
   }
 
-  .vote-dots-label {
-    font-size: var(--font-size-xs);
-    color: var(--ink-soft);
-    font-weight: 500;
+  .vote-dots-list {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+
+    > li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
   }
 
+  .vote-dots-vote {
+    color: var(--ink-soft);
+  }
+
+  /* Flat modifier selectors: native nesting cannot join `&--yes` onto a class name. */
   .vote-dot {
+    display: inline-block;
+    vertical-align: middle;
     width: 0.85rem;
     height: 0.85rem;
     border-radius: 50%;
     border: 1.5px solid var(--line);
     background: transparent;
     flex: 0 0 auto;
+  }
 
-    &--yes {
-      background: var(--success);
-      border-color: var(--success);
-    }
+  .vote-dot--yes {
+    background: var(--success);
+    border-color: var(--success);
+  }
 
-    &--no {
-      background: var(--error);
-      border-color: var(--error);
-    }
+  /* Shape backs up colour (WCAG 1.4.1): Yes solid, If necessary half, No a thick ring, no vote a thin ring. */
+  .vote-dot--no {
+    border: 0.25rem solid var(--error);
+  }
 
-    &--ifnecessary {
-      background: var(--warning);
-      border-color: var(--warning);
-    }
+  .vote-dot--ifnecessary {
+    background: linear-gradient(to right, var(--warning) 50%, transparent 50%);
+    border-color: var(--warning);
+  }
 
-    &--none {
-      background: var(--paper);
-    }
+  .vote-dot--none {
+    border-color: var(--ink-soft);
+    background: var(--paper);
   }
 
   .vote-dot-count {
@@ -405,17 +436,123 @@
   }
 
   /* ------------------------------------------------------------------
-     Per-date team tallies: `Team: available (yes/if/no)`.
+     "Votes by player": a compact date-by-player table per team. Player
+     names run vertically so a full roster fits a 390 px column; the
+     date column stays put when a large roster scrolls sideways.
      ------------------------------------------------------------------ */
-  .team-tallies {
+  .votes-legend {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);
-    margin-bottom: var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--ink);
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-xs);
+    color: var(--ink-soft);
+
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1-5);
+    }
   }
 
+  .votes-table-scroll {
+    overflow-x: auto;
+    border-radius: var(--radius-control);
+
+    > table {
+      inline-size: auto;
+      border-collapse: collapse;
+      font-size: var(--font-size-sm);
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      padding: var(--space-1-5) var(--space-2);
+      border-block-end: 1px solid var(--line);
+      text-align: center;
+    }
+
+    thead th {
+      vertical-align: bottom;
+      font-weight: 500;
+    }
+
+    th:first-child {
+      padding-inline-start: 0;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      text-align: start;
+      font-weight: 400;
+      white-space: nowrap;
+      background: var(--paper);
+    }
+  }
+
+  /* Capped so a long name cannot stretch the header; the full name stays in the accessibility tree. */
+  .votes-player {
+    display: inline-block;
+    max-block-size: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+
+  .votes-not-joined {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+
+  .votes-date {
+    display: flex;
+    flex-direction: column;
+
+    > span + span {
+      color: var(--ink-soft);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Players: an add-player field with its button on the same line.
+     ------------------------------------------------------------------ */
+  .player-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+
+  /* Wraps on a narrow phone, so a long label never runs under the button. */
+  .add-player-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+
+    > .field {
+      flex: 1 1 14rem;
+      min-inline-size: 0;
+      margin: 0;
+    }
+
+    > .field.invalid {
+      margin-block-end: var(--space-5);
+    }
+
+    /* ponytail: centres the 2.5rem button on the 3rem field by hand, so an error line below the field cannot shift it. */
+    > .button {
+      flex: 0 0 auto;
+      margin: 0.25rem 0 0;
+    }
+  }
+
+  /* The opponent page's one-line tally. */
   .team-tally {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -508,37 +645,6 @@
     .date-row {
       margin-inline: var(--space-4);
       margin-block: var(--space-2);
-    }
-  }
-
-  /* ------------------------------------------------------------------
-     Vote tables, collapsed into disclosures
-     ------------------------------------------------------------------ */
-  .edit-votes {
-    margin-block-start: var(--space-5);
-
-    details {
-      border: 1px solid var(--line);
-      background: var(--surface-container-lowest);
-      border-radius: var(--radius-card);
-      padding: var(--space-4);
-      margin-bottom: var(--space-3);
-
-      > summary {
-        cursor: pointer;
-        font-weight: 600;
-        font-size: var(--font-size-md);
-
-        h3 {
-          display: inline;
-          margin: 0;
-          font-size: var(--font-size-md);
-        }
-      }
-    }
-
-    table {
-      width: 100%;
     }
   }
 

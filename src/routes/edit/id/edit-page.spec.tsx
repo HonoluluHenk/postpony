@@ -282,37 +282,22 @@ describe('EditPage week-grouped date rows', () => {
       .toContain('8:00 PM');
   });
 
-  it('renders per-player vote dots alongside the restored vote tables', () => {
+  it('follows the dates with the closed "Votes by player" and "Players" disclosures', () => {
     const html = renderToString(EditPage(baseProps()));
+    const rail = html.indexOf('id="proposed-dates-management"');
+    const votes = html.indexOf('<details id="votes-by-player" class="edit-section"><summary><h2>Votes by player</h2></summary>');
+    const players = html.indexOf('<details id="players" class="edit-section"><summary><h2>Players</h2></summary>');
 
+    expect(rail)
+      .toBeGreaterThan(-1);
+    expect(votes)
+      .toBeGreaterThan(rail);
+    expect(players)
+      .toBeGreaterThan(votes);
     expect(html)
       .toContain('class="vote-dots"');
     expect(html)
-      .toContain('<span role="listitem" class="vote-dot vote-dot--yes" aria-label="Alice: Yes"></span>');
-    expect(html)
-      .toContain('<span role="listitem" class="vote-dot vote-dot--no" aria-label="Bob: No"></span>');
-    // The redesign keeps the dots but restores the three vote tables.
-    expect(html)
-      .toContain('<details id="own-team-votes" class="votes-details">');
-    expect(html)
-      .toContain('<h3 id="vote-summary-home-title">Home team votes</h3>');
-    expect(html)
-      .toContain('<h3 id="vote-summary-away-title">Away team votes</h3>');
-  });
-
-  it('renders inline team tallies and the sort control on the full edit page', () => {
-    const html = renderToString(EditPage(baseProps()));
-
-    expect(html)
-      .toContain('<div class="team-tallies">');
-    expect(html)
-      .toContain('<span class="team-tally">Home Team: 1 (1/0/1)</span>');
-    expect(html)
-      .toContain('<span class="team-tally">Guest Team: 0 (0/0/0)</span>');
-    expect(html)
       .toContain('role="radiogroup" aria-label="Sort by"');
-    expect(html)
-      .toContain('hx-get="/edit/test-session"');
   });
 });
 

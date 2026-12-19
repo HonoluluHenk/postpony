@@ -146,6 +146,7 @@ test.describe('Scraping Flow', () => {
     // (29.08.2026) Ostermundigen is the guest team and Thun is the home team.
     // Ostermundigen uses team.html fixture, Thun uses team-thun.html — each
     // has 3 players → 6 total.
+    await editPage.openDisclosure(editPage.playersDisclosure);
     await expect(editPage.playerItems)
       .toHaveCount(6);
     for (const name of ['Linder, Christoph', 'Schmid, Oliver', 'Milcu, Sasha']) {
@@ -159,9 +160,9 @@ test.describe('Scraping Flow', () => {
 
     // 9. Claiming the guest side maps to organizerTeam 'away': the organizer's
     // roster (Ostermundigen) is stored as the away team, Thun as the home team.
-    await expect(editPage.awayPlayerList)
+    await expect(editPage.playerList('Ostermundigen'))
       .toContainText('Linder, Christoph');
-    await expect(editPage.homePlayerList)
+    await expect(editPage.playerList('Thun'))
       .toContainText('Nemeth, Philippe-Janos');
 
     const ownTeamParticipantLink = page.getByRole('link', {
@@ -220,11 +221,12 @@ test.describe('Scraping Flow', () => {
 
     // Organizer roster (Ostermundigen) is stored as the home team, Thun as the
     // away team.
+    await editPage.openDisclosure(editPage.playersDisclosure);
     await expect(editPage.playerItems)
       .toHaveCount(6);
-    await expect(editPage.homePlayerList)
+    await expect(editPage.playerList('Ostermundigen'))
       .toContainText('Linder, Christoph');
-    await expect(editPage.awayPlayerList)
+    await expect(editPage.playerList('Thun'))
       .toContainText('Nemeth, Philippe-Janos');
 
     await expect(page)

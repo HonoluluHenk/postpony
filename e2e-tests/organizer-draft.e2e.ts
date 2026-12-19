@@ -55,7 +55,7 @@ test.describe('Organizer page: Draft', () => {
         .toBeGreaterThan(generatorBox?.y ?? Infinity);
 
       // Nothing that needs a Proposed Date.
-      for (const heading of ['Sharing links', 'Proposed dates', 'Players', 'Your team votes']) {
+      for (const heading of ['Sharing links', 'Proposed dates', 'Players', 'Votes by player']) {
         await expect(page.getByRole('heading', {name: heading, exact: true}))
           .toHaveCount(0);
       }

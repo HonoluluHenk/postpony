@@ -16,9 +16,8 @@ const players: Player[] = [
 function baseProps(overrides: Partial<TeamSectionProps> = {}): TeamSectionProps {
   return {
     sessionId: 'session-1',
+    organizerTeam: 'home',
     players,
-    organizerPlayers: [homePlayerA],
-    ownTeamResults: [],
     t,
     ...overrides,
   };
@@ -32,23 +31,17 @@ function renderToString(node: unknown): string {
 }
 
 describe('TeamSection component', () => {
-  it('renders the home and away player lists with their add forms', () => {
+  it('renders both rosters with their add forms, the own team first, named by role without team names', () => {
     const html = renderToString(TeamSection(baseProps()));
 
     expect(html)
       .toContain('<div id="team-management">');
+    expect(html.indexOf('<h3>Home team</h3>'))
+      .toBeLessThan(html.indexOf('<h3>Away team</h3>'));
     expect(html)
-      .toContain('<h3>Home team</h3>');
+      .toContain('<ul id="home-player-list" class="player-list" aria-label="Home team"><li>Home A</li><li>Home B</li></ul>');
     expect(html)
-      .toContain('<ul id="home-player-list" class="list" aria-label="Home team">');
-    expect(html)
-      .toContain('<ul id="away-player-list" class="list" aria-label="Away team">');
-    expect(html)
-      .toContain('Home A');
-    expect(html)
-      .toContain('Home B');
-    expect(html)
-      .toContain('Away A');
+      .toContain('<ul id="away-player-list" class="player-list" aria-label="Away team"><li>Away A</li></ul>');
     expect(html)
       .toContain('hx-post="/edit/session-1/players"');
     expect(html)
@@ -57,6 +50,15 @@ describe('TeamSection component', () => {
       .toContain('id="playerName"');
     expect(html)
       .toContain('id="playerNameAway"');
+  });
+
+  it('names the rosters after the teams and puts the guest team first when it organizes', () => {
+    const html = renderToString(TeamSection(baseProps({organizerTeam: 'away', homeTeam: 'Thun', guestTeam: 'Ostermundigen'})));
+
+    expect(html.indexOf('<h3>Ostermundigen</h3>'))
+      .toBeLessThan(html.indexOf('<h3>Thun</h3>'));
+    expect(html)
+      .toContain('aria-label="Ostermundigen"');
   });
 
   it('turns off autofill on the valid home and away name inputs', () => {

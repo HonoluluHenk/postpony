@@ -6,7 +6,7 @@ import { renderOpponent } from './render-opponent';
 import { runOpponentCommand } from './run-opponent-command';
 
 const PlayerSchema = v.object({
-  playerName: v.pipe(v.string(), v.minLength(1, 'Player name is required')),
+  playerName: v.pipe(v.string(), v.trim(), v.minLength(1, 'Player name is required')),
 });
 
 export const handleOpponentPlayersPost = async (app: App): Promise<Response> => {

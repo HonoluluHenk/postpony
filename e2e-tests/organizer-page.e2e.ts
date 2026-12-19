@@ -55,9 +55,9 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
                    : [
       page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}),
       page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
-      // The Players disclosure; its h2 sits after the disclosure chevron.
-      page.getByRole('group')
-        .filter({has: page.getByRole('heading', {name: 'Players', exact: true, level: 2})}),
+      // The two closed disclosures; their h2 sits after the disclosure chevron.
+      editPage.votesByPlayer,
+      editPage.playersDisclosure,
     ];
   const boxes = await Promise.all(sections.map(box));
   for (const [index, current] of boxes.entries()) {
