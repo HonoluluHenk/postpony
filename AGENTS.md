@@ -36,6 +36,14 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
 
+## Pushing when SSH port 22 is blocked
+
+Some networks block port 22, and HTTPS has no stored credentials. Push through GitHub's SSH endpoint on port 443 instead. It serves the same host key as `github.com` (`HostKeyAlias` reuses the trusted entry); git config and `known_hosts` stay untouched:
+
+```sh
+GIT_SSH_COMMAND="ssh -o HostKeyAlias=github.com" git -c url."ssh://git@ssh.github.com:443/".insteadOf="git@github.com:" push origin main
+```
+
 ## Local configuration
 
 For local development, copy `.env-template` to `.env` (git-ignored) and adjust the values there. `src/config.ts` loads `.env` from the repo root at startup via native `process.loadEnvFile`; already-set env vars (shell/npm scripts) take precedence.
