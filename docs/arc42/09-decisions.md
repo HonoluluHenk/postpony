@@ -5,3 +5,5 @@ All architecture decisions live in [`docs/adr/`](../adr/), one file per decision
 See the [ADR index](../adr/) for the full list and statuses. Note that several early ADRs have been superseded or withdrawn as the system moved from Firestore/Docker to Cloudflare Workers + Turso + SQLite; the supersession chain is recorded in each affected ADR's status.
 
 ADR-0029 records the distinct Venue Occupancy Limit and its organizer-side auto-deselection behavior; ADR-0023 continues to govern team-schedule Clashes.
+
+ADR-0030 records the status-driven, single-column Organizer page and the app-wide UI direction (layout over labels, one primary action per view, sentence case).
