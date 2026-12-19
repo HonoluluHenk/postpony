@@ -23,6 +23,14 @@ test.describe('Organizer page: Confirmed', () => {
       .toBeFocused();
     await expect(page.getByText(MATCHUP, {exact: true}))
       .toBeVisible();
+    // Two dates in the head: the original one says so.
+    await expect(page.getByText(/^Originally Th January 14 /))
+      .toBeVisible();
+    // The own team's votes on the result sit right under it.
+    await expect(page.getByRole('banner')
+      .filter({has: editPage.heading})
+      .getByText('Your team votes'))
+      .toHaveCount(1);
     await expect(editPage.clipboardStatus)
       .toHaveText('Date confirmed');
 

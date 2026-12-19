@@ -54,6 +54,16 @@
     font-size: var(--font-size-lg);
   }
 
+  /* The confirmed date's vote dots sit with the result, not in a card. */
+  .edit-head .vote-dots {
+    margin-block-start: var(--space-2);
+  }
+
+  /* The grid gap alone separates the actions from the next section. */
+  .confirmed-actions + * {
+    margin-block-start: 0;
+  }
+
   .edit-head-meta {
     display: flex;
     flex-wrap: wrap;

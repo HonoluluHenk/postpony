@@ -152,7 +152,7 @@ describe('EditPage Confirmed view', () => {
   it('leads the content with calendar export as the only filled button and Reopen as a secondary one', () => {
     const html = renderToString(EditGrid(baseProps({session: confirmed()})));
 
-    const exportLink = html.indexOf('<a class="button" href="https://game-scheduler.localhost:3000/edit/test-session/calendar.ics"');
+    const exportLink = html.indexOf('<a class="button" href="https://game-scheduler.localhost:3000/edit/test-session/calendar.ics" hx-boost="false" data-no-spinner="true">Export as calendar (.ics)</a>');
     const reopen = html.indexOf('<button type="submit" class="button border">Reopen</button>');
     // After the confirm swap, focus lands on the result (the h1), not on a closed section.
     expect(html)
@@ -209,6 +209,35 @@ describe('EditPage Confirmed view', () => {
       .toContain('proposed-dates-management');
     expect(html)
       .toContain('calendar.ics');
+  });
+
+  it('labels the original match date and shows the own team\'s votes on the confirmed date in the head', () => {
+    const html = renderToString(EditPage(baseProps({session: confirmed()})));
+    const head = /<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+
+    expect(head)
+      .toContain('<span>Originally Tue, Sep 1, 2026, 8:00 PM</span>');
+    expect(head)
+      .toContain('<details class="vote-dots">');
+    expect(head)
+      .toContain('2/2 voted');
+  });
+
+  it('keeps the history rows plain: no sort control, no schedule refresh', () => {
+    const html = renderToString(EditGrid(baseProps({session: confirmed({
+      homeTeamIdentity: {championship: 'c', group: 'g', teamtable: 'h'},
+      guestTeamIdentity: {championship: 'c', group: 'g', teamtable: 'a'},
+      proposedDates: [{}, {}, aProposedDate({id: 'pd-3', dateTimeRange: {start: '2026-09-15T20:00', end: '2026-09-15T22:00'}})],
+    })})));
+
+    expect(html)
+      .toContain('Other proposed dates');
+    expect(html)
+      .not
+      .toContain('role="radiogroup"');
+    expect(html)
+      .not
+      .toContain('refresh-clashes');
   });
 
   it('falls back to the match-up as h1 when the confirmed date is gone', () => {

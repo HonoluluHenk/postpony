@@ -97,6 +97,7 @@
   "opponent_state_accepted": "Opponent captain: accepted",
   "opponent_state_hidden": "Opponent captain: hidden",
   "opponent_state_open": "Opponent captain: not accepted yet",
+  "originally": "Originally <%= it.date %>",
   "other_proposed_dates": "Other proposed dates",
   "opponent_team_votes": "Votes team <%= it.team %>",
   "opponent_title": "Opponent captain",

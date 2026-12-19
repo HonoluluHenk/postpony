@@ -27,3 +27,4 @@
 - **Open question for the user (ux-reviewer):** the toggle keeps the label "Add dates" when open and only the chevron flips (common disclosure practice; screen readers announce expanded/collapsed). Switch to "Close" when open? Reviewer also floated dropping the "Sharing links" h2; kept per the 04 hand-off.
 - Without JS the panel can't be opened; the add forms already need JS (hx-post only).
 - Baselines regenerated: `organizer-{voting,confirmed}-{phone,desktop}`, `edit-with-votes`.
+- **Update (ticket 10):** "open when no date is left" is gone: deleting the last date now returns to Draft (ADR-0030), so the panel is open only for `addDatesOpen`.

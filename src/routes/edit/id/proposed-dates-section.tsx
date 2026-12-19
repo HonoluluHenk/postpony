@@ -144,7 +144,7 @@ export function voteText(vote: Vote['type'] | null, t: TranslateFn): string {
   return t(vote ? VOTE_KEYS[vote] : 'no_vote');
 }
 
-function VoteDots(props: {
+export function VoteDots(props: {
   row: ProposedDateTallyItem;
   ownTeamResults: EditGridProps['ownTeamResults'];
   t: TranslateFn
@@ -608,7 +608,6 @@ export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessi
   return (
     <a class={props.primary ? 'button' : 'button border'} href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`}
        hx-boost="false" data-no-spinner>
-      <i aria-hidden="true">download</i>
       {props.t('export_calendar')}
     </a>
   );
@@ -661,7 +660,8 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
       ) : null}
       <div class="row wrap mt-2">
         {!confirmed && props.proposedDates.some((pd) => pd.votable) ? <ExportCalendarLink {...props}/> : null}
-        {props.clashCheckable && props.proposedDates.length > 0 ? (
+        {/* History needs no fresh schedule check. */}
+        {!confirmed && props.clashCheckable && props.proposedDates.length > 0 ? (
           <div class="refresh-check-tooltip">
             <button type="button" class="button border"
                     hx-post={withOrganizerPassword(`/edit/${props.sessionId}/refresh-clashes`, props.organizerPassword)}
@@ -680,7 +680,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
       {props.clashDataStale && !props.refreshError ? <p class="error mt-2"
                                                         role="alert">{props.t('clash_data_stale')}</p> : null}
 
-      {visibleDates.length > 1 ? <SortControl sort={sort} t={props.t}
+      {!confirmed && visibleDates.length > 1 ? <SortControl sort={sort} t={props.t}
                                                      selectUrl={withOrganizerPassword(`/edit/${props.sessionId}`, props.organizerPassword)}
                                                      target="#edit-grid"/> : null}
 

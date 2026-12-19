@@ -6,7 +6,8 @@ import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
 const MATCHUP = 'Ostermundigen vs Thun';
-const ORIGINAL_DATE = /^Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
+// Confirmed labels it, since the confirmed date above uses the same format.
+const ORIGINAL_DATE = /^(Originally )?Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
 const CONFIRMED_DATE = 'Th March 5 8:00 PM 2026';
 
 async function box(locator: Locator): Promise<{ x: number; y: number; height: number }> {

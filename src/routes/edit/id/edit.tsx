@@ -17,6 +17,7 @@ import {
   type EditGridProps,
   ExportCalendarLink,
   ProposedDatesRail,
+  VoteDots,
 } from './proposed-dates-section';
 import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
@@ -92,10 +93,16 @@ export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Elemen
         <>
           <h1>{datePartsLine(confirmedDate.dateTimeRange.start, props.locale)}</h1>
           <p class="edit-head-matchup">{matchUp}</p>
+          <VoteDots row={confirmedDate} ownTeamResults={props.ownTeamResults} t={props.t}/>
         </>
       ) : <h1>{matchUp}</h1>}
       <div class="edit-head-meta">
-        {props.originalMatchDateTimeDisplay ? <span>{props.originalMatchDateTimeDisplay}</span> : null}
+        {/* Two dates in one format: in Confirmed the original one needs its label. */}
+        {props.originalMatchDateTimeDisplay ? (
+          <span>{confirmedDate
+                 ? props.t('originally', {date: props.originalMatchDateTimeDisplay})
+                 : props.originalMatchDateTimeDisplay}</span>
+        ) : null}
         <StatusChip status={props.status} t={props.t}/>
         {props.reopenCount > 0
          ? <span class="muted">{props.t('reopened_count', {count: String(props.reopenCount)})}</span>

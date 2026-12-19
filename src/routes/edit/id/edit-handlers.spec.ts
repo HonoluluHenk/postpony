@@ -2160,7 +2160,7 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html)
-        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
+        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
       expect(html)
         .not
         .toContain('class="bookmark-line"');
