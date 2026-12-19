@@ -26,7 +26,7 @@ This section records only the quality goals that are **evidenced** by code and A
 
 - **Goal:** integration tests are offline and reproducible.
 - **Scenario:** a full e2e run passes with no network access to click-tt.ch.
-- **Enforced by:** the scraper fixture seam (`APP_CLICK_TT_FIXTURES_DIR`), always set in the Playwright webServer env.
+- **Enforced by:** the scraper fixture seam (`APP_CLICK_TT_FIXTURES_DIR`), always set in the Playwright webServer env; the canonical E2E container (ADR-0031), one recipe for Node, Chromium, TLS trust, timezone and database in local runs and CI.
 
 ### Code coverage
 

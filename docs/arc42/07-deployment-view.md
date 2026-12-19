@@ -9,7 +9,7 @@ flowchart TB
          NODE --> CERTS
          NODE --> SQLITE
      end
-     subgraph E2E["Canonical local E2E"]
+     subgraph E2EC["Canonical E2E container — local and CI (ADR-0031)"]
          IMAGE["Dockerfile.e2e<br/>node:26-bookworm"]
          E2E_CERTS["baked mkcert CA +<br/>game-scheduler.localhost cert"]
          E2E_DB[("ephemeral SQLite<br/>/tmp/postpony-e2e.db")]
@@ -29,6 +29,7 @@ flowchart TB
         UNIT --> PROD_JOB
         E2E --> PROD_JOB
     end
+    E2E -. same recipe .-> IMAGE
     subgraph Staging["Staging — postpony-staging<br/>(workers.dev)"]
         SGWRK["Cloudflare Worker<br/>worker.ts"]
         SGASSETS["Workers Assets<br/>src/public"]
@@ -56,7 +57,7 @@ flowchart TB
 - An absolute `APP_TLS_CERT_DIR` lets containerized E2E use certificates from a mounted runtime directory without copying private key material into the workspace. Missing certificate or key files report their effective path.
 - Plain-HTTP mode (`APP_TLS_ENABLED=false`) is for running behind a reverse proxy or Cloudflare's edge TLS.
 
-### 7.1.1 Canonical containerized E2E
+### 7.1.1 Canonical containerized E2E (ADR-0031)
 
 `npm run e2e` and `npm run e2e-baseline` invoke `scripts/docker-e2e.sh`, which pulls the current
 `node:26-bookworm` base, builds `Dockerfile.e2e`, and runs the same Playwright suite in that image. The
@@ -98,11 +99,12 @@ failures.
 | tls-enabled           | `APP_TLS_ENABLED`           | true                                  |
 | tls-cert-dir          | `APP_TLS_CERT_DIR`          | `developer-local-settings/conf/certs` |
 
-`config.validate({allowed:'strict'})` runs at import. `E2E_APP_PORT` (default 3001) and `CI` are read by Playwright, not convict.
+`config.validate({allowed:'strict'})` runs at import. `E2E_APP_PORT` (default 3001), `E2E_IGNORE_HTTPS_ERRORS` (default: ignore; the E2E container sets `false`) and `CI` are read by Playwright, not convict.
 
 ## 7.4 Data layer
 
-Single table `sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, schema_version INTEGER NOT NULL DEFAULT <current>, data TEXT NOT NULL)`; the whole `Postponement` is stored as JSON. `get()` reads by `id` only (no `club_id` filter — single-tenant) and returns `{session, version}`. `version` is an optimistic lock: `save(session, version)` runs a guarded upsert that only writes when the stored version matches, increments it on success, and throws `ConflictError` (409) on a lost race. `schema_version` drives a migrate-once forward migration on read: a stale blob passes through `normalize()` once, is persisted back under a guarded `UPDATE ... AND schema_version = ?` (never bumping `version`), and later reads parse straight. `migrate()` creates the versioned table and `ALTER`s the two columns onto a pre-existing table (existing rows keep `schema_version 0` so their legacy blob still migrates). Migration runner: `npm run db:migrate` (`scripts/run-migration.ts`).
+Single table `sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, schema_version INTEGER NOT NULL DEFAULT <current>, data TEXT NOT NULL)`; the whole `Postponement` is stored as JSON. `get()` reads by `id` only (no `club_id` filter — single-tenant) and returns `{session, version}`. `version` is an optimistic lock: `save(session, version)` runs a guarded upsert that only writes when the stored version matches, increments it on success, and throws `ConflictError` (409) on a lost race. `schema_version` drives a migrate-once forward migration on read: a stale blob passes through `normalize()` once, is persisted back under a guarded `UPDATE ... AND schema_version = ?` (never bumping `version`), and later reads parse straight. `migrate()` creates the versioned table and `ALTER`s the two columns onto a pre-existing table (existing rows keep `schema_version 0` so their legacy blob still migrates). Migration runner: `npm run db:migrate`
+(`scripts/run-migration.ts`).
 
 ## 7.5 CI
 

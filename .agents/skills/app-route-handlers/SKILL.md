@@ -33,7 +33,7 @@ Key members:
 - `app.c` — the underlying Hono `Context` (use `app.c.req.query(...)`,
   `app.c.html(...)`, `app.c.redirect(...)`, etc.).
 - `app.t(key, params?)` — localized string; `key` is typed as `TranslationKeys`
-  (see the `localization` skill).
+  (see the `app-localization` skill).
 - `app.isPartial` — `true` when the request carries `HX-Request`. Render a fragment when partial, the full layout otherwise.
 - `app.locale` — the resolved `AppLocale` (`'de-CH' | 'fr-CH' | 'it-CH' | 'en-US'`). Use it directly (e.g. for `formatLocalizedDateTime`, `parseLocaleDateTime`, `formatIsoToLocaleTokens`) — there is no `toIntlLocale` mapping anymore.
 - `app.render(component)` — renders a `JSX.Element` to an HTML string via `.toString()`. The `ViewContext` (`t`, `locale`, `languageOptions`, `inputFormat`, `isPartial`, `baseUrl`) is available via `app.view` and passed as props to components. Use `pageLayout(view, content, title?)` from `src/routes/layouts/main.tsx` to handle partial vs full-page rendering. See [ADR 0019](../../../docs/adr/0019-jsx-templates.md).

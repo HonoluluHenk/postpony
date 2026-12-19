@@ -7,3 +7,5 @@ See the [ADR index](../adr/) for the full list and statuses. Note that several e
 ADR-0029 records the distinct Venue Occupancy Limit and its organizer-side auto-deselection behavior; ADR-0023 continues to govern team-schedule Clashes.
 
 ADR-0030 records the status-driven, single-column Organizer page and the app-wide UI direction (layout over labels, one primary action per view, sentence case).
+
+ADR-0031 records the canonical containerized E2E recipe: all Playwright tests run over HTTPS in a floating `node:26-bookworm` image built locally and in CI, with test-only certificate trust and manually regenerated screenshot baselines.

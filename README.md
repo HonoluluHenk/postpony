@@ -89,7 +89,7 @@ npm run verify
 - `npm run lint`: Run TypeScript type checking on source code.
 - `npm run lint:e2e`: Run TypeScript type checking on E2E tests.
 - `npm test`: Run unit tests using Vitest.
-- `npm run e2e`: Build the current `node:26-bookworm` image and run the complete Playwright suite over HTTPS (includes accessibility audits).
+- `npm run e2e`: Build the E2E image from the current `node:26-bookworm` base and run the complete Playwright suite in it over HTTPS (includes accessibility audits; needs Docker).
 - `npm run e2e-baseline`: Run the same containerized Playwright suite while regenerating all screenshot baselines for local maintenance; review every image before committing.
 - `npm run e2e:host` / `npm run e2e-baseline:host`: Explicit host-only debugging escape hatches.
 - `npm run clean`: Remove build and test artifacts.

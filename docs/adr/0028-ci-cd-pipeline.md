@@ -4,7 +4,7 @@ We will gate every push/PR with a GitHub Actions **Verify Gate** (lint → test 
 
 ## Status
 
-Accepted
+Accepted. Amended by ADR-0031: the `e2e` job runs in the canonical E2E container and no longer installs mise, npm dependencies, Playwright or certificates on the runner.
 
 ## Context
 
