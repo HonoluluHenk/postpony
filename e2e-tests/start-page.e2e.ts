@@ -10,9 +10,14 @@ test.describe('Start Page', () => {
       .goto();
   });
 
-  test('should have the correct title and heading', async ({page}) => {
-    await expect(startPage.welcomeHeading)
-      .toContainText('Welcome to PostPony');
+  test('says in one line what the app does', async ({page}) => {
+    await expect(page.getByRole('heading'))
+      .toHaveCount(1);
+    await expect(startPage.heading)
+      .toHaveText('Find a date both teams can make for your postponed match.');
+    // The logo carries the product name; no heading repeats it.
+    await expect(page.getByRole('heading', {name: /PostPony/}))
+      .toHaveCount(0);
 
     await expect(page)
       .toBeAccessible();
@@ -24,6 +29,10 @@ test.describe('Start Page', () => {
     // an edit page is only reachable via the created postponement's edit link.
     await expect(startPage.scrapeLink)
       .toHaveAttribute('href', '/create/scrape');
+    // A single action needs no navigation landmark of its own.
+    await expect(page.getByRole('navigation')
+      .getByRole('link', {name: 'Find your match (click-tt.ch)'}))
+      .toHaveCount(0);
     await expect(page.getByRole('link', {name: /edit an existing postponement/i}))
       .toHaveCount(0);
     await expect(page.getByRole('link', {name: /create a new postponement/i}))
@@ -40,14 +49,6 @@ test.describe('Start Page', () => {
       .toHaveAttribute('aria-hidden', 'true');
     await expect(startPage.spinner)
       .toBeHidden();
-
-    await expect(page)
-      .toBeAccessible();
-  });
-
-  test('should have a descriptive welcome message', async ({page}) => {
-    await expect(startPage.welcomeText)
-      .toBeVisible();
 
     await expect(page)
       .toBeAccessible();
@@ -102,8 +103,6 @@ test.describe('Start Page', () => {
     // 2. Check for unique H1
     await expect(startPage.banner.getByRole('heading', {level: 1}))
       .toHaveCount(1);
-    await expect(startPage.banner.getByRole('heading', {level: 1}))
-      .toContainText('PostPony');
 
     // 3. Header and Footer landmarks
     await expect(startPage.banner)

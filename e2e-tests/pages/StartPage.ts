@@ -9,8 +9,8 @@ export class StartPage {
     return this;
   }
 
-  get welcomeHeading(): Locator {
-    return this.page.getByRole('heading', {level: 2});
+  get heading(): Locator {
+    return this.page.getByRole('heading', {level: 1});
   }
 
   get scrapeLink(): Locator {
@@ -19,10 +19,6 @@ export class StartPage {
 
   get spinner(): Locator {
     return this.page.locator('#global-spinner');
-  }
-
-  get welcomeText(): Locator {
-    return this.page.getByText('Postponing games as quick and easy as the Pony Express.');
   }
 
   get favicon(): Locator {

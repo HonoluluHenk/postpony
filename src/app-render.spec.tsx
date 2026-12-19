@@ -35,7 +35,7 @@ describe('App.prototype.render JSX seam', () => {
     function ViewConsumer(props: ViewContext & { extra: string }): JSX.Element {
       return (
         <section data-partial={String(props.isPartial)} data-locale={props.locale} data-format={props.inputFormat}>
-          <h1>{props.t('welcome')}</h1>
+          <h1>{props.t('app_summary')}</h1>
           <span>{props.baseUrl}</span>
           <span>{props.extra}</span>
           <select>
@@ -52,7 +52,7 @@ describe('App.prototype.render JSX seam', () => {
     expect(output).toContain('data-partial="true"');
     expect(output).toContain('data-locale="de-CH"');
     expect(output).toContain('data-format="dd.MM.yyyy HH:mm"');
-    expect(output).toContain('<h1>Willkommen bei PostPony</h1>');
+    expect(output).toContain('<h1>Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.</h1>');
     expect(output).toContain('<span>http://localhost:3000</span>');
     expect(output).toContain('<span>custom-extra</span>');
     expect(output).toContain('<option value="de-CH">Deutsch</option>');
