@@ -1,6 +1,6 @@
 import type { App } from '../../../app';
 import type { Postponement } from '../../../lib/models';
-import { PostponementRules } from '../../../lib/postponement';
+import { canChangeDatesAndPlayers, PostponementRules } from '../../../lib/postponement';
 import { requireOrganizerCaptain } from './edit-auth';
 import { type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 
@@ -76,4 +76,11 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   return app.redirect(
     command.redirectTo ?? `/edit/${id}?organizerPassword=${app.query('organizerPassword') ?? ''}`,
   );
+}
+
+/** Rejects adding players and hiding/showing/deleting dates on a Confirmed Postponement (a stale tab or a hand-made request). */
+export function requireChangesOpen(app: App, session: Postponement): void {
+  if (!canChangeDatesAndPlayers(session.status)) {
+    app.failure(app.t('confirmed_changes_closed'), 409);
+  }
 }

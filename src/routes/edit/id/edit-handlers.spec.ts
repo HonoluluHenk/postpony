@@ -86,6 +86,33 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
     .toHaveBeenCalled();
 }
 
+// A stale tab or a hand-made request must not change a Confirmed Postponement.
+async function expectConfirmedChangeRejected(
+  handler: (app: App) => Promise<Response>,
+  options: Pick<MockOptions, 'body' | 'queries'>,
+): Promise<void> {
+  const confirmedDate = aProposedDate({id: 'confirmed-date', votable: true, accepted: true});
+  const session = seedSession({
+    status: 'Confirmed',
+    confirmedProposedDateId: confirmedDate.id,
+    proposedDates: [confirmedDate, aProposedDate({id: 'other-date'})],
+  });
+  const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, ...options});
+  await app.store.save(session, 0);
+  const saveSpy = vi.spyOn(app.store, 'save');
+
+  await expect(handler(app))
+    .rejects
+    .toMatchObject({
+      status: 409,
+      message: 'Reopen the postponement to change proposed dates or players.',
+    });
+
+  expect(saveSpy)
+    .not
+    .toHaveBeenCalled();
+}
+
 async function expectForbidden(promise: Promise<Response>): Promise<void> {
   const error = await promise.catch((e: unknown) => e);
   expect(error)
@@ -152,6 +179,10 @@ describe('edit handlers', () => {
         .toHaveLength(0);
       expect(response.status)
         .toBe(302);
+    });
+
+    test('rejects adding a player while Confirmed', async () => {
+      await expectConfirmedChangeRejected(handleEditPlayersPost, {body: {playerName: 'Alice', teamId: 'away'}});
     });
   });
 
@@ -2377,6 +2408,10 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>');
     });
+
+    test.each(['confirmed-date', 'other-date'])('rejects deleting %s while Confirmed', async (proposedDateId) => {
+      await expectConfirmedChangeRejected(handleProposedDateDeletePost, {queries: {proposedDateId}});
+    });
   });
 
   describe('handleProposedDateVisibilityPost', () => {
@@ -2459,6 +2494,13 @@ describe('edit handlers', () => {
         .toBe(true);
       expect(html)
         .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date hidden</p>');
+    });
+
+    test.each([
+      ['hiding', 'confirmed-date', 'false'],
+      ['showing', 'other-date', 'true'],
+    ])('rejects %s a date while Confirmed', async (_action, proposedDateId, votable) => {
+      await expectConfirmedChangeRejected(handleProposedDateVisibilityPost, {queries: {proposedDateId, votable}});
     });
   });
 

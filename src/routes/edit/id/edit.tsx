@@ -154,7 +154,8 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       </section>
       <ProposedDatesRail {...props} />
       <VotesByPlayer {...props}/>
-      {confirmed && props.session.players.length === 0 ? null : (
+      {/* Confirmed: "Votes by player" already names everyone, and players can no longer be added. */}
+      {confirmed ? null : (
         <details id="players" class="edit-section" open={props.playersOpen === true}>
           <summary><h2>{props.t('players')}</h2></summary>
           <TeamSection
@@ -168,7 +169,6 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             teamId={props.teamId}
             error={props.playerError}
             organizerPassword={props.organizerPassword}
-            readOnly={confirmed}
           />
         </details>
       )}

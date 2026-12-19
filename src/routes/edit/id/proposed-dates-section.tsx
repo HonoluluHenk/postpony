@@ -263,11 +263,15 @@ function DateChips(props: {
   return chips.length > 0 ? <div class="date-chips">{chips}</div> : null;
 }
 
-function opponentStateKey(row: ProposedDateTallyItem): TranslationKeys {
+function opponentStateKey(row: ProposedDateTallyItem, confirmed: boolean): TranslationKeys {
   if (!row.opponentVotable) {
     return 'opponent_state_hidden';
   }
-  return row.accepted ? 'opponent_state_accepted' : 'opponent_state_open';
+  if (row.accepted) {
+    return 'opponent_state_accepted';
+  }
+  // Confirmed: "not accepted yet" would read as still pending.
+  return confirmed ? 'opponent_state_not_accepted' : 'opponent_state_open';
 }
 
 /* ------------------------------------------------------------------ */
@@ -706,7 +710,7 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
               <div class="date-main">
                 <div class="date-meta">
                   <VenueChip venueNumber={row.venueNumber} venues={props.venues} class="date-venue"/>
-                  <span class="date-opponent">{props.t(opponentStateKey(row))}</span>
+                  <span class="date-opponent">{props.t(opponentStateKey(row, confirmed))}</span>
                 </div>
                 <DateChips row={row} t={props.t} locale={props.locale}/>
                 <VoteDots row={row} ownTeamResults={props.ownTeamResults} t={props.t}/>
