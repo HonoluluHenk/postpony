@@ -55,7 +55,7 @@ APP_TLS_ENABLED=${TLS_ENABLED}
 # Dev server port for this worktree (derived from the branch, parallel-safe).
 APP_PORT=${APP_PORT}
 # E2E server port. Playwright loads .env itself (see playwright.config.ts), so
-# `npm run e2e` picks this up automatically; an exported shell value wins.
+# 'npm run e2e' picks this up automatically; an exported shell value wins.
 E2E_APP_PORT=${E2E_APP_PORT}
 EOF
 
