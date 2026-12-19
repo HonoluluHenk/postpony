@@ -55,8 +55,8 @@ APP_TLS_ENABLED=${TLS_ENABLED}
 # Dev server port for this worktree (derived from the branch, parallel-safe).
 APP_PORT=${APP_PORT}
 # E2E server port for host runs. Playwright loads .env itself (see playwright.config.ts),
-# so `npm run e2e:host` picks this up; an exported shell value wins. The canonical
-# `npm run e2e` container always uses its own port 3001.
+# so 'npm run e2e:host' picks this up; an exported shell value wins. The canonical
+# 'npm run e2e' container always uses its own port 3001.
 E2E_APP_PORT=${E2E_APP_PORT}
 EOF
 
