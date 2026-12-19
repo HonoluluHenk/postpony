@@ -149,7 +149,7 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 
 Visual regression via `toHaveScreenshot()` guards against unintended UI/CSS drift.
 
-- **When to use**: adding or updating a visual regression assertion, or regenerating baselines after a deliberate visual change (CSS, BeerCSS, markup).
+- **When to use**: adding or updating a visual regression assertion, or regenerating baselines after a deliberate visual change (CSS, BeerCSS, markup) or a base-image drift failure.
 - **Pattern**: insert the assertion at the right state checkpoint in an existing test, after all HTMX swaps and `expect(page).toBeAccessible()` have settled:
 
   ```ts
@@ -159,10 +159,11 @@ Visual regression via `toHaveScreenshot()` guards against unintended UI/CSS drif
 
 - **Co-location**: assertions live in the existing behavioural test files (e.g. `postponement-editing.e2e.ts`), **not** in a separate `e2e-tests/screenshots/` directory.
 - **Config**: `maxDiffPixelRatio: 0.02` in `playwright.config.ts` under `expect.toHaveScreenshot` — tune the tolerance in one place.
-- **Baseline management**: `npm run e2e-baseline` builds the app, runs the E2E suite, and regenerates all baselines with Playwright's `--update-snapshots all`. Baselines live in `e2e-tests/<file>.e2e.ts-snapshots/*.png` and are committed to git.
+- **Baseline management**: baselines live in `e2e-tests/<file>.e2e.ts-snapshots/*.png`, are committed to git, and are the canonical E2E container's rendering (ADR-0031). `npm run e2e-baseline` builds the app and regenerates all of them in that container with Playwright's `--update-snapshots all`.
 - **Naming convention**: `name` encodes page + state (e.g. `edit-empty`, `edit-with-dates`, `join`).
 - **Full-page**: always pass `fullPage: true` to capture below-fold layout.
-- **Update baselines after CSS/BeerCSS changes**: run `npm run e2e-baseline`, visually verify every PNG diff, then commit only intentional changes. Normal verification remains `npm run e2e` / `npm run verify`; CI never regenerates baselines.
+- **Update baselines after a deliberate visual change or base-image drift**: run `npm run e2e-baseline`, visually verify every PNG diff, then commit only intentional changes. A screenshot failure your diff does not explain is usually drift from the floating `node:26-bookworm` base: check the diff (in CI, the `Screenshots` artifact) before regenerating. `npm run e2e`, `npm run verify` and CI only compare; they never regenerate.
+- **Host runs are for debugging only**: `npm run e2e:host` and `npm run e2e-baseline:host` render differently from the container and ignore HTTPS errors by default. Commit baselines only from `npm run e2e-baseline`.
 
 ## Conventions
 

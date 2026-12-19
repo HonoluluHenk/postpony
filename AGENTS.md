@@ -29,8 +29,8 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 | `npm run dev:live`     | Dev server against live click-tt.ch                                                |
 | `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                |
 | `npm run lint`         | `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0` |
-| `npm run e2e`          | Playwright (starts its own server on `$E2E_APP_PORT`, default 3001)                |
-| `npm run e2e-baseline` | Build and regenerate all Playwright screenshot baselines (local maintenance only)  |
+| `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker; ADR-0031)               |
+| `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)      |
 | `npm run verify`       | lint → test → build → e2e (full CI gate)                                           |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
@@ -39,7 +39,7 @@ Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
 
 For local development, copy `.env-template` to `.env` (git-ignored) and adjust the values there. `src/config.ts` loads `.env` from the repo root at startup via native `process.loadEnvFile`; already-set env vars (shell/npm scripts) take precedence.
 
-The e2e test server port is `E2E_APP_PORT` (default 3001); `playwright.config.ts` loads `.env` itself, so an exported shell value wins (e.g. `E2E_APP_PORT=3007 npm run e2e`). Parallel worktrees: see the `app-setup-worktree` skill.
+`npm run e2e` always serves on port 3001 inside its own container. The host-only debugging run (`npm run e2e:host`) uses `E2E_APP_PORT` (default 3001); `playwright.config.ts` loads `.env` itself, so an exported shell value wins (e.g. `E2E_APP_PORT=3007 npm run e2e:host`). Parallel worktrees: see the `app-setup-worktree` skill.
 
 ## HTTPS & certificates
 
@@ -96,7 +96,7 @@ src/
 e2e-tests/
   pages/              — Page Object Model classes (StartPage, CreatePage, EditPage, JoinPage, ScrapePage)
   fixtures.ts         — Custom Playwright test and `toBeAccessible` axe matcher
-docs/adr/             — 19 ADRs
+docs/adr/             — 32 ADRs
 ```
 
 ## Framework patterns
