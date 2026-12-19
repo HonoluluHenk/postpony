@@ -1064,6 +1064,16 @@
     .date-cell {
       flex-wrap: wrap;
     }
+
+    /* The opponent page drops the year on phones; the Organizer page keeps
+       its one date format (the head shows the year too). */
+    .date-year {
+      display: none;
+    }
+
+    .edit-redesign .date-year {
+      display: inline;
+    }
   }
 
   /* The single-date add form's input + venue select sit side by side in a
