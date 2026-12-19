@@ -28,7 +28,8 @@ Use this skill whenever you need to:
 | `npm run check:actionlint`  | `actionlint`                                                        | MANUAL-only lint of `.github/workflows/*.yml` (via `@kjanat/actionlint`). Deliberately outside the `lint:*` wildcard, so `npm run lint`/`verify` never run it.                                                                                                        |
 | `npm run clean`             | `rimraf dist playwright-report test-results`                        | Remove build output and Playwright reports.                                                                                                                                                                                                                           |
 | `npm start`                 | `node dist/index.js`                                                | Run the built server (requires `npm run build` first).                                                                                                                                                                                                                |
-| `npm run lint`              | `run-s -l lint:*`                                                   | Aggregator: runs every `lint:*` script in sequence (`lint:source` + `lint:e2e` + `lint:eslint`).                                                                                                                                                                      |
+| `npm run lint`              | `run-s -l lint:*`                                                   | Aggregator: runs every `lint:*` script in sequence (`lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint`).                                                                                                                                                      |
+| `npm run lint:skills`       | shell loop over `.agents/skills/*/`                                 | Fail unless every `.agents/skills/<name>` has a `.claude/skills/<name>` link resolving to it; prints the `ln -sfn` fix per missing link.                                                                                                                              |
 | `npm run lint:source`       | `tsc --noEmit`                                                      | Type-check application code (`tsconfig.json`).                                                                                                                                                                                                                        |
 | `npm run lint:e2e`          | `tsc -p tsconfig.e2e.json --noEmit`                                 | Type-check the Playwright e2e test code (`tsconfig.e2e.json`).                                                                                                                                                                                                        |
 | `npm run lint:eslint`       | `eslint .`                                                          | Run ESLint (flat config `eslint.config.js`); warnings-as-errors is enforced in the config.                                                                                                                                                                            |
@@ -72,7 +73,8 @@ Use this skill whenever you need to:
 - `npm run lint:eslint` runs ESLint via the flat config in
   `eslint.config.js`. Warnings-as-errors is enforced using `--max-warnings 0`, so any violation fails the script.
 - Unused identifiers prefixed with `_` are ignored.
-- Running `npm run lint` alone covers all three; `npm run verify` also relies on it.
+- `npm run lint:skills` checks that every `.agents/skills/<name>` is linked as `.claude/skills/<name>` (Claude Code only sees linked skills).
+- Running `npm run lint` alone covers all four; `npm run verify` also relies on it.
 
 ### Build and run
 

@@ -19,6 +19,7 @@
     "start:build": "npm run build",
     "start:start": "node --env-file-if-exists=.env dist/index.js",
     "lint": "run-s -l lint:*",
+    "lint:skills": "for d in .agents/skills/*/; do n=$(basename \"$d\"); [ \"$(readlink -f .claude/skills/$n)\" = \"$(readlink -f \"$d\")\" ] || { echo \"skill not linked: .claude/skills/$n (fix: ln -sfn ../../.agents/skills/$n .claude/skills/$n)\"; s=1; }; done; exit ${s:-0}",
     "lint:source": "tsc --noEmit",
     "lint:e2e": "tsc -p tsconfig.e2e.json --noEmit",
     "lint:eslint": "eslint . --max-warnings 0",

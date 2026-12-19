@@ -28,7 +28,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 | `npm run dev`          | Dev server with fixtures on port 3000                                                                         |
 | `npm run dev:live`     | Dev server against live click-tt.ch                                                                           |
 | `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                           |
-| `npm run lint`         | `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                            |
+| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`              |
 | `npm run e2e`          | Playwright in the E2E container (image build first: slow on first run/poor network); host: `npm run e2e:host` |
 | `npm run e2e-baseline` | Regenerate all screenshot baselines in the E2E container (local only); host: `npm run e2e-baseline:host`      |
 | `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                      |
