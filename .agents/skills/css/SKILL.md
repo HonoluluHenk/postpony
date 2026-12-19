@@ -1,6 +1,9 @@
 ---
 name: css
 description: Best practices for CSS development including modern layout techniques, naming conventions, theming, and maintainable stylesheet architecture
+metadata:
+  maintainer: Mindrally
+  source: https://github.com/Mindrally/skills
 ---
 
 # CSS Development Guidelines
@@ -15,14 +18,12 @@ description: Best practices for CSS development including modern layout techniqu
 ## Layout Techniques
 
 ### Flexbox
-
 - Use Flexbox for one-dimensional layouts (rows or columns)
 - Leverage `justify-content` and `align-items` for alignment
 - Use `flex-wrap` for responsive wrapping behavior
 - Prefer `gap` property over margins for consistent spacing
 
 ### Grid
-
 - Use CSS Grid for two-dimensional layouts
 - Define grid templates with `grid-template-columns` and `grid-template-rows`
 - Use `grid-area` for named template areas
@@ -46,13 +47,11 @@ description: Best practices for CSS development including modern layout techniqu
 ## Naming Conventions
 
 ### BEM Methodology
-
 - Block: Standalone component (e.g., `.card`)
 - Element: Part of a block (e.g., `.card__title`)
 - Modifier: Variation of block or element (e.g., `.card--featured`)
 
 ### Best Practices
-
 - Use lowercase with hyphens for class names
 - Avoid IDs for styling; reserve for JavaScript hooks
 - Keep specificity low by using single class selectors
