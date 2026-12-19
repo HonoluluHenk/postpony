@@ -396,7 +396,7 @@
     .global-spinner__label {
       color: var(--ink);
       font-size: var(--font-size-sm);
-      font-weight: 600;
+      font-weight: 500;
     }
   }
 
