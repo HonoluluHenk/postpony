@@ -150,7 +150,7 @@ The five canonical triage roles, each label equal to its name. See `docs/agents/
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` at the repo root plus ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` at the repo root plus ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
 ### Architecture docs
 

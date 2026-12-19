@@ -24,7 +24,7 @@
 | ESLint, all rules at `error`                     | flat config, `strictTypeChecked` + `stylisticTypeChecked`, `--max-warnings 0`     |
 | `explicit-function-return-type`                  | enforced except IIFEs and const arrow assertions                                  |
 | `<section>` requires a heading as first child    | accessibility convention                                                          |
-| One context (`CONTEXT.md`) + ADRs in `docs/adr/` | no `CONTEXT-MAP.md` (single domain)                                               |
+| One context (`GLOSSARY.md`) + ADRs in `docs/adr/` | no `GLOSSARY-MAP.md` (single domain)                                               |
 | Two Vitest projects under one `vitest run`       | `unit` (node) + `browser` (headless Chromium)                                     |
 | GitHub Actions gate on every push/PR/dispatch    | `unit` + `e2e` are the required checks on `main`; gate jobs use no secrets (§7.5) |
 

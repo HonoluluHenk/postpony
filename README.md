@@ -114,4 +114,4 @@ npm run verify
 
 - [Architecture (arc42)](docs/arc42)
 - [Architecture Decision Records (ADRs)](docs/adr)
-- [Domain glossary](CONTEXT.md)
+- [Domain glossary](GLOSSARY.md)
