@@ -54,8 +54,9 @@ APP_DB_AUTH_TOKEN=unused-for-file-urls
 APP_TLS_ENABLED=${TLS_ENABLED}
 # Dev server port for this worktree (derived from the branch, parallel-safe).
 APP_PORT=${APP_PORT}
-# E2E server port. Playwright loads .env itself (see playwright.config.ts), so
-# `npm run e2e` picks this up automatically; an exported shell value wins.
+# E2E server port for host runs. Playwright loads .env itself (see playwright.config.ts),
+# so `npm run e2e:host` picks this up; an exported shell value wins. The canonical
+# `npm run e2e` container always uses its own port 3001.
 E2E_APP_PORT=${E2E_APP_PORT}
 EOF
 
@@ -70,4 +71,4 @@ echo
 echo "Worktree configured for '${REF}'."
 echo "  app:  $([ "${QUICK}" == "true" ] && echo "http://localhost:${APP_PORT}" || echo "https://${APP_HOSTNAME}:${APP_PORT}")"
 echo "  db:   developer-local-settings/data/postpony-${SAFE_REF}.db"
-echo "  e2e:  E2E_APP_PORT=${E2E_APP_PORT}   (picked up automatically by 'npm run e2e')"
+echo "  e2e:  E2E_APP_PORT=${E2E_APP_PORT}   (used by 'npm run e2e:host'; the 'npm run e2e' container ignores it)"

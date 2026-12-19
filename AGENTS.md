@@ -124,7 +124,7 @@ docs/adr/             — 32 ADRs
 
 ## Testing
 
-Unit and e2e conventions live in the `testing` skill: Page Objects and `createSession`, beer.css radio/checkbox toggling, heading levels, fixture builders, `toMatchObject` vs `toEqual`, a11y via `expect(page).toBeAccessible()`, screenshot baselines. Facts not covered there:
+Unit and e2e conventions live in the `app-testing` skill: Page Objects and `createSession`, beer.css radio/checkbox toggling, heading levels, fixture builders, `toMatchObject` vs `toEqual`, a11y via `expect(page).toBeAccessible()`, screenshot baselines. Facts not covered there:
 
 - **Two Vitest projects** run under one `vitest run`: `unit` (node environment, TypeScript specs) and `browser` (headless Chromium, client-side JS specs). No separate npm script.
 - `npm run e2e-baseline` regenerates all screenshot baselines locally; it is intentionally excluded from `npm run verify` and CI, which compare against committed baselines.
