@@ -14,6 +14,8 @@ export default tseslint.config(
       // Agent skills (third-party scripts, e.g. unslop) aren't app code.
       '.agents/**',
       '.claude/**',
+      // Scratch scripts the Playwright MCP browser writes (git-ignored).
+      '.playwright-mcp/**',
       // Git worktree checkouts contain their own config-file copies that would
       // blow past the allowDefaultProject file cap below.
       'worktrees/**',
