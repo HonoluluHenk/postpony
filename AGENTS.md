@@ -18,6 +18,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * In E2E-Tests: test what the user or screenreader sees. Test behavior. Avoid CSS selectors if alternatives exist.
 * Whe implementing issues: use subagents and commit after each issue
 * **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`).
+* **Stop what you start**: before you report back or finish, stop every dev server, watcher and background process you started (by its own PID or task id, never by name). This applies to subagents too.
 * htmx `defaultSwapStyle` is 'outerHTML'
 * **Always** ask questions using the `question` or `ask_user` tool (whichever is available).
 * When writing instructions for users, be informal (esp. in german: use "du" instead of "sie").
