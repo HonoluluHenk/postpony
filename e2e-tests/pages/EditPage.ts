@@ -397,12 +397,24 @@ export class EditPage {
       .locator('button.copy-btn');
   }
 
-  votableToggle(dateIndex: number): Locator {
-    // ponytail: beer.css hides the native checkbox (opacity:0), so the
-    // clickable/visible target is the `.action--votable` label.
+  // Row controls are named "<action> · <date>"; the visible text is the action
+  // (English or German).
+  hideButton(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
-      .locator('label.action--votable');
+      .getByRole('button', {name: /^(Hide|Ausblenden) · /});
+  }
+
+  showButton(dateIndex: number): Locator {
+    return this.proposedDateRows
+      .nth(dateIndex)
+      .getByRole('button', {name: /^(Show|Einblenden) · /});
+  }
+
+  /** Hide on a votable date, Show on a hidden one. */
+  visibilityButton(dateIndex: number): Locator {
+    return this.hideButton(dateIndex)
+      .or(this.showButton(dateIndex));
   }
 
   async addProposedDate(dt: string): Promise<void> {
@@ -414,15 +426,8 @@ export class EditPage {
   }
 
   async toggleVotable(dateIndex: number): Promise<void> {
-    // ponytail: beer.css hides native checkboxes; toggle via the label
-    await this.votableToggle(dateIndex)
+    await this.visibilityButton(dateIndex)
       .click();
-  }
-
-  votableCheckbox(dateIndex: number): Locator {
-    return this.proposedDateRows
-      .nth(dateIndex)
-      .locator('input[type="checkbox"]');
   }
 
   confirmButton(dateIndex: number): Locator {
@@ -434,12 +439,10 @@ export class EditPage {
   }
 
   deleteButton(dateIndex: number): Locator {
-    // ponytail: the delete action is icon-only with an aria-label; the row also
-    // carries a second "Delete" text button inside the confirm dialog, so target
-    // the opener structurally instead of by accessible name.
+    // The opener names its date; the dialog's own "Delete" does not.
     return this.proposedDateRows
       .nth(dateIndex)
-      .locator('button[data-open-dialog]');
+      .getByRole('button', {name: /^Delete · /});
   }
 
   deleteDialog(dateIndex: number): Locator {

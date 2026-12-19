@@ -11,7 +11,7 @@ import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructi
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { buildOwnTeamView } from './own-team-view';
-import type { EditGridProps, EditPartialsData } from './proposed-dates-section';
+import { dateParts, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 
 function toVoteTallyItems(
   proposedDates: ProposedDate[],
@@ -80,7 +80,8 @@ export function buildEditPartialsData(
     homeTeam: session.homeTeam,
     guestTeam: session.guestTeam,
     originalMatchDateTimeDisplay: session.originalMatchDateTime
-                                  ? formatProposedDateDisplay(session.originalMatchDateTime, locale)
+                                  ? Object.values(dateParts(session.originalMatchDateTime, locale))
+                                    .join(' ')
                                   : '',
     sort,
     availabilityBands: rules.availabilityRanking(session, session.organizerTeam)

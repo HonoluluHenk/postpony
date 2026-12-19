@@ -7,7 +7,7 @@ export const handleProposedDateVisibilityPost = (app: App): Promise<Response> =>
 
   return runEditCommand(app, {
     apply: (rules, session) => rules.setVotable(session, proposedDateId, votable),
-    message: app.t(votable ? 'voting_enabled' : 'voting_disabled'),
+    message: app.t(votable ? 'date_shown_message' : 'date_hidden_message'),
     alwaysRender: true,
   });
 };

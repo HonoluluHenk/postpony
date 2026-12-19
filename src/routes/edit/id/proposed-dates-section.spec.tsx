@@ -166,195 +166,140 @@ describe('ProposedDatesRail week grouping', () => {
   });
 });
 
-describe('ProposedDatesRail date chips', () => {
-  it('renders a clash chip and marks the row as a clash row', () => {
+/** One row's markup, from its `<article>` to the next one (or the end). */
+function rowHtml(html: string, id: string): string {
+  const start = html.indexOf(`id="votable-${id}"`);
+  const open = html.lastIndexOf('<article', start);
+  const close = html.indexOf('</article>', start);
+  return html.slice(open, close);
+}
+
+const at = (id: string, day: string, extra: Partial<Parameters<typeof aProposedDate>[0]> = {}): ReturnType<typeof aProposedDate> =>
+  aProposedDate({
+    id,
+    dateTimeRange: {start: `2026-09-${day}T20:00`, end: `2026-09-${day}T22:00`},
+    votable: true,
+    venueNumber: 1,
+    ...extra,
+  });
+
+describe('ProposedDatesRail check chips', () => {
+  it('renders no chip for a date that is checked and clear', () => {
     const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-clash',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          clashes: {home: [{opponent: 'Opponent', start: '2026-09-01T19:00'}], away: []},
-        }),
-      ],
+      proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('class="date-row clash-row"');
+      .not
+      .toContain('class="chip');
     expect(html)
-      .toContain('role="group"');
+      .not
+      .toContain('no clashes');
     expect(html)
-      .toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>');
-    expect(html)
-      .toContain('<span class="chip venue-chip">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
+      .not
+      .toContain('no other home matches');
   });
 
-  it('renders the clean chip when the schedule check found no clashes', () => {
+  it('shows the venue as text, not as a chip', () => {
     const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-clean',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          clashes: {home: [], away: []},
-        }),
-      ],
+      proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--clean">Team schedule check: no clashes</span>');
+      .toContain('<span class="date-venue">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
   });
 
-  it('renders the not-checked chip when the schedule check cannot run', () => {
-    const session = aSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-unchecked',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-    });
+  it('keeps a not-checked chip for the schedule and the venue when neither was checked', () => {
+    const session = buildSession({proposedDates: [at('pd-unchecked', '01')]});
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
       .toContain('<span class="chip">Team schedule: not checked</span>');
+    expect(html)
+      .toContain('<span class="chip">Venue occupancy: not checked</span>');
   });
 
-  it('renders the venue-occupancy clean chip when the venue is free', () => {
+  it('keeps the schedule not-checked chip when the match has no click-tt identities', () => {
+    const session = aSession({proposedDates: [at('pd-unchecked', '01', {venueOccupancy: {count: 0, matches: []}})]});
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html)
+      .toContain('<span class="chip">Team schedule: not checked</span>');
+    expect(html)
+      .not
+      .toContain('Venue occupancy');
+  });
+
+  it('renders a Clash and a Venue Occupancy at its limit as two distinct error chips', () => {
     const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-occ-clean',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          venueOccupancy: {count: 0, matches: []},
-        }),
-      ],
+      proposedDates: [at('pd-clash', '01', {
+        votable: false,
+        clashes: {home: [{opponent: 'Opponent', start: '2026-09-01T19:00'}], away: []},
+        venueOccupancyLimit: 1,
+        venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+      })],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--clean">Venue occupancy: no other home matches at this venue</span>');
+      .toContain('class="date-row date-row--hidden clash-row"');
+    expect(html)
+      .toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html)
+      .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>'
+                 + '<span class="chip chip--error">Venue occupancy: 1 other home match at this venue</span>');
   });
 
-  it('renders the venue-occupancy warn chip with the count when the venue is busy', () => {
+  it('renders a busy venue below its limit as a warning chip with the count', () => {
     const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-occ-warn',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          venueOccupancyLimit: 3,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-        }),
-      ],
+      proposedDates: [at('pd-occ-warn', '01', {
+        clashes: {home: [], away: []},
+        venueOccupancyLimit: 3,
+        venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+      })],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
       .toContain('<span class="chip chip--warn">Venue occupancy: 2 other home matches at this venue</span>');
-  });
-
-  it('renders the occupancy count chip with error tint when its limit is reached', () => {
-    const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-occ-limit',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: false,
-          venueNumber: 1,
-          venueOccupancyLimit: 1,
-          venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-        }),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-
     expect(html)
-      .toContain('<span class="chip chip--error">Venue occupancy: 1 other home match at this venue</span>');
+      .not
+      .toContain('Team schedule');
   });
 
-  it('renders the single-game occupancy line for a count of one', () => {
+  it('renders the single-match occupancy line for a count of one', () => {
     const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-occ-one',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-        }),
-      ],
+      proposedDates: [at('pd-occ-one', '01', {
+        clashes: {home: [], away: []},
+        venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+      })],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
       .toContain('<span class="chip chip--warn">Venue occupancy: 1 other home match at this venue</span>');
   });
+});
 
-  it('renders the Accepted chip for a date the opponent accepted', () => {
+describe('ProposedDatesRail Opponent Captain acceptance', () => {
+  it('says on each date whether the Opponent Captain accepted it or hid it', () => {
     const session = buildSession({
       proposedDates: [
-        aProposedDate({
-          id: 'pd-accepted',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          accepted: true,
-        }),
+        at('pd-accepted', '01', {accepted: true}),
+        at('pd-open', '08'),
+        at('pd-opponent-off', '15', {opponentVotable: false, accepted: true}),
       ],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
-    expect(html)
-      .toContain('<span class="chip chip--clean">Accepted</span>');
-  });
-
-  it('renders no Accepted chip for a date the opponent has not accepted', () => {
-    const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-normal',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-
-    expect(html)
-      .not
-      .toContain('Accepted');
-  });
-
-  it('renders no Vetoed chip even when the opponent team votable is off', () => {
-    const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-opponent-off',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-          opponentVotable: false,
-        }),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-
-    expect(html)
-      .not
-      .toContain('Vetoed');
+    expect(rowHtml(html, 'pd-accepted'))
+      .toContain('<span class="date-opponent">Opponent captain: accepted</span>');
+    expect(rowHtml(html, 'pd-open'))
+      .toContain('<span class="date-opponent">Opponent captain: not accepted yet</span>');
+    expect(rowHtml(html, 'pd-opponent-off'))
+      .toContain('<span class="date-opponent">Opponent captain: hidden</span>');
   });
 });
 
@@ -421,143 +366,124 @@ describe('ProposedDatesRail vote dots', () => {
 });
 
 describe('ProposedDatesRail date actions', () => {
-  it('wires the votable toggle, confirm and delete actions to the edit grid', () => {
+  it('offers Hide on a votable date and Show on a hidden one, both on the visibility toggle', () => {
     const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-open',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-        aProposedDate({
-          id: 'pd-closed',
-          dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
-          votable: false,
-          venueNumber: 1,
-        }),
-      ],
+      proposedDates: [at('pd-open', '01'), at('pd-closed', '08', {votable: false})],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
+    const open = rowHtml(html, 'pd-open');
+    const closed = rowHtml(html, 'pd-closed');
 
-    expect(html)
+    expect(open)
       .toContain('hx-post="/edit/test-session/proposed-date-visibility?proposedDateId=pd-open&amp;votable=false"');
-    expect(html)
+    expect(open)
+      .toContain('aria-label="Hide · Tu, Sep 1, 2026, 8:00 PM"');
+    expect(open)
+      .toContain('>Hide</button>');
+    expect(open)
+      .toContain('class="date-row"');
+    expect(open)
+      .not
+      .toContain('Hidden');
+
+    expect(closed)
       .toContain('hx-post="/edit/test-session/proposed-date-visibility?proposedDateId=pd-closed&amp;votable=true"');
-    // Every per-row control's accessible name carries the row's display string.
-    expect(html)
-      .toContain('aria-label="Allow voting · Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Allow voting · Tu, Sep 8, 2026, 8:00 PM"');
-    // The switch label stays plain; the checkbox itself carries the state.
-    expect(html)
-      .toContain('Votable');
-    expect(html)
-      .not
-      .toContain('Votable:');
-
-    expect(html)
-      .toContain('hx-post="/edit/test-session/proposed-date-confirm?proposedDateId=pd-open"');
+    expect(closed)
+      .toContain('aria-label="Show · Tu, Sep 8, 2026, 8:00 PM"');
+    expect(closed)
+      .toContain('>Show</button>');
+    expect(closed)
+      .toContain('class="date-row date-row--hidden"');
+    expect(closed)
+      .toContain('<span class="date-hidden-mark">Hidden</span>');
     expect(html)
       .not
-      .toContain('proposed-date-confirm?proposedDateId=pd-closed');
-
-    expect(html)
-      .toContain('data-open-dialog="delete-proposed-date-pd-open"');
-    expect(html)
-      .toContain('aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Delete · Tu, Sep 8, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('hx-post="/edit/test-session/proposed-date-delete?proposedDateId=pd-open"');
-    expect(html)
-      .toContain('>Delete</button>');
+      .toContain('type="checkbox"');
   });
 
-  it('announces the Confirm date control with its date', () => {
+  it('opens the delete confirmation from a text button that names the date', () => {
+    const session = buildSession({proposedDates: [at('pd-open', '01')]});
+    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-open');
+
+    expect(row)
+      .toMatch(/data-open-dialog="delete-proposed-date-pd-open" aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM">Delete<\/button>/);
+    expect(row)
+      .toContain('<dialog id="delete-proposed-date-pd-open"');
+    expect(row)
+      .toContain('Delete the proposed date Tu, Sep 1, 2026, 8:00 PM? All votes on it will be removed.');
+    expect(row)
+      .toContain('hx-post="/edit/test-session/proposed-date-delete?proposedDateId=pd-open"');
+  });
+
+  it('enables Confirm only on a votable date the Opponent Captain accepted', () => {
     const session = buildSession({
       proposedDates: [
-        aProposedDate({
-          id: 'pd-open',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
+        at('pd-ready', '01', {accepted: true}),
+        at('pd-open', '08'),
+        at('pd-hidden', '15', {votable: false, accepted: true}),
+        at('pd-opponent-off', '22', {opponentVotable: false, accepted: true}),
       ],
     });
     const html = renderToString(ProposedDatesRail(railProps(session)));
+    const confirmButton = (id: string): string =>
+      /<button[^>]*proposed-date-confirm[^>]*>/.exec(rowHtml(html, id))?.[0] ?? '';
 
-    expect(html)
+    expect(confirmButton('pd-ready'))
+      .toContain('hx-post="/edit/test-session/proposed-date-confirm?proposedDateId=pd-ready"');
+    expect(confirmButton('pd-ready'))
       .toContain('aria-label="Confirm date · Tu, Sep 1, 2026, 8:00 PM"');
-    // The visible button text stays the plain control name.
-    expect(html)
-      .toContain('>Confirm date</button>');
+    expect(confirmButton('pd-ready'))
+      .not
+      .toContain('disabled');
+    for (const id of ['pd-open', 'pd-hidden', 'pd-opponent-off']) {
+      expect(confirmButton(id))
+        .toContain('disabled=""');
+      expect(confirmButton(id))
+        .toContain('aria-describedby="confirm-unavailable"');
+    }
+  });
+
+  it('makes Confirm the only filled button of the row', () => {
+    const session = buildSession({proposedDates: [at('pd-ready', '01', {accepted: true})]});
+    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-ready');
+    const buttons = [...row.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
+      .map(([, cls, text]) => `${text ?? ''}: ${cls ?? ''}`);
+
+    expect(buttons)
+      .toEqual([
+        'Hide: button transparent',
+        'Delete: button transparent',
+        'Confirm date: button',
+        'Cancel: button border',
+        'Delete: button',
+      ]);
   });
 
   it('keeps accessible names of two rows apart via their different dates', () => {
-    const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-a',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-        aProposedDate({
-          id: 'pd-b',
-          dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-    });
+    const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08')]});
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
-    // No bare control label appears without its date in an aria-label.
     expect(html)
       .not
-      .toMatch(/aria-label="(Delete|Allow voting|Confirm date)"/);
+      .toMatch(/aria-label="(Delete|Hide|Show|Confirm date)"/);
     expect(html)
       .toContain('aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM"');
     expect(html)
       .toContain('aria-label="Delete · Tu, Sep 8, 2026, 8:00 PM"');
   });
 
-  it('renders the delete opener before the confirm control on a votable row', () => {
-    const session = buildSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-open',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-    });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
-    const deleteIndex = html.indexOf('data-open-dialog="delete-proposed-date-pd-open"');
-    const confirmIndex = html.indexOf('proposed-date-confirm?proposedDateId=pd-open');
+  it('orders the row actions Hide, Delete, Confirm', () => {
+    const session = buildSession({proposedDates: [at('pd-open', '01')]});
+    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-open');
 
-    expect(deleteIndex)
-      .toBeGreaterThan(-1);
-    expect(confirmIndex)
-      .toBeGreaterThan(-1);
-    expect(deleteIndex)
-      .toBeLessThan(confirmIndex);
+    expect(row.indexOf('>Hide</button>'))
+      .toBeLessThan(row.indexOf('data-open-dialog'));
+    expect(row.indexOf('data-open-dialog'))
+      .toBeLessThan(row.indexOf('proposed-date-confirm'));
   });
 
-  it('hides the confirm control and the add-date form when the status is Confirmed', () => {
-    const session = buildSession({
-      status: 'Confirmed',
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-1',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: true,
-          venueNumber: 1,
-        }),
-      ],
-    });
+  it('hides the confirm control, its reason and the add-date form when the status is Confirmed', () => {
+    const session = buildSession({status: 'Confirmed', proposedDates: [at('pd-1', '01')]});
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
@@ -565,7 +491,46 @@ describe('ProposedDatesRail date actions', () => {
       .toContain('proposed-date-confirm');
     expect(html)
       .not
+      .toContain('id="confirm-unavailable"');
+    expect(html)
+      .not
       .toContain('id="proposedDateTime"');
+  });
+});
+
+describe('ProposedDatesRail confirm reason', () => {
+  const reason = 'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
+
+  it('states the reason once, above the dates, while dates cannot be confirmed', () => {
+    const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08'), at('pd-c', '15', {accepted: true})]});
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html.split(reason).length - 1)
+      .toBe(1);
+    expect(html)
+      .toContain(`<p id="confirm-unavailable" class="confirm-unavailable">${reason}</p>`);
+    expect(html.indexOf(reason))
+      .toBeLessThan(html.indexOf('<article'));
+  });
+
+  it('drops the reason once every date can be confirmed', () => {
+    const session = buildSession({proposedDates: [at('pd-a', '01', {accepted: true}), at('pd-b', '08', {accepted: true})]});
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html)
+      .not
+      .toContain(reason);
+    expect(html)
+      .not
+      .toContain('aria-describedby="confirm-unavailable"');
+  });
+
+  it('counts a hidden date as one that cannot be confirmed', () => {
+    const session = buildSession({proposedDates: [at('pd-a', '01', {accepted: true, votable: false})]});
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    expect(html)
+      .toContain(reason);
   });
 });
 
@@ -1061,7 +1026,7 @@ describe('ProposedDatesRail availability band collapse', () => {
       .toContain('<span>Full strength (7)</span>');
   });
 
-  it('keeps the Delete / Votable / Confirm date controls inside the disclosure', () => {
+  it('keeps the Hide / Delete / Confirm date controls inside the disclosure', () => {
     const html = renderToString(ProposedDatesRail(railProps(nDates(7, false), {sort: 'availability'})));
 
     const detailsOpen = html.indexOf('<details class="availability-band">');
@@ -1076,7 +1041,7 @@ describe('ProposedDatesRail availability band collapse', () => {
     expect(html.indexOf('proposed-date-confirm?proposedDateId=pd-6'))
       .toBeGreaterThan(detailsOpen);
     expect(html)
-      .toContain('aria-label="Allow voting · ');
+      .toContain('aria-label="Hide · ');
     expect(html)
       .toContain('aria-label="Delete · ');
   });
@@ -1274,5 +1239,14 @@ describe('GenerateForm', () => {
     expect(html)
       .not
       .toContain('data-generator-memory-key');
+  });
+});
+
+describe('buildEditPartialsData page-head date', () => {
+  it('formats the original match date like the date rows: weekday, day and month, time, year', () => {
+    const data = buildEditPartialsData(buildSession({originalMatchDateTime: '2027-01-14T20:00'}), 'en-US');
+
+    expect(data.originalMatchDateTimeDisplay)
+      .toBe('Th January 14 8:00 PM 2027');
   });
 });

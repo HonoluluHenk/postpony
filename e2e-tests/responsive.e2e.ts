@@ -99,10 +99,10 @@ test.describe('Responsive Layout', () => {
       .toBeEnabled();
     await editPage.goto(session.editUrl);
 
-    // The week rail sits above the sidebar and the votable toggle stays reachable.
-    await expect(editPage.votableToggle(0))
+    // The row actions stay reachable.
+    await expect(editPage.hideButton(0))
       .toBeVisible();
-    await expectFullyInViewport(editPage.votableToggle(0));
+    await expectFullyInViewport(editPage.hideButton(0));
   });
 
   test('desktop viewport: container caps at 1200px', async ({page}) => {
@@ -183,15 +183,11 @@ test.describe('Proposed date row full visibility', () => {
       await expectNotHorizontallyTruncated(dateCell);
       await expectFullyWithin(firstRow, dateCell);
 
-      // Both check chips stay on the clean row.
-      const cleanChip = firstRow.getByText('Team schedule check: no clashes', {exact: true});
-      const venueChip = firstRow.getByText('Venue occupancy: no other home matches at this venue', {exact: true});
-      await expect(cleanChip)
+      // Venue and Opponent Captain state stay inside the clean row.
+      const opponentState = firstRow.getByText('Opponent captain: not accepted yet', {exact: true});
+      await expect(opponentState)
         .toBeVisible();
-      await expect(venueChip)
-        .toBeVisible();
-      await expectFullyWithin(firstRow, cleanChip);
-      await expectFullyWithin(firstRow, venueChip);
+      await expectFullyWithin(firstRow, opponentState);
 
       // The clashing date's error chip is visible on its row too.
       const clashRow = editPage.proposedDateRows.nth(1);

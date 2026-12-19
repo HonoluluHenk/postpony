@@ -575,14 +575,11 @@ test.describe('Proposed Date Generator', () => {
     expect(count)
       .toBeGreaterThan(0);
 
-    // Each list row's first chip is the venue chip for the chosen venue.
-    // (The row's clash/clean chips also carry the generic .chip class, so read
-    // the first chip per row.)
+    // Each row names the chosen venue.
     for (let i = 0; i < count; i++) {
       await expect(items.nth(i)
-        .locator('.date-chips .chip')
-        .first())
-        .toContainText('(2)');
+        .getByText(/^\(2\) /))
+        .toBeVisible();
     }
 
     await expect(page)

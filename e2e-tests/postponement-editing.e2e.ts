@@ -3,7 +3,7 @@ import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
 import { waitForIdle } from './wait-for-idle';
 
-const confirmEligibilityMessage = 'Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.';
+const confirmEligibilityMessage = 'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
 
 test.describe('Postponement Editing', () => {
   // A fresh Draft per test; tests read the sharing links (`readSession`) once they have added a date.
@@ -197,24 +197,23 @@ test.describe('Postponement Editing', () => {
       .toHaveCount(1);
 
     // Dates are votable by both teams out of the box.
-    await expect(editPage.votableCheckbox(0))
-      .toBeChecked();
+    await expect(editPage.hideButton(0))
+      .toBeVisible();
 
-    // Toggle it off. Waiting on the status announcement (not just the native
-    // checkbox) guarantees the HTMX re-render has landed before the next toggle.
+    // Hide it. Waiting on the status announcement guarantees the HTMX
+    // re-render has landed before the next toggle.
     await editPage.toggleVotable(0);
     await expect(editPage.clipboardStatus)
-      .toHaveText('Voting disabled');
-    await expect(editPage.votableCheckbox(0))
-      .not
-      .toBeChecked();
+      .toHaveText('Date hidden');
+    await expect(editPage.showButton(0))
+      .toBeVisible();
 
-    // Toggle it back on
+    // Show it again.
     await editPage.toggleVotable(0);
     await expect(editPage.clipboardStatus)
-      .toHaveText('Voting enabled');
-    await expect(editPage.votableCheckbox(0))
-      .toBeChecked();
+      .toHaveText('Date shown');
+    await expect(editPage.hideButton(0))
+      .toBeVisible();
 
     await expect(page)
       .toBeAccessible();
@@ -584,31 +583,6 @@ test.describe('Postponement Editing', () => {
       .toBeAccessible();
   });
 
-  test('should show clean and clash chips on the right date rows', async ({page}) => {
-    // A clean date sorts first, a clashing date second (clash vs Burgdorf), so
-    // one session covers both chip states.
-    await EditPage.createSession(page, [
-      '2026-10-10T18:00',
-      '2026-12-04T18:00',
-    ]);
-    const editPage = new EditPage(page);
-
-    const cleanRow = editPage.proposedDateRows.nth(0);
-    await expect(cleanRow.getByText('Team schedule check: no clashes', {exact: true}))
-      .toBeVisible();
-    await expect(cleanRow.getByText('Venue occupancy: no other home matches at this venue', {exact: true}))
-      .toBeVisible();
-
-    const clashRow = editPage.proposedDateRows.nth(1);
-    await expect(clashRow)
-      .toHaveClass(/clash-row/);
-    await expect(clashRow.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
-      .toBeVisible();
-
-    await expect(page)
-      .toBeAccessible();
-  });
-
   test('should confirm a proposed date, lock the session, and show the reopen control', async ({page}) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2026-06-01T20:00');
@@ -734,16 +708,16 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.reopenedCountNote())
       .toContainText('Reopened 1 time(s)');
     // The previously proposed date keeps its votable flag.
-    await expect(editPage.votableCheckbox(0))
-      .toBeChecked();
+    await expect(editPage.hideButton(0))
+      .toBeVisible();
 
     // A new date added after the reopen is votable too — dates start votable
     // for both teams and the organizer may close specific ones.
     await editPage.addProposedDate('2026-06-15T18:30');
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
-    await expect(editPage.votableCheckbox(1))
-      .toBeChecked();
+    await expect(editPage.hideButton(1))
+      .toBeVisible();
 
     await expect(page)
       .toBeAccessible();
@@ -872,7 +846,7 @@ test.describe('Postponement Editing', () => {
     // heading, its original date on the line beneath.
     await expect(editPage.heading)
       .toHaveText('Ostermundigen vs Thun');
-    await expect(page.getByText(/Jan 14, 2027/))
+    await expect(page.getByText(/^Th January 14 .* 2027$/))
       .toBeVisible();
 
     // No change-match affordance remains: no "change match details" link and

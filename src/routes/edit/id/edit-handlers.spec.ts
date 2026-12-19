@@ -1416,7 +1416,7 @@ describe('edit handlers', () => {
           .toBe(false);
       });
 
-      test('single add: a failed scrape leaves the date clash-free, votable, still saves and renders', async () => {
+      test('single add: a failed scrape leaves the date clash-free, votable, marked not checked, still saves and renders', async () => {
         const session = clashSession();
         mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
         const app = editApp({
@@ -1441,8 +1441,7 @@ describe('edit handlers', () => {
         expect(html)
           .toContain('id="proposed-dates-management"');
         expect(html)
-          .not
-          .toContain('Team schedule: not checked');
+          .toContain('<span class="chip">Team schedule: not checked</span>');
       });
 
       test('single add: a transient scrape failure marks the clash data stale', async () => {
@@ -1636,11 +1635,10 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.clashes)
             .toEqual({home: [], away: []});
           expect(html)
-            .not
-            .toContain('Venue occupancy:');
+            .toContain('<span class="chip">Venue occupancy: not checked</span>');
         });
 
-        test('a clean occupancy (zero count) renders the clean line, not the count', async () => {
+        test('a clean occupancy (zero count) renders no occupancy chip', async () => {
           const session = occupancySession();
           mockFetchMatches.mockResolvedValue([]);
           mockFetchClubMeetings.mockResolvedValue([
@@ -1666,10 +1664,8 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toEqual({count: 0, matches: []});
           expect(html)
-            .toContain('Venue occupancy: no other home matches at this venue');
-          expect(html)
             .not
-            .toContain('Venue occupancy: 0');
+            .toContain('Venue occupancy:');
         });
 
         test('a home championship without a season window skips the occupancy fetch, clashes still attach', async () => {
@@ -1693,8 +1689,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.clashes)
             .toEqual({home: [], away: []});
           expect(html)
-            .not
-            .toContain('Venue occupancy:');
+            .toContain('<span class="chip">Venue occupancy: not checked</span>');
         });
       });
     });
@@ -2144,7 +2139,7 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html)
-        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Home Team vs Guest Team<\/h1>\s*<div class="edit-head-meta">\s*<span>We, Sep 2, 2026, 4:00 PM<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
+        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Home Team vs Guest Team<\/h1>\s*<div class="edit-head-meta">\s*<span>We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
       expect(html)
         .not
         .toContain('class="bookmark-line"');
@@ -2170,7 +2165,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
     });
 
     test('is a no-op for a date that is not accepted and announces the feedback', async () => {
@@ -2197,7 +2192,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
       expect(html)
         .not
         .toContain('Date confirmed');
@@ -2223,7 +2218,7 @@ describe('edit handlers', () => {
       expect(stored?.confirmedProposedDateId)
         .toBeUndefined();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
     });
 
     test('does not replace a confirmed date when a direct request targets another eligible date', async () => {
@@ -2256,7 +2251,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status">Only dates accepted by the opponent captain and left open for voting can be confirmed while the postponement is in voting.</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
       expect(html)
         .not
         .toContain('Date confirmed');
@@ -2394,7 +2389,7 @@ describe('edit handlers', () => {
       expect(html)
         .toContain('proposed-date-confirm?proposedDateId=pd-1');
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Voting enabled</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date shown</p>');
     });
 
     test('updating visibility with a missing proposedDateId is a no-op', async () => {
@@ -2415,7 +2410,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates[0]?.votable)
         .toBe(true);
       expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Voting disabled</p>');
+        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date hidden</p>');
     });
   });
 

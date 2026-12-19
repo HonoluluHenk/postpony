@@ -244,6 +244,34 @@
     }
   }
 
+  /* A hidden Proposed Date (out of voting): flat and greyed, still readable. */
+  .date-row--hidden {
+    background: transparent;
+    box-shadow: none;
+
+    .date-num,
+    .date-time {
+      color: var(--ink-soft);
+    }
+  }
+
+  .date-hidden-mark {
+    margin-inline-start: auto;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  /* Venue and the Opponent Captain's answer: plain secondary text, no chips. */
+  .date-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-block-end: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--ink-soft);
+  }
+
   .date-cell {
     display: flex;
     align-items: baseline;
@@ -532,20 +560,6 @@
       background: var(--surface-container-lowest);
       color: var(--ink);
 
-      &--primary {
-        background: var(--primary);
-        color: var(--on-primary);
-        border-color: var(--primary);
-        font-weight: 600;
-      }
-
-      &--outline {
-        &:hover {
-          border-color: var(--error);
-          color: var(--error);
-        }
-      }
-
       &--votable {
         display: inline-flex;
         align-items: center;
@@ -562,12 +576,30 @@
       }
     }
 
-    .confirm-unavailable {
-      flex-basis: 100%;
+    /* Organizer rows: Hide and Delete as text buttons flush with the card's
+       left edge, Confirm (the view's one filled button) at the end. */
+    > .button {
       margin: 0;
-      color: var(--ink-soft);
-      font-size: var(--font-size-sm);
     }
+
+    > .button.transparent {
+      padding-inline: var(--space-2);
+
+      &:first-child {
+        margin-inline-start: calc(-1 * var(--space-2));
+      }
+    }
+
+    > .button:not(.transparent) {
+      margin-inline-start: auto;
+    }
+  }
+
+  /* The one sentence above the list that says why Confirm is unavailable. */
+  .confirm-unavailable {
+    margin-block: var(--space-2);
+    color: var(--ink-soft);
+    font-size: var(--font-size-sm);
   }
 
   /* ------------------------------------------------------------------
@@ -1011,6 +1043,11 @@
     .date-cell {
       flex-direction: column;
       gap: var(--space-0-5);
+    }
+
+    /* Under the year in the stacked date column. */
+    .date-hidden-mark {
+      margin: var(--space-1) 0 0;
     }
   }
 

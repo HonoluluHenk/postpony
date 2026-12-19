@@ -38,12 +38,12 @@ test.describe('Focus management after HTMX swaps', () => {
       .toBeAccessible();
   });
 
-  test('should keep focus on the votable switch after toggling', async ({page}) => {
+  test('should keep focus on the Hide/Show button after toggling', async ({page}) => {
     const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
 
     await editPage.toggleVotable(1);
 
-    await expect(editPage.votableCheckbox(1))
+    await expect(editPage.showButton(1))
       .toBeFocused();
     await expect(page)
       .toBeAccessible();
@@ -82,7 +82,7 @@ test.describe('Focus management after HTMX swaps', () => {
       .toBeAccessible();
   });
 
-  test('should not scroll the page when toggling the votable switch', async ({page}) => {
+  test('should not scroll the page when hiding a date', async ({page}) => {
     await page.setViewportSize({width: 1024, height: 600});
     const {editPage} = await EditPage.createSession(page, [
       '2026-03-05T20:00',
@@ -100,7 +100,7 @@ test.describe('Focus management after HTMX swaps', () => {
 
     await editPage.toggleVotable(4);
 
-    await expect(editPage.votableCheckbox(4))
+    await expect(editPage.showButton(4))
       .toBeFocused();
     await expect.poll(() => page.evaluate(() => window.scrollY))
       .toBe(scrollYBefore);

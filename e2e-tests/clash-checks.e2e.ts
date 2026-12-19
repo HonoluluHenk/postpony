@@ -19,7 +19,7 @@ import { isoToLocaleTokens } from './pages/locale-tokens';
  * still saves and renders").
  */
 test.describe('Clash checks', () => {
-  test('scrape-created match shows clash lines and the clean state on the edit page only', async ({
+  test('scrape-created match shows clash lines on the edit page only', async ({
                                                                                                     page,
 
                                                                                                   }) => {
@@ -46,26 +46,28 @@ test.describe('Clash checks', () => {
       .toBeVisible();
     await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
-    // Auto-deselected: the clashing date stays in the list with its clash chip
-    // but its votable switch is off.
-    await expect(editPage.votableCheckbox(0))
-      .not
-      .toBeChecked();
+    // Auto-deselected: the clashing date stays in the list with its clash chip,
+    // hidden.
+    await expect(editPage.showButton(0))
+      .toBeVisible();
 
     // 3. A second, clean date: no scheduled game within 10.10.2026 18:00 ± 2h.
     await editPage.addProposedDate('2026-10-10T18:00');
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule check: no clashes', {exact: true}))
+    // Rows sort chronologically: the clean date (10 Oct) leads, has no
+    // schedule chip and stays votable; the clashing date (4 Dec) follows and
+    // stays hidden.
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(2);
+    await expect(editPage.proposedDateRows.nth(0)
+      .getByText(/Team schedule/))
+      .toHaveCount(0);
+    await expect(editPage.hideButton(0))
       .toBeVisible();
-    // Rows sort chronologically: the clean date (10 Oct) leads and stays
-    // votable, the clashing date (4 Dec) follows and stays deselected.
-    await expect(editPage.votableCheckbox(0))
-      .toBeChecked();
-    await expect(editPage.votableCheckbox(1))
-      .not
-      .toBeChecked();
+    await expect(editPage.showButton(1))
+      .toBeVisible();
     // The clashing date still shows its line after the re-check.
     await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
@@ -87,7 +89,7 @@ test.describe('Clash checks', () => {
     await joinPage.join('Clash Watcher');
     await expect(joinPage.voteForm.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf'))
       .toHaveCount(0);
-    await expect(joinPage.voteForm.getByText('Team schedule check: no clashes'))
+    await expect(joinPage.voteForm.getByText(/Team schedule/))
       .toHaveCount(0);
 
     await expect(page)
@@ -124,14 +126,14 @@ test.describe('Clash checks', () => {
       .toBeVisible();
     // This date is schedule-clean; its occupied venue remains a separate status.
     const occupiedRow = editPage.proposedDateRows.nth(0);
-    await expect(occupiedRow.getByText('Team schedule check: no clashes', {exact: true}))
-      .toBeVisible();
+    await expect(occupiedRow.getByText(/Team schedule/))
+      .toHaveCount(0);
     const occupancyChip = occupiedRow.getByText('Venue occupancy: 1 other home match at this venue', {exact: true});
     await expect(occupancyChip)
       .toBeVisible();
     // Venue Occupancy alone is informational and does not close the date.
-    await expect(editPage.votableCheckbox(0))
-      .toBeChecked();
+    await expect(editPage.hideButton(0))
+      .toBeVisible();
     // The occupancy count chip is painted with the informational warning
     // container/on-container pair: at least one other match occupies the venue
     // (Venue Occupancy > 0), deliberately distinct from the error clash tint,
@@ -194,9 +196,8 @@ test.describe('Clash checks', () => {
       .toBeVisible();
     await expect(occupancyChip)
       .toHaveCSS('background-color', 'rgb(253, 236, 236)');
-    await expect(editPage.proposedDateList.getByRole('checkbox', {name: /Allow voting/}))
-      .not
-      .toBeChecked();
+    await expect(editPage.showButton(0))
+      .toBeVisible();
     await expect(page)
       .toBeAccessible();
   });

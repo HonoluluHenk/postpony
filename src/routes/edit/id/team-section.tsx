@@ -51,7 +51,7 @@ export function TeamSection(props: TeamSectionProps): JSX.Element {
           {homeInvalid ? <span id="playerName-error" class="error" role="alert">{props.error}</span> : null}
         </div>
         <div class="right-align">
-          <button type="submit">{props.t('add_player')}</button>
+          <button type="submit" class="button border">{props.t('add_player')}</button>
         </div>
       </form>
 
@@ -84,7 +84,7 @@ export function TeamSection(props: TeamSectionProps): JSX.Element {
           {awayInvalid ? <span id="playerNameAway-error" class="error" role="alert">{props.error}</span> : null}
         </div>
         <div class="right-align">
-          <button type="submit">{props.t('add_player')}</button>
+          <button type="submit" class="button border">{props.t('add_player')}</button>
         </div>
       </form>
     </div>

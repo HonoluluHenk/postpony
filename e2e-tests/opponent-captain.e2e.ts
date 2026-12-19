@@ -51,7 +51,7 @@ test.describe('Opponent Captain', () => {
       .toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Confirm date'}))
       .toHaveCount(0);
-    await expect(page.getByText('Allow voting'))
+    await expect(page.getByRole('button', {name: /^(Hide|Show) · /}))
       .toHaveCount(0);
 
     await expect(page)
@@ -218,14 +218,13 @@ test.describe('Opponent Captain', () => {
 
     // Clashing dates arrive auto-deselected; re-enable them so they reach the
     // opponent poll. Chronological rows: 07.09 (0), 10.10 (1), 26.10 (2), 04.12 (3).
-    // Each toggle waits for its server-rendered hx-post to flip to votable=false
-    // (the native checkbox flips instantly, before the round-trip settles) so
+    // Each toggle waits for the server-rendered row to offer Hide again, so
     // concurrent full-session saves cannot clobber each other last-write-wins
     // style.
     for (const index of [0, 2, 3]) {
       await editPage.toggleVotable(index);
-      await expect(editPage.votableCheckbox(index))
-        .toHaveAttribute('hx-post', /votable=false/);
+      await expect(editPage.hideButton(index))
+        .toBeVisible();
     }
 
     // The edit page shows both sides: the both-sides date carries a Home and
@@ -314,11 +313,11 @@ test.describe('Opponent Captain', () => {
     ]);
 
     // Clashing dates arrive auto-deselected; re-enable them so they reach the
-    // opponent poll, waiting for each server-rendered hx-post to flip.
+    // opponent poll, waiting for each server-rendered row to offer Hide.
     for (const index of [0, 2, 3]) {
       await editPage.toggleVotable(index);
-      await expect(editPage.votableCheckbox(index))
-        .toHaveAttribute('hx-post', /votable=false/);
+      await expect(editPage.hideButton(index))
+        .toBeVisible();
     }
 
     const opponentPage = await new OpponentPage(page)
@@ -358,8 +357,8 @@ test.describe('Opponent Captain', () => {
     await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Aarberg'))
       .toBeVisible();
     for (const index of [0, 2, 3]) {
-      await expect(editPage.votableCheckbox(index))
-        .toBeChecked();
+      await expect(editPage.hideButton(index))
+        .toBeVisible();
     }
 
     await expect(page)

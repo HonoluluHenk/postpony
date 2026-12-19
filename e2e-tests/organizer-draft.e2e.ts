@@ -1,27 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
+import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
-
-const indigo = 'rgb(26, 35, 126)';
-
-/**
- * The names of every button or link drawn as a filled (indigo) button on the
- * page. The skip link sits above the page until focused, so it does not count.
- */
-async function filledButtonNames(page: Page): Promise<string[]> {
-  const names: string[] = [];
-  for (const control of await page.getByRole('button')
-    .or(page.getByRole('link'))
-    .all()) {
-    if (await control.isVisible() && await control.evaluate((element, color) =>
-      element.getBoundingClientRect().bottom + window.scrollY > 0
-      && getComputedStyle(element).backgroundColor === color, indigo)) {
-      names.push((await control.innerText()).trim());
-    }
-  }
-  return names;
-}
 
 /** Marks the document so a reload (which would drop the mark) can be detected. */
 async function markDocument(page: Page): Promise<void> {

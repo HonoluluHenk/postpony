@@ -36,7 +36,7 @@ test.describe('Postponement Creation', () => {
     // 4. The name is derived from the scraped match details in the creator's locale.
     await expect(editPage.heading)
       .toHaveText('Thun vs Ostermundigen');
-    await expect(page.getByText('Sa, Aug 29, 2026, 4:00 PM', {exact: true}))
+    await expect(page.getByText('Sa August 29 4:00 PM 2026', {exact: true}))
       .toBeVisible();
 
     // 5. A new Postponement is a Draft: the page offers the date generator first.

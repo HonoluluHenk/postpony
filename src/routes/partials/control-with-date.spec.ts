@@ -10,8 +10,8 @@ describe('controlNameWithDate', () => {
   it('composes the translated control name with the row display string', () => {
     expect(controlNameWithDate(t('en-US'), 'delete_proposed_date', 'Tu, Sep 1, 2026, 8:00 PM'))
       .toBe('Delete · Tu, Sep 1, 2026, 8:00 PM');
-    expect(controlNameWithDate(t('en-US'), 'votable_toggle', 'Tu, Sep 1, 2026, 8:00 PM'))
-      .toBe('Allow voting · Tu, Sep 1, 2026, 8:00 PM');
+    expect(controlNameWithDate(t('en-US'), 'hide_date', 'Tu, Sep 1, 2026, 8:00 PM'))
+      .toBe('Hide · Tu, Sep 1, 2026, 8:00 PM');
     expect(controlNameWithDate(t('en-US'), 'confirm_date', 'Tu, Sep 1, 2026, 8:00 PM'))
       .toBe('Confirm date · Tu, Sep 1, 2026, 8:00 PM');
   });

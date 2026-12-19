@@ -6,7 +6,7 @@ import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
 const MATCHUP = 'Ostermundigen vs Thun';
-const ORIGINAL_DATE = /^Th, Jan 14, 2027, \d{1,2}:\d{2}\s?[AP]M$/;
+const ORIGINAL_DATE = /^Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
 
 async function box(locator: Locator): Promise<{ x: number; y: number; height: number }> {
   const found = await locator.boundingBox();

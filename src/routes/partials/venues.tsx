@@ -23,21 +23,23 @@ function venueFullName(venueNumber: number | undefined, venues: readonly Venue[]
 }
 
 /**
- * The one venue chip shared by the edit list and the vote polls: "(1) Turnhalle
+ * The venue label shared by the edit list and the vote polls: "(1) Turnhalle
  * orange". `extra` (e.g. the venue occupancy count) appends after a comma. When
  * the venue resolves, its full name is exposed to assistive tech as
- * visually-hidden text wherever it differs from the visible label.
+ * visually-hidden text wherever it differs from the visible label. The polls
+ * draw it as a chip; the edit list as plain text (`class`).
  */
 export function VenueChip(props: {
   venueNumber?: number;
   venues: readonly Venue[];
-  extra?: string
+  extra?: string;
+  class?: string
 }): JSX.Element {
   const name = venueDisplayName(props.venueNumber, props.venues);
   const base = name ? `${venueNumberToken(props.venueNumber)} ${name}` : venueNumberToken(props.venueNumber);
   const visible = props.extra ? `${base}, ${props.extra}` : base;
   return (
-    <span class="chip venue-chip">
+    <span class={props.class ?? 'chip venue-chip'}>
       {visible}
       {name ? <span class="visually-hidden">{venueFullName(props.venueNumber, props.venues)}</span> : null}
     </span>

@@ -24,10 +24,10 @@ test.describe('Organizer workflow guidance', () => {
       .toHaveAccessibleName('Mo, Feb 1, 2027, 8:00 PM');
 
     const firstDate = editPage.proposedDateRows.first();
-    await expect(firstDate.getByRole('checkbox'))
-      .toHaveAccessibleName('Allow voting · Mo, Feb 1, 2027, 8:00 PM');
+    await expect(firstDate.getByRole('button', {name: 'Hide · Mo, Feb 1, 2027, 8:00 PM'}))
+      .toHaveText('Hide');
     await expect(firstDate.getByRole('button', {name: 'Delete · Mo, Feb 1, 2027, 8:00 PM'}))
-      .toHaveAccessibleName('Delete · Mo, Feb 1, 2027, 8:00 PM');
+      .toHaveText('Delete');
     await expect(firstDate.getByRole('button', {name: 'Confirm date · Mo, Feb 1, 2027, 8:00 PM'}))
       .toHaveAccessibleName('Confirm date · Mo, Feb 1, 2027, 8:00 PM');
 

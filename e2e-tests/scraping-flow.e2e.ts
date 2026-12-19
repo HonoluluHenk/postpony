@@ -126,7 +126,7 @@ test.describe('Scraping Flow', () => {
     // 6b. The page heading shows the match and no longer offers scraping.
     await expect(editPage.heading)
       .toHaveText('Thun vs Ostermundigen');
-    await expect(page.getByText('Sa, Aug 29, 2026, 4:00 PM', {exact: true}))
+    await expect(page.getByText('Sa August 29 4:00 PM 2026', {exact: true}))
       .toBeVisible();
     await expect(page.getByRole('link', {name: 'Find your match (click-tt.ch)'}))
       .toHaveCount(0);
@@ -252,7 +252,7 @@ test.describe('Scraping Flow', () => {
     // page heading — Thun hosts Ostermundigen on 29.08.2026 16:00.
     await expect(editPage.heading)
       .toHaveText('Thun vs Ostermundigen');
-    await expect(page.getByText('Sa, Aug 29, 2026, 4:00 PM', {exact: true}))
+    await expect(page.getByText('Sa August 29 4:00 PM 2026', {exact: true}))
       .toBeVisible();
 
     // No change-match affordance remains.

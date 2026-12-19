@@ -11,7 +11,7 @@ import type {
 import { canCreateProposedDates } from '../../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
-import type { AppLocale, TranslateFn } from '../../../locales';
+import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { localeConfig, weekdayLabels } from '../../../locales';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
@@ -67,7 +67,7 @@ export type EditPartialsData = OwnTeamView & {
   organizerTeam: Team;
   homeTeam?: string;
   guestTeam?: string;
-  /** Original match datetime in the locale's Intl reading format (page head); empty when unknown. */
+  /** Original match datetime in the page's one date format (`dateParts`, page head); empty when unknown. */
   originalMatchDateTimeDisplay: string;
   /** Rail ordering; `date` is week-grouped, `availability` renders the domain bands. */
   sort: DateSort;
@@ -172,76 +172,86 @@ function VoteDots(props: {
 }
 
 /* ------------------------------------------------------------------ */
-/* Date chips (clashes / venue occupancy / clean / unchecked)          */
+/* Date parts, check chips, Opponent Captain state                     */
 
 /* ------------------------------------------------------------------ */
 
+/** A date's weekday, day and month, time and year: the one date format of the Organizer page (rows and head). */
+export function dateParts(iso: string, locale: AppLocale): { day: string; date: string; time: string; year: string } {
+  const dt = parseIsoToPlainDateTime(iso);
+  return {
+    day: weekdayLabels[locale][dt.dayOfWeek - 1] ?? '',
+    date: formatLocalizedDateTime(dt, locale, {month: 'long', day: 'numeric'}),
+    time: formatLocalizedDateTime(dt, locale, {timeStyle: 'short'}),
+    year: String(dt.year),
+  };
+}
+
+/** A Proposed Date can be confirmed once both sides leave it open and the Opponent Captain accepted it. */
+function confirmable(row: ProposedDateTallyItem): boolean {
+  return row.votable && row.opponentVotable && row.accepted;
+}
+
+/**
+ * Chips only for exceptions (a Clash, a busy venue) and for "not checked", so
+ * a date without chips is checked and clear. Clash and Venue Occupancy stay
+ * separate chips.
+ */
 function DateChips(props: {
   row: ProposedDateTallyItem;
-  clashCheckable: boolean;
-  venues: readonly Venue[];
   t: TranslateFn;
   locale: AppLocale
-}): JSX.Element {
+}): JSX.Element | null {
   const {row, t, locale} = props;
-  const hasClashes = isDateClashing(row.clashes);
-  const clean = row.clashes !== undefined && !hasClashes;
-  const chips: JSX.Element[] = [
-    <VenueChip venueNumber={row.venueNumber} venues={props.venues}/>,
-  ];
-  if (row.accepted) {
-    chips.push(<span class="chip chip--clean">{t('date_accepted')}</span>);
-  }
-  if (hasClashes) {
-    for (const clash of row.clashes?.home ?? []) {
-      chips.push(
-        <span class="chip chip--error">
-          {t('clash_line_home', {
-            time: formatLocalizedDateTime(parseIsoToPlainDateTime(clash.start), locale, {timeStyle: 'short'}),
-            opponent: clash.opponent,
-          })}
-        </span>,
-      );
-    }
-    for (const clash of row.clashes?.away ?? []) {
-      chips.push(
-        <span class="chip chip--error">
-          {t('clash_line_away', {
-            time: formatLocalizedDateTime(parseIsoToPlainDateTime(clash.start), locale, {timeStyle: 'short'}),
-            opponent: clash.opponent,
-          })}
-        </span>,
-      );
-    }
-  } else if (clean) {
-    chips.push(<span class="chip chip--clean">{t('team_schedule_check_clean')}</span>);
-  } else if (!props.clashCheckable) {
+  const clashTime = (start: string): string =>
+    formatLocalizedDateTime(parseIsoToPlainDateTime(start), locale, {timeStyle: 'short'});
+  const chips: JSX.Element[] = [];
+  if (row.clashes === undefined) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
-  }
-  if (row.venueOccupancy !== undefined) {
-    if (row.venueOccupancy.count === 0) {
-      chips.push(<span class="chip chip--clean">{t('venue_occupancy_clean')}</span>);
-    } else {
-      const occupancyClass = row.venueOccupancyLimit !== undefined
-                             && row.venueOccupancy.count >= row.venueOccupancyLimit
-                             ? 'chip--error'
-                             : 'chip--warn';
-      chips.push(
-        <span class={`chip ${occupancyClass}`}>
-          {row.venueOccupancy.count === 1
-           ? t('venue_occupancy_line_one')
-           : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
-        </span>,
-      );
+  } else {
+    for (const clash of row.clashes.home) {
+      chips.push(<span class="chip chip--error">
+        {t('clash_line_home', {time: clashTime(clash.start), opponent: clash.opponent})}
+      </span>);
+    }
+    for (const clash of row.clashes.away) {
+      chips.push(<span class="chip chip--error">
+        {t('clash_line_away', {time: clashTime(clash.start), opponent: clash.opponent})}
+      </span>);
     }
   }
-  return <div class="date-chips">{chips}</div>;
+  if (row.venueOccupancy === undefined) {
+    chips.push(<span class="chip">{t('venue_occupancy_not_checked')}</span>);
+  } else if (row.venueOccupancy.count > 0) {
+    const occupancyClass = row.venueOccupancyLimit !== undefined
+                           && row.venueOccupancy.count >= row.venueOccupancyLimit
+                           ? 'chip--error'
+                           : 'chip--warn';
+    chips.push(
+      <span class={`chip ${occupancyClass}`}>
+        {row.venueOccupancy.count === 1
+         ? t('venue_occupancy_line_one')
+         : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
+      </span>,
+    );
+  }
+  return chips.length > 0 ? <div class="date-chips">{chips}</div> : null;
+}
+
+function opponentStateKey(row: ProposedDateTallyItem): TranslationKeys {
+  if (!row.opponentVotable) {
+    return 'opponent_state_hidden';
+  }
+  return row.accepted ? 'opponent_state_accepted' : 'opponent_state_open';
 }
 
 /* ------------------------------------------------------------------ */
-/* Date actions (wired: votable, confirm, delete)                      */
+/* Date actions: Hide/Show, Delete, Confirm                            */
 
 /* ------------------------------------------------------------------ */
+
+/** Id of the one sentence above the list that says why Confirm is unavailable. */
+const CONFIRM_UNAVAILABLE_ID = 'confirm-unavailable';
 
 function DateActions(props: {
   row: ProposedDateTallyItem;
@@ -251,51 +261,35 @@ function DateActions(props: {
   organizerPassword?: string
 }): JSX.Element {
   const {row, sessionId, t, organizerPassword} = props;
-  const votableName = controlNameWithDate(t, 'votable_toggle', row.display);
-  const deleteName = controlNameWithDate(t, 'delete_proposed_date', row.display);
-  const confirmName = controlNameWithDate(t, 'confirm_date', row.display);
-  const canConfirm = row.opponentVotable && row.accepted;
-  const confirmUnavailableId = `confirm-unavailable-${row.id}`;
+  const visibilityKey = row.votable ? 'hide_date' : 'show_date';
+  const canConfirm = confirmable(row);
   return (
     <div class="date-actions">
-      <label class="action action--votable" title={t('votable_toggle')}>
-        <input
-          type="checkbox"
-          id={`votable-${row.id}`}
-          hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-visibility?proposedDateId=${row.id}&votable=${!row.votable}`, organizerPassword)}
-          hx-target="#edit-grid"
-          checked={row.votable}
-          aria-label={votableName}
-        />
-        {t('votable_short')}
-      </label>
       <button
         type="button"
-        class="action action--outline"
+        id={`votable-${row.id}`}
+        class="button transparent"
+        hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-visibility?proposedDateId=${row.id}&votable=${!row.votable}`, organizerPassword)}
+        hx-target="#edit-grid"
+        aria-label={controlNameWithDate(t, visibilityKey, row.display)}
+      >{t(visibilityKey)}</button>
+      <button
+        type="button"
+        class="button transparent"
         data-open-dialog={`delete-proposed-date-${row.id}`}
-        aria-label={deleteName}
-        title={t('delete_proposed_date')}
-      >
-        <i aria-hidden="true">delete</i>
-      </button>
-      {row.votable && !props.confirmed ? (
-        <>
-          <button
-            type="button"
-            class="action action--primary"
-            hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-confirm?proposedDateId=${row.id}`, organizerPassword)}
-            hx-target="#edit-grid"
-            aria-label={confirmName}
-            disabled={!canConfirm}
-            aria-describedby={!canConfirm ? confirmUnavailableId : undefined}
-          >
-            {t('confirm_date')}
-          </button>
-          {!canConfirm ? (
-            <p id={confirmUnavailableId} class="confirm-unavailable">{t('confirm_not_accepted')}</p>
-          ) : null}
-        </>
-      ) : null}
+        aria-label={controlNameWithDate(t, 'delete_proposed_date', row.display)}
+      >{t('delete_proposed_date')}</button>
+      {props.confirmed ? null : (
+        <button
+          type="button"
+          class="button"
+          hx-post={withOrganizerPassword(`/edit/${sessionId}/proposed-date-confirm?proposedDateId=${row.id}`, organizerPassword)}
+          hx-target="#edit-grid"
+          aria-label={controlNameWithDate(t, 'confirm_date', row.display)}
+          disabled={!canConfirm}
+          aria-describedby={canConfirm ? undefined : CONFIRM_UNAVAILABLE_ID}
+        >{t('confirm_date')}</button>
+      )}
       <dialog id={`delete-proposed-date-${row.id}`} class="padding small-round surface"
               aria-labelledby={`delete-proposed-date-title-${row.id}`}>
         <h4 id={`delete-proposed-date-title-${row.id}`}>{t('delete_proposed_date_confirm_title')}</h4>
@@ -687,33 +681,32 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element {
                                                      selectUrl={withOrganizerPassword(`/edit/${props.sessionId}`, props.organizerPassword)}
                                                      target="#edit-grid"/> : null}
 
+      {!confirmed && props.proposedDates.some((row) => !confirmable(row)) ? (
+        <p id={CONFIRM_UNAVAILABLE_ID} class="confirm-unavailable">{props.t('confirm_not_accepted')}</p>
+      ) : null}
+
       {groups.map((group) => {
         const rows = group.rows.map((row) => {
-          const dt = parseIsoToPlainDateTime(row.dateTimeRange.start);
+          const parts = dateParts(row.dateTimeRange.start, props.locale);
           const hasClashes = isDateClashing(row.clashes);
-          const isClean = row.clashes !== undefined && !hasClashes;
-          const ariaLabel = hasClashes
-                            ? props.t('team_schedule_clash_row_label', {date: row.display})
-                            : isClean
-                              ? props.t('team_schedule_clean_row_label', {date: row.display})
-                              : undefined;
+          const rowClass = `date-row${row.votable ? '' : ' date-row--hidden'}${hasClashes ? ' clash-row' : ''}`;
           return (
-            <article key={row.id} class={`date-row${hasClashes ? ' clash-row' : ''}`}
-                     role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
+            <article key={row.id} class={rowClass} role={hasClashes ? 'group' : undefined}
+                     aria-label={hasClashes ? props.t('team_schedule_clash_row_label', {date: row.display}) : undefined}>
               <div class="date-cell">
                 <h4 class="visually-hidden">{row.display}</h4>
-                <span class="date-day" aria-hidden="true">{weekdayLabels[props.locale][dt.dayOfWeek - 1] ?? ''}</span>
-                <span class="date-num" aria-hidden="true">{formatLocalizedDateTime(dt, props.locale, {
-                  month: 'long',
-                  day: 'numeric',
-                })}</span>
-                <span class="date-time"
-                      aria-hidden="true">{formatLocalizedDateTime(dt, props.locale, {timeStyle: 'short'})}</span>
-                <span class="date-year" aria-hidden="true">{dt.year}</span>
+                <span class="date-day" aria-hidden="true">{parts.day}</span>
+                <span class="date-num" aria-hidden="true">{parts.date}</span>
+                <span class="date-time" aria-hidden="true">{parts.time}</span>
+                <span class="date-year" aria-hidden="true">{parts.year}</span>
+                {row.votable ? null : <span class="date-hidden-mark">{props.t('date_hidden')}</span>}
               </div>
               <div class="date-main">
-                <DateChips row={row} clashCheckable={props.clashCheckable} venues={props.venues} t={props.t}
-                           locale={props.locale}/>
+                <div class="date-meta">
+                  <VenueChip venueNumber={row.venueNumber} venues={props.venues} class="date-venue"/>
+                  <span class="date-opponent">{props.t(opponentStateKey(row))}</span>
+                </div>
+                <DateChips row={row} t={props.t} locale={props.locale}/>
                 <TeamTallies row={row} homeTeam={homeTeam} guestTeam={guestTeam} homeTallies={homeTallies}
                              awayTallies={awayTallies}/>
                 <VoteDots row={row} roster={roster} ownTeamResults={props.ownTeamResults} t={props.t}/>

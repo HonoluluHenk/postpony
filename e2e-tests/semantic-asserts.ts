@@ -43,3 +43,23 @@ export async function expectNoRequiredRadios(page: Page): Promise<void> {
   await expect(page.locator('input[type="radio"][aria-required], input[type="radio"][required]'))
     .toHaveCount(0);
 }
+
+const indigo = 'rgb(26, 35, 126)';
+
+/**
+ * The names of every button or link drawn as a filled (indigo) button on the
+ * page. The skip link sits above the page until focused, so it does not count.
+ */
+export async function filledButtonNames(page: Page): Promise<string[]> {
+  const names: string[] = [];
+  for (const control of await page.getByRole('button')
+    .or(page.getByRole('link'))
+    .all()) {
+    if (await control.isVisible() && await control.evaluate((element, color) =>
+      element.getBoundingClientRect().bottom + window.scrollY > 0
+      && getComputedStyle(element).backgroundColor === color, indigo)) {
+      names.push((await control.innerText()).trim());
+    }
+  }
+  return names;
+}

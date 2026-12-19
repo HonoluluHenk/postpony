@@ -87,7 +87,7 @@ test.describe('Voting: sharing row and "Add dates"', () => {
     // After an unrelated HTMX update the control is still there and still works.
     await editPage.toggleVotable(0);
     await expect(editPage.clipboardStatus)
-      .toHaveText('Voting disabled');
+      .toHaveText('Date hidden');
     await editPage.addDatesButton.click();
     await expect(editPage.fromDateInput)
       .toBeFocused();
