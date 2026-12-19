@@ -249,7 +249,46 @@ describe('ProposedDatesRail check chips', () => {
       .toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
     expect(html)
       .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>'
-                 + '<span class="chip chip--error">Venue occupancy: 1 other home match at this venue</span>');
+                 + '<details class="occupancy-conflicts"><summary class="chip chip--error">'
+                 + 'Venue occupancy: 1 other home match at this venue');
+  });
+
+  it('makes the occupancy chip at the limit the closed summary of the conflicting matches', () => {
+    const session = buildSession({
+      proposedDates: [at('pd-occ-list', '01', {
+        clashes: {home: [], away: []},
+        venueOccupancyLimit: 2,
+        venueOccupancy: {
+          count: 2,
+          matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}, {opponent: 'Port', start: '2026-09-01T21:15'}],
+        },
+      })],
+    });
+    const html = renderToString(ProposedDatesRail(railProps(session)));
+
+    // Closed: no `open`; the chip is the summary.
+    expect(html)
+      .toContain('<details class="occupancy-conflicts"><summary class="chip chip--error">'
+                 + 'Venue occupancy: 2 other home matches at this venue<i aria-hidden="true">expand_more</i></summary>');
+    // Open: the stored snapshot, one line per match with its local start time and opponent.
+    expect(html)
+      .toContain('<ul class="occupancy-conflicts-list" aria-label="Conflicting matches at this venue">'
+                 + '<li>7:30 PM vs Köniz II</li><li>9:15 PM vs Port</li></ul></details>');
+  });
+
+  it('lists the conflicting matches in German on the German page', () => {
+    const session = buildSession({
+      proposedDates: [at('pd-occ-de', '01', {
+        clashes: {home: [], away: []},
+        venueOccupancyLimit: 1,
+        venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+      })],
+    });
+    const de = (key: TranslationKeys, params?: Record<string, string>): string => getTranslation('de-CH', key, params);
+    const html = renderToString(ProposedDatesRail(railProps(session, {t: de, locale: 'de-CH'})));
+
+    expect(html)
+      .toContain('aria-label="Überschneidende Spiele am Austragungsort"><li>19:30 gegen Köniz II</li></ul>');
   });
 
   it('renders no chip for a busy venue below its limit or without a limit', () => {
@@ -274,6 +313,9 @@ describe('ProposedDatesRail check chips', () => {
     expect(html)
       .not
       .toContain('Venue occupancy');
+    expect(html)
+      .not
+      .toContain('occupancy-conflicts');
   });
 
   it('renders the plural occupancy line at the limit', () => {
@@ -287,7 +329,7 @@ describe('ProposedDatesRail check chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="chip chip--error">Venue occupancy: 2 other home matches at this venue</span>');
+      .toContain('<summary class="chip chip--error">Venue occupancy: 2 other home matches at this venue<i');
   });
 });
 

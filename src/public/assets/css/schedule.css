@@ -356,6 +356,45 @@
     }
   }
 
+  /* Venue Occupancy at its limit: the chip is the summary of a disclosure;
+     open, it takes the full line and lists the conflicting matches under the
+     chips (same pattern as the vote dots). */
+  .occupancy-conflicts[open] {
+    flex-basis: 100%;
+  }
+
+  .occupancy-conflicts > summary {
+    flex: none;
+    inline-size: fit-content;
+    min-block-size: 1.5rem;
+    padding-block: var(--space-1);
+    white-space: normal;
+    cursor: pointer;
+
+    /* BeerCSS pulls a chip's icon in by -8px; it would overlap the text. */
+    > i {
+      margin: 0;
+      font-size: 1rem;
+      transition: transform var(--motion-fast) ease;
+    }
+  }
+
+  .occupancy-conflicts[open] > summary > i {
+    transform: rotate(180deg);
+  }
+
+  .occupancy-conflicts-list {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    padding-inline-start: var(--space-2);
+    list-style: none;
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+  }
+
   /* ------------------------------------------------------------------
      Inline per-player vote dots: the own team's votes on one date. The
      summary is the dots line; opening it lists the players by name.
@@ -944,54 +983,6 @@
   }
 
   /* ------------------------------------------------------------------
-     Venue-occupancy tooltip: the count chip's popup listing the conflicting
-     matches. Hidden by default; JS toggles `.is-open` on the host on hover,
-     keyboard focus, or tap, and dismisses on pointer leave, focus loss, or
-     Escape. Positioned above the chip so it never reflows the row.
-     ------------------------------------------------------------------ */
-  .venue-occupancy {
-    position: relative;
-    display: inline-block;
-
-    &.is-open .occupancy-tooltip {
-      display: block;
-    }
-  }
-
-  /* Occupancy warning chip: a busy venue paints the count trigger amber —
-     informational, never blocks — kept distinct from the --error clash tint. */
-  .venue-occupancy__trigger {
-    background: var(--warning-container);
-    color: var(--on-warning-container);
-    border-color: transparent;
-  }
-
-  .occupancy-tooltip {
-    display: none;
-    position: absolute;
-    inset-block-end: calc(100% + var(--space-2));
-    inset-inline-start: 0;
-    z-index: var(--z-tooltip);
-    min-width: 13rem;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-xs);
-    background: var(--inverse-surface);
-    color: var(--inverse-on-surface);
-    box-shadow: var(--shadow-pop);
-
-    &__title {
-      display: block;
-      font-weight: 600;
-      margin-bottom: var(--space-1);
-    }
-
-    &__list {
-      margin: 0;
-      padding-inline-start: var(--space-4);
-    }
-  }
-
-  /* ------------------------------------------------------------------
      Refresh-schedule-check tooltip: same pattern as the vote and
      availability-band tooltips. The wrapper is the positioned trigger; beer
      reveals .tooltip on :hover of it, and :focus-within reveals it for
@@ -1231,7 +1222,9 @@
     .vote-option > .tooltip,
     .refresh-check-tooltip > .tooltip,
     .week-head-label > .tooltip,
-    details.availability-band > summary::before {
+    details.availability-band > summary::before,
+    .occupancy-conflicts > summary > i,
+    .vote-dots > summary > i {
       transition: none;
     }
   }

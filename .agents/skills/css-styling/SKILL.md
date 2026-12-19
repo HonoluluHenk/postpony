@@ -63,13 +63,6 @@ All tokens live in `design-tokens.css` under `@layer design { :root { ... } }`.
 
 The other MD3 roles (`--surface`, `--on-surface`, `--surface-variant`, `--outline`, `--secondary` …) are re-pointed in the same block to the neutral ramp from `docs/ux-guidelines.md`. They are declared on `:root, body` because BeerCSS declares its theme on `body.light`.
 
-### Warning
-
-| Token                    | Value     | Purpose                                                        |
-|--------------------------|-----------|----------------------------------------------------------------|
-| `--warning-container`    | `#ffe082` | Amber MD3 container behind the "hall busy" Venue-Occupancy chip |
-| `--on-warning-container` | `#3d2b00` | Text on the warning container (10.5:1 contrast)                 |
-
 ### Layout
 
 | Token                   | Value    | Purpose                          |
@@ -146,7 +139,7 @@ No pill radius exists (ADR-0030). BeerCSS's hard-coded radii are pointed at thes
 
 ### Chips
 
-Semantic tint pairs for the edit-page chips. The warn pair reuses the MD3 warning container/on-container so it meets WCAG 2.2 AA and survives a theme change.
+Semantic tint pairs for the edit-page chips.
 
 | Token              | Value                    |
 |--------------------|--------------------------|
@@ -221,7 +214,6 @@ All styles must meet **WCAG 2.2 AA** standards. BeerCSS (Material Design 3) prov
 - **Text on surface**: `var(--on-surface)` on `var(--surface)` / `var(--surface-variant)` on `var(--on-surface-variant)`
 - **Text on primary**: `var(--on-primary)` on `var(--primary)` — the `.skip-link` pattern in `style.css`
 - **Error states**: `var(--error)` background with `var(--on-error)` text
-- **Warning states**: `var(--on-warning-container)` on `var(--warning-container)` — the Venue-Occupancy chip
 
 ### Focus indicators
 

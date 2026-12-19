@@ -369,6 +369,20 @@ export class EditPage {
       .getByRole('listitem');
   }
 
+  // Venue Occupancy at its limit: the chip is the summary of a disclosure listing the conflicting matches.
+  occupancyConflicts(dateIndex: number): Locator {
+    return this.proposedDateRows
+      .nth(dateIndex)
+      .getByRole('group')
+      .filter({has: this.page.locator('summary', {hasText: 'Venue occupancy'})});
+  }
+
+  occupancyConflictItems(dateIndex: number): Locator {
+    return this.occupancyConflicts(dateIndex)
+      .getByRole('list', {name: 'Conflicting matches at this venue'})
+      .getByRole('listitem');
+  }
+
   // Confirmed: the Proposed Dates other than the confirmed one, in a closed disclosure.
   get otherProposedDates(): Locator {
     return this.disclosure('Other proposed dates');

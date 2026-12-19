@@ -231,7 +231,7 @@ function DateChips(props: {
   locale: AppLocale
 }): JSX.Element | null {
   const {row, t, locale} = props;
-  const clashTime = (start: string): string =>
+  const localTime = (start: string): string =>
     formatLocalizedDateTime(parseIsoToPlainDateTime(start), locale, {timeStyle: 'short'});
   const chips: JSX.Element[] = [];
   if (row.clashes === undefined) {
@@ -239,12 +239,12 @@ function DateChips(props: {
   } else {
     for (const clash of row.clashes.home) {
       chips.push(<span class="chip chip--error">
-        {t('clash_line_home', {time: clashTime(clash.start), opponent: clash.opponent})}
+        {t('clash_line_home', {time: localTime(clash.start), opponent: clash.opponent})}
       </span>);
     }
     for (const clash of row.clashes.away) {
       chips.push(<span class="chip chip--error">
-        {t('clash_line_away', {time: clashTime(clash.start), opponent: clash.opponent})}
+        {t('clash_line_away', {time: localTime(clash.start), opponent: clash.opponent})}
       </span>);
     }
   }
@@ -252,12 +252,21 @@ function DateChips(props: {
     chips.push(<span class="chip">{t('venue_occupancy_not_checked')}</span>);
   } else if (row.venueOccupancyLimit !== undefined && row.venueOccupancy.count >= row.venueOccupancyLimit) {
     // Only at the limit; a busy venue below it (or without a limit) is no exception.
+    // The chip opens to the stored snapshot's matches, like the vote dots (no JS).
     chips.push(
-      <span class="chip chip--error">
-        {row.venueOccupancy.count === 1
-         ? t('venue_occupancy_line_one')
-         : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
-      </span>,
+      <details class="occupancy-conflicts">
+        <summary class="chip chip--error">
+          {row.venueOccupancy.count === 1
+           ? t('venue_occupancy_line_one')
+           : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
+          <i aria-hidden="true">expand_more</i>
+        </summary>
+        <ul class="occupancy-conflicts-list" aria-label={t('venue_occupancy_conflicts_title')}>
+          {row.venueOccupancy.matches.map((match) => (
+            <li>{t('venue_occupancy_match', {time: localTime(match.start), opponent: match.opponent})}</li>
+          ))}
+        </ul>
+      </details>,
     );
   }
   return chips.length > 0 ? <div class="date-chips">{chips}</div> : null;

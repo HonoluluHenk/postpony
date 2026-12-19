@@ -187,7 +187,7 @@
   "team_schedule_clash_row_label": "Überschneidung im Team-Spielplan: <%= it.date %>",
   "venue_legend_occupancy": "<%= it.count %> weitere Spiele",
   "venue_legend_occupancy_one": "1 weiteres Spiel",
-  "venue_occupancy_conflicts_title": "Überschneidende Spiele an dieser Halle",
+  "venue_occupancy_conflicts_title": "Überschneidende Spiele am Austragungsort",
   "venue_occupancy_line": "Belegung am Austragungsort: <%= it.count %> weitere Heimspiele",
   "venue_occupancy_line_one": "Belegung am Austragungsort: 1 weiteres Heimspiel",
   "venue_occupancy_match": "<%= it.time %> gegen <%= it.opponent %>",

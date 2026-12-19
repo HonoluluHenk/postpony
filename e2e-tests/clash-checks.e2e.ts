@@ -151,7 +151,7 @@ test.describe('Clash checks', () => {
       .toBeAccessible();
   });
 
-  test('a generated venue occupancy limit closes the date and error-colors its count at the limit', async ({page}) => {
+  test('a generated venue occupancy limit closes the date; its error chip opens to the conflicting match', async ({page}) => {
     const scrapePage = await new ScrapePage(page)
       .goto();
     await scrapePage.pickLeague('MTTV 2026/27');
@@ -178,16 +178,22 @@ test.describe('Clash checks', () => {
     await tuesdayLimit.selectOption('1');
     await editPage.generateSubmitButton.click();
 
-    const occupancyChip = editPage.proposedDateList.getByText(
-      'Venue occupancy: 1 other home match at this venue',
-      {exact: true},
-    );
+    const occupancyChip = editPage.occupancyConflicts(0)
+      .locator('summary');
     await expect(occupancyChip)
-      .toBeVisible();
+      .toHaveText(/^Venue occupancy: 1 other home match at this venue/);
     await expect(occupancyChip)
       .toHaveCSS('background-color', 'rgb(253, 236, 236)');
     await expect(editPage.showButton(0))
       .toBeVisible();
+
+    // The chip opens with the keyboard to the conflicting match from the stored snapshot.
+    await expect(editPage.occupancyConflictItems(0))
+      .toBeHidden();
+    await occupancyChip.focus();
+    await page.keyboard.press('Enter');
+    await expect(editPage.occupancyConflictItems(0))
+      .toHaveText(['8:15 PM vs Port']);
     await expect(page)
       .toBeAccessible();
   });

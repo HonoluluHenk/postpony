@@ -78,15 +78,6 @@
     --warning: #b26a00;
 
     /* ------------------------------------------------------------------
-       Semantics — informational "hall busy" amber. Deliberately distinct
-       from the pink error/tertiary family; contrast vs --on-warning-container
-       is 10.5:1 (WCAG AA). Paired container/on-container so the chip keeps
-       contrast through a theme change.
-       ------------------------------------------------------------------ */
-    --warning-container: #ffe082;
-    --on-warning-container: #3d2b00;
-
-    /* ------------------------------------------------------------------
        Typography — family
        ------------------------------------------------------------------ */
     --font: 'IBM Plex Sans', 'Inter', 'Roboto', 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', 'Noto Sans', 'Arial', sans-serif;

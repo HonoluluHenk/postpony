@@ -38,10 +38,7 @@ const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {};
  * classes built in helper functions (the vote dots). Recorded, not fixed; delete
  * an entry once its rule is rewritten (`.block--x` or `&.block--x`).
  */
-const KNOWN_DROPPED_RULES: readonly string[] = [
-  'schedule.css &__list',
-  'schedule.css &__title',
-];
+const KNOWN_DROPPED_RULES: readonly string[] = [];
 
 function read(relativePath: string): string {
   return readFileSync(`${srcDir}${relativePath}`, 'utf8');
