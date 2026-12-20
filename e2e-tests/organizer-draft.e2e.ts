@@ -84,7 +84,7 @@ test.describe('Organizer page: Draft', () => {
     const {editPage} = await EditPage.createSession(page);
     await markDocument(page);
 
-    await editPage.addProposedDate('2026-03-05T20:00');
+    await editPage.addProposedDate('2027-01-14T20:00');
 
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
@@ -132,7 +132,7 @@ test.describe('Organizer page: Draft', () => {
   });
 
   test('deleting the last date returns to Draft without a reload', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await markDocument(page);
 
     await editPage.deleteProposedDate(0);

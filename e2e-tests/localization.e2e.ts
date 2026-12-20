@@ -100,7 +100,7 @@ test.describe('Localization', () => {
   });
 
   test('should preserve query parameters when switching language on join page', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);

@@ -28,27 +28,27 @@ test.describe('Clash checks', () => {
     const {editPage} = await EditPage.createSession(page);
 
     // 2. Propose a date that clashes with a game of the away team (Thun):
-    // Burgdorf vs Thun plays on 04.12.2026 at 19:30, inside the proposed
-    // 18:00 ± 2h window. The check scrapes both teams' schedules
+    // Thun vs Bern plays on 30.01.2027 at 13:00, inside the proposed
+    // 12:00 ± 2h window. The check scrapes both teams' schedules
     // (team.html / team-thun.html).
-    await editPage.addProposedDate('2026-12-04T18:00');
+    await editPage.addProposedDate('2027-01-30T12:00');
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern', {exact: true}))
       .toBeVisible();
     // Auto-deselected: the clashing date stays in the list with its clash chip,
     // hidden.
     await expect(editPage.showButton(0))
       .toBeVisible();
 
-    // 3. A second, clean date: no scheduled game within 10.10.2026 18:00 ± 2h.
-    await editPage.addProposedDate('2026-10-10T18:00');
+    // 3. A second, clean date: no scheduled game within 23.01.2027 18:00 ± 2h.
+    await editPage.addProposedDate('2027-01-23T18:00');
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    // Rows sort chronologically: the clean date (10 Oct) leads, has no
-    // schedule chip and stays votable; the clashing date (4 Dec) follows and
+    // Rows sort chronologically: the clean date (23 Jan) leads, has no
+    // schedule chip and stays votable; the clashing date (30 Jan) follows and
     // stays hidden.
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
@@ -60,7 +60,7 @@ test.describe('Clash checks', () => {
     await expect(editPage.showButton(1))
       .toBeVisible();
     // The clashing date still shows its line after the re-check.
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern', {exact: true}))
       .toBeVisible();
 
     // 4. The manual refresh action exists and keeps the same snapshot.
@@ -78,7 +78,7 @@ test.describe('Clash checks', () => {
     const joinPage = await new JoinPage(page)
       .goto(awayHref);
     await joinPage.join('Clash Watcher');
-    await expect(joinPage.voteForm.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf'))
+    await expect(joinPage.voteForm.getByText('Team schedule clash (away): 1:00 PM vs Bern'))
       .toHaveCount(0);
     await expect(joinPage.voteForm.getByText(/Team schedule/))
       .toHaveCount(0);

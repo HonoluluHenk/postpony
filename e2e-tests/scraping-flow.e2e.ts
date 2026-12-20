@@ -228,7 +228,7 @@ test.describe('Scraping Flow', () => {
       .toContainText('Draft');
 
     // Players (and the sharing links) appear once a Proposed Date exists.
-    await editPage.addProposedDate('2026-09-15T20:00');
+    await editPage.addProposedDate('2027-01-19T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 
@@ -296,7 +296,7 @@ test.describe('Scraping Flow', () => {
   test('a scrape submission carrying leftover change parameters behaves as a fresh mint', async ({page}) => {
     // Mint a Postponement first; its match is Ostermundigen vs Thun (the
     // createSession fixture drilldown picks the 14.01.2027 return match).
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Drive the wizard to the matches page and harvest the match-form fields.
     const scrapePage = await new ScrapePage(page)

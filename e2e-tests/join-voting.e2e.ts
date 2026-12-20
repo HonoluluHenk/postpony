@@ -19,7 +19,7 @@ function extractVoteLink(body: string, choice: 'Yes' | 'IfNecessary' | 'No'): st
 
 test.describe('Join and Voting', () => {
   test('shows inline validation error when submitting empty join form', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Submit empty form with no name selection
     const joinPage = await new JoinPage(page)
@@ -37,7 +37,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('lets a new player join, cast and change a vote', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Step 1: identify with a brand-new name.
     const joinPage = await new JoinPage(page)
@@ -84,12 +84,12 @@ test.describe('Join and Voting', () => {
                                                                                            }) => {
     await page.setViewportSize({width: 1024, height: 400});
     const dates: [string, ...string[]] = [
-      '2026-03-05T20:00',
-      '2026-03-06T20:00',
-      '2026-03-07T20:00',
-      '2026-03-08T20:00',
-      '2026-03-09T20:00',
-      '2026-03-10T20:00',
+      '2027-01-14T20:00',
+      '2027-01-15T20:00',
+      '2027-01-16T20:00',
+      '2027-01-17T20:00',
+      '2027-01-18T20:00',
+      '2027-01-19T20:00',
     ];
     const {session} = await EditPage.createSession(page, dates);
 
@@ -124,7 +124,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('set-all buttons fill every date, overwrite earlier picks, and save directly', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -179,7 +179,7 @@ test.describe('Join and Voting', () => {
                                                                                                         page,
 
                                                                                                       }) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -200,7 +200,7 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.voteForm.getByRole('heading', {name: /Turnhalle orange, UG, Schule Dennigkofen/}))
       .toHaveCount(2);
     // The per-date radio groups keep date-only legends once the chip is hoisted.
-    for (const legend of ['Mar 5, 2026', 'Mar 12, 2026']) {
+    for (const legend of ['Jan 14, 2027', 'Jan 21, 2027']) {
       await expect(joinPage.voteForm.getByRole('group', {name: legend}))
         .toBeVisible();
     }
@@ -216,7 +216,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('keyboard focus reveals a date choice\'s tooltip', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -244,7 +244,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('remembers the player on return visits via localStorage', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -261,7 +261,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('lets a participant switch to vote as someone else', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -300,7 +300,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('offers no switch control once the session is confirmed', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -328,7 +328,7 @@ test.describe('Join and Voting', () => {
 
   test('shows a message when no dates are proposed yet', async ({page}) => {
     // The join link exists only once a date did; deleting it leaves none.
-    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await editPage.deleteProposedDate(0);
     await expect(editPage.proposedDateRows)
       .toHaveCount(0);
@@ -347,7 +347,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('rejects an invalid invitation token', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home?token=WRONG`);
     expect(response?.status())
@@ -362,7 +362,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('rejects an invalid team parameter', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/spectator?token=${session.homeToken}`);
     expect(response?.status())
@@ -375,7 +375,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('rejects the other team\'s password on the home path', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home?token=${session.awayToken}`);
     expect(response?.status())
@@ -388,7 +388,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('an away player joins and votes with the away password', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.awayHref);
@@ -403,7 +403,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('both teams see only the votable dates', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
 
     // Close the second date: it disappears from every poll, home and away alike.
     const editPage = new EditPage(page);
@@ -433,7 +433,7 @@ test.describe('Join and Voting', () => {
   // if page was on the editUrl it will navigate away. Call goto() on editPage
   // before asserting.
   test('vote tally shows only own-team votes', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -496,7 +496,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('join and vote steps name the match and are accessible', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -530,7 +530,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('shows the pre-proposal empty state to either team when no dates are votable', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Close the only date; both teams land on the pre-proposal empty state.
     const editPage = new EditPage(page);
@@ -563,7 +563,7 @@ test.describe('Join and Voting', () => {
     // Scrape + four joins/votes + two navigations + three a11y scans: tripled
     // to survive full-suite parallel contention.
     test.slow();
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Home team: two players join and vote.
     const homeJoinPage = new JoinPage(page);
@@ -640,7 +640,7 @@ test.describe('Join and Voting', () => {
                                                                                                              page,
 
                                                                                                            }) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -673,7 +673,7 @@ test.describe('Join and Voting', () => {
 
 test.describe('Click-to-vote from the calendar export', () => {
   test('happy path: an IfNecessary link in the personalized .ics casts the vote', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -737,7 +737,7 @@ test.describe('Click-to-vote from the calendar export', () => {
                                                                                                            page,
 
                                                                                                          }) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -793,7 +793,7 @@ test.describe('Scriptless vote submission', () => {
                                                                                             browser,
                                                                                             page,
                                                                                           }) => {
-    const {session} = await EditPage.createSession(page, ['2026-06-01T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00']);
 
     const context = await browser.newContext({javaScriptEnabled: false});
     const noJsPage = await context.newPage();
@@ -828,7 +828,7 @@ test.describe('Scriptless vote submission', () => {
                                                                                               browser,
                                                                                               page,
                                                                                             }) => {
-    const {session} = await EditPage.createSession(page, ['2026-06-01T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00']);
 
     const context = await browser.newContext({javaScriptEnabled: false});
     const noJsPage = await context.newPage();

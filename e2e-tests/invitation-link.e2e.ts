@@ -6,7 +6,7 @@ test.describe('Invitation Link', () => {
     // 1. Mint a new postponing-session via the scrape wizard (Ostermundigen
     //    hosts Thun on the return fixture match, so the organizer claims home).
     // Sharing links exist once a Proposed Date does.
-    const {editPage, session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage, session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // baseURL in playwright.config.ts is https://game-scheduler.localhost:<E2E_APP_PORT> (default 3001)
     if (!baseURL) {
@@ -62,7 +62,7 @@ test.describe('Invitation Link', () => {
                                                                                                               page,
 
                                                                                                             }) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await editPage.homeCopyButton()
       .click();
@@ -82,7 +82,7 @@ test.describe('Invitation Link', () => {
                                                                                                               page,
 
                                                                                                             }) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);

@@ -4,7 +4,7 @@ import { EditPage, OpponentPage } from './pages';
 test.describe('Focus management after HTMX swaps', () => {
   test('should move focus to the section heading after adding a player', async ({page}) => {
     // Players are listed once a Proposed Date exists.
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await editPage.addPlayer('Alice');
 
     // The whole edit grid swaps and the roster sidebar disclosure collapses the
@@ -18,7 +18,7 @@ test.describe('Focus management after HTMX swaps', () => {
   test('should keep focus on the add-date form after adding a proposed date', async ({page}) => {
     const editPage = new EditPage(page);
     await EditPage.createSession(page);
-    await editPage.addProposedDate('2026-03-05T20:00');
+    await editPage.addProposedDate('2027-01-14T20:00');
 
     await expect(editPage.addProposedDateButton)
       .toBeFocused();
@@ -39,7 +39,7 @@ test.describe('Focus management after HTMX swaps', () => {
   });
 
   test('should keep focus on the Hide/Show button after toggling', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-16T18:00']);
 
     await editPage.toggleVotable(1);
 
@@ -50,7 +50,7 @@ test.describe('Focus management after HTMX swaps', () => {
   });
 
   test('should move focus to the confirmed date (the page h1) after confirming a date', async ({page}) => {
-    const {editPage, session} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
+    const {editPage, session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-16T18:00']);
 
     // The opponent captain accepts the second date before the
     // organizer confirms it.
@@ -66,13 +66,13 @@ test.describe('Focus management after HTMX swaps', () => {
     await expect(editPage.heading)
       .toBeFocused();
     await expect(editPage.heading)
-      .toHaveText('Sa March 7 6:00 PM 2026');
+      .toHaveText('Sa January 16 6:00 PM 2027');
     await expect(page)
       .toBeAccessible();
   });
 
   test('should move focus to the section heading after deleting a row', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-07T18:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-16T18:00']);
 
     await editPage.deleteProposedDate(1);
 
@@ -87,11 +87,11 @@ test.describe('Focus management after HTMX swaps', () => {
   test('should not scroll the page when hiding a date', async ({page}) => {
     await page.setViewportSize({width: 1024, height: 600});
     const {editPage} = await EditPage.createSession(page, [
-      '2026-03-05T20:00',
-      '2026-03-06T18:00',
-      '2026-03-07T18:00',
-      '2026-03-08T18:00',
-      '2026-03-09T18:00',
+      '2027-01-14T20:00',
+      '2027-01-15T18:00',
+      '2027-01-16T18:00',
+      '2027-01-17T18:00',
+      '2027-01-18T18:00',
     ]);
 
     const lastRow = editPage.proposedDateRows.nth(4);
