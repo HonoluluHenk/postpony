@@ -106,20 +106,19 @@ test.describe('Localization', () => {
       .goto(session.homeHref);
 
     // Verify the join page loaded successfully with token present
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
 
     // Switch to German
     await joinPage.switchLanguage('de-CH');
 
     // Token must be preserved — page should still show the join form (not error page)
-    const germanHeading = page.getByRole('heading', {name: 'Der Verschiebung beitreten', level: 1});
-    await expect(germanHeading)
+    await expect(page.getByLabel('Oder gib deinen Namen ein'))
       .toBeVisible();
 
     // Switch back to English
     await joinPage.switchLanguage('en-US');
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
   });
 });

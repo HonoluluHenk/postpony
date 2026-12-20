@@ -2,8 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
-import { getTranslation, languageOptions } from '../../locales';
-import { ConfirmedInfoPage, type ConfirmedInfoPageProps } from './confirmed-info';
 import { renderConfirmedInfo, renderVoteStep } from './vote-view';
 
 describe('renderVoteStep date visibility', () => {
@@ -116,8 +114,6 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('Vote on proposed dates');
-    expect(body)
       .toContain('<div role="status"');
     expect(body)
       .toContain('Votes saved');
@@ -129,7 +125,7 @@ describe('renderVoteStep', () => {
       .toContain('<h3 id="vote-summary-title">Vote summary</h3>');
   });
 
-  test('keeps "Vote on proposed dates" only on the page heading and leads the section with "Your availability"', async () => {
+  test('names the match in the page heading and leads the section with "Your availability"', async () => {
     const player = aPlayer({id: 'player-1', name: 'Alice'});
     const session = aSession({
       status: 'Voting',
@@ -147,18 +143,15 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    // the shared page <h1> keeps the title…
+    // the shared page <h1> names the match…
     expect(body)
-      .toContain('<h1 id="site-title" class="site-header__title">Vote on proposed dates</h1>');
+      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
     // …and the in-article heading is a distinct informant, not a duplicate.
     expect(body)
       .toContain('<h2>Your availability</h2>');
-    expect(body)
-      .not
-      .toContain('<h2>Vote on proposed dates</h2>');
   });
 
-  test('leads the German vote section with "Deine Verfügbarkeit" while the title stays singular', async () => {
+  test('leads the German vote section with "Deine Verfügbarkeit" under the match title', async () => {
     const player = aPlayer({id: 'player-1', name: 'Alice'});
     const session = aSession({
       status: 'Voting',
@@ -177,7 +170,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('<h1 id="site-title" class="site-header__title">Über vorgeschlagene Termine abstimmen</h1>');
+      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
     expect(body)
       .toContain('<h2>Deine Verfügbarkeit</h2>');
   });
@@ -512,7 +505,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('Postponement confirmed');
+      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
     expect(body)
       .toContain('Voting is closed');
     expect(body)
@@ -1019,7 +1012,8 @@ describe('renderVoteStep hides clash info', () => {
     expect(body)
       .not
       .toContain('Away: 9:30 PM vs Burgdorf');
-    expect(body)
+    // The header h1 names the match ("Home Team vs Guest Team"); no clash line in the content.
+    expect(body.slice(body.indexOf('<main')))
       .not
       .toContain('vs ');
   });
@@ -1368,7 +1362,7 @@ describe('renderConfirmedInfo', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('Postponement confirmed');
+      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
     expect(body)
       .toContain('Sep 1, 2025');
     expect(body)
@@ -1447,33 +1441,6 @@ describe('renderConfirmedInfo', () => {
     expect(body)
       .not
       .toContain('/join/test-session/home/calendar.ics');
-  });
-
-  test('ConfirmedInfoPage falls back to the translated title when called without one', () => {
-    const props: ConfirmedInfoPageProps = {
-      t: (key, params) => getTranslation('en-US', key, params),
-      locale: 'en-US',
-      isPartial: false,
-      baseUrl: 'https://game-scheduler.localhost:3000',
-      languageOptions: languageOptions(),
-      confirmedDateDisplay: 'Sep 1, 2025, 8:00 PM',
-      reopenCount: 0,
-      sessionId: 'session-1',
-      team: 'home',
-      token: 'token',
-      hasVotableDates: false,
-    };
-
-    const html = (ConfirmedInfoPage(props) as {
-      toString(): string
-    })
-      .toString();
-
-    expect(html)
-      .toContain('class="site-header__title">Postponement confirmed</h1>');
-    expect(html)
-      .not
-      .toContain('<h2');
   });
 });
 

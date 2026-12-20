@@ -26,16 +26,17 @@ export class JoinPage {
     return this;
   }
 
+  // The page h1 names the match ("Home vs Guest") in every join view.
   get heading(): Locator {
-    return this.page.getByRole('heading', {name: 'Join the postponement', level: 1});
+    return this.page.getByRole('heading', {level: 1});
   }
 
   get voteHeading(): Locator {
     return this.page.getByRole('heading', {name: 'Your availability', level: 2});
   }
 
-  get confirmedHeading(): Locator {
-    return this.page.getByRole('heading', {name: 'Postponement confirmed', level: 1});
+  get confirmedInfo(): Locator {
+    return this.page.getByText('Voting is closed. This date has been locked in.');
   }
 
   get playerNameInput(): Locator {

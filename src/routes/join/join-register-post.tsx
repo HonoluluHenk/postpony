@@ -1,7 +1,7 @@
 import type { App } from '../../app';
 import { PostponementRules } from '../../lib/postponement';
 import { JoinPage } from './join';
-import { pendingVoteQuery, readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
+import { joinTitle, pendingVoteQuery, readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
 
 export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
@@ -23,7 +23,7 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
     const html = app.render(
       <JoinPage
         {...app.view}
-        title={app.t('join_title')}
+        title={joinTitle(session)}
         sessionId={id}
         team={team}
         token={token}

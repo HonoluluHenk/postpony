@@ -6,7 +6,8 @@ import { pageLayout } from '../layouts/main';
 import { pendingVoteQuery, type PendingVote, type Team } from './join-utils';
 
 export interface JoinPageProps extends ViewContext {
-  title?: string;
+  /** The match (`joinTitle`): header h1 and tab title. */
+  title: string;
   sessionId: string;
   team: Team;
   token: string;
@@ -18,7 +19,6 @@ export interface JoinPageProps extends ViewContext {
 }
 
 export function JoinPage(props: JoinPageProps): JSX.Element {
-  const title = props.title ?? props.t('join_title');
   const pendingVotes = props.pendingVotes ?? [];
   const pendingQuery = pendingVoteQuery(pendingVotes);
   const action = `/join/${props.sessionId}/${props.team}/register?token=${props.token}` +
@@ -95,5 +95,5 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, title, props.globalError);
+  return pageLayout(props, content, props.title, props.globalError);
 }
