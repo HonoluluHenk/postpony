@@ -23,8 +23,7 @@ flowchart TB
 |-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `src/index.ts`          | Node entry: `loadDotEnv()`, ensure `./data` dir, construct + `migrate()` store, `buildApp(store)`, mount `serveStatic('/assets/*')`, start HTTP/HTTPS, graceful shutdown |
 | `src/build-app.tsx`     | platform-neutral assembly: language middleware, store injection, `.spec.` asset blocker, route mounting, global `onError`                                                |
-| `worker.ts`             | Cloudflare Worker entry: `applyWorkerEnv`, memoized store+app, `env.ASSETS.fetch` 404 fallback                                                                           |
-| `src/worker-runtime.ts` | `process`/`process.env` shim so convict loads on Workers                                                                                                                 |
+| `worker.ts`             | Cloudflare Worker entry: memoized store+app, every request goes to the app (Workers Assets serves static files first)                                                    |
 | `src/app.ts`            | `App` façade over Hono `Context`: `isPartial` (`HX-Request`), `store`, `locale`, `t()`, `render()`, `requireParam()`, throw helpers `notFound()/internal()/failure()`    |
 | `src/config.ts`         | convict schema + strict validation; Node-only `loadDotEnv()`                                                                                                             |
 
@@ -38,7 +37,7 @@ flowchart TB
 | `click-tt-scraper.ts`         | all scraping + HTML parsing + fixture seam                                                                                                                                                                                                      |
 | `clashes.ts`                  | clash domain (pure): `±2h` buffer, `computeClashes`, team-Clash auto-deselect, organizer-side Venue Occupancy Limit enforcement, `mergeOwnSideClashes` (single-side merge, never touches `votable`)                                             |
 | `clash-check.ts`              | shared schedule-check routines: `computeClashesForSession` (both teams + occupancy, edit paths; returns `ClashCheckOutcome` — `ok` / `transient-failure` / `unchanged`) and `computeOwnSideCheck` (one side, opponent refresh)                  |
-| `scrape-errors.ts`            | `transientScrapeErrorKey`: classifies (and logs) a thrown scrape error as retryable (`ClickTTError` → upstream, `TypeError` → unreachable) or non-transient                                                                                             |
+| `scrape-errors.ts`            | `transientScrapeErrorKey`: classifies a thrown scrape error as retryable (`ClickTTError` → upstream, `TypeError` → unreachable) or non-transient; `logScrapeFailure` logs a swallowed one with its inputs                                                                                             |
 | `venue-occupancy.ts`          | pure count of home-club home Matches at a Venue in the buffered window; threshold enforcement is in `clashes.ts`                                                                                                                                |
 | `venues.ts`                   | `defaultVenueNumber`, `resolveVenue`; the absent-number-means-venue-1 rule                                                                                                                                                                      |
 | `proposed-dates-generator.ts` | pure weekday-tuple generator with each row's optional Venue Occupancy Limit; `planningWindowEnd`/`planningWindowEnded` (original + 4 weeks)                                                                                                                              |
@@ -86,7 +85,7 @@ Routers mounted in `src/build-app.tsx`: `/create`, `/edit`, `/join`, `/opponent`
 | POST   | `/opponent/:id/votable`              | `handleOpponentVotablePost` (own-side Votable toggle)          |
 | POST   | `/opponent/:id/accepted`             | `handleOpponentAcceptedPost`                                   |
 | POST   | `/opponent/:id/refresh-clashes`      | `handleOpponentRefreshPost` (own-side-only re-check, ADR-0026) |
-| —      | `/assets/*`                          | `serveStatic` (Node) / Workers Assets; `.spec.` paths blocked  |
+| —      | `/assets/*`                          | `serveStatic` (Node) / Workers Assets; `.spec.` paths blocked (Hono guard / `.assetsignore`) |
 
 ## 5.4 View components and partials
 

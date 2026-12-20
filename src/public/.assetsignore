@@ -1,0 +1,2 @@
+# Co-located specs live under the asset root but must never be served (Workers Assets).
+*.spec.*

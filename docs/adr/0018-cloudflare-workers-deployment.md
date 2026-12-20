@@ -1,7 +1,7 @@
 # ADR 0018: Cloudflare Workers Deployment
 
 ## Status
-Accepted
+Accepted. Tooling amended by [ADR 0032](0032-cf-cli-and-vite-worker-build.md) (`cf` CLI, `cloudflare.config.ts`, Vite build).
 
 ## Context
 [ADR 0006](0006-cloud-hosting.md) prioritized a **Dockerized VPS via Coolify** (backed by Google Firestore) as the primary zero-cost deployment strategy, with Firebase Hosting & Functions as a serverless alternative. Both assumed a self-managed VPS or a Google-cloud data store.

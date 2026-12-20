@@ -20,7 +20,7 @@ This section records only the quality goals that are **evidenced** by code and A
 
 - **Goal:** one codebase runs identically on Node (dev) and Cloudflare Workers (prod).
 - **Scenario:** any change must not introduce a Node-only static import that breaks the Worker bundle.
-- **Enforced by:** `worker.ts` + `src/index.ts` sharing `buildApp`; non-literal dynamic imports for Node-only modules; `npm run worker:build` (wrangler dry-run).
+- **Enforced by:** `worker.ts` + `src/index.ts` sharing `buildApp`; dynamic imports for Node-only modules (`pino` external in `vite.config.ts`); `npm run worker:build` + `cf deploy --prebuilt --dry-run` in CI; `npm run worker:smoke` runs the built Worker against a local DB before every deploy.
 
 ### Deterministic e2e
 

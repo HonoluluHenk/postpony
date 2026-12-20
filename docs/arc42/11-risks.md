@@ -20,6 +20,11 @@ Historical: `.github/workflows` did not exist; coverage was machine-enforced (vi
 
 All creation depends on click-tt.ch HTML structure. The scraper already carries workarounds for live-DOM/fixture divergence. Risk: a click-tt markup change breaks creation silently (scrape failures degrade to clash-free dates, but creation has no fallback).
 
+**Occurred (2026-12-20): click-tt.ch blocks the production Worker.** click-tt.ch sits behind Akamai bot protection, which answers scripted requests with `403 Access Denied`. Creation on the deployed Worker fails at the first scrape step with `scrape_error_click_tt`; local dev with fixtures is unaffected.
+
+- **Evidence:** the start page (`/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/index.htm.de`) returned 403 to a Worker on Cloudflare's edge (colo FRA), and to `curl` from a developer machine with both the app's and a Chrome User-Agent. Akamai identifies clients by more than the User-Agent (TLS fingerprint, IP reputation), so spoofing one is no fix. Not yet re-tested since ADR-0032 placed the Worker in `aws:eu-west-1`.
+- **Options:** ask click-tt.ch / nuLiga to allowlist the app (clean); route through a proxy with a different egress IP (fragile, may breach their terms); drop live scraping in production. Undecided; record the choice as an ADR.
+
 ### R5 — Three shareable secrets stored in plaintext
 
 The three shareable secrets — opponent-captain, home-player, away-player — are persisted plaintext on the `Postponement` so the share links can render (the organizer team's link on the edit page, the opponent team's link on the opponent-captain page). Risk: any read of the session JSON exposes working credentials. Accepted trade-off; documented here for awareness. The organizer-captain plaintext is never persisted.
@@ -41,8 +46,8 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | README drift                          | Eta, `npm run certs`, `npm run test:e2e`, stale multi-tenancy claims | fixed this pass         |
 | Stale ADR statuses                    | 0003/0009/0010/0011 were `Proposed` and described Firestore/Docker   | fixed this pass         |
 | Worker observability                  | console logger only (pino can't bundle)                              | accepted                |
-| `.spec.` files under asset root       | blocked by a path filter instead of moved out                        | accepted                |
-| libSQL node client kept out of bundle | lazy non-literal import (`session-store.ts`)                         | accepted                |
+| `.spec.` files under asset root       | blocked by a path filter (Node) and `.assetsignore` (Workers) instead of moved out | accepted  |
+| libSQL node client kept out of bundle | lazy import (`session-store.ts`); Worker build resolves the web client | accepted              |
 | Pre-redesign look on other pages      | Weight 600 left on Opponent Captain and Participant pages; out of the Organizer redesign's scope (header titles are left-aligned on every page since the review fixes) | second redesign phase |
 | Single date not capped by the Planning Window | While the window is open, the single-date form accepts a date after its last day (only Generate's To is capped); once the window has ended, both are refused | open, ticket 23 |
 | e2e fixture season ends | The default e2e match (14.01.2027) leaves its Planning Window on 11.02.2027; from then on the add forms are hidden and the e2e suite fails. Refresh the fixtures (`app-update-test-fixtures` skill) before then | open, ticket 23 |

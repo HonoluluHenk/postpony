@@ -14,7 +14,7 @@
     "dev:lint": "tsc --noEmit --watch",
     "check:actionlint": "actionlint",
     "clean": "rimraf dist playwright-report test-results coverage",
-    "build": "vite build",
+    "build": "vite build -c vite.node.config.ts",
     "start": "run-s -n start:*",
     "start:build": "npm run build",
     "start:start": "node --env-file-if-exists=.env dist/index.js",
@@ -30,12 +30,15 @@
     "e2e-baseline": "./scripts/docker-e2e.sh npm run e2e-baseline:host --",
     "e2e-baseline:host": "npm run build && playwright test e2e-tests --update-snapshots all",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/run-migration.ts",
-    "worker:build": "wrangler deploy --dry-run --outdir dist-worker --env=\"\"",
-    "worker:deploy": "wrangler deploy --env=\"\"",
-    "worker:deploy:staging": "wrangler deploy --env=\"staging\"",
+    "worker:build": "cf build",
+    "worker:deploy": "cf deploy",
+    "worker:deploy:staging": "cf deploy --mode staging",
     "verify": "npm-run-all -l lint:* test build e2e",
     "release": "node scripts/release.mjs",
-    "playwright:ui": "playwright test --ui"
+    "playwright:ui": "playwright test --ui",
+    "db:dev": "scripts/worker-local.sh db",
+    "worker:dev": "cf dev",
+    "worker:smoke": "scripts/worker-local.sh smoke"
   },
   "keywords": [],
   "author": "",
@@ -53,6 +56,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
+    "@cloudflare/vite-plugin": "^2.0.0",
     "@eslint/js": "^10.0.1",
     "@fission-ai/openspec": "^1.13.0",
     "@kjanat/actionlint": "^1.17.0",
@@ -63,6 +67,7 @@
     "@vitest/browser": "^4.1.11",
     "@vitest/browser-playwright": "^4.1.11",
     "@vitest/coverage-v8": "^4.1.11",
+    "cf": "^1.1.0",
     "eslint": "^10.4.1",
     "globals": "^17.6.0",
     "lodash-es": "^4.18.1",
@@ -72,7 +77,6 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.60.0",
     "vite": "^8.0.11",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.131.2"
+    "vitest": "^4.1.11"
   }
 }

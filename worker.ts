@@ -1,16 +1,16 @@
-import './src/worker-runtime';
-import { applyWorkerEnv } from './src/worker-runtime';
 import { buildApp } from './src/build-app';
 import { SqliteSessionStore } from './src/lib/session-store';
 import type { SessionStore } from './src/lib/session-store';
 
+// ponytail: hand-written mirror of the bindings in cloudflare.config.ts. The
+// generated .cloudflare/types carry workerd globals that clash with the Node
+// types in our shared tsconfig; upgrade to generated types once the Worker gets
+// its own type program.
 export interface Env {
   /** libSQL/Turso database URL (e.g. libsql://<db>.turso.io). */
   TURSO_DB_URL: string;
-  /** Turso auth token — set via `wrangler secret put TURSO_DB_AUTH_TOKEN`. */
+  /** Turso auth token — a Worker secret, uploaded by `cf deploy --secrets-file` in CI. */
   TURSO_DB_AUTH_TOKEN: string;
-  /** Workers Assets binding serving the static files from `src/public`. */
-  ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 // ponytail: a single app instance is reused across requests. The store is
@@ -30,18 +30,9 @@ async function getApp(env: Env): Promise<ReturnType<typeof buildApp>> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // Expose Worker env to code that reads process.env (convict config).
-    applyWorkerEnv({
-      APP_DB_URL: env.TURSO_DB_URL,
-      APP_DB_AUTH_TOKEN: env.TURSO_DB_AUTH_TOKEN || '',
-    });
+    // Workers Assets serves files from src/public before the Worker runs, so
+    // every request reaching here belongs to the app (including its 404 pages).
     const application = await getApp(env);
-    const response = await application.fetch(request);
-    // Fall back to Workers Assets for anything the app did not handle
-    // (static CSS/JS under /assets/*). Hono returns 404 for unknown routes.
-    if (response.status === 404) {
-      return env.ASSETS.fetch(request);
-    }
-    return response;
+    return application.fetch(request);
   },
 };

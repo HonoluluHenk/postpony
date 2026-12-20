@@ -97,10 +97,10 @@ The canonical list lives in `mise.toml`. As of this writing:
 | `turso`  | `latest`          | `1.0.32`               | Turso CLI (manage the production SQLite database).      |
 | `design-slop-cop` | commit `e2fab6c` | same | Anti-slop page check (see `app-ux-guidelines`). Installed from GitHub via `npm:github:…`; not on npm. |
 
-Note: `wrangler` (Cloudflare Worker deploy/validate: `worker:build`,
-`worker:deploy`, `secret put`, `types`) is a `devDependency` in
-`package.json`, resolved from `node_modules/.bin` — the default choice
-for project-local JS CLIs.
+Note: `cf` (Cloudflare CLI: `worker:build`, `worker:deploy`, secrets,
+types; ADR-0032) is a `devDependency` in `package.json`, resolved from
+`node_modules/.bin` — the default choice for project-local JS CLIs. Run
+it as `npx cf …`. Wrangler is no longer used.
 
 Note: `node` is currently pinned to the `26.x` line (a non-LTS release).
 If a task requires LTS guarantees, propose moving to `24` or `22` via an
@@ -133,7 +133,7 @@ mise upgrade                 # upgrade tools within the pinned constraints
 - Do **not** add language runtimes globally on the host; pin them via
   `mise` so CI and local environments agree.
 - Prefer `package.json` for project-local JS dependencies (Vitest,
-  Playwright, TypeScript, Vite, wrangler, etc.); use `mise` for
+  Playwright, TypeScript, Vite, cf, etc.); use `mise` for
   system-level CLIs and language runtimes. `mise`'s `npm:` backend is
   reserved for CLIs that need to be available outside an `npm install`
   (e.g. in a bare shell or CI step that has not run `npm ci`).

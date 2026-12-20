@@ -18,7 +18,7 @@ Create worktress in the `./worktrees` directory.
    ./scripts/setup-worktree.sh --quick    # plain HTTP on localhost, no certs, no hosts check
    ```
 
-   The script derives everything from the branch name: `APP_PORT=3000+hash`, `E2E_APP_PORT=3100+hash`, DB `developer-local-settings/data/postpony-<branch>.db`. A detached HEAD falls back to the short commit hash.
+   The script derives everything from the branch name: `APP_PORT=3000+hash`, `E2E_APP_PORT=3100+hash`, `WORKER_DEV_PORT=8800+hash`, `WORKER_DEV_DB_PORT=8900+hash` (local Worker + its `turso dev`), DB `developer-local-settings/data/postpony-<branch>.db`. A detached HEAD falls back to the short commit hash.
 
 2. Confirm the app serves on its own port:
 

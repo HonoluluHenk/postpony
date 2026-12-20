@@ -4,7 +4,7 @@ We will gate every push/PR with a GitHub Actions **Verify Gate** (lint → test 
 
 ## Status
 
-Accepted. Amended by ADR-0031: the `e2e` job runs in the canonical E2E container and no longer installs mise, npm dependencies, Playwright or certificates on the runner.
+Accepted. Amended by ADR-0031: the `e2e` job runs in the canonical E2E container and no longer installs mise, npm dependencies, Playwright or certificates on the runner. Amended by ADR-0032: Wrangler is replaced by the `cf` CLI (`cloudflare.config.ts`, staging is `--mode staging`), and each deploy builds once and uploads the Turso token with the version (`cf deploy --prebuilt --secrets-file`) instead of `wrangler secret put`.
 
 ## Context
 

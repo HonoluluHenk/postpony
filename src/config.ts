@@ -2,8 +2,8 @@ import convict from 'convict';
 
 // ponytail: .env loading is Node-only. It is kept out of the static import graph
 // (via a dynamic, non-literal import) so the Cloudflare Worker bundle never pulls
-// in node:fs / node:process. In the Worker, env vars arrive through bindings and
-// `loadDotEnv()` is never called.
+// in node:fs / node:process. In the Worker, workerd fills the global `process.env`
+// from its bindings and `loadDotEnv()` is never called.
 
 const config = convict({
   env: {
@@ -79,28 +79,21 @@ const config = convict({
 // Perform validation
 config.validate({allowed: 'strict'});
 
-// ponytail: the required-config checks below read env-derived values. They are
-// guarded so the module also loads on runtimes without a global `process`
-// (Cloudflare Workers, where env arrives via bindings instead of process.env).
-const hasProcess = typeof process !== 'undefined';
-
-if (hasProcess) {
-  const dbUrl = config.get('db-url');
-  if (!dbUrl) {
-    throw Error('Missing required config: db-url');
-  }
-  if (!dbUrl.startsWith('file:') && !config.get('db-auth-token')) {
-    throw Error('Missing required config: db-auth-token');
-  }
-
-  if (config.get('use-fixtures') && !config.get('click-tt-fixtures-dir')) {
-    config.set('click-tt-fixtures-dir', './src/lib/__fixtures__');
-  }
-  if (config.get('click-tt-fixtures-dir') && !config.get('use-fixtures')) {
-    config.set('use-fixtures', true);
-  }
-  config.validate({allowed: 'strict'});
+const dbUrl = config.get('db-url');
+if (!dbUrl) {
+  throw Error('Missing required config: db-url');
 }
+if (!dbUrl.startsWith('file:') && !config.get('db-auth-token')) {
+  throw Error('Missing required config: db-auth-token');
+}
+
+if (config.get('use-fixtures') && !config.get('click-tt-fixtures-dir')) {
+  config.set('click-tt-fixtures-dir', './src/lib/__fixtures__');
+}
+if (config.get('click-tt-fixtures-dir') && !config.get('use-fixtures')) {
+  config.set('use-fixtures', true);
+}
+config.validate({allowed: 'strict'});
 
 /**
  * Loads `.env` into `process.env` for local Node runs. Node-only — uses a
