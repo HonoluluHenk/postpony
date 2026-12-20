@@ -292,21 +292,31 @@ describe('EditPage reduced-strength player range', () => {
 });
 
 describe('EditPage bookmark reminder', () => {
-  it('copies the base URL when no current URL is known', () => {
+  it('links and copies the base URL when no current URL is known', () => {
     const props = baseProps();
     delete props.currentUrl;
 
     const html = renderToString(EditPage(props));
 
     expect(html)
+      .toContain(`<a href="${BASE_URL}">My organizer link</a>`);
+    expect(html)
       .toContain(`<button class="copy-btn" data-copy="${BASE_URL}"`);
   });
 
-  it('is one plain line under the head with a copy button for the current URL', () => {
+  it('links the current URL as "My organizer link" right before the copy button', () => {
+    const url = 'https://game-scheduler.localhost:3000/edit/sess-1';
+    const html = renderToString(EditPage(baseProps({currentUrl: url})));
+
+    expect(html)
+      .toContain(`<a href="${url}">My organizer link</a><button class="copy-btn" data-copy="${url}"`);
+  });
+
+  it('sits under the head with a link to the current URL and a copy button', () => {
     const html = renderToString(EditPage(baseProps({organizerPassword: 'pw-123'})));
 
     expect(html)
-      .toMatch(/<\/header>\s*<p class="bookmark-line">Bookmark this page\. It is the only way back to this postponement\.\s*<button class="copy-btn" data-copy="https:\/\/game-scheduler\.localhost:3000\/edit\/sess-1"/);
+      .toMatch(/<\/header>\s*<p class="bookmark-line">Bookmark this page\. It is the only way back to this postponement\.\s*<span class="bookmark-url"><a href="[^"]+">My organizer link<\/a>\s*<button class="copy-btn" data-copy="https:\/\/game-scheduler\.localhost:3000\/edit\/sess-1"/);
     expect(html)
       .toContain('aria-label="Copy the page address"');
     expect(html)

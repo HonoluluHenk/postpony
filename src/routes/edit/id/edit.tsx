@@ -177,6 +177,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
 
 export function EditPage(props: EditPageProps): JSX.Element {
   const title = props.title ?? props.t('app_title');
+  const bookmarkUrl = props.currentUrl ?? props.baseUrl;
 
   const content = (
     <div class="organizer-page">
@@ -186,15 +187,18 @@ export function EditPage(props: EditPageProps): JSX.Element {
       {!props.isPartial && !(props.status === 'Draft' && props.planningWindowEnded) ? (
         <p class="bookmark-line">
           {props.t('bookmark_edit_hint')}
-          <button
-            class="copy-btn"
-            data-copy={props.currentUrl ?? props.baseUrl}
-            data-copied-label={props.t('copied_to_clipboard')}
-            aria-label={props.t('copy_edit_url')}
-            type="button"
-          >
-            <i aria-hidden="true">content_copy</i>
-          </button>
+          <span class="bookmark-url">
+            <a href={bookmarkUrl}>{props.t('bookmark_link_label')}</a>
+            <button
+              class="copy-btn"
+              data-copy={bookmarkUrl}
+              data-copied-label={props.t('copied_to_clipboard')}
+              aria-label={props.t('copy_edit_url')}
+              type="button"
+            >
+              <i aria-hidden="true">content_copy</i>
+            </button>
+          </span>
         </p>
       ) : null}
 

@@ -99,6 +99,13 @@ test.describe('Invitation Link', () => {
       .toBeAccessible();
   });
 
+  test('should link the page\'s own address as "My organizer link" in the bookmark reminder', async ({page}) => {
+    const {editPage} = await EditPage.createSession(page);
+
+    await expect(editPage.bookmarkLink)
+      .toHaveAttribute('href', page.url());
+  });
+
   test('should announce "Copied to clipboard" when the bookmark copy button is pressed', async ({
                                                                                                   page,
 
