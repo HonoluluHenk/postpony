@@ -26,7 +26,7 @@ export class JoinPage {
     return this;
   }
 
-  // The page h1 names the match ("Home vs Guest") in every join view.
+  // The page h1: the match ("Home vs Guest"); in the Confirmed view the confirmed date.
   get heading(): Locator {
     return this.page.getByRole('heading', {level: 1});
   }

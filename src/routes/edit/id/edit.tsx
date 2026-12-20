@@ -1,16 +1,15 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Postponement, Team } from '../../../lib/models';
-import { matchUpLine } from '../../../lib/postponement';
 import { HEADING_IN_CONTENT, pageLayout } from '../../layouts/main';
 import { controlNameWithDate } from '../../partials/control-with-date';
+import { HeadMeta, HeadTitle } from '../../partials/match-head';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
 import { inviteLinkLabels } from './invite-link-labels';
 import {
   confirmedRow,
-  datePartsLine,
   EditAddDateForm,
   EditGenerateForm,
   PlanningWindowEndedNote,
@@ -19,7 +18,6 @@ import {
   ProposedDates,
   VoteDots,
 } from './proposed-dates-section';
-import { StatusChip } from './status-chip';
 import { TeamSection } from './team-section';
 import { VotesByPlayer } from './votes-by-player';
 
@@ -84,30 +82,19 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * re-render it out of band (`statusChanged`).
  */
 export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Element {
-  const matchUp = matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '');
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   const confirmedDate = confirmedRow(props);
   return (
     <header id="edit-head" class="edit-head" hx-swap-oob={props.isOob ? 'true' : undefined}>
-      {confirmedDate ? (
-        <>
-          <h1>{datePartsLine(confirmedDate.dateTimeRange.start, props.locale)}</h1>
-          <p class="edit-head-matchup">{matchUp}</p>
-          <VoteDots row={confirmedDate} ownTeamResults={props.ownTeamResults} t={props.t}/>
-        </>
-      ) : <h1>{matchUp}</h1>}
-      <div class="edit-head-meta">
-        {/* Two dates in one format: in Confirmed the original one needs its label. */}
-        {props.originalMatchDateTimeDisplay ? (
-          <span>{confirmedDate
-                 ? props.t('originally', {date: props.originalMatchDateTimeDisplay})
-                 : props.originalMatchDateTimeDisplay}</span>
-        ) : null}
-        <StatusChip status={props.status} t={props.t}/>
-        {props.reopenCount > 0
-         ? <span class="muted">{props.t('reopened_count', {count: String(props.reopenCount)})}</span>
-         : null}
-      </div>
+      <HeadTitle session={props.session} confirmedStart={confirmedDate?.dateTimeRange.start} locale={props.locale}/>
+      {confirmedDate ? <VoteDots row={confirmedDate} ownTeamResults={props.ownTeamResults} t={props.t}/> : null}
+      <HeadMeta
+        originalDisplay={props.originalMatchDateTimeDisplay}
+        confirmed={confirmedDate !== undefined}
+        status={props.status}
+        reopenCount={props.reopenCount}
+        t={props.t}
+      />
     </header>
   );
 }

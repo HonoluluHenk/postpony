@@ -1,6 +1,6 @@
 import type { App } from '../../app';
 import { JoinPage } from './join';
-import { joinTitle, readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
+import { readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
 import { renderConfirmedInfo } from './vote-view';
 
 export const handleJoinGet = async (app: App): Promise<Response> => {
@@ -17,7 +17,7 @@ export const handleJoinGet = async (app: App): Promise<Response> => {
   const html = app.render(
     <JoinPage
       {...app.view}
-      title={joinTitle(session)}
+      session={session}
       sessionId={session.id}
       team={team}
       token={token}

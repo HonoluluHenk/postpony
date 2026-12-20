@@ -1,13 +1,10 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
-import { pageLayout } from '../layouts/main';
+import { joinLayout, type JoinHeadSession } from './join';
 import type { Team } from './join-utils';
 
 export interface ConfirmedInfoPageProps extends ViewContext {
-  /** The match (`joinTitle`): header h1 and tab title. */
-  title: string;
-  confirmedDateDisplay?: string;
-  reopenCount: number;
+  session: JoinHeadSession;
   sessionId: string;
   team: Team;
   token: string;
@@ -23,13 +20,6 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
     <>
       <p>{props.t('confirmed_view_info')}</p>
 
-      <div class="row wrap">
-        <p class="chip">{props.t('confirmed_date_label')}: {props.confirmedDateDisplay}</p>
-        {props.reopenCount > 0 ? (
-          <p class="chip">{props.t('reopened_count', {count: String(props.reopenCount)})}</p>
-        ) : null}
-      </div>
-
       {props.hasVotableDates ? (
         <a
           class="button border"
@@ -44,5 +34,5 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, props.title, props.globalError);
+  return joinLayout(props, content);
 }
