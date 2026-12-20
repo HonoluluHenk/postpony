@@ -66,6 +66,9 @@ export default tseslint.config(
       // are mutually exclusive: one forbids `x!`, the other demands it over
       // `x as T`. Keep the safety rule and allow the explicit `as` cast.
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+      // Change-proof types: a cast silences the compiler. Parse at the boundary,
+      // narrow with a type guard, or use `satisfies` instead. `as const` stays allowed.
+      '@typescript-eslint/consistent-type-assertions': ['error', {assertionStyle: 'never'}],
       '@typescript-eslint/restrict-template-expressions': [
         'error',
         {
@@ -107,6 +110,8 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-call': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
+      // Partial fixtures and mocks are cast on purpose in tests.
+      '@typescript-eslint/consistent-type-assertions': 'off',
     },
   },
   {
@@ -115,6 +120,10 @@ export default tseslint.config(
       globals: {
         ...globals.browser,
       },
+    },
+    rules: {
+      // Partial fixtures and DOM lookups are cast on purpose in tests.
+      '@typescript-eslint/consistent-type-assertions': 'off',
     },
   },
   {
