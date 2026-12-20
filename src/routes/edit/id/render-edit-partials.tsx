@@ -22,10 +22,11 @@ import { buildTeamVotesView } from './team-votes-view';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 
 /**
- * Locale-token defaults for the generator's From/To fields: today and
- * today+4w, or (when an anchor exists) the original match + 4 weeks. Mirrors
- * the edit-page GET prefill so every partial re-render of the generator keeps
- * a populated (never empty) range.
+ * Locale-token defaults for the generator's From/To fields: From is today; To
+ * is the original match + 4 weeks, or today + 4 weeks without an anchor. When
+ * the anchored To is not after From (match more than 4 weeks ago), To becomes
+ * From + 4 weeks, so the default range is never inverted. Shared by the edit
+ * page GET and every partial re-render of the generator.
  */
 function defaultGeneratorDateRange(
   locale: AppLocale,
@@ -36,13 +37,13 @@ function defaultGeneratorDateRange(
 }
 {
   const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
-  const fromDate = formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale);
-  const toDateRaw = originalMatchDateTime !== undefined
-                    ? Temporal.PlainDate.from(originalMatchDateTime)
-                      .add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL})
-                    : todayDate.add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL});
-  const toDate = formatIsoToDateOnlyLocaleTokens(toDateRaw.toString(), locale);
-  return {fromDate, toDate};
+  const span = {weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL};
+  const anchoredTo = Temporal.PlainDate.from(originalMatchDateTime ?? todayDate).add(span);
+  const toDateRaw = Temporal.PlainDate.compare(anchoredTo, todayDate) > 0 ? anchoredTo : todayDate.add(span);
+  return {
+    fromDate: formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale),
+    toDate: formatIsoToDateOnlyLocaleTokens(toDateRaw.toString(), locale),
+  };
 }
 
 /**

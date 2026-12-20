@@ -16,7 +16,7 @@ import { handleProposedDateDeletePost } from './proposed-date-delete-post';
 import { handleProposedDateVisibilityPost } from './proposed-date-visibility-post';
 import { handleEditProposedDatesPost } from './proposed-dates-post';
 import { handleRefreshClashesPost } from './refresh-clashes-post';
-import { renderEditPartials } from './render-edit-partials';
+import { addFormDefaults, renderEditPartials } from './render-edit-partials';
 import { handleReopenPost } from './reopen-post';
 
 vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => {
@@ -3067,6 +3067,27 @@ describe('edit handlers', () => {
 
       expect(html)
         .toContain(CLOSED);
+    });
+  });
+
+  describe('addFormDefaults generator range', () => {
+    // Reported case: today 2026-12-20, original match 2026-08-29 → To was
+    // 09/26/2026, before From. To is never before From; when the anchored To
+    // is not after From it becomes From + the default span (4 weeks).
+    test.each([
+      ['original match long past (anchor + 4w before today)', '2026-08-29T19:00', '01/17/2027'],
+      ['anchor + 4w is exactly today', '2026-11-22T19:00', '01/17/2027'],
+      ['original match today', '2026-12-20T19:00', '01/17/2027'],
+      ['original match in the future', '2027-01-10T19:00', '02/07/2027'],
+      ['no original match', undefined, '01/17/2027'],
+    ])('%s', (_case, originalMatchDateTime, expectedTo) => {
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
+        .mockReturnValue('2026-12-20T08:00');
+
+      const {fromDate, toDate} = addFormDefaults(aSession({originalMatchDateTime}), 'en-US');
+
+      expect({fromDate, toDate})
+        .toEqual({fromDate: '12/20/2026', toDate: expectedTo});
     });
   });
 
