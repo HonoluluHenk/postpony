@@ -1,6 +1,6 @@
 ---
 name: app-testing
-description: Use when writing, updating, or debugging any test in this repo — unit, browser, e2e, or visual. Covers the fixture builders, session injection, a11y checks, and the beer.css/heading gotchas that trip up UI tests.
+description: Use when writing, updating, or debugging any test in this repo — unit, browser, e2e, or visual. Covers the test-first cycle, flaky or order-dependent tests, choosing unit vs browser level, fixture builders and locations, e2e setup, locators and assertions, a11y checks, and the beer.css/heading gotchas.
 ---
 
 # PostPony Testing
@@ -15,6 +15,60 @@ Use this skill whenever you need to:
 - Construct model test data (sessions, players, votes, ...).
 - Write or update a Playwright end-to-end or accessibility test.
 - Debug a strict-mode selector failure or a `.check()` that won't toggle.
+- Fix a flaky, retried or order-dependent test.
+- Decide between a unit test and a browser/e2e test.
+
+## Test-first cycle
+
+Every change to production code runs red → green → refactor (the `tdd` skill): one failing test for the next small behaviour, run it and see it fail for the expected reason; the minimal code that makes it pass; then refactor production and test code with the suite green. Run only the spec file covering the change per step; widen as the change settles (quality gates in `AGENTS.md`). Untested legacy code first gets a characterization test that pins today's behaviour.
+
+## Stable tests
+
+Red means broken, every time. A flaky test teaches everyone to re-run and ignore, so regressions ship behind it.
+
+- **Deterministic**: same code, same result on every run, machine, order and in parallel. A test that could ever behave differently gets that reason removed before the commit.
+- **Fix the cause, never mask it.** Retries, sleeps, wider timeouts, looser assertions, `.skip` and deletion hide the defect. Usual causes: shared state, the real clock, network, randomness, an unawaited promise, order dependence.
+- **Determinism at the source**: fixed clock and ids through the seams (`CODING_STANDARDS.md`, *Seams*); fixed test data; no expectation derived from the real `now()` or a random value.
+- **Await the condition, never time.** Auto-retrying assertions (`expect(locator)`, `expect.element()`) and explicit signals (`await`, `page.waitForURL`, `waitForIdle` from `e2e-tests/wait-for-idle.ts` before screenshots). `page.waitForTimeout`/`setTimeout` in a test is a defect.
+- **One run is conclusive.** Prove a new or changed test by running it alone and in the full suite (`npx vitest run --sequence.shuffle` for unit tests). Sole exception: a test whose subject is a race (the optimistic lock in `SessionStore.save`); there repetition is the method (`--repeat-each n`) and every iteration must pass.
+- **Cause unknown**: a test that fails intermittently, or in the full suite but passes isolated, goes to the `app-debug-hard-problems` agent.
+
+## Isolated tests
+
+Each test passes alone (`.only`, `-t`) and in the suite. Before writing one, read the code under test and its fixtures for state that leaks between tests:
+
+- `vi.mock`, `vi.spyOn` on globals and fake timers are restored per test (`afterEach(() => { vi.restoreAllMocks(); })`).
+- Shared objects are created in `beforeEach` or inside the test, never at module level. Each test gets its own `MemorySessionStore` (see *Route-handler unit tests*).
+- Persistent state (SQLite files, env vars, module caches) is per test and cleaned up.
+
+A fixture that interferes gets narrowed or reset; tests are never ordered around it.
+
+## Behaviour, not implementation
+
+- Drive through the public API: handler in, response and stored `Postponement` out. Assert outputs, state changes and observable effects, not which internal function ran.
+- Verify an interaction ("logger called with …") only when the call *is* the behaviour, as for the swallowed-error log lines in `CODING_STANDARDS.md`.
+- Sociable tests: real domain module, real `MemorySessionStore`, real translations; doubles only at slow or external boundaries (click-tt.ch fetch, clock).
+- Name the test after the behaviour (`rejects a vote after the postponement is confirmed`), not the function.
+
+## Cheapest level that gives the evidence
+
+A browser test (e2e, Vitest browser project) costs orders of magnitude more than a unit test and its red only says "somewhere in the stack". If a unit test can provide the evidence, write the unit test.
+
+- **Unit level**: business rules, validation, branching, edge cases, error mapping, formatting, status transitions, the error-path matrix.
+- **Browser level** only for what needs a real browser or the full stack: one happy-path journey per feature and a few likely error paths (`AGENTS.md`), HTMX wiring, focus, layout, a11y, client-side JS.
+- **Logic reachable only through the UI is a design smell**: extract it into a pure function and unit-test it. An existing browser test whose evidence a unit test can provide moves down.
+- **"Nothing happens" is not a browser test.** Asserting an absence (no dialog, no request, no error) waits out a timeout on every green run and passes vacuously when the effect is merely late. Test the guard (`canChangeDatesAndPlayers`, the handler's rejection) in a unit test. If it must stay e2e, anchor to a positive signal that comes *after* (status message, re-rendered section), then assert the absence once, without a fixed wait or a raised timeout.
+
+## Fixture locations
+
+| What                              | Where                                                         |
+|-----------------------------------|---------------------------------------------------------------|
+| Model fixture builders            | `src/lib/__test-utils__/builders.ts` (+ `builders.spec.ts`)   |
+| Mock `App`/`Context` for handlers | `src/lib/__test-utils__/create-app.ts`                        |
+| click-tt.ch HTML fixtures         | `src/lib/__fixtures__/` (refresh: `app-update-test-fixtures`) |
+| e2e Page Objects and helpers      | `e2e-tests/pages/`, `e2e-tests/*.ts`                          |
+
+New fixtures and builders go there; a stray you touch moves there. A fixture that fits none of these: ask the user and record the answer in this table.
 
 ## Fixture builders are the single source of truth
 
@@ -28,6 +82,9 @@ Model test data comes from the deep-merge partial builders in
   const session = aSession({players: [aPlayer({teamId: 'away'})], proposedDates: [aProposedDate()]});
   ```
 
+- **Defaults are complete, valid and deterministic**: fixed ids and dates, no `now()` or randomness.
+- **Business cases get a named builder.** When a test needs a rule-driven state (a Confirmed postponement, a team that has voted on every date), add a function beside the base builder (`aConfirmedSession(overrides)`) that sets every field the domain rules tie together. A test that sets many fields by hand to reach a state signals a missing case. Each case function gets its own test in `builders.spec.ts`, so a changed rule fails there and not in dozens of consumers.
+- A test shows only the fields it asserts on; the builder supplies the rest.
 - **Any model change must update the builders in lockstep.**
   `builders.spec.ts` asserts every required field is present, so builder drift breaks compilation across every consumer. Update `builders.ts` (and its spec)
   in the same change as the model.
@@ -83,7 +140,9 @@ All Playwright tests use Page Object classes from `e2e-tests/pages/`:
 | `JoinPage`   | `/join/:id/:team?token=` | `goto(href)`, `join(name)`, `castVote(index, vote)`, `setAllVotes(vote)`, `voteForm`, `voteSummarySection()`, `voteSummaryTable()`, `voteRadio(vote)` |
 | `ScrapePage` | `/create/scrape`         | `goto()`, `pickLeague(name)`, `pickGroup(name)`, `pickTeam(name)`, `clickBack()`, `matchRow(filter)`                                                  |
 
-**Cross-page workflows** use `EditPage.createSession(page, name?, dates?)` — a static factory that navigates `/ → /create → /edit/:id`, returns `{session, editPage}`.
+**Cross-page workflows** use `EditPage.createSession(page, dates?)`: a static factory that mints a Postponement through the scrape wizard (fixture mode) and lands on `/edit/:id`; with dates it also returns the sharing links as `{session, editPage}`.
+
+**e2e setup goes through the UI, deliberately.** The usual rule (create precondition data through an API, log in once and reuse the session) targets login cost and long create forms. PostPony has neither: no login exists (ADR-0002), creation is a few clicks against fixtures, and the server mints a unique id per Postponement, so parallel tests never share data. Keep `createSession` as the setup path. Each test creates its own Postponement and never reuses another test's.
 
 **Manual instantiation** per test — no Playwright fixtures for page objects:
 
@@ -97,8 +156,7 @@ await editPage.addProposedDate('2026-03-05T20:00');
 - Import `test`/`expect` from `./fixtures` (not `@playwright/test`) to get the `toBeAccessible` matcher. Every test in the suite calls `await expect(page).toBeAccessible()` at a stable UI state; it runs axe with the full WCAG 2.0/2.1/2.2 A+AA tag set and fails on any violation.
 - Add `{page}` to the test's destructured parameters when you need a page for a page object or direct assertion. The matcher always receives the current page.
 - Call `expect(page).toBeAccessible()` after all assertions have settled (modals closed, HTMX swaps complete, scroll done) — it captures whatever is on screen.
-- **Prefer a11y selectors everywhere.** Use `getByRole`, `getByLabel`,
-  `getByAltText` and `getByTitle` over CSS/id locators.
+- **Locate and assert like a user or screen reader**: role and name first, CSS last. Any test that locates or asserts on DOM elements: read `references/ui-testing.md`.
 
 ### beer.css radio/checkbox gotcha
 
@@ -147,7 +205,7 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 
 ### Coverage report gotcha
 
-- The coverage gate is **>= 90% for all metrics** (statements, branches, functions, lines) on a full `npm run test`. When a change drops a metric below the gate, close the gap with tests for the changed code before committing — not by chasing unrelated legacy files.
+- The coverage gate is **>= 95% for all metrics** (statements, branches, functions, lines) on a full `npm run test`. When a change drops a metric below the gate, close the gap with tests for the changed code before committing — not by chasing unrelated legacy files.
 - Judge per-file coverage from a **full** `npm run test` (v8/lcov/HTML report). The istanbul **text** reporter silently drops subdirectory groups that are fully covered in a single file (e.g. `src/lib/middleware/language.ts` at 100% vanished from the text table but shows in `coverage/lcov.info` and the HTML report). The `lcov` and `html` reporters are authoritative.
 - A `--coverage` run limited to one spec reports a misleading global percentage (coverage `all` semantics) — don't infer per-file coverage from it.
 

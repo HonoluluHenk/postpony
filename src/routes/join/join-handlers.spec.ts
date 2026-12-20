@@ -330,6 +330,20 @@ describe('join handlers', () => {
         .toContain(`/join/${session.id}/home`);
     });
 
+    test('redirects to step 1 when no player id is given', async () => {
+      const session = await seedSession({players: [aPlayer()], proposedDates: [aProposedDate()]});
+      const app = createApp({
+        params: {id: session.id, team: 'home'},
+        queries: {token: TOKEN},
+      });
+      await app.store.save(session, 0);
+
+      const response = await handleJoinVoteGet(app);
+
+      expect(response.headers.get('Location'))
+        .toBe(`/join/${session.id}/home?token=${TOKEN}`);
+    });
+
     test('preserves the pending vote in the redirect when the player is unknown', async () => {
       const session = await seedSession({proposedDates: [aProposedDate()]});
       const app = createApp({

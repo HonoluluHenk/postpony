@@ -377,7 +377,10 @@ describe('OpponentPage head', () => {
   }
 
   it('makes the confirmed date the only h1, with the match-up beneath, when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+    }))));
 
     expect(h1s(html))
       .toEqual(['Tu September 1 8:00 PM 2026']);
@@ -461,8 +464,31 @@ describe('OpponentPage head', () => {
       .toContain('<span class="date-num">September 1</span>');
   });
 
+  it('renders an empty match-up when the team names are unknown', () => {
+    const session = {
+      ...headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}),
+      homeTeam: undefined,
+      guestTeam: undefined,
+    };
+
+    const html = renderToString(OpponentPage(pageProps(session)));
+
+    expect(html)
+      .toContain('<p class="edit-head-matchup"> vs </p>');
+  });
+
+  it('titles the document "Opponent captain" when no title is given', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}), 'en-US', {title: undefined})));
+
+    expect(html)
+      .toContain('<title>Opponent captain');
+  });
+
   it('falls back to the opponent team name when the confirmed date is missing', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'gone'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'gone',
+    }))));
 
     expect(h1s(html))
       .toEqual(['Thun']);

@@ -1,7 +1,10 @@
 [tools]
 mkcert = "1"
 node = "26"
+"npm:@colbymchenry/codegraph" = "1.6.7"
 "npm:github:AdrianKrebs/design-slop-cop" = "e2fab6ce71ac5aef06663205d245a5b7ed96da75"
+# sqld, which `turso dev` starts for the Worker smoke test's local database
+libsql-server = "0.24.32"
 sqlite = "latest"
 turso = "latest"
 

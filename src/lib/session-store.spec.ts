@@ -127,6 +127,14 @@ describe('normalize', () => {
       .toHaveProperty('venueOccupancyLimit');
   });
 
+  test('reads a row without proposed dates as having none', () => {
+    const raw = legacySession();
+    delete raw['proposedDates'];
+
+    expect(normalize(raw).proposedDates)
+      .toEqual([]);
+  });
+
   test('defaults secrets to empty string when neither legacy nor modern fields exist', () => {
     const session = normalize(legacySession({
       organizerPasswordHash: undefined,
@@ -463,6 +471,14 @@ describe('SqliteSessionStore migrate()', () => {
 });
 
 describe('SqliteSessionStore', () => {
+  test('builds a remote (non-file) client lazily and surfaces a bad URL at first use', async () => {
+    const store = new SqliteSessionStore('libsql://db.invalid?unknown=1');
+
+    await expect(store.get('any'))
+      .rejects
+      .toThrow(/URL_PARAM_NOT_SUPPORTED/);
+  });
+
   test('migrates a stale row once on get and persists it', async () => {
     const url = tempDbUrl();
     const store = new SqliteSessionStore(url);
@@ -567,6 +583,18 @@ describe('SqliteSessionStore', () => {
 
     expect((await store.get(session.id))?.session.proposedDates[0]?.venueOccupancyLimit)
       .toBe(2);
+  });
+});
+
+describe('MemorySessionStore.migrate', () => {
+  test('needs no schema setup and leaves stored sessions readable', async () => {
+    const store = new MemorySessionStore();
+    await store.save(currentSession(), 0);
+
+    await store.migrate();
+
+    expect((await store.get('current-1'))?.session)
+      .toEqual(currentSession());
   });
 });
 

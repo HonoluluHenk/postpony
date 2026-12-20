@@ -152,7 +152,10 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
   }
   const res = await fetch(url, {
     headers: {
-      'User-Agent': 'PostPony/1.0 (game rescheduler)',
+      // click-tt.ch's Akamai bot filter answers 403 to an anonymous User-Agent;
+      // one that names a contact URL passes (measured 2026-12-20, risk R4).
+      'User-Agent': 'PostPony/1.0 (+https://spielverlegung.date)',
+      'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
       'Accept-Language': 'de,en;q=0.8',
     },
   });

@@ -13,30 +13,33 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 
 * Answer in caveman voice: load the `caveman` skill at session start.
 * Keep everything strongly typed (not "stringly").
-* Keep coverage >= 90% for all metrics
+* **Coding standards**: before writing or reviewing production code, read `CODING_STANDARDS.md` (errors and logging, seams, immutability, control flow, trust boundaries, change-proof types, design, architecture). Testing rules: the `app-testing` skill.
+* Keep coverage >= 95% for all metrics
 * Implement E2E tests for the happy path and some likely error-paths
 * In E2E-Tests: test what the user or screenreader sees. Test behavior. Avoid CSS selectors if alternatives exist.
 * Whe implementing issues: use subagents and commit after each issue
 * **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`).
+* **Quality gates narrow to wide**: run the spec file covering the change and lint on the changed files first (`npx vitest run <path>`, `npx eslint <file>`); widen to the feature folder, then the full `npm run verify` once green. Stop at the first red and fix it. The full gate runs once, before finishing.
 * **Stop what you start**: start servers through their npm script (table below) as `setsid npm run <script> &`; that PID heads a process group. Stop it with `kill -- -<PID>`: killing the npm PID alone leaves the server running. Done when the port no longer listens (`ss -ltn`). Never kill by name. This applies to subagents too.
+* **Stuck on a bug**: after two refuted hypotheses or two fixes that left the symptom red, hand it to the `app-debug-hard-problems` agent.
 * htmx `defaultSwapStyle` is 'outerHTML'
 * **Always** ask questions using the `question` or `ask_user` tool (whichever is available).
 * When writing instructions for users, be informal (esp. in german: use "du" instead of "sie").
 
 ## Quick reference
 
-| Command                | What it does                                                                                                               |
-|------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `npm run dev`          | Dev server with fixtures on port 3000                                                                                      |
-| `npm run dev:live`     | Dev server against live click-tt.ch                                                                                        |
-| `npm run db:dev`       | Ephemeral local Turso (`turso dev`) on `WORKER_DEV_DB_PORT`; needed by `worker:dev`                                        |
-| `npm run worker:dev`   | Cloudflare Worker dev server on `WORKER_DEV_PORT`, against `db:dev` (never a real DB)                                      |
-| `npm run worker:smoke` | Build the Worker, run it against an ephemeral local DB, check key responses (CI runs it before every deploy)               |
-| `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                                        |
-| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                           |
-| `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host` |
-| `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                              |
-| `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                   |
+| Command                | What it does                                                                                                                  |
+|------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `npm run dev`          | Dev server with fixtures on port 3000                                                                                         |
+| `npm run dev:live`     | Dev server against live click-tt.ch                                                                                           |
+| `npm run db:dev`       | Ephemeral local Turso (`turso dev`) on `WORKER_DEV_DB_PORT`; needed by `worker:dev`                                           |
+| `npm run worker:dev`   | Cloudflare Worker dev server on `WORKER_DEV_PORT`, against `db:dev` (never a real DB)                                         |
+| `npm run worker:smoke` | Build the Worker, run it against an ephemeral local DB, check key responses (CI runs it before every deploy)                  |
+| `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                                           |
+| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                              |
+| `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host`    |
+| `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                                 |
+| `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                      |
 | `npm run release`      | Verify gate, version bump, `vX.Y.Z` tag; prints the push commands. Deploys run in CI only: `main` → staging, tag → production |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
@@ -121,7 +124,7 @@ Dual-password: organizer password (edit access) + invitation password (join acce
 
 ## Skills tooling
 
-Third-party skills in `.agents/skills/` are installed with the `skills.sh` CLI (`npx skills`) and pinned in the committed `skills-lock.json`; project-authored skills there are not in the lock.
+Third-party skills in `.agents/skills/` are installed with the `skills.sh` CLI (`npx skills`) and pinned in the committed `skills-lock.json`; project-authored skills there are not in the lock and carry the `app-` prefix (`app-testing`), so they never clash with an installed skill.
 
 ## Agent skills
 
@@ -144,3 +147,16 @@ The rules for pages, views and UI text live in `docs/ux-guidelines.md`. Apply th
 ### Architecture docs
 
 Architecture documentation lives in `docs/arc42/` (12 sections + index). When you change code, update the matching arc42 sections and bump the "last verified against commit" line in `docs/arc42/README.md` — see the `app-arc42-docs` skill for the change→section mapping.
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+
+OpenCode puts the MCP server's key in front of each tool's name, so it lists this tool as `codegraph_codegraph_explore` where other agents list `codegraph_explore`; if the server is registered under another key, that key replaces the first `codegraph_`.
+<!-- CODEGRAPH_END -->

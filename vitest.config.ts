@@ -19,13 +19,13 @@ export default defineConfig({
         // import, so it is not unit-testable; the e2e suite boots it end-to-end.
         'src/index.ts',
       ],
-      // Every module must clear 90% in all four metrics; a regression fails
+      // Every module must clear 95% in all four metrics; a regression fails
       // `npm run test` (and therefore `npm run verify`).
       thresholds: {
-        statements: 90,
-        branches: 90,
-        functions: 90,
-        lines: 90,
+        statements: 95,
+        branches: 95,
+        functions: 95,
+        lines: 95,
         perFile: true,
       },
     },

@@ -285,8 +285,8 @@ export class SqliteSessionStore implements SessionStore {
     if (!data['id'] || !data['clubId']) {
       return undefined;
     }
-    const version = Number(row['version'] ?? 0);
-    const storedSchema = Number(row['schema_version'] ?? 0);
+    const version = Number(row['version']);
+    const storedSchema = Number(row['schema_version']);
     const migrated = migrateStoredData(data, storedSchema);
     if (migrated.schemaVersion !== storedSchema) {
       // Guarded on schema_version so a concurrent current-shape write is never
