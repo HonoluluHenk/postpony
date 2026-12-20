@@ -221,6 +221,18 @@ function parsePickerDate(value, dateFormat) {
 }
 
 /**
+ * A `data-*` ISO date (`yyyy-MM-dd`) as a local Date at the given time of day.
+ * @param {string | undefined} isoDate
+ * @param {number} hours
+ * @param {number} minutes
+ * @returns {Date | undefined} undefined without a value
+ */
+function isoDayAt(isoDate, hours, minutes) {
+  const [year, month, day] = (isoDate ?? '').split('-').map(Number);
+  return day ? new Date(year, month - 1, day, hours, minutes) : undefined;
+}
+
+/**
  * Progressively enhances an input with an air-datepicker calendar. The picker
  * opens only via the explicit calendar button (never on focus) and writes the
  * locale's token format. `showTime` controls whether a time picker is included
@@ -234,8 +246,9 @@ export function initDatePicker(input, button, config) {
   if (!input || !locale) return;
   pruneDetachedPickers();
   const showTime = config?.showTime ?? false;
-  // `data-max-date` (ISO date) caps the calendar; the whole last day stays pickable.
-  const [maxYear, maxMonth, maxDay] = (input.dataset.maxDate ?? '').split('-').map(Number);
+  // `data-min-date`/`data-max-date` (ISO dates) bound the calendar; both end days stay pickable whole.
+  const minDate = isoDayAt(input.dataset.minDate, 0, 0);
+  const maxDate = isoDayAt(input.dataset.maxDate, 23, 59);
 
   mountPicker(
     input,
@@ -252,7 +265,8 @@ export function initDatePicker(input, button, config) {
       position: 'top center',
       // The vendor default wraps the year in <i>, which BeerCSS renders in the icon font.
       navTitles: {days: 'MMMM yyyy'},
-      ...(maxDay ? {maxDate: new Date(maxYear, maxMonth - 1, maxDay, 23, 59)} : {}),
+      ...(minDate ? {minDate} : {}),
+      ...(maxDate ? {maxDate} : {}),
     },
   );
 }

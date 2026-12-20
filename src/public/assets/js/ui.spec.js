@@ -1157,16 +1157,25 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
     expect(fakeInstances[0].opts.maxDate).toEqual(new Date(2027, 1, 11, 23, 59));
   });
 
+  it('starts the single-date picker at today', () => {
+    const {input} = installSinglePickerDom();
+    input.dataset.minDate = '2026-08-25';
+    initProposedDateTimePicker();
+    // The whole first day stays pickable, from its first minute.
+    expect(fakeInstances[0].opts.minDate).toEqual(new Date(2026, 7, 25));
+  });
+
   it('titles the calendar with plain text, not the vendor <i> year (BeerCSS draws <i> as an icon)', () => {
     installSinglePickerDom();
     initProposedDateTimePicker();
     expect(fakeInstances[0].opts.navTitles).toEqual({days: 'MMMM yyyy'});
   });
 
-  it('leaves the picker uncapped without a max date', () => {
+  it('leaves the picker unbounded without a min or max date', () => {
     installSinglePickerDom();
     initProposedDateTimePicker();
     expect(fakeInstances[0].opts.maxDate).toBeUndefined();
+    expect(fakeInstances[0].opts.minDate).toBeUndefined();
   });
 
   let realAirDatepicker;

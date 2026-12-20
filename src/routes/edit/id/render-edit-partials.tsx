@@ -116,6 +116,7 @@ export function buildEditPartialsData(
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindowEnded(session.originalMatchDateTime, today),
     planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today).toString(),
+    today: today.toString(),
     ...buildTeamVotesView(session, locale),
   };
 }

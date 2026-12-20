@@ -178,6 +178,26 @@ test.describe('Organizer page: Draft', () => {
       .toHaveCount(1);
   });
 
+  test('a single date in the past is refused at the field', async ({page}) => {
+    const {editPage} = await EditPage.createSession(page);
+
+    // Any day before today is past for good, so the test needs no pinned clock.
+    await editPage.proposedDateTimeInput.fill('01/05/2026 08:00 pm');
+    await editPage.addProposedDateButton.click();
+
+    await expect(page.getByRole('alert')
+      .filter({hasText: 'Date must be today or later'}))
+      .toBeVisible();
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveAccessibleDescription('Date must be today or later');
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveAttribute('aria-invalid', 'true');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(0);
+    await expect(page)
+      .toBeAccessible();
+  });
+
   test('after the 4-week window of a long-past match, a note replaces the add forms', async ({page}) => {
     // The first fixture match (29.08.2026) is long past: its window ended on 26.09.2026.
     const scrapePage = await new ScrapePage(page)

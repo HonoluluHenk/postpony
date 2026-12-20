@@ -26,6 +26,15 @@ export function planningWindowEnded(originalMatchDateTime: string | undefined, t
   return Temporal.PlainDate.compare(planningWindowEnd(originalMatchDateTime, today), today) <= 0;
 }
 
+/**
+ * A proposed day must be today or later: the one copy of the rule, read by
+ * Generate's From and the single date. It compares days, not times, so a time
+ * earlier today still passes (the generator itself skips slots already past).
+ */
+export function isBeforeToday(day: Temporal.PlainDate, today: Temporal.PlainDate): boolean {
+  return Temporal.PlainDate.compare(day, today) < 0;
+}
+
 /** Maximum number of (weekday, hh, mm) tuples processed per call. Exported so
  *  the handler and the section re-use one cap value rather than mirror a
  *  literal. The server's enforcement is the security-relevant check; this is
