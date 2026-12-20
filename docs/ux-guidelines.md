@@ -76,7 +76,7 @@ Built on the Organizer page; reuse them when another page needs the same job don
 - **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count.
 - **Bookmark line:** one sentence with an icon copy button, under the head.
 - **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link.
-- **Section heading with its action:** the `h2` and its secondary action on one line ("Proposed dates" + "Add dates"); list actions follow under it.
+- **Section heading with its action:** the `h2` and its secondary action share a line ("Proposed dates" + "Add dates"); where both don't fit (German at 390 px), the action wraps under the heading. List actions follow under it.
 - **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, exception chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
 - **Unavailable reason:** one sentence above the list, rendered only while at least one row's action is disabled; the disabled buttons point at it with `aria-describedby`.
 - **Hidden item:** flat (no card fill), greyed, marked "Hidden" when the user hid it themselves.

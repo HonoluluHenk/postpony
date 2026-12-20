@@ -485,9 +485,11 @@ test.describe('Postponement Editing', () => {
   test('should maintain accessibility on the editing interface', async ({page}) => {
     await expect(page)
       .toBeAccessible();
-    // Language selector is a ≥24px tap target with explicit colors.
-    await expect(page.locator('#language-select'))
-      .toHaveCSS('min-height', '24px');
+    // Language selector is a ≥24px tap target (WCAG 2.5.8).
+    const languageSelect = await page.getByRole('combobox', {name: 'Language selection'})
+      .boundingBox();
+    expect(languageSelect?.height)
+      .toBeGreaterThanOrEqual(24);
   });
 
   test('maintains accessibility on the edit page with votes visible', async ({page}) => {

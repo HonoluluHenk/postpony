@@ -494,7 +494,7 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
           {t('proposed_dates_generate_button')}
         </button>
       </div>
-      {props.error ? <p class="error mt-2" role="alert">{props.error}</p> : null}
+      {props.error ? <p class="error-text mt-2" role="alert">{props.error}</p> : null}
       {typeof props.successCount === 'number' && props.successCount > 0 ? (
         <div class="mt-2">
           <i aria-hidden="true">check_circle</i>
@@ -687,8 +687,8 @@ export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
           </div>
         ) : null}
       </div>
-      {props.refreshError ? <p class="error mt-2" role="alert">{props.t('clash_check_refresh_failed')}</p> : null}
-      {props.clashDataStale && !props.refreshError ? <p class="error mt-2"
+      {props.refreshError ? <p class="error-text mt-2" role="alert">{props.t('clash_check_refresh_failed')}</p> : null}
+      {props.clashDataStale && !props.refreshError ? <p class="error-text mt-2"
                                                         role="alert">{props.t('clash_data_stale')}</p> : null}
 
       {!confirmed && visibleDates.length > 1 ? <SortControl sort={sort} t={props.t}

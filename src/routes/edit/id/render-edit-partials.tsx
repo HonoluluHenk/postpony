@@ -2,7 +2,15 @@ import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import type { Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates, type VoteTally } from '../../../lib/postponement';
-import { formatProposedDateDisplay, formatProposedDateDisplayShort } from '../../../lib/temporal-utils';
+import { Temporal } from '@js-temporal/polyfill';
+import { MAX_FORWARD_WEEKS_FROM_ORIGINAL } from '../../../lib/proposed-dates-generator';
+import {
+  formatIsoToDateOnlyLocaleTokens,
+  formatIsoToLocaleTokens,
+  formatProposedDateDisplay,
+  formatProposedDateDisplayShort,
+  nowPlainDateTimeIso,
+} from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
 import { ErrorContainer } from '../../partials/error-container';
 import { currentSortParam, type DateSort } from '../../partials/sort-control';
@@ -12,6 +20,45 @@ import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { buildOwnTeamView } from './own-team-view';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
+
+/**
+ * Locale-token defaults for the generator's From/To fields: today and
+ * today+4w, or (when an anchor exists) the original match + 4 weeks. Mirrors
+ * the edit-page GET prefill so every partial re-render of the generator keeps
+ * a populated (never empty) range.
+ */
+function defaultGeneratorDateRange(
+  locale: AppLocale,
+  originalMatchDateTime: string | undefined,
+): {
+  fromDate: string;
+  toDate: string
+}
+{
+  const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
+  const fromDate = formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale);
+  const toDateRaw = originalMatchDateTime !== undefined
+                    ? Temporal.PlainDate.from(originalMatchDateTime)
+                      .add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL})
+                    : todayDate.add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL});
+  const toDate = formatIsoToDateOnlyLocaleTokens(toDateRaw.toString(), locale);
+  return {fromDate, toDate};
+}
+
+/**
+ * The add forms' start values: the single date at the original match time and
+ * the generator range. The initial render and every partial use them, so a
+ * swap never empties a field the page first showed filled.
+ */
+export function addFormDefaults(
+  session: Postponement,
+  locale: AppLocale,
+): Pick<EditPageProps, 'proposedDateTime' | 'fromDate' | 'toDate'> {
+  return {
+    proposedDateTime: session.originalMatchDateTime ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale) : '',
+    ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
+  };
+}
 
 /**
  * Shared shape for the edit page and the HTMX partials: the session-derived display
@@ -129,6 +176,7 @@ export function renderEditPartials(
   const props: EditPageProps = {
     ...app.view,
     ...data,
+    ...addFormDefaults(session, app.locale),
     ...extra,
     session,
     title: app.t('edit_postponement_title', {name: session.name}),

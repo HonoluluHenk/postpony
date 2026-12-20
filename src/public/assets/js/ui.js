@@ -179,7 +179,10 @@ function mountPicker(input, button, options) {
     selectedDates,
   });
   try {
-    picker = build(input.value ? [input.value] : []);
+    // A date picker gets the value parsed in the locale's token order; handing
+    // it the string lets `Date` read 11.02.2027 as November 2.
+    const selected = options.dateFormat ? parsePickerDate(input.value, options.dateFormat) : input.value;
+    picker = build(selected ? [selected] : []);
   } catch {
     // ponytail: an unparseable echoed value (validation error) must not kill
     // the picker; retry without a selection so it still opens for picking.
@@ -193,6 +196,26 @@ function mountPicker(input, button, options) {
     };
   }
   pickerInstances.set(input, agent);
+}
+
+/**
+ * Parses a field's locale token value (`dd.MM.yyyy[ HH:mm]` or
+ * `MM/dd/yyyy[ hh:mm aa]`) into a local Date, mirroring the server grammar.
+ * Returns undefined for an empty, unparseable or impossible value.
+ * @param {string} value
+ * @param {string} dateFormat - the locale's date tokens; day-first when it starts with `dd`
+ * @returns {Date | undefined}
+ */
+function parsePickerDate(value, dateFormat) {
+  const [datePart = '', ...timeParts] = value.trim().split(/\s+/);
+  const match = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(datePart);
+  if (!match) return undefined;
+  const [first, second, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const [day, month] = dateFormat.startsWith('dd') ? [first, second] : [second, first];
+  const time = timeParts.length > 0 ? parseTimeToken(timeParts.join(' '), resolveClock24()) : {h: 0, m: 0};
+  if (!time) return undefined;
+  const date = new Date(year, month - 1, day, time.h, time.m);
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : undefined;
 }
 
 /**

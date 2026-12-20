@@ -858,6 +858,9 @@ describe('edit handlers', () => {
       expect(html)
         .not
         .toContain('dates added<');
+      // The single-date form keeps the start value it has in the initial render.
+      expect(html)
+        .toMatch(/id="proposedDateTime" name="proposedDateTime" value="(09\/02\/2026 04:00 pm|02\.09\.2026 16:00)"/);
     });
 
     test('tuple branch over-cap POST: 15 times are rejected at the handler seam rather than truncated', async () => {

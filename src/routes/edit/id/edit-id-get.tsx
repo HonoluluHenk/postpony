@@ -1,9 +1,7 @@
 import type { App } from '../../../app';
-import { formatIsoToLocaleTokens } from '../../../lib/temporal-utils';
 import { EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest, requireOrganizerCaptain } from './edit-auth';
-import { defaultGeneratorDateRange } from './proposed-dates-post';
-import { buildEditPartialsData, renderEditGridPartial } from './render-edit-partials';
+import { addFormDefaults, buildEditPartialsData, renderEditGridPartial } from './render-edit-partials';
 import { currentSortParam } from '../../partials/sort-control';
 
 export const handleEditGet = async (app: App): Promise<Response> => {
@@ -18,11 +16,6 @@ export const handleEditGet = async (app: App): Promise<Response> => {
   const organizerPassword = organizerPasswordFromRequest(app);
   const locale = app.locale;
 
-  const originalMatchDateTime = session.originalMatchDateTime
-                                ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
-                                : '';
-
-  const {fromDate, toDate} = defaultGeneratorDateRange(locale, session.originalMatchDateTime);
   const sort = currentSortParam(app);
 
   const props: EditPageProps = {
@@ -31,9 +24,7 @@ export const handleEditGet = async (app: App): Promise<Response> => {
     session,
     organizerPassword,
     currentUrl: app.currentUrl(),
-    proposedDateTime: originalMatchDateTime,
-    fromDate,
-    toDate,
+    ...addFormDefaults(session, locale),
     ...buildEditPartialsData(session, locale, sort),
   };
 

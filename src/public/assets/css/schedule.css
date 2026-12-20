@@ -636,6 +636,8 @@
     gap: var(--space-1);
     min-width: 24px;
     min-height: 24px;
+    /* BeerCSS labels are 12 px; the options read at the size of their "Sort by" label. */
+    font-size: var(--font-size-sm);
     cursor: pointer;
   }
 
@@ -898,8 +900,26 @@
          The 2rem bottom margin is room for an error line; keep it only there. */
       margin-block: 0;
 
+      /* The error takes room under its field (it wraps in the narrow date
+         fields) instead of BeerCSS's absolute line, which ran over the next
+         field's label. */
       &.invalid {
-        margin-block-end: var(--space-4);
+        block-size: auto;
+
+        > input {
+          block-size: var(---size);
+        }
+
+        > .error {
+          position: static;
+          transform: none;
+          display: block;
+          padding-inline: var(--space-4) 0;
+        }
+
+        > .picker-btn {
+          inset-block-start: calc(var(---size) / 2);
+        }
       }
     }
 

@@ -1040,6 +1040,37 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     expect(fakeInstances[0].shows).toBe(1);
   });
 
+  it('selects a day-first German value as that day, not as a month (11.02.2027 is 11 February)', () => {
+    window.AirDatepickerLocale['de-CH'] = {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'Stunden', minutes: 'Minuten'};
+    document.documentElement.lang = 'de-CH';
+    const {input, button} = installPickerDom();
+    input.value = '11.02.2027';
+
+    initDatePicker(input, button);
+
+    const [selected] = fakeInstances[0].opts.selectedDates;
+    expect([selected.getFullYear(), selected.getMonth() + 1, selected.getDate()]).toEqual([2027, 2, 11]);
+  });
+
+  it('selects a 12-hour value with its time (01/14/2027 08:30 pm)', () => {
+    const {input, button} = installPickerDom();
+    input.value = '01/14/2027 08:30 pm';
+
+    initDatePicker(input, button, {showTime: true});
+
+    const [selected] = fakeInstances[0].opts.selectedDates;
+    expect([selected.getMonth() + 1, selected.getDate(), selected.getHours(), selected.getMinutes()]).toEqual([1, 14, 20, 30]);
+  });
+
+  it('selects nothing for an unparseable or impossible value', () => {
+    const {input, button} = installPickerDom();
+    input.value = '02/31/2027';
+
+    initDatePicker(input, button);
+
+    expect(fakeInstances[0].opts.selectedDates).toEqual([]);
+  });
+
   it('destroys previous instance on re-init (HTMX swap)', () => {
     const {input, button} = installPickerDom();
     initDatePicker(input, button);

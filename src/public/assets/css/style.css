@@ -278,9 +278,14 @@
   /* Language selector: a comfortable tap target with explicit colors, so the
      native select stays legible on Windows dark-mode browsers. */
   #language-select {
-    min-height: 24px;
+    min-height: 2rem;
+    padding-inline: var(--space-2);
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-control);
     background-color: var(--surface);
     color: var(--on-surface);
+    font: inherit;
+    font-size: var(--font-size-sm);
   }
 
   /* ------------------------------------------------------------------

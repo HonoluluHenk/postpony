@@ -109,6 +109,28 @@ test.describe('Organizer page: Draft', () => {
       .toContain('Generate');
   });
 
+  test('in German, Generate works with its default range (the To date keeps day before month)', async ({page}) => {
+    await EditPage.createSession(page);
+    const germanUrl = new URL(page.url());
+    germanUrl.searchParams.set('lang', 'de-CH');
+    await page.goto(germanUrl.toString());
+    const generator = page.getByRole('form', {name: 'Mehrere Termine vorschlagen'});
+
+    // The server sends the original match + 4 weeks; the date picker must not
+    // read 11.02.2027 as November 2.
+    await expect(generator.getByLabel('Bis', {exact: true}))
+      .toHaveValue('11.02.2027');
+
+    await generator.getByRole('textbox', {name: 'Uhrzeit (Sa)'})
+      .fill('20:00');
+    await generator.getByRole('button', {name: 'Generieren', exact: true})
+      .click();
+
+    await expect(page.getByRole('paragraph')
+      .filter({hasText: /\d+ Termine hinzugefügt/}))
+      .toBeVisible();
+  });
+
   test('deleting the last date returns to Draft without a reload', async ({page}) => {
     const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     await markDocument(page);

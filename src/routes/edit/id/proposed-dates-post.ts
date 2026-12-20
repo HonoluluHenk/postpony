@@ -27,30 +27,6 @@ import { runEditCommand } from './run-edit-command';
 const TUPLE_DISCRIMINATOR = 'tuple';
 const VENUE_OCCUPANCY_LIMIT_INPUTS = ['', '1', '2', '3', '4'] as const;
 
-/**
- * Locale-token defaults for the generator's From/To fields: today and
- * today+4w, or (when an anchor exists) the original match + 4 weeks. Mirrors
- * the edit-page GET prefill so every partial re-render of the generator keeps
- * a populated (never empty) range.
- */
-export function defaultGeneratorDateRange(
-  locale: App['locale'],
-  originalMatchDateTime: string | undefined,
-): {
-  fromDate: string;
-  toDate: string
-}
-{
-  const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
-  const fromDate = formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale);
-  const toDateRaw = originalMatchDateTime !== undefined
-                    ? Temporal.PlainDate.from(originalMatchDateTime)
-                      .add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL})
-                    : todayDate.add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL});
-  const toDate = formatIsoToDateOnlyLocaleTokens(toDateRaw.toString(), locale);
-  return {fromDate, toDate};
-}
-
 function organizerQuery(app: App): string {
   return app.query('organizerPassword') ?? '';
 }
@@ -468,7 +444,6 @@ function handleSingleSubmit(
             proposedDateTime: rawDateTime,
             error: errors.fields['proposedDateTime'],
             globalError: errors.fields['venueNumber'] ?? errors.global,
-            ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
           }), {status: 400});
         }
         return app.redirect(`/edit/${id}?organizerPassword=${organizerQuery(app)}`);
@@ -486,7 +461,6 @@ function handleSingleSubmit(
       extras = {
         addDatesOpen: true,
         success: true,
-        ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
       };
       return updated;
     },
