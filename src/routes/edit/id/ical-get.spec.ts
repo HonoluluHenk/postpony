@@ -89,22 +89,29 @@ describe('handleEditIcalGet', () => {
       .toContain('TENTATIVE');
   });
 
-  test('stays tokenless and carries no vote links or URL property (edit export unchanged)', async () => {
+  // Accepted risk (ticket 42): the route needs no password, so its file hands out the Organizer team's join link.
+  test.each([
+    ['home', 'home-player-pw'],
+    ['away', 'away-player-pw'],
+  ] as const)('links to the join page of the Organizer\'s team (%s), never to the edit page', async (organizerTeam, token) => {
     const session = aSession({
+      organizerTeam,
       status: 'Voting',
       proposedDates: [aProposedDate({id: 'pd-1'})],
     });
     const app = createApp({params: {id: session.id}});
     await app.store.save(session, 0);
 
-    const response = await handleEditIcalGet(app);
-    const body = await response.text();
+    const body = (await (await handleEditIcalGet(app)).text()).replace(/\r\n /g, '');
 
+    const joinUrl = `https://game-scheduler.localhost:3000/join/${session.id}/${organizerTeam}?token=${token}`;
     expect(body)
-      .toContain('UID:pd-1@postpony');
+      .toContain(`URL:${joinUrl}\r\n`);
+    expect(body)
+      .toContain(`<a href="${joinUrl}">Open the postponement</a>`);
     expect(body)
       .not
-      .toContain('URL:');
+      .toContain('/edit/');
     expect(body)
       .not
       .toContain('vote-');

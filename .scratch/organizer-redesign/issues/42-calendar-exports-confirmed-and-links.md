@@ -11,14 +11,14 @@ Decided with the risk named: the Organizer export route (`GET /edit/:id/calendar
 
 **Status:** ready-for-agent
 
-- [ ] Players' export in Confirmed: one event, the confirmed date, no vote links. Outside Confirmed the file is unchanged apart from the link below.
-- [ ] No export file contains a link to `/edit/<id>`, in the plain-text description or the HTML description.
-- [ ] Organizer export: the link leads to the Organizer team's join page (`/join/:id/:team?token=…`). The route stays without a password.
-- [ ] Players' export: the link leads to that team's join page (in Voting the poll link it has today).
-- [ ] The Opponent Captain's export (ticket 40) follows the same rule through the same code path.
-- [ ] The comment in `src/routes/edit/id/ical-get.ts` about the edit page's "public-read model" is corrected: the page needs the Organizer password, the export does not.
-- [ ] Specs for `buildIcal` (no `/edit/` link, the join link per team, confirmed-only for the players' export) and handler specs for the three routes. The existing expectation that the Organizer export stays byte-identical changes with this ticket.
-- [ ] e2e on the join page's Confirmed view: the downloaded file holds one event, the confirmed date.
-- [ ] arc42 sections for the export routes are updated.
+- [x] Players' export in Confirmed: one event, the confirmed date, no vote links. Outside Confirmed the file is unchanged apart from the link below.
+- [x] No export file contains a link to `/edit/<id>`, in the plain-text description or the HTML description.
+- [x] Organizer export: the link leads to the Organizer team's join page (`/join/:id/:team?token=…`). The route stays without a password.
+- [x] Players' export: the link leads to that team's join page (in Voting the poll link it has today).
+- [x] The Opponent Captain's export (ticket 40) follows the same rule through the same code path.
+- [x] The comment in `src/routes/edit/id/ical-get.ts` about the edit page's "public-read model" is corrected: the page needs the Organizer password, the export does not.
+- [x] Specs for `buildIcal` (no `/edit/` link, the join link per team, confirmed-only for the players' export) and handler specs for the three routes. The existing expectation that the Organizer export stays byte-identical changes with this ticket.
+- [x] e2e on the join page's Confirmed view: the downloaded file holds one event, the confirmed date.
+- [x] arc42 sections for the export routes are updated.
 
 Seen on the way, not in scope (for the user to decide): the event summary is hard-coded German ("Verschiebung: …") and the description's "Original match:" is hard-coded English, in every locale.

@@ -29,7 +29,7 @@ export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
     link: {kind: 'joinPage', team: opponentTeam(session)},
-    linkLabels: {open: app.t('ical_open_edit')},
+    linkLabels: {open: app.t('ical_open_postponement')},
   });
   return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});
 };

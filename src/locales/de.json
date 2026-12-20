@@ -56,7 +56,7 @@
   "game_line_untimed": "gegen <%= it.opponent %>, Zeit noch offen",
   "hide_date": "Ausblenden",
   "home_team": "Heim",
-  "ical_open_edit": "Verschiebung öffnen",
+  "ical_open_postponement": "Verschiebung öffnen",
   "ical_open_poll": "Abstimmung öffnen",
   "ical_vote_if_necessary": "Notfalls zusagen",
   "ical_vote_no": "Absagen",

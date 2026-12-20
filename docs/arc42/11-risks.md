@@ -40,6 +40,12 @@ Optimistic locking (ADR-0028) turns a concurrent overwrite into a `ConflictError
 
 The home-club meetings scrape can be inapplicable or fail independently of the two team schedule scrapes. When no fresh occupancy snapshot is available, a Venue Occupancy Limit cannot be enforced and the date remains unchecked; reliability/recovery work is tracked in [the follow-up ticket](../../.scratch/venue-occupancy-reliability/issues/01-venue-occupancy-scrape-reliability.md).
 
+### R8 — The Organizer's calendar export hands out the Organizer team's join link
+
+`GET /edit/:id/calendar.ics` needs no password, and its file links to the Organizer team's join page with that team's player password (§6.5). Risk: anyone who knows the Postponement id gets that team's invitation token and can join and vote as a Participant of the Organizer team. Accepted by the user in ticket 42 ("keep it open, with the join link"); the upgrade path is to require the organizer password on the route.
+
+- **Evidence:** `handleEditIcalGet` in `src/routes/edit/id/ical-get.ts`.
+
 ## 11.2 Technical debt (documentation and code drift)
 
 | Item                                  | Detail                                                               | Ticket                  |
@@ -52,7 +58,7 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | Pre-redesign look on other pages      | Weight 600 left on Opponent Captain and Participant pages; out of the Organizer redesign's scope (header titles are left-aligned on every page since the review fixes) | second redesign phase |
 | Single date not capped by the Planning Window | The single-date form now refuses a date after the window's last day with a field error, like Generate's To cap (`planningWindowEnd`) | fixed, ticket 24 |
 | Single date in the past accepted | The single-date form now refuses a day before today with a field error, like Generate's From (`isBeforeToday`; days, not times: any time today passes) | fixed, ticket 31 |
-| Calendar export links to `/edit/:id` | The Organizer's export and the plain-text description of the Participants' export link to `/edit/:id` without a password; that page answers 403, so the link never works. The Participants' export also still holds every votable date once Confirmed. The Opponent Captain's export already links to its team's join page and holds only the confirmed date (§6.5) | open, ticket 42 |
+| Calendar export links to `/edit/:id` | Every export now links to the join page of the team it was exported for, never to `/edit/:id`; the Participants' export holds only the confirmed date once Confirmed (§6.5) | fixed, ticket 42 |
 | e2e fixture season ends | The default e2e match (14.01.2027) leaves its Planning Window on 11.02.2027; from then on the add forms are hidden and the e2e suite fails. Refresh the fixtures (`app-update-test-fixtures` skill) before then | open, ticket 23 |
 
 ## 11.3 Known ceilings (ponytail markers)

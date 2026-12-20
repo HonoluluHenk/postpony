@@ -56,7 +56,7 @@
   "game_line_untimed": "vs <%= it.opponent %>, time not set",
   "hide_date": "Hide",
   "home_team": "Home team",
-  "ical_open_edit": "Open the postponement",
+  "ical_open_postponement": "Open the postponement",
   "ical_open_poll": "Open the poll",
   "ical_vote_if_necessary": "Vote if necessary",
   "ical_vote_no": "Vote no",

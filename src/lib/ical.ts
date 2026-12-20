@@ -8,8 +8,10 @@ import { resolveVenue, venueLine } from './venues';
 /**
  * The iCal export module: a pure function turning a Postponement into an RFC
  * 5545 `text/calendar` string. One VEVENT per currently votable Proposed Date;
- * the confirmed date is marked CONFIRMED, everything else TENTATIVE. No I/O —
- * handlers load the session, run the guard, and call `buildIcal`.
+ * the confirmed date is marked CONFIRMED, everything else TENTATIVE. Every
+ * export links to the join page of the team it was exported for, never to a
+ * password-protected page. No I/O — handlers load the session, run the guard,
+ * and call `buildIcal`.
  */
 export const ICAL_PRODUCT_ID = '-//PostPony//PostPony//EN';
 
@@ -37,13 +39,11 @@ export interface IcalLinkLabels {
 }
 
 /**
- * Where a file's links lead. Calendar entries get forwarded, so only the
- * Organizer's own export may name a page behind a password.
+ * Where a file's links lead: always a page of the team the file was exported
+ * for, never one behind a password. Calendar entries get forwarded.
  */
 export type IcalLink =
-  /** The Organizer's export: the Organizer page, no `URL:`. */
-  | { kind: 'edit' }
-  /** A result handed to a team: its join page, also as `URL:`. No Vote links. */
+  /** A file handed to a team: its join page, also as `URL:`. No Vote links. */
   | { kind: 'joinPage'; team: Team }
   /** The Players' export: `URL:` is the poll and every date gains its Vote links. */
   | IcalPollLink;
@@ -125,10 +125,8 @@ function eventLines(
     lines.push(`LOCATION:${escapeText(venueLine(venue))}`);
   }
   const page = linkedPage(session, options);
-  if (options.link.kind !== 'edit') {
-    lines.push(`URL:${page}`);
-  }
   lines.push(
+    `URL:${page}`,
     `DESCRIPTION:${escapeText(description(session, options, page, date))}`,
     `X-ALT-DESC;FMTTYPE=text/html:${htmlDescription(session, options, page, date)}`,
     `STATUS:${confirmed ? 'CONFIRMED' : 'TENTATIVE'}`,
@@ -151,11 +149,7 @@ function description(
   const originalMatch = session.originalMatchDateTime
                         ? formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale)
                         : '';
-  const lines = [
-    `Original match: ${originalMatch}`,
-    // The Players' export names the Organizer page in its plain text; its poll link is `URL:`.
-    vote ? editUrl(session, options.baseUrl) : page,
-  ];
+  const lines = [`Original match: ${originalMatch}`, page];
   if (vote) {
     lines.push(`${vote.labels.action}:`);
     for (const [value, label] of [
@@ -223,17 +217,11 @@ function pollLink(options: IcalBuildOptions): IcalPollLink | undefined {
 function linkedPage(session: Postponement, options: IcalBuildOptions): string {
   const {baseUrl, link} = options;
   switch (link.kind) {
-    case 'edit':
-      return editUrl(session, baseUrl);
     case 'joinPage':
       return joinPageUrl(baseUrl, session, link.team);
     case 'poll':
       return pollUrl(session, baseUrl, link);
   }
-}
-
-function editUrl(session: Postponement, baseUrl: string): string {
-  return `${baseUrl}/edit/${session.id}`;
 }
 
 /** The choice-less poll URL behind the calendar app's "Open URL" button. */

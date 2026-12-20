@@ -1,5 +1,6 @@
 import type { App } from '../../app';
-import { buildIcal, icalFilename, icalResponseHeaders } from '../../lib/ical';
+import { buildIcal, confirmedDateOnly, type IcalBuildOptions, icalFilename, icalResponseHeaders } from '../../lib/ical';
+import type { Team } from '../../lib/models';
 import { PostponementRules } from '../../lib/postponement';
 import { requireSessionAndToken, requireTeam } from './join-utils';
 
@@ -9,9 +10,15 @@ import { requireSessionAndToken, requireTeam } from './join-utils';
  * not sensitive and invite links are already shared widely. A bad token is a
  * 403, an unknown session id a 404, and an invalid team a 400.
  *
- * An optional `playerId` that identifies a Participant on this team personalizes
- * every embedded link; a missing or stale id degrades silently to an
- * unpersonalized file so an old subscription keeps producing a usable calendar.
+ * Outside Confirmed the file holds every votable date and links to the team's
+ * poll, with per-date Vote links. An optional `playerId` that identifies a
+ * Participant on this team personalizes every embedded link; a missing or stale
+ * id degrades silently to an unpersonalized file so an old subscription keeps
+ * producing a usable calendar.
+ *
+ * Once Confirmed the file is the result the Confirmed view offers: the
+ * confirmed date alone, linking to the team's join page, without Vote links.
+ * Never a link to the password-protected edit page.
  */
 export const handleJoinIcalGet = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
@@ -20,15 +27,34 @@ export const handleJoinIcalGet = async (app: App): Promise<Response> => {
   const playerId = app.query('playerId') ?? '';
   const knownPlayer = session.players.some((p) => p.id === playerId && p.teamId === team);
 
-  const body = buildIcal(session, {
+  const links = session.status === 'Confirmed'
+                ? resultLinks(app, team)
+                : pollLinks(app, team, token, knownPlayer ? playerId : undefined);
+  const body = buildIcal(confirmedDateOnly(session), {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
+    ...links,
+  });
+  return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});
+};
+
+type IcalLinkOptions = Pick<IcalBuildOptions, 'link' | 'linkLabels'>;
+
+function resultLinks(app: App, team: Team): IcalLinkOptions {
+  return {
+    link: {kind: 'joinPage', team},
+    linkLabels: {open: app.t('ical_open_postponement')},
+  };
+}
+
+function pollLinks(app: App, team: Team, token: string, playerId: string | undefined): IcalLinkOptions {
+  return {
     link: {
       kind: 'poll',
       team,
       token,
-      playerId: knownPlayer ? playerId : undefined,
+      playerId,
       labels: {
         action: app.t('vote_action_label'),
         yes: app.t('vote_yes'),
@@ -42,6 +68,5 @@ export const handleJoinIcalGet = async (app: App): Promise<Response> => {
       ifNecessary: app.t('ical_vote_if_necessary'),
       no: app.t('ical_vote_no'),
     },
-  });
-  return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});
-};
+  };
+}

@@ -152,6 +152,58 @@ describe('handleJoinIcalGet', () => {
       .toContain('playerId=');
   });
 
+  test('names the poll, not the edit page, in the description while voting', async () => {
+    const session = await seedSession({
+      status: 'Voting',
+      proposedDates: [aProposedDate({id: 'date-a'})],
+    });
+    const app = createApp({params: {id: session.id, team: 'away'}, queries: {token: TOKEN}});
+    await app.store.save(session, 0);
+
+    const body = (await (await handleJoinIcalGet(app)).text()).replace(/\r\n /g, '');
+
+    expect(body)
+      .toContain(`DESCRIPTION:Original match: \\nhttps://game-scheduler.localhost:3000/join/${session.id}/away/vote?token=${TOKEN}\\n`);
+    expect(body)
+      .not
+      .toContain('/edit/');
+  });
+
+  test('holds only the confirmed date, without vote links, once Confirmed', async () => {
+    const session = await seedSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'date-b',
+      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
+      players: [aPlayer({id: 'player-1', teamId: 'away'})],
+    });
+    const app = createApp({
+      params: {id: session.id, team: 'away'},
+      queries: {token: TOKEN, playerId: 'player-1'},
+    });
+    await app.store.save(session, 0);
+
+    const body = (await (await handleJoinIcalGet(app)).text()).replace(/\r\n /g, '');
+
+    expect(body.match(/BEGIN:VEVENT/g))
+      .toHaveLength(1);
+    expect(body)
+      .toContain('UID:date-b@postpony');
+    expect(body)
+      .toContain('STATUS:CONFIRMED');
+    expect(body)
+      .not
+      .toContain('vote');
+    expect(body)
+      .not
+      .toContain('/edit/');
+    // The team's join page, with the team's own Player Password from the session.
+    const joinUrl = `https://game-scheduler.localhost:3000/join/${session.id}/away?token=away-player-pw`;
+    expect(body)
+      .toContain(`URL:${joinUrl}\r\n`);
+    expect(body)
+      .toContain(`<a href="${joinUrl}">Open the postponement</a>`);
+  });
+
   test('does not personalize a player belonging to the other team', async () => {
     const session = await seedSession({
       proposedDates: [aProposedDate({id: 'date-a'})],

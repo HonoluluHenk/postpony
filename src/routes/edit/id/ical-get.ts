@@ -3,10 +3,13 @@ import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from 
 import { PostponementRules } from '../../../lib/postponement';
 
 /**
- * Read-only calendar export for the organizer's edit page. Matches the edit
- * page's public-read model: no password is required. An unknown session id is a
- * 404; the serialization lives in `buildIcal`. Once Confirmed the export holds
- * the result only; the participants' export (shared `buildIcal`) is unchanged.
+ * The Organizer's calendar export. The edit page needs the Organizer password;
+ * this export deliberately does not, so an unknown session id is the only
+ * refusal (404). Calendar entries get forwarded, so the file links to the
+ * Organizer team's join page (with its Player Password), never to the edit
+ * page. The Postponement id alone thus yields that team's invitation token: an
+ * accepted risk (ticket 42, "keep it open, with the join link"). Once Confirmed
+ * the export holds the result only; the serialization lives in `buildIcal`.
  */
 export const handleEditIcalGet = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
@@ -19,8 +22,8 @@ export const handleEditIcalGet = async (app: App): Promise<Response> => {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
-    link: {kind: 'edit'},
-    linkLabels: {open: app.t('ical_open_edit')},
+    link: {kind: 'joinPage', team: session.organizerTeam},
+    linkLabels: {open: app.t('ical_open_postponement')},
   });
   return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});
 };
