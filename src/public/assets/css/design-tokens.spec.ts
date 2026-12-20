@@ -7,19 +7,23 @@ const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, 
 const tokensCss = read('./design-tokens.css');
 const scheduleCss = read('./schedule.css');
 
+// Collapses every whitespace run to one space, so a formatter rewrap can't break a check.
+function collapse(css: string): string {
+  return css.replace(/\s+/g, ' ');
+}
+
 function rootDeclarations(): string {
   const match = /:root,\s*body\s*{([\s\S]*?)}/.exec(tokensCss);
   if (match === null) {
     throw new Error('design-tokens.css declares no :root, body block');
   }
-  return match[1] ?? '';
+  return collapse(match[1] ?? '');
 }
 
 describe('design tokens — app-wide type family and color-scheme', () => {
   it('leads the app-wide --font with the self-hosted Plex face and keeps the vendor stack as fallback', () => {
-    // Whitespace-tolerant: the formatter wraps the long stack over several lines.
-    expect(rootDeclarations()).toMatch(/--font:\s+'IBM Plex Sans', 'Inter'/);
-    expect(rootDeclarations()).toMatch(/'Nimbus Sans',\s+'Noto Sans', 'Arial', sans-serif/);
+    expect(rootDeclarations()).toContain("--font: 'IBM Plex Sans', 'Inter',");
+    expect(rootDeclarations()).toContain("'Nimbus Sans', 'Noto Sans', 'Arial', sans-serif;");
   });
 
   it('reuses the single family token for --font-sans', () => {
@@ -53,7 +57,7 @@ describe('design tokens — app-wide type family and color-scheme', () => {
   });
 
   it('keeps the condensed face scoped to the edit date cells only', () => {
-    expect(scheduleCss)
-      .toMatch(/\.organizer-page\s*\{[\s\S]*?\.date-cell,\s*\n\s*\.date-num\s*\{\s*font-family: var\(--font-condensed\);/);
+    const [, organizerPage = ''] = collapse(scheduleCss).split('.organizer-page {');
+    expect(organizerPage).toContain('.date-cell, .date-num { font-family: var(--font-condensed);');
   });
 });
