@@ -92,7 +92,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                  <div class="vote-option">
                    <button
                      type="button"
-                     class="button"
+                     class="button border"
                      data-set-all="Yes"
                      aria-label={props.t('vote_set_all_aria_label', {vote: props.t('vote_yes')})}
                      aria-describedby="set-all-yes-tooltip"
@@ -104,7 +104,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                  <div class="vote-option">
                    <button
                      type="button"
-                     class="button"
+                     class="button border"
                      data-set-all="IfNecessary"
                      aria-label={props.t('vote_set_all_aria_label', {vote: props.t('vote_if_necessary')})}
                      aria-describedby="set-all-ifnecessary-tooltip"
@@ -117,7 +117,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                  <div class="vote-option">
                    <button
                      type="button"
-                     class="button"
+                     class="button border"
                      data-set-all="No"
                      aria-label={props.t('vote_set_all_aria_label', {vote: props.t('vote_no')})}
                      aria-describedby="set-all-no-tooltip"

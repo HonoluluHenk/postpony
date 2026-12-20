@@ -220,6 +220,9 @@ describe('renderVoteStep', () => {
       .toContain('aria-label="Set all: No"');
     expect(body.indexOf('data-set-all="Yes"'))
       .toBeLessThan(body.indexOf('name="vote-date-1"'));
+    // Secondary actions: bordered, never a filled button (one filled button per view).
+    expect(body.match(/class="button border" data-set-all=/g))
+      .toHaveLength(3);
   });
 
   test.each([
