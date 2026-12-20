@@ -18,7 +18,9 @@ function renderToString(node: unknown): string {
   if (node === null || node === undefined) {
     return '';
   }
-  return (node as { toString(): string }).toString();
+  return (node as {
+    toString(): string
+  }).toString();
 }
 
 describe('ErrorPage', () => {

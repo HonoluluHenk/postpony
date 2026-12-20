@@ -109,11 +109,16 @@ function OpponentDateChips(props: {
 }
 
 /** The opponent team's tally for one date: available (yes + if necessary), then yes/if necessary/no. */
-function TeamTally(props: { date: OpponentDateItem; teamName: string; t: TranslateFn }): JSX.Element {
+function TeamTally(props: {
+  date: OpponentDateItem;
+  teamName: string;
+  t: TranslateFn
+}): JSX.Element {
   const {date} = props;
   return (
     <span class="team-tally">
-      {props.t('opponent_team_votes', {team: props.teamName})}: {date.yes + date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
+      {props.t('opponent_team_votes', {team: props.teamName})}: {date.yes +
+      date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
     </span>
   );
 }
@@ -167,10 +172,13 @@ export function opponentHeadingTitle(props: Pick<OpponentPageProps, 'session' | 
  * is the h1, the match-up the line beneath. Outside `#opponent-view`, so
  * partials re-send it out of band; otherwise an empty slot with the same id.
  */
-export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale' | 't' | 'opponentTeamName' | 'dates'> & { isOob?: boolean }): JSX.Element {
+export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale' | 't' | 'opponentTeamName' | 'dates'> & {
+  isOob?: boolean
+}): JSX.Element {
   const date = confirmedDate(props.session);
   const oob = props.isOob ? 'true' : undefined;
-  // The confirmed date's row left the list (history), so its tally sits with the result, as the Organizer's vote dots do.
+  // The confirmed date's row left the list (history), so its tally sits with the result, as the Organizer's vote dots
+  // do.
   const tallied = props.dates.find((item) => item.id === date?.id);
   return date ? (
     <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
@@ -186,7 +194,11 @@ export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale'
  * (ui.js re-applies a stored open/closed choice), so a confirm by the Organizer
  * in another tab never leaves the Voting steps listed.
  */
-export function OpponentWorkflowInstructions(props: { session: Postponement; t: TranslateFn; isOob?: boolean }): JSX.Element {
+export function OpponentWorkflowInstructions(props: {
+  session: Postponement;
+  t: TranslateFn;
+  isOob?: boolean
+}): JSX.Element {
   const confirmed = props.session.status === 'Confirmed';
   return (
     <WorkflowInstructions
@@ -331,17 +343,22 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
            : <OpponentDateGroups {...props} rows={props.dates} sort={props.sort} changesOpen={changesOpen}/>}
         </section>
       ) : (
-        // Confirmed: the Organizer page's history (no refresh, no sort, no toggles).
-        <ConfirmedHistory id="opponent-dates" t={props.t} rows={props.dates}
-                          confirmedId={props.session.confirmedProposedDateId}
-                          renderRows={(rows) => <OpponentDateGroups {...props} rows={rows} sort="date" changesOpen={false}/>}/>
-      )}
+         // Confirmed: the Organizer page's history (no refresh, no sort, no toggles).
+         <ConfirmedHistory id="opponent-dates" t={props.t} rows={props.dates}
+                           confirmedId={props.session.confirmedProposedDateId}
+                           renderRows={(rows) => <OpponentDateGroups {...props} rows={rows} sort="date"
+                                                                     changesOpen={false}/>}/>
+       )}
     </div>
   );
 }
 
 /** The dates grouped by week or availability band, one row each; toggles only while changes are open. */
-function OpponentDateGroups(props: OpponentPageProps & { rows: OpponentDateItem[]; sort: DateSort; changesOpen: boolean }): JSX.Element {
+function OpponentDateGroups(props: OpponentPageProps & {
+  rows: OpponentDateItem[];
+  sort: DateSort;
+  changesOpen: boolean
+}): JSX.Element {
   const rows = sortedRows(props.rows);
   const groups = props.sort === 'availability'
                  ? groupByAvailabilityBands(rows, props.availabilityBands, props.t)

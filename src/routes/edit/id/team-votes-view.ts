@@ -1,10 +1,12 @@
-import type { AppLocale } from '../../../locales';
 import type { Postponement, Team } from '../../../lib/models';
-import { opponentTeam, PostponementRules, type OwnTeamDateResults } from '../../../lib/postponement';
+import { opponentTeam, type OwnTeamDateResults, PostponementRules } from '../../../lib/postponement';
 import { formatProposedDateDisplay } from '../../../lib/temporal-utils';
+import type { AppLocale } from '../../../locales';
 
 /** One team's per-player votes on one Proposed Date, with its localized display and ISO start. */
-export type TeamDateResults = OwnTeamDateResults & { display: string };
+export type TeamDateResults = OwnTeamDateResults & {
+  display: string
+};
 
 export interface TeamVotesView {
   ownTeamResults: TeamDateResults[];

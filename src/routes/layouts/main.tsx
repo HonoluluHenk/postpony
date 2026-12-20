@@ -23,7 +23,7 @@ export function Layout(props: LayoutProps): JSX.Element {
         <meta charset="UTF-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
         {/* The theme-color hex lives once, in the design-token file
-            (--theme-color -> --surface); ui.js copies it into this meta. */}
+         (--theme-color -> --surface); ui.js copies it into this meta. */}
         <meta name="theme-color"/>
         <title>{props.title}</title>
         <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg"/>
@@ -44,7 +44,7 @@ export function Layout(props: LayoutProps): JSX.Element {
       <body class="light">
       <a href="#main-content" class="skip-link">{props.t('skip_to_main')}</a>
       {/* Boosted links default to an innerHTML swap, which would nest the
-          partial's <main> inside the old one; swap the whole element instead. */}
+       partial's <main> inside the old one; swap the whole element instead. */}
       <div class="container" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML">
         <header class="site-header">
           <div class="site-header__inner">
@@ -94,7 +94,10 @@ export function Layout(props: LayoutProps): JSX.Element {
  * leaves an empty slot with the same id, so an out-of-band swap can replace
  * the title in either direction.
  */
-export function SiteTitle(props: { headingTitle: Child | typeof HEADING_IN_CONTENT; isOob?: boolean }): JSX.Element {
+export function SiteTitle(props: {
+  headingTitle: Child | typeof HEADING_IN_CONTENT;
+  isOob?: boolean
+}): JSX.Element {
   const oob = props.isOob ? 'true' : undefined;
   // The accessible name is the visible text itself (no aria-label override):
   // the heading may render Intl reading-format dates.

@@ -12,9 +12,9 @@ import {
   confirmedRow,
   EditAddDateForm,
   EditGenerateForm,
-  PlanningWindowEndedNote,
   type EditGridProps,
   ExportCalendarLink,
+  PlanningWindowEndedNote,
   ProposedDates,
   VoteDots,
 } from './proposed-dates-section';
@@ -81,7 +81,9 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * and the status beneath it. Outside `#edit-grid`, so status-changing swaps
  * re-render it out of band (`statusChanged`).
  */
-export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Element {
+export function EditHead(props: EditPageProps & {
+  isOob?: boolean
+}): JSX.Element {
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   const confirmedDate = confirmedRow(props);
   return (
@@ -127,7 +129,8 @@ export function EditGrid(props: EditPageProps): JSX.Element {
 
   const confirmed = props.status === 'Confirmed';
   return (
-    <div id="edit-grid" class="edit-grid" data-focus-heading={confirmed ? '#edit-head h1' : '#proposed-dates-management h2'}>
+    <div id="edit-grid" class="edit-grid"
+         data-focus-heading={confirmed ? '#edit-head h1' : '#proposed-dates-management h2'}>
       {confirmed ? (
         // The result's actions: put it in the calendar (the one filled button), or go back to Voting.
         <div class="row wrap confirmed-actions">
@@ -179,7 +182,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
     <div class="organizer-page">
       <EditHead {...props}/>
       {/* Initial render only: a partial's request URL is not the page to bookmark.
-          An ended Draft has nothing left to come back for. */}
+       An ended Draft has nothing left to come back for. */}
       {!props.isPartial && !(props.status === 'Draft' && props.planningWindowEnded) ? (
         <p class="bookmark-line">
           {props.t('bookmark_edit_hint')}

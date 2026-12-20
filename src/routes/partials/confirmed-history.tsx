@@ -7,7 +7,9 @@ import type { TranslateFn } from '../../locales';
  * confirmed date exists. Shared by the Organizer and Opponent Captain pages,
  * each rendering its own rows.
  */
-export function ConfirmedHistory<Row extends { id: string }>(props: {
+export function ConfirmedHistory<Row extends {
+  id: string
+}>(props: {
   id: string;
   t: TranslateFn;
   rows: Row[];

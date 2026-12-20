@@ -1,10 +1,10 @@
 import type { App } from '../../app';
-import type { Postponement } from '../../lib/models';
 import { ConfirmedLockError } from '../../lib/errors';
+import type { Postponement } from '../../lib/models';
 import { PostponementRules } from '../../lib/postponement';
+import type { OpponentPageProps } from './opponent';
 import { opponentPasswordFromRequest, requireOpponentCaptain } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
-import type { OpponentPageProps } from './opponent';
 
 /** A value computed up front, or derived from the session the command saved. */
 type Derived<T> = T | ((updated: Postponement) => T);
@@ -77,7 +77,11 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
 }
 
 /** Runs the command's rule operation, rewording the domain's Confirmed lock for the Opponent Captain page. */
-async function applyCommand(app: App, command: OpponentCommand, session: Postponement): Promise<Postponement | Response> {
+async function applyCommand(
+  app: App,
+  command: OpponentCommand,
+  session: Postponement,
+): Promise<Postponement | Response> {
   try {
     return await command.apply(new PostponementRules(), session);
   } catch (err) {

@@ -171,7 +171,10 @@ export function VoteDots(props: {
         <span class="visually-hidden">
           {t('vote_dots_text', {yes: count('Yes'), ifNecessary: count('IfNecessary'), no: count('No')})}
         </span>
-        <span class="vote-dot-count">{t('voted_count', {voted: String(result.voted), total: String(result.total)})}</span>
+        <span class="vote-dot-count">{t('voted_count', {
+          voted: String(result.voted),
+          total: String(result.total),
+        })}</span>
         <i aria-hidden="true">expand_more</i>
       </summary>
       <ul class="vote-dots-list">
@@ -196,7 +199,13 @@ export function VoteDots(props: {
 /* ------------------------------------------------------------------ */
 
 /** A date's weekday, day and month, time and year: the one date format of the Organizer page (rows and head). */
-export function dateParts(iso: string, locale: AppLocale): { day: string; date: string; time: string; year: string } {
+export function dateParts(iso: string, locale: AppLocale): {
+  day: string;
+  date: string;
+  time: string;
+  year: string
+}
+{
   const dt = parseIsoToPlainDateTime(iso);
   return {
     day: weekdayLabels[locale][dt.dayOfWeek - 1] ?? '',
@@ -275,9 +284,13 @@ function DateChips(props: {
           {row.venueOccupancy.matches.map((match) => (
             <li>
               {match.homeTeam === undefined
-               // Snapshot stored before the home team was recorded.
+                // Snapshot stored before the home team was recorded.
                ? t('venue_occupancy_match', {time: localTime(match.start), opponent: match.opponent})
-               : t('venue_occupancy_match_teams', {time: localTime(match.start), homeTeam: match.homeTeam, opponent: match.opponent})}
+               : t('venue_occupancy_match_teams', {
+                  time: localTime(match.start),
+                  homeTeam: match.homeTeam,
+                  opponent: match.opponent,
+                })}
             </li>
           ))}
         </ul>
@@ -645,7 +658,9 @@ export function AddDateForm(props: {
 }
 
 /** The calendar export link; filled only where it is the view's main action (Confirmed). */
-export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessionId' | 't'> & { primary?: boolean }): JSX.Element {
+export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessionId' | 't'> & {
+  primary?: boolean
+}): JSX.Element {
   return (
     <a class={props.primary ? 'button' : 'button border'} href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`}
        hx-boost="false" data-no-spinner>
@@ -655,7 +670,10 @@ export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessi
 }
 
 /** One Proposed Date row; in Confirmed it is history, with nothing to act on. */
-function DateRow(props: EditGridProps & { row: ProposedDateTallyItem; confirmed: boolean }): JSX.Element {
+function DateRow(props: EditGridProps & {
+  row: ProposedDateTallyItem;
+  confirmed: boolean
+}): JSX.Element {
   const {row, confirmed} = props;
   const parts = dateParts(row.dateTimeRange.start, props.locale);
   const hasClashes = isDateClashing(row.clashes);
@@ -747,18 +765,19 @@ function VotingDates(props: EditGridProps): JSX.Element {
           </button>
         )}
       </div>
-      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} locale={props.locale} lastDay={props.planningWindowLastDay}
-                                                                   class="confirm-unavailable"/> : (
-        <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
-          <h3>{props.t('proposed_dates_generate_section')}</h3>
-          <EditGenerateForm {...props}/>
-          <h3>{props.t('add_one_date')}</h3>
-          <EditAddDateForm {...props}/>
-          {props.success ? (
-            <p class="mt-2">{props.t('proposed_date_added')}</p>
-          ) : null}
-        </div>
-      )}
+      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} locale={props.locale}
+                                                            lastDay={props.planningWindowLastDay}
+                                                            class="confirm-unavailable"/> : (
+         <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
+           <h3>{props.t('proposed_dates_generate_section')}</h3>
+           <EditGenerateForm {...props}/>
+           <h3>{props.t('add_one_date')}</h3>
+           <EditAddDateForm {...props}/>
+           {props.success ? (
+             <p class="mt-2">{props.t('proposed_date_added')}</p>
+           ) : null}
+         </div>
+       )}
       <div class="row wrap mt-2">
         {props.proposedDates.some((pd) => pd.votable) ? <ExportCalendarLink {...props}/> : null}
         {props.clashCheckable && props.proposedDates.length > 0 ? (

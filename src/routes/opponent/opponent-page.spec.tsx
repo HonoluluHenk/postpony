@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import type { Postponement } from '../../lib/models';
-import { getTranslation, languageOptions, type AppLocale, type TranslationKeys } from '../../locales';
-import { OpponentPage, type OpponentDateItem, type OpponentPageProps } from './opponent';
+import { type AppLocale, getTranslation, languageOptions, type TranslationKeys } from '../../locales';
+import { type OpponentDateItem, OpponentPage, type OpponentPageProps } from './opponent';
 import { buildOpponentViewData } from './render-opponent';
 
 const BASE_URL = 'https://game-scheduler.localhost:3000';
@@ -434,7 +434,10 @@ describe('OpponentPage head', () => {
   });
 
   it('renders no date list when the confirmed date is the only one', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+    }))));
 
     expect(html)
       .not
@@ -443,7 +446,10 @@ describe('OpponentPage head', () => {
 
   // Ticket 27: the Organizer page's section headings, so the date h1 carries the same weight there.
   it('gives the roster the Organizer page\'s section heading style when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+    }))));
 
     expect(html)
       .toContain('<section id="opponent-roster" class="edit-section"><h2>Your team roster</h2>');

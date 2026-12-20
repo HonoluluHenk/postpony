@@ -13,6 +13,7 @@ import { type SessionStore, MemorySessionStore, SqliteSessionStore } from './ses
  */
 interface Harness {
   store: SessionStore;
+
   /** Seeds a raw row as an older release wrote it; `schemaVersion` defaults to 0 (pre-migration). */
   seedStale(id: string, raw: Record<string, unknown>, schemaVersion?: number): Promise<void>;
 }
@@ -46,7 +47,7 @@ const LEGACY_ROW_SHAPES: {
   },
   {
     // Before a915c4a, players were added with the free-string team 'home-team'.
-    name: "a 'home-team' player reads as a home player",
+    name: 'a \'home-team\' player reads as a home player',
     raw: (base) => ({...base, players: [{id: 'p-1', name: 'Ann', teamId: 'home-team'}]}),
     check: (session): void => {
       expect(session.players)
@@ -82,15 +83,17 @@ const LEGACY_ROW_SHAPES: {
     name: 'a Proposed Date without an end reads as ending at its start',
     raw: (base) => ({
       ...base,
-      proposedDates: [{
-        id: 'pd-1',
-        sessionId: 'legacy-1',
-        dateTimeRange: {start: '2026-09-01T20:00:00'},
-        proposerId: 'p-1',
-        votable: true,
-        opponentVotable: true,
-        accepted: false,
-      }],
+      proposedDates: [
+        {
+          id: 'pd-1',
+          sessionId: 'legacy-1',
+          dateTimeRange: {start: '2026-09-01T20:00:00'},
+          proposerId: 'p-1',
+          votable: true,
+          opponentVotable: true,
+          accepted: false,
+        },
+      ],
     }),
     check: (session): void => {
       expect(session.proposedDates[0]?.dateTimeRange)
@@ -272,10 +275,11 @@ runStoreContract('SqliteSessionStore', async (): Promise<Harness> => {
   return {
     store,
     seedStale: async (id, raw, schemaVersion = 0): Promise<void> => {
-      await createClient({url}).execute({
-        sql: 'INSERT INTO sessions (id, club_id, version, schema_version, data) VALUES (?, ?, ?, ?, ?)',
-        args: [id, String(raw['clubId']), 0, schemaVersion, JSON.stringify(raw)],
-      });
+      await createClient({url})
+        .execute({
+          sql: 'INSERT INTO sessions (id, club_id, version, schema_version, data) VALUES (?, ?, ?, ?, ?)',
+          args: [id, String(raw['clubId']), 0, schemaVersion, JSON.stringify(raw)],
+        });
     },
   };
 });

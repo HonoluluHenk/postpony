@@ -16,7 +16,10 @@ export const handleEditIcalGet = async (app: App): Promise<Response> => {
   }
   const {session} = stored;
   const exported = session.status === 'Confirmed'
-                   ? {...session, proposedDates: session.proposedDates.filter((pd) => pd.id === session.confirmedProposedDateId)}
+                   ? {
+      ...session,
+      proposedDates: session.proposedDates.filter((pd) => pd.id === session.confirmedProposedDateId),
+    }
                    : session;
 
   const body = buildIcal(exported, {

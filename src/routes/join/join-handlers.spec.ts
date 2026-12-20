@@ -6,11 +6,11 @@ import { ConflictError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
 import { MemorySessionStore, type SessionStore, type StoredSession } from '../../lib/session-store';
 import { getTranslation, languageOptions } from '../../locales';
+import { JoinPage, type JoinPageProps } from './join';
 import { handleJoinGet } from './join-get';
 import { handleJoinRegisterPost } from './join-register-post';
 import { handleJoinVoteGet } from './join-vote-get';
 import { handleJoinVotePost } from './join-vote-post';
-import { JoinPage, type JoinPageProps } from './join';
 
 const TOKEN = 'player-pw';
 
@@ -1016,7 +1016,11 @@ describe('join handlers', () => {
         players: [aPlayer()],
         proposedDates: [aProposedDate()],
       });
-      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN, playerId: 'player-1'}, headers});
+      const app = createApp({
+        params: {id: session.id, team: 'home'},
+        queries: {token: TOKEN, playerId: 'player-1'},
+        headers,
+      });
       await app.store.save(session, 0);
       return (await handleJoinVoteGet(app)).text();
     }

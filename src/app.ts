@@ -3,8 +3,8 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
 import { AppError, InternalError, StateError } from './lib/errors';
-import { nowInstant } from './lib/temporal-utils';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
+import { nowInstant } from './lib/temporal-utils';
 import {
   type AppLocale,
   defaultLocale,
@@ -53,8 +53,12 @@ export class App {
   }
 
   body(): Promise<Record<string, string | File>>;
-  body(options: {all: true}): Promise<Record<string, string | File | (string | File)[]>>;
-  body(options?: {all?: boolean}): Promise<Record<string, string | File | (string | File)[]>> {
+  body(options: {
+    all: true
+  }): Promise<Record<string, string | File | (string | File)[]>>;
+  body(options?: {
+    all?: boolean
+  }): Promise<Record<string, string | File | (string | File)[]>> {
     return this.c.req.parseBody(options);
   }
 
@@ -71,7 +75,12 @@ export class App {
     return this.c.req.header('HX-Current-URL') ?? this.c.req.url;
   }
 
-  html(content: string, init?: {status?: ContentfulStatusCode}): Response {
+  html(
+    content: string,
+    init?: {
+      status?: ContentfulStatusCode
+    },
+  ): Response {
     return this.c.html(content, init);
   }
 
@@ -97,7 +106,8 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
-      year: nowInstant().toZonedDateTimeISO('Europe/Zurich').year,
+      year: nowInstant()
+        .toZonedDateTimeISO('Europe/Zurich').year,
     };
   }
 

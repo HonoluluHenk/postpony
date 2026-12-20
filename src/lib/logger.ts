@@ -11,7 +11,9 @@ export type LogFields = Record<string, unknown>;
 
 export interface AppLogger {
   info(fields: LogFields, msg?: string): void;
+
   warn(fields: LogFields, msg?: string): void;
+
   error(fields: LogFields, msg?: string): void;
 }
 
@@ -22,7 +24,8 @@ export interface AppLogger {
  */
 export function logEntry(fields: LogFields, msg?: string): LogFields {
   const flat = Object.fromEntries(
-    Object.entries(fields).map(([key, value]) => [key, value instanceof Error ? value.stack ?? String(value) : value]),
+    Object.entries(fields)
+      .map(([key, value]) => [key, value instanceof Error ? value.stack ?? String(value) : value]),
   );
   return {...flat, msg};
 }
@@ -44,7 +47,9 @@ export const consoleLogger: AppLogger = {
  * and transport selection can be unit-tested without waiting for the dynamic
  * `pino` import to resolve.
  */
-export function buildPinoLogger(pinoModule: { default: typeof Pino }): AppLogger {
+export function buildPinoLogger(pinoModule: {
+  default: typeof Pino
+}): AppLogger {
   const pino = pinoModule.default;
   const isDev = config.get('env') === 'development';
   return pino({
@@ -54,7 +59,9 @@ export function buildPinoLogger(pinoModule: { default: typeof Pino }): AppLogger
 }
 
 // The app tsconfig has no DOM lib; Workers and recent Node expose this global.
-declare const navigator: { readonly userAgent: string };
+declare const navigator: {
+  readonly userAgent: string
+};
 const isWorkerd = 'navigator' in globalThis && navigator.userAgent === 'Cloudflare-Workers';
 const isNode = typeof process !== 'undefined' && !!process.versions.node && !isWorkerd;
 
@@ -74,7 +81,9 @@ if (isNode) {
   import(pinoModule).then((m) => {
     // A non-literal import() is typed `any`; the specifier above names the module.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-    current = buildPinoLogger(m as { default: typeof Pino });
+    current = buildPinoLogger(m as {
+      default: typeof Pino
+    });
   }, () => undefined);
 }
 

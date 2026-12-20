@@ -82,7 +82,8 @@ export function gamesInBufferedWindow(
     }
     const startTime = parseIsoToPlainDateTime(start);
     if (Temporal.PlainDateTime.compare(startTime, lower) < 0
-        || Temporal.PlainDateTime.compare(startTime, upper) > 0) {
+      || Temporal.PlainDateTime.compare(startTime, upper) > 0)
+    {
       continue;
     }
     windowed.push({match: game, start});
@@ -209,8 +210,8 @@ export function mergeOwnSideClashes(
       return {
         ...pd,
         clashes: side === 'home'
-          ? {home: own, away: pd.clashes?.away ?? []}
-          : {home: pd.clashes?.home ?? [], away: own},
+                 ? {home: own, away: pd.clashes?.away ?? []}
+                 : {home: pd.clashes?.home ?? [], away: own},
       };
     }),
   };
@@ -236,8 +237,9 @@ export function withVenueOccupancy(session: Postponement, occupancy: VenueOccupa
  */
 export function isOriginalMatch(game: Match, originalMatch: OriginalMatchIdentity): boolean {
   if (originalMatch.start === undefined
-      || originalMatch.homeTeam === undefined
-      || originalMatch.guestTeam === undefined) {
+    || originalMatch.homeTeam === undefined
+    || originalMatch.guestTeam === undefined)
+  {
     return false;
   }
   const start = parseClickTtDateTime(game.date, game.time);
@@ -252,6 +254,6 @@ function opponentOf(game: Match, sideName: string | undefined): string {
   // other side. Without the team name (hand-entered match) fall back to the
   // guest/home extraction from the ticket.
   return sideName !== undefined && game.homeTeam !== sideName
-    ? game.homeTeam
-    : game.guestTeam;
+         ? game.homeTeam
+         : game.guestTeam;
 }

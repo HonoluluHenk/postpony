@@ -49,7 +49,9 @@ function renderToString(node: unknown): string {
   if (node === null || node === undefined) {
     return '';
   }
-  return (node as { toString(): string }).toString();
+  return (node as {
+    toString(): string
+  }).toString();
 }
 
 describe('VotesByPlayer', () => {
@@ -98,7 +100,12 @@ describe('VotesByPlayer', () => {
   });
 
   it('leaves out a team without players and renders nothing without dates', () => {
-    const html = renderToString(VotesByPlayer(baseProps({opponentResults: opponentResults.map((result) => ({...result, votes: []}))})));
+    const html = renderToString(VotesByPlayer(baseProps({
+      opponentResults: opponentResults.map((result) => ({
+        ...result,
+        votes: [],
+      })),
+    })));
 
     expect(html)
       .not
@@ -109,9 +116,15 @@ describe('VotesByPlayer', () => {
 
   // Spec review 4: a legend alone is no section.
   it('renders nothing when neither team has players', () => {
-    const noVoters = (results: TeamDateResults[]): TeamDateResults[] => results.map((result) => ({...result, votes: []}));
+    const noVoters = (results: TeamDateResults[]): TeamDateResults[] => results.map((result) => ({
+      ...result,
+      votes: [],
+    }));
 
-    expect(VotesByPlayer(baseProps({ownTeamResults: noVoters(ownTeamResults), opponentResults: noVoters(opponentResults)})))
+    expect(VotesByPlayer(baseProps({
+      ownTeamResults: noVoters(ownTeamResults),
+      opponentResults: noVoters(opponentResults),
+    })))
       .toBeNull();
   });
 });

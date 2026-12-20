@@ -79,7 +79,9 @@ const config = convict({
     doc: 'Pins the server clock to this ISO instant (e.g. 2026-12-20T08:00:00Z). e2e only, so the suite gives the same result on any day; production leaves it empty.',
     format: (value: unknown): void => {
       // Throws on anything but an instant with Z or an offset; convict reports it under the key.
-      if (value !== '') Temporal.Instant.from(String(value));
+      if (value !== '') {
+        Temporal.Instant.from(String(value));
+      }
     },
     default: '',
     env: 'APP_FIXED_NOW',

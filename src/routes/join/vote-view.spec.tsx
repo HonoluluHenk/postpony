@@ -237,10 +237,14 @@ describe('renderVoteStep', () => {
       const body = await response.text();
 
       // Only the label copy is title-cased; the stored/sent value stays PascalCase.
-      expect(body).toContain('value="IfNecessary"');
-      expect(body).toContain(`<span>${yes}</span>`);
-      expect(body).toContain(`<span>${ifNecessary}</span>`);
-      expect(body).toContain(`<span>${no}</span>`);
+      expect(body)
+        .toContain('value="IfNecessary"');
+      expect(body)
+        .toContain(`<span>${yes}</span>`);
+      expect(body)
+        .toContain(`<span>${ifNecessary}</span>`);
+      expect(body)
+        .toContain(`<span>${no}</span>`);
       expect(body.indexOf(`<span>${ifNecessary}</span>`))
         .toBeGreaterThan(body.indexOf(`<span>${yes}</span>`));
       expect(body.indexOf(`<span>${ifNecessary}</span>`))

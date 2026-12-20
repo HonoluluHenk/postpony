@@ -2,8 +2,8 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { Team, Vote } from '../../../lib/models';
 import { opponentTeam, teamName } from '../../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../../locales';
-import type { TeamVotesView, TeamDateResults } from './team-votes-view';
 import { dateParts, dotClass, voteText } from './proposed-dates-section';
+import type { TeamDateResults, TeamVotesView } from './team-votes-view';
 
 export interface VotesByPlayerProps extends TeamVotesView {
   organizerTeam: Team;
@@ -34,43 +34,43 @@ function TeamVotesTable(props: {
     <>
       <h3 id={props.id}>{props.name}</h3>
       {/* ponytail: player columns are narrow (vertical names), so ~10 fit at 390 px;
-          a larger roster scrolls inside this focusable region, never the page. */}
+       a larger roster scrolls inside this focusable region, never the page. */}
       <div class="votes-table-scroll" role="region" aria-labelledby={props.id} tabindex={0}>
         <table aria-labelledby={props.id}>
           <thead>
-            <tr>
-              <th scope="col"><span class="visually-hidden">{t('proposed_date_time_label')}</span></th>
-              {players.map((player) => (
-                <th scope="col" key={player.playerId}>
+          <tr>
+            <th scope="col"><span class="visually-hidden">{t('proposed_date_time_label')}</span></th>
+            {players.map((player) => (
+              <th scope="col" key={player.playerId}>
                   <span class="votes-player">
                     {player.playerName}
                     {player.joined ? null : <> <span class="votes-not-joined">({t('not_joined')})</span></>}
                   </span>
-                </th>
-              ))}
-            </tr>
+              </th>
+            ))}
+          </tr>
           </thead>
           <tbody>
-            {props.results.map((result) => {
-              const parts = dateParts(result.start, props.locale);
-              return (
-                <tr key={result.dateId}>
-                  <th scope="row">
-                    <span class="visually-hidden">{result.display}</span>
-                    <span class="votes-date" aria-hidden="true">
+          {props.results.map((result) => {
+            const parts = dateParts(result.start, props.locale);
+            return (
+              <tr key={result.dateId}>
+                <th scope="row">
+                  <span class="visually-hidden">{result.display}</span>
+                  <span class="votes-date" aria-hidden="true">
                       <span>{parts.day} {parts.date}</span>
                       <span>{parts.time}</span>
                     </span>
-                  </th>
-                  {result.votes.map((cell) => (
-                    <td key={cell.playerId}>
-                      <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>
-                      <span class="visually-hidden">{voteText(cell.vote, t)}</span>
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
+                </th>
+                {result.votes.map((cell) => (
+                  <td key={cell.playerId}>
+                    <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>
+                    <span class="visually-hidden">{voteText(cell.vote, t)}</span>
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
           </tbody>
         </table>
       </div>

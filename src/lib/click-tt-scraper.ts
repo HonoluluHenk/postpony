@@ -254,11 +254,17 @@ function cellAt(cells: HTMLElement[], index: number): HTMLElement {
  * time and the postponed flag. Markers: `v` rescheduled, `t` home right
  * exchanged (not shown, so dropped).
  */
-function timeCell(cell: HTMLElement): {time: string; postponed: boolean} {
+function timeCell(cell: HTMLElement): {
+  time: string;
+  postponed: boolean
+}
+{
   const [time = '', markers = ''] = cell.text.trim()
     .split(/\s+/);
-  return {time, postponed: markers.split('/')
-    .includes('v')};
+  return {
+    time, postponed: markers.split('/')
+      .includes('v'),
+  };
 }
 
 /**

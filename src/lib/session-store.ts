@@ -23,8 +23,8 @@ import * as v from 'valibot';
 import { ConflictError, InternalError } from './errors';
 import {
   DEFAULT_MATCH_FORMAT,
-  POSTPONEMENT_STATUSES,
   type Postponement,
+  POSTPONEMENT_STATUSES,
   type Team,
   TEAMS,
   VENUE_OCCUPANCY_LIMITS,
@@ -128,7 +128,8 @@ function parseStoredPostponement(id: string, data: unknown): Postponement {
   const result = v.safeParse(PostponementSchema, data);
   if (!result.success) {
     // Paths only: the received values may hold secrets.
-    const fields = result.issues.map((issue) => v.getDotPath(issue) ?? '(root)').join(', ');
+    const fields = result.issues.map((issue) => v.getDotPath(issue) ?? '(root)')
+      .join(', ');
     throw new InternalError(`Session ${id}: stored data does not match the Postponement shape at ${fields}`);
   }
   return result.output;
