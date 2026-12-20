@@ -47,6 +47,9 @@ Use this skill whenever you need to:
 | `npm run worker:build`          | `cf build`                                                               | Build the production Cloudflare Worker (Vite, `vite.config.ts`) into `.cloudflare/output` without deploying. |
 | `npm run worker:deploy`         | `cf deploy`                                                              | Build and deploy the production Worker (`postpony`, default mode). Normally done by CI on a `v*` tag.     |
 | `npm run worker:deploy:staging` | `cf deploy --mode staging`                                               | Build and deploy the `staging` mode (`postpony-staging`). Normally done by CI on `main` merges.            |
+| `npm run db:dev`                | `scripts/worker-local.sh db`                                             | Ephemeral local Turso (`turso dev`) on `WORKER_DEV_DB_PORT` (default 8080). Needed by `worker:dev`.       |
+| `npm run worker:dev`            | `cf dev`                                                                 | Worker dev server (Vite, mode `development`) on `WORKER_DEV_PORT` (default 8787), against `db:dev`.       |
+| `npm run worker:smoke`          | `scripts/worker-local.sh smoke`                                          | Build the Worker in `development` mode, run it with `vite preview` against an ephemeral `turso dev`, check key responses. CI gate before every deploy. |
 | `npm run release`               | `node scripts/release.mjs`                                               | Release bookkeeping for the tag-driven prod deploys: fails on a dirty tree / existing tag / non-`-dev` version, runs `npm run verify`, bumps to the release `X.Y.Z`, commits, annotated `vX.Y.Z` tag, bumps back to `X.Y.0-dev`, prints push commands — never pushes. |
 | `npm run playwright:ui`         | `playwright test --ui`                                                   | Open Playwright's interactive UI runner on the host (local debugging only; not the canonical container).                                                                                                                                                              |
 
@@ -88,6 +91,13 @@ Use this skill whenever you need to:
 - `npm start` builds first, then boots the built server with plain Node. Use it to validate that the production bundle works; `npm run dev` is preferred during development.
 - `npm run clean` deletes `dist/`, `playwright-report/`, `test-results/`, and `coverage/`
   when you need a fully fresh build/test run.
+
+### Cloudflare Worker locally
+
+- Mode `development` (`worker:dev`, `worker:smoke`) points the Worker at `http://127.0.0.1:$WORKER_DEV_DB_PORT`, never at a real Turso DB (`cloudflare.config.ts`). `.dev.vars` cannot override that text binding.
+- Ports: exported env, then `.env` (worktrees get branch-derived values from `scripts/setup-worktree.sh`), then 8787 / 8080. `vite.config.ts` loads `.env` itself, so `cloudflare.config.ts` sees the same values.
+- `worker:smoke` refuses busy ports and stops its servers on exit. After a Worker or asset change, run it before you call the change done.
+- Long-running servers: start `setsid npm run <script> &`, stop with `kill -- -<PID>` (the process group); done when the port no longer listens.
 
 ### Verification before submitting
 
