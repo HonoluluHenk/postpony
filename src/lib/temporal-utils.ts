@@ -40,6 +40,11 @@ export function formatLocalizedDateTime(
   return dateTime.toLocaleString(localeConfig(locale).intlTag, options);
 }
 
+/** The short weekday label (`weekdayLabels`, Monday-first) of a date in the UI's locale. */
+export function weekdayLabel(date: { dayOfWeek: number }, locale: AppLocale): string {
+  return weekdayLabels[locale][date.dayOfWeek - 1] ?? '';
+}
+
 /**
  * Formats a Proposed Date's ISO start into the app-wide date display: the short
  * weekday label (from `weekdayLabels`, the same vocabulary as the generator
@@ -49,7 +54,7 @@ export function formatLocalizedDateTime(
  */
 export function formatProposedDateDisplay(isoStart: string, locale: AppLocale = defaultLocale): string {
   const dateTime = parseIsoToPlainDateTime(isoStart);
-  const weekday = weekdayLabels[locale][dateTime.dayOfWeek - 1] ?? '';
+  const weekday = weekdayLabel(dateTime, locale);
   return `${weekday}, ${formatLocalizedDateTime(dateTime, locale)}`;
 }
 
@@ -61,7 +66,7 @@ export function formatProposedDateDisplay(isoStart: string, locale: AppLocale = 
  */
 export function formatProposedDateDisplayShort(isoStart: string, locale: AppLocale = defaultLocale): string {
   const dateTime = parseIsoToPlainDateTime(isoStart);
-  const weekday = weekdayLabels[locale][dateTime.dayOfWeek - 1] ?? '';
+  const weekday = weekdayLabel(dateTime, locale);
   return `${weekday}, ${formatLocalizedDateTime(dateTime, locale, {dateStyle: 'short', timeStyle: 'short'})}`;
 }
 

@@ -2,8 +2,8 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Match, PlayerOnTeam } from '../../../lib/click-tt-scraper';
-import { parseClickTtDateTime } from '../../../lib/temporal-utils';
-import { type AppLocale, weekdayLabels } from '../../../locales';
+import { weekdayLabel } from '../../../lib/temporal-utils';
+import type { AppLocale } from '../../../locales';
 import { pageLayout } from '../../layouts/main';
 
 export interface ScrapeMatchRow extends Match {
@@ -22,10 +22,9 @@ export interface ScrapeMatchesPageProps extends ViewContext {
   group: string;
 }
 
-/** The match's weekday in the UI's own labels (click-tt sends its own, e.g. "Sat."). */
+/** The match's weekday in the UI's own labels (click-tt sends its own, e.g. "Sat."); the scraper guarantees `dd.mm.yyyy`. */
 function weekdayOf(match: Match, locale: AppLocale): string {
-  const iso = parseClickTtDateTime(match.date, '00:00');
-  return iso === undefined ? match.day : weekdayLabels[locale][Temporal.PlainDate.from(iso.slice(0, 10)).dayOfWeek - 1] ?? match.day;
+  return weekdayLabel(Temporal.PlainDate.from(match.date.split('.').reverse().join('-')), locale);
 }
 
 export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
