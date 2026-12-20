@@ -209,6 +209,9 @@
      ------------------------------------------------------------------ */
   .week-head {
     display: flex;
+    /* A long venue chip (German, 390 px) takes its own line rather than
+       squeezing the week label and range onto two lines each. */
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-4);
@@ -222,6 +225,11 @@
     .week-range {
       font-weight: 500;
       font-variant-numeric: tabular-nums;
+    }
+
+    /* Wrapped onto its own line, the chip starts on the column's edge. */
+    > .chip {
+      margin-inline: 0;
     }
   }
 

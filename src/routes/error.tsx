@@ -15,7 +15,7 @@ export function ErrorContent(props: { t: ViewContext['t'] }): JSX.Element {
         <h2>{props.t('error_title')}</h2>
       </header>
       <div class="mt-4">
-        <a href="/" class="button">{props.t('return_home')}</a>
+        <a href="/" class="button no-margin">{props.t('return_home')}</a>
       </div>
     </section>
   );

@@ -211,18 +211,25 @@
      Header chrome
      ------------------------------------------------------------------ */
   header.site-header {
-    border-block-end: 1px solid var(--line);
     background: var(--surface);
   }
 
-  /* Logo and language select share the first row; the page title takes its
-     own line beneath them, so it starts on the logo's left edge. */
+  /* Logo and language select share the first row, closed by the hairline;
+     the page title takes its own line beneath it, so it starts on the logo's
+     left edge and sits where a page with its h1 in the content has it. */
   .site-header__inner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
-    padding-block: var(--space-3);
+    padding-block-start: var(--space-3);
+
+    &::after {
+      content: "";
+      flex-basis: 100%;
+      order: 2;
+      border-block-start: 1px solid var(--line);
+    }
   }
 
   .site-header__logo {
@@ -233,7 +240,12 @@
     flex: 1 1 100%;
     order: 3;
     min-width: 0;
-    margin: 0;
+    margin: var(--space-2) 0 0;
+  }
+
+  /* The page error sits under the header title, not on it. */
+  #error-container > [role="alert"] {
+    margin-block-start: var(--space-3);
   }
 
   .site-header__lang {
