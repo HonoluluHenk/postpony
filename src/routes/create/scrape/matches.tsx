@@ -79,6 +79,7 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
                     ))}
                     <button type="submit" class="small">
                       {props.t('scrape_select')}
+                      <span class="visually-hidden"> {m.homeTeam} – {m.guestTeam}, {weekdayOf(m, props.locale)} {m.date}</span>
                     </button>
                   </form>
                 </td>

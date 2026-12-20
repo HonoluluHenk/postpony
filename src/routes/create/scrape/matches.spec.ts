@@ -70,4 +70,9 @@ describe('ScrapeMatchesPage', () => {
     expect(html)
       .toContain('<td class="match-picker__home">Thun</td><td class="match-picker__guest">Ostermundigen</td>');
   });
+
+  test('names each Select after its match, so a screen reader\'s button list tells them apart', () => {
+    expect(render([row({date: '12.12.2026', homeTeam: 'Thun', guestTeam: 'Port'})]))
+      .toContain('>Select<span class="visually-hidden"> Thun – Port, Sa 12.12.2026</span></button>');
+  });
 });

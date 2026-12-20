@@ -447,15 +447,23 @@
     .match-picker__action {
       order: 2;
       margin-inline-start: auto;
+
+      /* Narrow side padding keeps Select on the teams' line at 360 px for
+         most names; longer ones push it to a third line. */
+      & > form > button {
+        padding-inline: var(--space-3);
+      }
     }
 
     .match-picker__home {
       order: 2;
 
       /* The dash is decoration: its empty alt text keeps it out of the
-         accessible name, which reads the two cells as home and guest. */
+         accessible name, which reads the two cells as home and guest. Its
+         margin matches the row gap after it. */
       &::after {
-        content: " –" / "";
+        content: "–" / "";
+        margin-inline-start: var(--space-1-5);
       }
     }
 

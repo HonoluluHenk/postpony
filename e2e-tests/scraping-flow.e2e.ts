@@ -325,20 +325,55 @@ test.describe('Scraping Flow', () => {
       .boundingBox();
     expect(select && thun && select.y < thun.y + thun.height && select.y + select.height > thun.y)
       .toBe(true);
-    expect((await row.boundingBox())?.height)
-      .toBeLessThan(100);
+    // Every fixture match fits its two lines (a third one is ~110 px).
+    for (const height of await scrapePage.matchRows.evaluateAll(
+      (rows) => rows.slice(1)
+        .map((element) => element.getBoundingClientRect().height),
+    )) {
+      expect(height)
+        .toBeLessThan(100);
+    }
 
     // All matches are equal choices: each carries a filled Select (the
-    // documented exception to "one filled button per view").
-    expect(await filledButtonNames(page))
-      .toEqual(Array<string>(14)
-        .fill('Select'));
+    // documented exception to "one filled button per view"), named after its
+    // match so a screen reader's button list tells them apart.
+    const filled = await filledButtonNames(page);
+    expect(filled)
+      .toHaveLength(14);
+    expect(filled.every((name) => name.startsWith('Select')))
+      .toBe(true);
+    await expect(page.getByRole('button', {name: 'Select Thun – Ostermundigen, Sa 29.08.2026', exact: true}))
+      .toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
       .toBe(true);
     await expect(page)
       .toBeAccessible();
     await expect(page)
       .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true});
+  });
+
+  test('phone, German at 360 px: Select stays on the teams\' line', async ({page}) => {
+    await setViewport(page, 'phoneSmall');
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await expect(scrapePage.matchesHeading)
+      .toBeVisible();
+    await page.goto(`${page.url()}&lang=de-CH`);
+    await expect(page.getByRole('heading', {name: 'Wähle das zu verschiebende Spiel', level: 1}))
+      .toBeVisible();
+    await waitForIdle(page);
+
+    await expect(scrapePage.matchRow('22.02.2027')
+      .getByRole('cell', {name: '00:00 Verschoben', exact: true}))
+      .toBeVisible();
+    for (const height of await scrapePage.matchRows.evaluateAll(
+      (rows) => rows.slice(1)
+        .map((element) => element.getBoundingClientRect().height),
+    )) {
+      expect(height)
+        .toBeLessThan(100);
+    }
   });
 
   test('desktop: the matches stay a table with a column per field', async ({page}) => {
