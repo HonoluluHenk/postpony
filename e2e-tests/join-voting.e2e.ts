@@ -6,7 +6,8 @@ import { waitForIdle } from './wait-for-idle';
 // The match every EditPage.createSession session is about.
 const MATCHUP = 'Ostermundigen vs Thun';
 // The Organizer head's date format (weekday, date, time, year).
-const ORIGINAL_DATE = /^Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
+// The fixture match has no time yet (click-tt shows 00:00), so the head shows its date alone.
+const ORIGINAL_DATE = /^Th January 14 2027$/;
 
 // Pulls one `vote-<dateId>=<choice>` link out of an exported .ics, proving the
 // external contract a calendar client consumes. Unfolds RFC 5545 line folding

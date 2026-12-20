@@ -59,8 +59,8 @@ export interface PlayerOnTeam {
 export interface Match {
   day: string;
   date: string;
-  /** `HH:MM`, without click-tt's markers. */
-  time: string;
+  /** `HH:MM`, without click-tt's markers. Absent while click-tt shows `00:00`: the time is not set yet. */
+  time?: string;
   /** click-tt's `v` after the time: rescheduled ("verschoben"). Set by `fetchMatches` only (the match picker shows it). */
   postponed?: boolean;
   homeTeam: string;
@@ -250,21 +250,26 @@ function cellAt(cells: HTMLElement[], index: number): HTMLElement {
 }
 
 /**
- * Splits a schedule time cell ("16:00", "16:00 v", "20:00 t/v") into the bare
- * time and the postponed flag. Markers: `v` rescheduled, `t` home right
- * exchanged (not shown, so dropped).
+ * Reads a schedule time cell ("16:00", "16:00 v", "20:00 t/v"): the bare time,
+ * or none, since click-tt's `00:00` means "time not set yet" (so does anything
+ * that is not `HH:MM`). The markers after the time are `postponedCell`'s.
  */
-function timeCell(cell: HTMLElement): {
-  time: string;
-  postponed: boolean
+function timeOf(cell: HTMLElement): Pick<Match, 'time'> {
+  const time = cell.text.trim()
+    .split(/\s+/)[0] ?? '';
+  return /^\d{2}:\d{2}$/.test(time) && time !== '00:00' ? {time} : {};
 }
-{
-  const [time = '', markers = ''] = cell.text.trim()
-    .split(/\s+/);
-  return {
-    time, postponed: markers.split('/')
-      .includes('v'),
-  };
+
+/**
+ * The time cell's postponed flag: marker `v` (rescheduled), also within `t/v`.
+ * A lone `t` (home right exchanged, "Heimrecht getauscht") stays hidden by
+ * user decision (ticket 34), so it is dropped.
+ */
+function postponedOf(cell: HTMLElement): boolean {
+  const markers = cell.text.trim()
+    .split(/\s+/)[1] ?? '';
+  return markers.split('/')
+    .includes('v');
 }
 
 /**
@@ -333,7 +338,8 @@ export async function fetchMatches(
       if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
         continue;
       }
-      const {time, postponed} = timeCell(cellAt(cells, 2));
+      const time = timeOf(cellAt(cells, 2));
+      const postponed = postponedOf(cellAt(cells, 2));
       // cells[3] = location, cells[4] = round
       const homeTeam = cellAt(cells, 5)
         .text
@@ -346,12 +352,12 @@ export async function fetchMatches(
       if (!homeTeam || !guestTeam) {
         continue;
       }
-      const key = `${date}|${time}|${homeTeam}|${guestTeam}`;
+      const key = `${date}|${time.time ?? ''}|${homeTeam}|${guestTeam}`;
       if (seen.has(key)) {
         continue;
       }
       seen.add(key);
-      matches.push({day, date, time, postponed, homeTeam, guestTeam});
+      matches.push({day, date, ...time, postponed, homeTeam, guestTeam});
     }
   }
   return matches;
@@ -433,7 +439,7 @@ export function extractClubId(root: HTMLElement, identity: MatchIdentity): strin
     if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
       continue;
     }
-    const {time} = timeCell(cellAt(cells, 2));
+    const {time} = timeOf(cellAt(cells, 2));
     const homeTeam = cellAt(cells, 5)
       .text
       .replace(/\u00a0/g, ' ')
@@ -630,7 +636,7 @@ export async function fetchClubMeetings(clubId: string, from: string, to: string
       if (ortCell === undefined || !isClubHomeMeeting(ortCell, clubId)) {
         continue;
       }
-      const {time} = timeCell(cellAt(cells, 2));
+      const time = timeOf(cellAt(cells, 2));
       const homeTeam = cellAt(cells, 6)
         .text
         .replace(/\u00a0/g, ' ')
@@ -642,7 +648,7 @@ export async function fetchClubMeetings(clubId: string, from: string, to: string
       if (!homeTeam || !guestTeam) {
         continue;
       }
-      const key = `${date}|${time}|${homeTeam}|${guestTeam}`;
+      const key = `${date}|${time.time ?? ''}|${homeTeam}|${guestTeam}`;
       if (seen.has(key)) {
         continue;
       }
@@ -650,7 +656,7 @@ export async function fetchClubMeetings(clubId: string, from: string, to: string
       matches.push({
         day,
         date,
-        time,
+        ...time,
         homeTeam,
         guestTeam,
         venueNumber: venueNumberFromOrtCell(ortCell),

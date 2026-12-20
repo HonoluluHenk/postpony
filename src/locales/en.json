@@ -181,6 +181,7 @@
   "status_label": "Status: <%= it.status %>",
   "status_voting": "Voting",
   "team_schedule_clash_row_label": "Team schedule clash: <%= it.date %>",
+  "time_not_set": "time not set",
   "venue_legend_occupancy": "<%= it.count %> other matches",
   "venue_legend_occupancy_one": "1 other match",
   "venue_occupancy_matches_title": "Matches at this venue",

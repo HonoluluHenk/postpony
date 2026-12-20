@@ -9,7 +9,8 @@ import { renderScrapeStepError } from './scrape-step-error';
 
 const MatchSchema = v.object({
   date: v.pipe(v.string(), v.minLength(1)),
-  time: v.optional(v.string(), ''),
+  // Absent when click-tt has no time yet (it shows 00:00).
+  time: v.exactOptional(v.pipe(v.string(), v.regex(/^\d{2}:\d{2}$/))),
   homeTeam: v.pipe(v.string(), v.minLength(1)),
   guestTeam: v.pipe(v.string(), v.minLength(1)),
   groupName: v.optional(v.string(), ''),
@@ -74,7 +75,7 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
         const clubId = m.teamtable
                        ? await fetchClubId(m.championship, m.group, m.teamtable, {
             date: m.date,
-            time: m.time,
+            ...(m.time === undefined ? {} : {time: m.time}),
             homeTeam: m.homeTeam,
             guestTeam: m.guestTeam,
           })

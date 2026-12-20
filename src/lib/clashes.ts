@@ -14,11 +14,11 @@ export const CLASH_BUFFER_HOURS = 2;
 
 export interface Clash {
   opponent: string;
-  start: string; // ISO-normalized via parseClickTtDateTime
+  start: string; // ISO-normalized via parseClickTtDateTime: the ISO date alone when click-tt has no time yet (counted at midnight)
 }
 
 export interface OriginalMatchIdentity {
-  start?: string | undefined;   // ISO datetime of the postponed match
+  start?: string | undefined;   // ISO datetime of the postponed match (date alone when click-tt has no time yet)
   homeTeam?: string | undefined;
   guestTeam?: string | undefined;
 }

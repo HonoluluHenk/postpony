@@ -3,9 +3,8 @@ import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement } from '../../lib/models';
 import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
-import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { dateParts } from '../edit/id/proposed-dates-section';
+import { dateParts, gameStartTime } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
@@ -99,7 +98,7 @@ function OpponentDateChips(props: {
       {date.ownClashes.map((clash) => (
         <span class="chip chip--error" key={`${clash.start}-${clash.opponent}`}>
           {t('clash_line', {
-            time: formatLocalizedDateTime(parseIsoToPlainDateTime(clash.start), locale, {timeStyle: 'short'}),
+            time: gameStartTime(clash.start, locale, t),
             opponent: clash.opponent,
           })}
         </span>

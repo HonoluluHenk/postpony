@@ -36,8 +36,12 @@ test.describe('Postponement Creation', () => {
     // 4. The name is derived from the scraped match details in the creator's locale.
     await expect(editPage.heading)
       .toHaveText('Ostermundigen vs Thun');
-    await expect(page.getByText('Th January 14 12:00 AM 2027', {exact: true}))
+    // click-tt has no time for it yet (00:00): the date alone, no made-up midnight.
+    await expect(page.getByText('Th January 14 2027', {exact: true}))
       .toBeVisible();
+    // The single date starts at the match's day; the time is the organizer's to add.
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveValue('01/14/2027');
 
     // 5. Verify the bookmark hint is displayed.
     await expect(editPage.bookmarkReminder)

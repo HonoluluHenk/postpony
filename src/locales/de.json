@@ -181,6 +181,7 @@
   "status_label": "Status: <%= it.status %>",
   "status_voting": "Abstimmung",
   "team_schedule_clash_row_label": "Überschneidung im Team-Spielplan: <%= it.date %>",
+  "time_not_set": "Zeit noch offen",
   "venue_legend_occupancy": "<%= it.count %> weitere Spiele",
   "venue_legend_occupancy_one": "1 weiteres Spiel",
   "venue_occupancy_matches_title": "Spiele am Austragungsort",

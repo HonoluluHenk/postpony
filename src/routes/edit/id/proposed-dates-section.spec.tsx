@@ -252,6 +252,22 @@ describe('ProposedDates check chips', () => {
                  + 'Venue occupancy: 1 other home match at this venue');
   });
 
+  it('names a game without a time (click-tt shows 00:00) "time not set", not midnight', () => {
+    const session = buildSession({
+      proposedDates: [at('pd-untimed', '01', {
+        clashes: {home: [{opponent: 'Burgdorf', start: '2026-09-01'}], away: []},
+        venueOccupancyLimit: 1,
+        venueOccupancy: {count: 1, matches: [{homeTeam: 'Thun', opponent: 'Köniz II', start: '2026-09-01'}]},
+      })],
+    });
+    const html = renderToString(ProposedDates(railProps(session)));
+
+    expect(html)
+      .toContain('Team schedule clash (home): time not set vs Burgdorf</span>');
+    expect(html)
+      .toContain('<li>time not set Thun vs Köniz II</li>');
+  });
+
   it('makes the occupancy chip at the limit the closed summary of the conflicting matches', () => {
     const session = buildSession({
       proposedDates: [at('pd-occ-list', '01', {
@@ -1356,5 +1372,12 @@ describe('buildEditPartialsData page-head date', () => {
 
     expect(data.originalMatchDateTimeDisplay)
       .toBe('Th January 14 8:00 PM 2027');
+  });
+
+  it('shows the date alone when click-tt has no time yet: no made-up midnight', () => {
+    const data = buildEditPartialsData(buildSession({originalMatchDateTime: '2027-01-14'}), 'en-US');
+
+    expect(data.originalMatchDateTimeDisplay)
+      .toBe('Th January 14 2027');
   });
 });

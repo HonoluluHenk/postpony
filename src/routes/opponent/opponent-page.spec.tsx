@@ -250,6 +250,26 @@ describe('OpponentPage row-level labels', () => {
       .toContain('aria-label="No other games:');
   });
 
+  it('names an own clash without a time "time not set", not midnight', () => {
+    const dates: OpponentDateItem[] = [
+      {
+        id: 'pd-untimed',
+        display: 'Tu, Sep 1, 2026, 8:00 PM',
+        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+        ownClashes: [{opponent: 'Own Opp', start: '2026-09-01'}],
+        opponentVotable: true,
+        accepted: false,
+        yes: 0,
+        no: 0,
+        ifNecessary: 0,
+      },
+    ];
+    const html = renderToString(OpponentPage(pageProps(clashingSession(), 'en-US', {dates})));
+
+    expect(html)
+      .toContain('time not set vs Own Opp');
+  });
+
   it('judges the row on the opponent side only when both sides clash', () => {
     const dates: OpponentDateItem[] = [
       {

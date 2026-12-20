@@ -770,7 +770,7 @@ test.describe('Postponement Editing', () => {
     // heading, its original date on the line beneath.
     await expect(editPage.heading)
       .toHaveText('Ostermundigen vs Thun');
-    await expect(page.getByText(/^Th January 14 .* 2027$/))
+    await expect(page.getByText(/^Th January 14 2027$/))
       .toBeVisible();
 
     // No change-match affordance remains: no "change match details" link and

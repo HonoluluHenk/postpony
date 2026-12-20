@@ -483,6 +483,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* click-tt's 00:00 (time not set yet) shows as a dash. It is decoration
+     (empty alt text): the cell's visually hidden text names it. CSS content,
+     not a span: beer's span vertical-align would make the line taller. */
+  .match-picker__time--unset::before {
+    content: "–" / "";
+  }
+
   /* The note column must not squeeze the date, or the time and its
      Postponed chip, onto two lines. */
   .match-picker__date,

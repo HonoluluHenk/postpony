@@ -228,6 +228,34 @@ describe('handleScrapeMatchPost', () => {
       ]);
   });
 
+  test('a match without a time keeps its date alone: no made-up midnight', async () => {
+    vi.mocked(fetchClubId)
+      .mockResolvedValueOnce('33132');
+    const {time: _time, ...untimed} = MATCH;
+    const app = createApp({body: {...untimed, teamName: 'Thun', teamtable: 'tt-own'}});
+
+    const stored = await storedSession(app);
+
+    expect(stored?.originalMatchDateTime)
+      .toBe('2026-08-29');
+    expect(stored?.name)
+      .toBe('Thun vs Ostermundigen – 08/29/2026');
+    expect(fetchClubId)
+      .toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-own', {
+        date: '29.08.2026',
+        homeTeam: 'Thun',
+        guestTeam: 'Ostermundigen',
+      });
+  });
+
+  test('rejects a time that is not HH:MM', async () => {
+    const app = createApp({body: {...MATCH, time: '', teamName: 'Thun'}});
+
+    await expect(handleScrapeMatchPost(app))
+      .rejects
+      .toThrow('Missing required parameter: match');
+  });
+
   test('keeps venues empty and clubId unset when no club id is resolvable', async () => {
     vi.mocked(fetchClubId)
       .mockResolvedValueOnce(undefined);

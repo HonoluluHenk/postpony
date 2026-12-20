@@ -295,6 +295,20 @@ describe('buildIcal', () => {
       .toContain('08/29/2026 04:00 pm');
   });
 
+  test('names an original match without a time by its date alone', () => {
+    const session = aSession({
+      originalMatchDateTime: '2026-08-29',
+      proposedDates: [aProposedDate({id: 'proposed-date-1'})],
+    });
+
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+
+    expect(descriptionOf(ical, 'proposed-date-1').split('\n')[0])
+      .toBe('Original match: 29.08.2026');
+    expect(altDescOf(ical, 'proposed-date-1'))
+      .toContain('<b>Original match: 29.08.2026</b>');
+  });
+
   test('emits an X-ALT-DESC HTML rendition of the description with a pretty edit link', () => {
     const session = aSession({
       id: 'sess-edit',

@@ -10,7 +10,8 @@ type PostponementStatus = 'Draft' | 'Voting' | 'Confirmed';
 
 const MATCHUP = 'Ostermundigen vs Thun';
 // Confirmed labels it, since the confirmed date above uses the same format.
-const ORIGINAL_DATE = /^(Originally )?Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
+// The fixture match has no time yet (click-tt shows 00:00), so the head shows its date alone.
+const ORIGINAL_DATE = /^(Originally )?Th January 14 2027$/;
 // A week after the original match, so the two date lines differ.
 const CONFIRMED_DATE = 'Th January 21 8:00 PM 2027';
 
