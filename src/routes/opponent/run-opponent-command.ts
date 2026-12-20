@@ -1,5 +1,6 @@
 import type { App } from '../../app';
 import type { Postponement } from '../../lib/models';
+import { ConfirmedLockError } from '../../lib/errors';
 import { PostponementRules } from '../../lib/postponement';
 import { opponentPasswordFromRequest, requireOpponentCaptain } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
@@ -48,7 +49,7 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
   const {session, version} = stored;
   await requireOpponentCaptain(app, session);
 
-  const updated = await command.apply(new PostponementRules(), session);
+  const updated = await applyCommand(app, command, session);
   if (updated instanceof Response) {
     return updated;
   }
@@ -68,4 +69,16 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
   return app.redirect(
     command.redirectTo ?? `/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`,
   );
+}
+
+/** Runs the command's rule operation, rewording the domain's Confirmed lock for the Opponent Captain page. */
+async function applyCommand(app: App, command: OpponentCommand, session: Postponement): Promise<Postponement | Response> {
+  try {
+    return await command.apply(new PostponementRules(), session);
+  } catch (err) {
+    if (err instanceof ConfirmedLockError) {
+      app.failure(app.t('opponent_confirmed_changes_closed'), 409);
+    }
+    throw err;
+  }
 }

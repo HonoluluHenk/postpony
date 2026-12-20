@@ -1,6 +1,7 @@
 import thenby from 'thenby';
 import type { AppLocale } from '../locales';
 import { generateId } from './crypto-utils';
+import { ConfirmedLockError } from './errors';
 import {
   type ClickTtTeamIdentity,
   DEFAULT_CLUB_ID,
@@ -96,11 +97,19 @@ export function canCreateProposedDates(status: Postponement['status']): boolean 
 }
 
 /**
- * A Confirmed Postponement is locked until a reopen: no players are added and no
- * Proposed Date is hidden, shown or deleted (the confirmed date and its history stay).
+ * A Confirmed Postponement is locked until a reopen: no player is added or removed,
+ * no Proposed Date is hidden, shown or deleted, the Opponent Captain's Votable and
+ * Accepted stay as they are.
  */
 export function canChangeDatesAndPlayers(status: Postponement['status']): boolean {
   return status !== 'Confirmed';
+}
+
+/** The domain's Confirmed lock: throws `ConfirmedLockError` unless `canChangeDatesAndPlayers`. */
+export function requireChangesOpen(session: Postponement): void {
+  if (!canChangeDatesAndPlayers(session.status)) {
+    throw new ConfirmedLockError();
+  }
 }
 
 /**
@@ -233,6 +242,7 @@ export class PostponementRules {
     player: Player
   }
   {
+    requireChangesOpen(session);
     const player: Player = {id: this.newId(), name, teamId};
     return {session: {...session, players: [...session.players, player]}, player};
   }
@@ -242,6 +252,7 @@ export class PostponementRules {
    * A no-op for an unknown player id.
    */
   removePlayer(session: Postponement, playerId: string): Postponement {
+    requireChangesOpen(session);
     if (!session.players.some((p) => p.id === playerId)) {
       return session;
     }
@@ -483,6 +494,7 @@ export class PostponementRules {
     proposedDateId: string,
     votable: boolean,
   ): Postponement {
+    requireChangesOpen(session);
     const proposedDates = session.proposedDates.map((pd) =>
       pd.id === proposedDateId ? {...pd, votable} : pd,
     );
@@ -499,6 +511,7 @@ export class PostponementRules {
     proposedDateId: string,
     opponentVotable: boolean,
   ): Postponement {
+    requireChangesOpen(session);
     const date = session.proposedDates.find((pd) => pd.id === proposedDateId);
     if (!date?.votable) {
       return session;
@@ -518,6 +531,7 @@ export class PostponementRules {
     proposedDateId: string,
     accepted: boolean,
   ): Postponement {
+    requireChangesOpen(session);
     const proposedDates = session.proposedDates.map((pd) =>
       pd.id === proposedDateId ? {...pd, accepted} : pd,
     );
@@ -577,6 +591,7 @@ export class PostponementRules {
     session: Postponement,
     proposedDateId: string,
   ): Postponement {
+    requireChangesOpen(session);
     if (!session.proposedDates.some((pd) => pd.id === proposedDateId)) {
       return session;
     }

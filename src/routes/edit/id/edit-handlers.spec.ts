@@ -2584,6 +2584,14 @@ describe('edit handlers', () => {
       });
     }
 
+    // Spec review 1: a stale Voting tab must not re-check (and close dates of) a Confirmed Postponement.
+    test('rejects a re-check while Confirmed without scraping', async () => {
+      await expectConfirmedChangeRejected(handleRefreshClashesPost, {});
+      expect(mockFetchMatches)
+        .not
+        .toHaveBeenCalled();
+    });
+
     test('re-fetches both schedules, recomputes all clashes, replaces the stored snapshot, and saves once', async () => {
       const session = checkedSession();
       mockFetchMatches.mockResolvedValue([

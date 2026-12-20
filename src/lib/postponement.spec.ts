@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from './__test-utils__/builders';
+import { ConfirmedLockError } from './errors';
 import {
   DEFAULT_CLUB_ID,
   DEFAULT_MATCH_FORMAT,
@@ -119,6 +120,34 @@ describe('postponement', () => {
     ] as const)('allows adding players and hiding/deleting dates for %s: %s', (status, expected) => {
       expect(canChangeDatesAndPlayers(status))
         .toBe(expected);
+    });
+  });
+
+  // A Confirmed Postponement is locked until a reopen; the domain enforces it so no caller can forget the guard.
+  describe('Confirmed lock', () => {
+    const confirmed = aSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-1',
+      players: [aPlayer({id: 'p-1', teamId: 'away'})],
+      proposedDates: [aProposedDate({id: 'pd-1', votable: true, opponentVotable: true, accepted: true})],
+    });
+    const rules = new FakePostponementRules();
+
+    test.each([
+      ['addPlayer', (): unknown => rules.addPlayer(confirmed, 'Alice')],
+      ['removePlayer', (): unknown => rules.removePlayer(confirmed, 'p-1')],
+      ['setVotable', (): unknown => rules.setVotable(confirmed, 'pd-1', false)],
+      ['setOpponentVotable', (): unknown => rules.setOpponentVotable(confirmed, 'pd-1', false)],
+      ['setAccepted', (): unknown => rules.setAccepted(confirmed, 'pd-1', false)],
+      ['deleteProposedDate', (): unknown => rules.deleteProposedDate(confirmed, 'pd-1')],
+    ])('%s throws on a Confirmed Postponement', (_name, change) => {
+      expect(change)
+        .toThrow(ConfirmedLockError);
+    });
+
+    test('ConfirmedLockError is a 409', () => {
+      expect(new ConfirmedLockError().status)
+        .toBe(409);
     });
   });
 
@@ -997,18 +1026,6 @@ describe('postponement', () => {
         .toBe('Voting');
     });
 
-    test('leaves a Confirmed status untouched when its last proposed date is deleted', () => {
-      const session = aSession({
-        status: 'Confirmed',
-        confirmedProposedDateId: 'pd-1',
-        proposedDates: [aProposedDate({id: 'pd-1'})],
-      });
-
-      const updated = new FakePostponementRules().deleteProposedDate(session, 'pd-1');
-
-      expect(updated.status)
-        .toBe('Confirmed');
-    });
   });
 
   describe('teamCompletion', () => {

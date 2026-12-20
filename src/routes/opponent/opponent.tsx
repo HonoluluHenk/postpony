@@ -141,6 +141,7 @@ function DateActions(props: {
 
 export function OpponentPage(props: OpponentPageProps): JSX.Element {
   const title = props.title ?? props.t('opponent_title');
+  const confirmed = props.session.status === 'Confirmed';
 
   const content = (
     <>
@@ -148,7 +149,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
       <WorkflowInstructions
         id="opponent-workflow"
         storageKey="postpony-workflow-opponent"
-        open={true}
+        open={!confirmed}
         heading={props.t('workflow_heading')}
         steps={[
           props.t('workflow_opponent_step1'),
@@ -159,8 +160,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
         tip={props.t('workflow_sort_tip', {
           playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
         })}
-        confirmed={props.session.status === 'Confirmed'}
-        confirmedNote={props.t('workflow_opponent_confirmed')}
+        confirmedNote={confirmed ? props.t('workflow_opponent_confirmed') : undefined}
       />
       <OpponentView {...props}/>
     </>
@@ -188,8 +188,8 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
   const inviteLabel = teamName === undefined
                       ? props.t('invite_link_own_label')
                       : props.t('invite_link_own_label_named', {teamName});
-  // Confirmed locks the roster on the server, so neither Remove nor the add-player form is offered.
-  const rosterOpen = canChangeDatesAndPlayers(props.session.status);
+  // Confirmed locks the roster and the date toggles on the server, so none of their controls is offered.
+  const changesOpen = canChangeDatesAndPlayers(props.session.status);
 
   return (
     <div id="opponent-view">
@@ -204,7 +204,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
             <li key={player.id}>
               <i aria-hidden="true">person</i>
               <div class="max">{player.name}</div>
-              {rosterOpen ? (
+              {changesOpen ? (
                 <form
                   hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
                   hx-target="#opponent-view"
@@ -236,7 +236,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
             </button>
           </span>
         </div>
-        {rosterOpen ? (
+        {changesOpen ? (
           <form
             hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
             hx-target="#opponent-view"
@@ -324,12 +324,14 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
                           {props.t('opponent_team_votes', {team: props.opponentTeamName})}: {date.yes +
                          date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
                        </span>
-                       <DateActions
-                         session={props.session}
-                         date={date}
-                         t={props.t}
-                         opponentCaptainPassword={props.opponentCaptainPassword}
-                       />
+                       {changesOpen ? (
+                         <DateActions
+                           session={props.session}
+                           date={date}
+                           t={props.t}
+                           opponentCaptainPassword={props.opponentCaptainPassword}
+                         />
+                       ) : null}
                      </div>
                    </article>
                  );

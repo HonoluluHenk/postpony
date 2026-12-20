@@ -1,7 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { Match } from './click-tt-scraper';
 import type { Postponement, ProposedDate, Team } from './models';
-import { PostponementRules } from './postponement';
+import { canChangeDatesAndPlayers, PostponementRules } from './postponement';
 import { parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
 import type { VenueOccupancyByProposedDate } from './venue-occupancy';
 
@@ -140,7 +140,8 @@ export function isDateClashing(clashes: DateClashes | undefined): boolean {
  * Date's clash and venue-occupancy snapshot, flips the ids named by
  * `autoDeselectIds` that clash to `votable: false`, and closes any limited date
  * whose checked occupancy reaches its limit. Missing occupancy is unchecked;
- * below-limit results never re-enable a manually closed date.
+ * below-limit results never re-enable a manually closed date. A Confirmed
+ * Postponement only gets the snapshot: its dates are locked, so nothing closes.
  */
 export function applyClashCheckResult(
   session: Postponement,
@@ -157,6 +158,9 @@ export function applyClashCheckResult(
     })),
   };
 
+  if (!canChangeDatesAndPlayers(session.status)) {
+    return attached;
+  }
   const rules = new PostponementRules();
   let updated = attached;
   for (const pd of attached.proposedDates) {

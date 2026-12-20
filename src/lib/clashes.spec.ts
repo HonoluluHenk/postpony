@@ -265,6 +265,20 @@ describe('applyClashCheckResult', () => {
     };
   }
 
+  // Spec review 1: a stale re-check must never take the confirmed date out of the poll.
+  test('never closes a date of a Confirmed Postponement, even at its occupancy limit', () => {
+    const session = aSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-clean',
+      proposedDates: [aProposedDate({id: 'pd-clean', votable: true, venueOccupancyLimit: 1})],
+    });
+
+    const updated = applyClashCheckResult(session, result());
+
+    expect(updated.proposedDates)
+      .toMatchObject([{id: 'pd-clean', votable: true, venueOccupancy: {count: 1, matches: clash}}]);
+  });
+
   test('attaches the clash and occupancy snapshot to every proposed date', () => {
     const session = aSession({
       proposedDates: [aProposedDate({id: 'pd-clash'}), aProposedDate({id: 'pd-clean'})],

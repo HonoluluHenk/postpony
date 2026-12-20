@@ -11,7 +11,6 @@ const base = {
   open: true,
   heading: t('workflow_heading'),
   steps: [t('workflow_organizer_step1')],
-  confirmedNote: t('workflow_opponent_confirmed'),
 };
 
 describe('WorkflowInstructions', () => {
@@ -19,7 +18,6 @@ describe('WorkflowInstructions', () => {
     const html = renderToString(WorkflowInstructions({
       ...base,
       tip: t('workflow_sort_tip', {playerRange: '2 players'}),
-      confirmed: false,
     }));
 
     expect(html)
@@ -32,10 +30,7 @@ describe('WorkflowInstructions', () => {
   });
 
   test('omits an absent tip and swaps in-band without isOob', () => {
-    const html = renderToString(WorkflowInstructions({
-      ...base,
-      confirmed: false,
-    }));
+    const html = renderToString(WorkflowInstructions(base));
 
     expect(html)
       .not
@@ -48,7 +43,7 @@ describe('WorkflowInstructions', () => {
   test('condenses to the confirmed note and ships hx-swap-oob when OOB', () => {
     const html = renderToString(WorkflowInstructions({
       ...base,
-      confirmed: true,
+      confirmedNote: t('workflow_opponent_confirmed'),
       isOob: true,
     }));
 
@@ -61,11 +56,9 @@ describe('WorkflowInstructions', () => {
       .toContain('hx-swap-oob="true"');
   });
 
-  test('keeps the steps when confirmed without a note, and renders the closed default', () => {
+  test('renders the closed default', () => {
     const html = renderToString(WorkflowInstructions({
       ...base,
-      confirmedNote: undefined,
-      confirmed: true,
       open: false,
     }));
 

@@ -1,7 +1,6 @@
 import * as v from 'valibot';
 import type { App } from '../../app';
 import { mapValidationToErrors } from '../../lib/map-validation-to-errors';
-import { canChangeDatesAndPlayers } from '../../lib/postponement';
 import { opponentPasswordFromRequest, opponentTeam } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
 import { runOpponentCommand } from './run-opponent-command';
@@ -18,10 +17,6 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
 
   return runOpponentCommand(app, {
     apply: (rules, session) => {
-      // A Confirmed Postponement locks the roster: adding shares the Organizer's `addPlayer`, removing was locked by user decision (ticket 18).
-      if (!canChangeDatesAndPlayers(session.status)) {
-        app.failure(app.t('opponent_confirmed_players_closed'), 409);
-      }
       if (removing) {
         // Defense-in-depth: only a player on the opponent team may be removed.
         const target = session.players.find((p) => p.id === playerId);

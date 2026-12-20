@@ -315,6 +315,52 @@ describe('OpponentPage toggle accessible names', () => {
   });
 });
 
+// User decision: the server rejects Votable/Accepted in Confirmed, so the toggles are not offered.
+describe('OpponentPage Confirmed lock', () => {
+  function datedSession(status: Postponement['status']): Postponement {
+    return aSession({
+      status,
+      organizerTeam: 'home',
+      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      proposedDates: [aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}})],
+    });
+  }
+
+  it('offers the Votable and Accepted toggles while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(datedSession('Voting'))));
+
+    expect(html)
+      .toContain('aria-label="Accepted: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html)
+      .toContain('aria-label="Your team may vote on Tu, Sep 1, 2026, 8:00 PM"');
+  });
+
+  it('renders no Votable or Accepted toggle when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(datedSession('Confirmed'))));
+
+    expect(html)
+      .not
+      .toContain('type="checkbox"');
+  });
+
+  // User decision: "How it works" is open while voting, closed once Confirmed.
+  it('opens "How it works" while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(datedSession('Voting'))));
+
+    expect(html)
+      .toMatch(/<details id="opponent-workflow"[^>]* open=""/);
+  });
+
+  it('closes "How it works" and shows the confirmed note when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(datedSession('Confirmed'))));
+
+    expect(html)
+      .toMatch(/<details id="opponent-workflow"[^>]*data-persist-details="postpony-workflow-opponent">/);
+    expect(html)
+      .toContain('Voting and the roster are closed.');
+  });
+});
+
 describe('OpponentPage roster', () => {
   function rosterSession(status: Postponement['status']): Postponement {
     return aSession({

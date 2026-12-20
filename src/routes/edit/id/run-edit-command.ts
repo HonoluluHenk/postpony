@@ -1,6 +1,7 @@
 import type { App } from '../../../app';
 import type { Postponement } from '../../../lib/models';
-import { canChangeDatesAndPlayers, PostponementRules } from '../../../lib/postponement';
+import { ConfirmedLockError } from '../../../lib/errors';
+import { PostponementRules } from '../../../lib/postponement';
 import { requireOrganizerCaptain } from './edit-auth';
 import { type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 
@@ -53,7 +54,7 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   const {session, version} = stored;
   await requireOrganizerCaptain(app, session);
 
-  const updated = await command.apply(new PostponementRules(), session);
+  const updated = await applyCommand(app, command, session);
   if (updated instanceof Response) {
     return updated;
   }
@@ -78,9 +79,14 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   );
 }
 
-/** Rejects adding players and hiding/showing/deleting dates on a Confirmed Postponement (a stale tab or a hand-made request). */
-export function requireChangesOpen(app: App, session: Postponement): void {
-  if (!canChangeDatesAndPlayers(session.status)) {
-    app.failure(app.t('confirmed_changes_closed'), 409);
+/** Runs the command's rule operation, rewording the domain's Confirmed lock for the Organizer page. */
+async function applyCommand(app: App, command: EditCommand, session: Postponement): Promise<Postponement | Response> {
+  try {
+    return await command.apply(new PostponementRules(), session);
+  } catch (err) {
+    if (err instanceof ConfirmedLockError) {
+      app.failure(app.t('confirmed_changes_closed'), 409);
+    }
+    throw err;
   }
 }

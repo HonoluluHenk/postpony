@@ -14,9 +14,8 @@ export interface WorkflowInstructionsProps {
   open: boolean;
   /** Optional explanatory tip rendered after the step list. */
   tip?: string;
-  /** Replaces the steps once a date is confirmed; without it the steps stay. */
+  /** Replaces the steps (the caller passes it once a date is confirmed). */
   confirmedNote?: string;
-  confirmed: boolean;
   /** Out-of-band re-render for status-changing swaps (confirm/reopen). */
   isOob?: boolean;
 }
@@ -36,7 +35,7 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
       open={props.open}
     >
       <summary>{props.heading}</summary>
-      {props.confirmed && props.confirmedNote
+      {props.confirmedNote
        ? <p class="mt-2">{props.confirmedNote}</p>
        : (
          <>
@@ -77,7 +76,6 @@ export function OrganizerWorkflowInstructions(props: {
         props.t('workflow_organizer_step5'),
       ]}
       open={props.status === 'Draft'}
-      confirmed={props.status === 'Confirmed'}
       isOob={props.isOob}
     />
   );

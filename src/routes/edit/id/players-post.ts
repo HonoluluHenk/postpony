@@ -4,7 +4,7 @@ import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
 import type { Team } from '../../../lib/models';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { renderEditPartials } from './render-edit-partials';
-import { requireChangesOpen, runEditCommand } from './run-edit-command';
+import { runEditCommand } from './run-edit-command';
 
 const PlayerSchema = v.object({
   playerName: v.pipe(v.string(), v.trim(), v.minLength(1, 'Player name is required')),
@@ -16,7 +16,6 @@ export const handleEditPlayersPost = (app: App): Promise<Response> => {
 
   return runEditCommand(app, {
     apply: async (rules, session) => {
-      requireChangesOpen(app, session);
       const values = await app.body({all: true});
       const validation = v.safeParse(PlayerSchema, values);
 

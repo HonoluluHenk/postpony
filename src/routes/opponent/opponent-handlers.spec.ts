@@ -40,6 +40,30 @@ function opponentApp(options: MockOptions = {}): App {
   });
 }
 
+const OPPONENT_CONFIRMED_MESSAGE = 'The postponement is confirmed: you can no longer change dates or the roster.';
+
+// A stale tab or a hand-made request must not change a Confirmed Postponement (user decision: toggles too).
+async function expectOpponentConfirmedRejected(
+  handler: (app: App) => Promise<Response>,
+  queries: Record<string, string>,
+): Promise<void> {
+  const session = seedSession({
+    status: 'Confirmed',
+    confirmedProposedDateId: 'pd-1',
+    proposedDates: [aProposedDate({id: 'pd-1', votable: true, opponentVotable: true, accepted: true})],
+  });
+  const app = opponentApp({params: {id: session.id}, queries, headers: {'HX-Request': 'true'}});
+  await app.store.save(session, 0);
+  const saveSpy = vi.spyOn(app.store, 'save');
+
+  await expect(handler(app))
+    .rejects
+    .toMatchObject({status: 409, message: OPPONENT_CONFIRMED_MESSAGE});
+  expect(saveSpy)
+    .not
+    .toHaveBeenCalled();
+}
+
 async function expectForbidden(promise: Promise<Response>): Promise<void> {
   const error = await promise.catch((e: unknown) => e);
   expect(error)
@@ -311,7 +335,7 @@ describe('opponent handlers', () => {
 
       await expect(handleOpponentPlayersPost(app))
         .rejects
-        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change the roster.'});
+        .toMatchObject({status: 409, message: OPPONENT_CONFIRMED_MESSAGE});
       expect(saveSpy)
         .not
         .toHaveBeenCalled();
@@ -326,7 +350,7 @@ describe('opponent handlers', () => {
 
       await expect(handleOpponentPlayersPost(app))
         .rejects
-        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change the roster.'});
+        .toMatchObject({status: 409, message: OPPONENT_CONFIRMED_MESSAGE});
       expect(saveSpy)
         .not
         .toHaveBeenCalled();
@@ -342,6 +366,10 @@ describe('opponent handlers', () => {
   });
 
   describe('handleOpponentVotablePost', () => {
+    test('rejects the toggle while Confirmed', async () => {
+      await expectOpponentConfirmedRejected(handleOpponentVotablePost, {proposedDateId: 'pd-1', opponentVotable: 'false'});
+    });
+
     test('turns the opponent team votable off', async () => {
       const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, opponentVotable: true})]});
       const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', opponentVotable: 'false'}});
@@ -429,6 +457,10 @@ describe('opponent handlers', () => {
   });
 
   describe('handleOpponentAcceptedPost', () => {
+    test('rejects the toggle while Confirmed', async () => {
+      await expectOpponentConfirmedRejected(handleOpponentAcceptedPost, {proposedDateId: 'pd-1', accepted: 'false'});
+    });
+
     test('marks a date accepted', async () => {
       const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: false})]});
       const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', accepted: 'true'}});

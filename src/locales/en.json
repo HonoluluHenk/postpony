@@ -95,7 +95,7 @@
   "opponent_accepted_toggle": "Accept this date — the organizer may confirm it",
   "opponent_accepted_toggle_aria": "Accepted: <%= it.date %>",
   "opponent_accepted_unset": "Acceptance removed",
-  "opponent_confirmed_players_closed": "The postponement is confirmed: you can no longer change the roster.",
+  "opponent_confirmed_changes_closed": "The postponement is confirmed: you can no longer change dates or the roster.",
   "opponent_roster_heading": "Your team roster",
   "opponent_state_accepted": "Opponent captain: accepted",
   "opponent_state_hidden": "Opponent captain: hidden",
