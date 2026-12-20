@@ -18,7 +18,7 @@ Create worktress in the `./worktrees` directory.
    ./scripts/setup-worktree.sh --quick    # plain HTTP on localhost, no certs, no hosts check
    ```
 
-   The script derives everything from the branch name: `APP_PORT=3000+hash`, `E2E_APP_PORT=3100+hash`, `WORKER_DEV_PORT=8800+hash`, `WORKER_DEV_DB_PORT=8900+hash` (local Worker + its `turso dev`), DB `developer-local-settings/data/postpony-<branch>.db`. A detached HEAD falls back to the short commit hash.
+   The script derives everything from the branch name: `APP_PORT=3000+hash`, `E2E_APP_PORT=3100+hash`, `WORKER_DEV_PORT=8800+hash`, `WORKER_DEV_DB_PORT=8900+hash` (local Worker + its `turso dev`), DB `developer-local-settings/data/postpony-<branch>.db`. A detached HEAD falls back to the short commit hash. It also builds the worktree's own CodeGraph index (`codegraph init --yes` → `.codegraph/`, git-ignored). Never symlink or copy `.codegraph/` from another checkout: the index describes one branch.
 
 2. Confirm the app serves on its own port:
 
@@ -39,4 +39,5 @@ Create worktress in the `./worktrees` directory.
 - The script overwrites `.env` from `.env-template` and rebuilds `developer-local-settings/` from the committed template; unrelated files in an existing `developer-local-settings/` are kept. Re-running regenerates certs and re-migrates the DB — both idempotent.
 - Running it in the main worktree swaps the DB to `postpony-<branch>.db`; back up `.env` first if it holds custom values.
 - Ports hash the branch, so the same branch always gets the same ports. If `APP_PORT` or `E2E_APP_PORT` is already taken, export a different value in the shell before `npm run dev` / `npm run e2e:host`.
+- Without its own `.codegraph/`, codegraph walks up the tree and silently answers from the main checkout's index. Worktree set up before the script built indexes? Run `codegraph init --yes` in its root.
 - The script only reads `/etc/hosts` — it fails fast when the hostname is missing (skipped by `--quick`). `npm run e2e:host` needs the hosts entry plus TLS, since Playwright pins the `game-scheduler.localhost` hostname.

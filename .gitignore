@@ -41,6 +41,8 @@ node_modules/
 *.tsbuildinfo
 # Wrangler temp dir
 /.wrangler/
+# CodeGraph index: built per worktree by scripts/setup-worktree.sh
+/.codegraph/
 
 ### Always keep files
 !.gitkeep

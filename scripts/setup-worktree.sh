@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Configure PostPony in a git worktree for parallel development: write a
 # per-worktree .env (ports + SQLite path derived from the branch), copy the
-# local-settings template, generate TLS certs, install deps, migrate the DB.
+# local-settings template, generate TLS certs, install deps, migrate the DB,
+# build this worktree's own CodeGraph index (.codegraph/, never shared).
 # Usage: ./scripts/setup-worktree.sh [--quick]
 
 QUICK=false
@@ -72,6 +73,10 @@ fi
 
 npm install
 npm run db:migrate
+
+# Own index per worktree: without one, codegraph walks up and silently uses
+# the main checkout's index, which describes another branch.
+codegraph init --yes
 
 echo
 echo "Worktree configured for '${REF}'."
