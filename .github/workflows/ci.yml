@@ -91,6 +91,13 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # Gate before any account operation: run the Worker bundle locally
+      # (development mode → ephemeral `turso dev` from mise, never a real DB)
+      # and check what visitors get: pages, assets, the app's own 404, spec
+      # files kept out of Workers Assets, pino kept out of the bundle.
+      - name: Smoke-test Worker (local)
+        run: npm run worker:smoke
+
       # Build once in the staging mode; both steps below reuse this Build
       # Output (`--prebuilt` picks up the recorded mode).
       - name: Build staging Worker
@@ -159,6 +166,13 @@ jobs:
             echo "::error::Refusing production deploy: pushed tag '$GITHUB_REF_NAME' does not match package.json version '$EXPECTED_TAG' at this commit."
             exit 1
           fi
+
+      # Gate before any account operation: run the Worker bundle locally
+      # (development mode → ephemeral `turso dev` from mise, never a real DB)
+      # and check what visitors get: pages, assets, the app's own 404, spec
+      # files kept out of Workers Assets, pino kept out of the bundle.
+      - name: Smoke-test Worker (local)
+        run: npm run worker:smoke
 
       # No --mode: cf build defaults to production, the `postpony` config with
       # the custom domain. Same build-once / --prebuilt flow as staging.
