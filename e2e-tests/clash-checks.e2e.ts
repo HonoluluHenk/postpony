@@ -88,9 +88,10 @@ test.describe('Clash checks', () => {
   });
 
   test('scrape-created match counts venue occupancy for the poll without an edit-page chip below the limit', async ({page}) => {
-    // 1. Scrape the return match (14.01.2027) where Ostermundigen is the home
+    // 1. Scrape a return match (30.03.2027) where Ostermundigen is the home
     // team: the session then carries Ostermundigen's real club id (33282), so
-    // the occupancy check fires against the club-meetings fixture.
+    // the occupancy check fires against the club-meetings fixture. Its Planning
+    // Window reaches the club meeting on the same day.
     const scrapePage = await new ScrapePage(page)
       .goto();
     await scrapePage.pickLeague('MTTV 2026/27');
@@ -98,7 +99,7 @@ test.describe('Clash checks', () => {
     await scrapePage.pickTeam('Ostermundigen');
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('14.01.2027')
+      scrapePage.selectButton('30.03.2027')
         .click(),
     ]);
 
