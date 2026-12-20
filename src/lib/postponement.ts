@@ -100,12 +100,24 @@ export function opponentTeam(session: Pick<Postponement, 'organizerTeam'>): Team
   return session.organizerTeam === 'home' ? 'away' : 'home';
 }
 
-/** A side's Player Password: the `?token=` of its join page (ADR-0013). */
-export function playerPassword(
-  session: Pick<Postponement, 'homePlayerPassword' | 'awayPlayerPassword'>,
+/**
+ * A side's join page: the link its Players get, with the side's Player Password
+ * as `?token=` (ADR-0013). The one place that builds it, token encoded.
+ */
+export function joinPageUrl(
+  baseUrl: string,
+  session: Pick<Postponement, 'id' | 'homePlayerPassword' | 'awayPlayerPassword'>,
   team: Team,
 ): string {
-  return team === 'home' ? session.homePlayerPassword : session.awayPlayerPassword;
+  const playerPassword = team === 'home' ? session.homePlayerPassword : session.awayPlayerPassword;
+  return `${baseUrl}/join/${session.id}/${team}?token=${encodeURIComponent(playerPassword)}`;
+}
+
+/** The confirmed date while Confirmed; undefined otherwise (a reopen keeps the id as history). */
+export function confirmedDate(session: Pick<Postponement, 'status' | 'proposedDates' | 'confirmedProposedDateId'>): ProposedDate | undefined {
+  return session.status === 'Confirmed'
+         ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId)
+         : undefined;
 }
 
 /** A side's stored club name; `undefined` for the '' a row stored before team names existed carries. */

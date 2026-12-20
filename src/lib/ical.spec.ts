@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aProposedDate, aSession, withoutVenueNumber } from './__test-utils__/builders';
+import { aConfirmedSession, aProposedDate, aSession, withoutVenueNumber } from './__test-utils__/builders';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from './ical';
 import type { Postponement, Venue } from './models';
@@ -83,7 +83,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .toMatch(/^BEGIN:VCALENDAR\r\n/);
@@ -122,7 +122,7 @@ describe('buildIcal', () => {
       ],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     const uidLines = propertyLines(ical, 'UID:')
       .map((line) => line.slice('UID:'.length));
@@ -142,7 +142,7 @@ describe('buildIcal', () => {
       ],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     const uidLines = propertyLines(ical, 'UID:')
       .map((line) => line.slice('UID:'.length));
@@ -160,7 +160,7 @@ describe('buildIcal', () => {
       ],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(eventBlock(ical, 'pd-confirmed'))
       .toContain('STATUS:CONFIRMED');
@@ -178,7 +178,7 @@ describe('buildIcal', () => {
       ],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .toContain('STATUS:TENTATIVE');
@@ -194,7 +194,7 @@ describe('buildIcal', () => {
       ],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     const block = eventBlock(ical, 'proposed-date-1');
     expect(block)
@@ -228,7 +228,7 @@ describe('buildIcal', () => {
       ],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     // Unfold continuation lines so the logical content line can be asserted whole.
     const unfolded = ical.replace(/\r\n /g, '');
@@ -254,7 +254,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(eventBlock(ical, 'proposed-date-1'))
       .not
@@ -269,7 +269,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .toContain('SUMMARY:Verschiebung: Thun vs Ostermundigen (Thun vs Ostermundigen)');
@@ -281,8 +281,8 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const icalDe = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
-    const icalEn = buildIcal(session, {baseUrl: BASE_URL, locale: 'en-US', now: new Date('2026-09-01T10:00:00Z')});
+    const icalDe = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
+    const icalEn = buildIcal(session, {baseUrl: BASE_URL, locale: 'en-US', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     // Unfold continuation lines so the logical DESCRIPTION can be asserted whole.
     const blockDe = eventBlock(icalDe.replace(/\r\n /g, ''), 'proposed-date-1');
@@ -301,7 +301,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate({id: 'proposed-date-1'})],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(descriptionOf(ical, 'proposed-date-1').split('\n')[0])
       .toBe('Original match: 29.08.2026');
@@ -320,6 +320,7 @@ describe('buildIcal', () => {
       baseUrl: BASE_URL,
       locale: 'de-CH',
       now: new Date('2026-09-01T10:00:00Z'),
+      link: {kind: 'edit'},
       linkLabels: {open: 'Open the postponement'},
     });
 
@@ -335,7 +336,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate({id: 'proposed-date-1'})],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(altDescOf(ical, 'proposed-date-1'))
       .toBe(`<a href="${BASE_URL}/edit/sess-edit">${BASE_URL}/edit/sess-edit</a>`);
@@ -349,8 +350,8 @@ describe('buildIcal', () => {
       ],
     });
 
-    const first = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
-    const second = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-02T10:00:00Z')});
+    const first = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
+    const second = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-02T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(propertyLines(first, 'UID:'))
       .toEqual(propertyLines(second, 'UID:'));
@@ -368,7 +369,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .not
@@ -387,7 +388,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .toContain('X-WR-CALNAME:Line One\\nLine Two');
@@ -404,7 +405,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate()],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     const encoder = new TextEncoder();
     for (const line of lines(ical)) {
@@ -420,7 +421,7 @@ describe('buildIcal', () => {
       proposedDates: [aProposedDate({votable: false})],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .not
@@ -432,7 +433,7 @@ describe('buildIcal', () => {
   test('emits DTSTAMP in UTC format from the now seam', () => {
     const session = aSession({proposedDates: [aProposedDate()]});
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(ical)
       .toContain('DTSTAMP:20260901T100000Z');
@@ -450,7 +451,7 @@ describe('buildIcal', () => {
       ] as Postponement['proposedDates'],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'edit'}});
 
     expect(eventBlock(ical, 'proposed-date-1'))
       .toContain('DTSTART;TZID=Europe/Zurich:20260905T180000');
@@ -474,10 +475,10 @@ describe('buildIcal vote links (join export)', () => {
       baseUrl: BASE_URL,
       locale: 'de-CH',
       now: NOW,
-      token: 'tok-123',
-      team: 'home',
-      playerId: 'pl-1',
-      labels: {action: 'Abstimmen', yes: 'Ja', no: 'Nein', ifNecessary: 'notfalls'},
+      link: {
+        kind: 'poll', team: 'home', token: 'tok-123', playerId: 'pl-1',
+        labels: {action: 'Abstimmen', yes: 'Ja', no: 'Nein', ifNecessary: 'notfalls'},
+      },
     });
 
     for (const dateId of ['date-a', 'date-b']) {
@@ -506,9 +507,10 @@ describe('buildIcal vote links (join export)', () => {
       baseUrl: BASE_URL,
       locale: 'de-CH',
       now: NOW,
-      token: 'tok-123',
-      team: 'home',
-      labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      link: {
+        kind: 'poll', team: 'home', token: 'tok-123',
+        labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      },
     });
 
     const desc = descriptionOf(ical, 'date-a');
@@ -530,8 +532,10 @@ describe('buildIcal vote links (join export)', () => {
 
     const personalized = buildIcal(session, {
       baseUrl: BASE_URL, locale: 'de-CH', now: NOW,
-      token: 'tok-123', team: 'home', playerId: 'pl-1',
-      labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      link: {
+        kind: 'poll', team: 'home', token: 'tok-123', playerId: 'pl-1',
+        labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      },
     });
     expect(urlOf(personalized, 'date-a'))
       .toBe(`${BASE_URL}/join/sess-1/home/vote?token=tok-123&playerId=pl-1`);
@@ -554,8 +558,10 @@ describe('buildIcal vote links (join export)', () => {
 
     const ical = buildIcal(session, {
       baseUrl: BASE_URL, locale: 'de-CH', now: NOW,
-      token: 'tok-123', team: 'home',
-      labels: {action: 'Stimm ab', yes: 'Ja bitte', no: 'Nein danke', ifNecessary: 'Notfalls schon'},
+      link: {
+        kind: 'poll', team: 'home', token: 'tok-123',
+        labels: {action: 'Stimm ab', yes: 'Ja bitte', no: 'Nein danke', ifNecessary: 'Notfalls schon'},
+      },
     });
 
     const desc = descriptionOf(ical, 'date-a');
@@ -583,8 +589,10 @@ describe('buildIcal vote links (join export)', () => {
 
     const ical = buildIcal(session, {
       baseUrl: BASE_URL, locale: 'de-CH', now: NOW,
-      token: 'tok-123', team: 'home',
-      labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      link: {
+        kind: 'poll', team: 'home', token: 'tok-123',
+        labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      },
       linkLabels: {open: 'Open the poll', yes: 'Vote yes', ifNecessary: 'Vote if necessary', no: 'Vote no'},
     });
 
@@ -609,8 +617,10 @@ describe('buildIcal vote links (join export)', () => {
 
     const ical = buildIcal(session, {
       baseUrl: BASE_URL, locale: 'de-CH', now: NOW,
-      token: 'a&b;c', team: 'home', playerId: 'pl 1',
-      labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      link: {
+        kind: 'poll', team: 'home', token: 'a&b;c', playerId: 'pl 1',
+        labels: {action: 'Vote', yes: 'Yes', no: 'No', ifNecessary: 'if necessary'},
+      },
     });
 
     expect(urlOf(ical, 'date-a'))
@@ -629,7 +639,7 @@ describe('buildIcal vote links (join export)', () => {
       proposedDates: [aProposedDate({id: 'date-a'})],
     });
 
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: NOW});
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: NOW, link: {kind: 'edit'}});
 
     expect(ical)
       .not
@@ -642,14 +652,14 @@ describe('buildIcal vote links (join export)', () => {
 
 // Rule (ticket 30): an export links to the join page of the team it was exported for, never to a
 // password-protected page. Calendar entries get forwarded.
-describe('buildIcal join-page link (token-gated export without vote links)', () => {
+describe('buildIcal join-page link (a result handed to a team)', () => {
   const NOW = new Date('2026-09-01T10:00:00Z');
   const JOIN_URL = `${BASE_URL}/join/sess-1/away?token=tok%20123`;
 
   function joinLinkExport(): string {
-    const session = aSession({
+    const session = aConfirmedSession({
       id: 'sess-1',
-      status: 'Confirmed',
+      awayPlayerPassword: 'tok 123',
       confirmedProposedDateId: 'date-a',
       originalMatchDateTime: '2026-08-29T16:00',
       proposedDates: [aProposedDate({id: 'date-a'})],
@@ -658,8 +668,7 @@ describe('buildIcal join-page link (token-gated export without vote links)', () 
       baseUrl: BASE_URL,
       locale: 'en-US',
       now: NOW,
-      token: 'tok 123',
-      team: 'away',
+      link: {kind: 'joinPage', team: 'away'},
       linkLabels: {open: 'Open the postponement'},
     });
   }
@@ -689,14 +698,23 @@ describe('buildIcal join-page link (token-gated export without vote links)', () 
 
 describe('confirmedDateOnly', () => {
   test('keeps only the confirmed date of a Confirmed postponement', () => {
-    const session = aSession({
-      status: 'Confirmed',
+    const session = aConfirmedSession({
       confirmedProposedDateId: 'date-b',
       proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
     });
 
-    expect(confirmedDateOnly(session).proposedDates.map((date) => date.id))
-      .toEqual(['date-b']);
+    expect(confirmedDateOnly(session).proposedDates)
+      .toMatchObject([{id: 'date-b'}]);
+  });
+
+  test('holds no date when the confirmed date is gone', () => {
+    const session = aConfirmedSession({
+      confirmedProposedDateId: 'deleted',
+      proposedDates: [aProposedDate({id: 'date-a'})],
+    });
+
+    expect(confirmedDateOnly(session).proposedDates)
+      .toEqual([]);
   });
 
   test('leaves a postponement that is not Confirmed as it is', () => {

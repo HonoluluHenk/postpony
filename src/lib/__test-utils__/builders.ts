@@ -1,5 +1,5 @@
 import merge from 'lodash-es/merge';
-import { DEFAULT_MATCH_FORMAT, type Player, type Postponement, type ProposedDate, type Vote } from '../models';
+import { DEFAULT_MATCH_FORMAT, type Player, type Postponement, type ProposedDate, type Venue, type Vote } from '../models';
 
 /**
  * Deep-partial so nested objects (e.g. `dateTimeRange`) can be overridden field-by-field,
@@ -82,4 +82,32 @@ export function aSession(overrides: DeepPartial<Postponement> = {}): Postponemen
     votes: [],
     createdAt: '2025-01-01T00:00:00.000Z',
   }, overrides) as Postponement;
+}
+
+/** A venue as the scraper stores it. */
+export function aVenue(overrides: DeepPartial<Venue> = {}): Venue {
+  return merge({
+    venueNumber: 1,
+    name: 'Turnhalle orange, UG, Schule Dennigkofen',
+    shortName: 'Turnhalle orange',
+    address: 'Dennigkofenweg 169',
+    postalCode: '3072',
+    city: 'Ostermundigen',
+  }, overrides);
+}
+
+/**
+ * A Confirmed Postponement: the status together with what `confirmDate` ties to
+ * it, a confirmed Proposed Date that is votable by both teams and accepted.
+ * Overriding `proposedDates` replaces the list: name the confirmed one in
+ * `confirmedProposedDateId` too.
+ */
+export function aConfirmedSession(overrides: DeepPartial<Postponement> = {}): Postponement {
+  const confirmed = aProposedDate({accepted: true});
+  return aSession({
+    status: 'Confirmed',
+    confirmedProposedDateId: confirmed.id,
+    proposedDates: [confirmed],
+    ...overrides,
+  });
 }

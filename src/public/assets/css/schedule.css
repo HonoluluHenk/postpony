@@ -44,6 +44,11 @@
       margin: 0;
       text-align: start;
     }
+
+    /* Confirmed: the team's votes on the date by name sit with the result, at body size. */
+    .vote-dots-list {
+      font-size: var(--font-size-md);
+    }
   }
 
   /* Confirmed: the date is the title, the match-up the line beneath it. */
@@ -64,11 +69,6 @@
     > i {
       font-size: 1.25em;
     }
-  }
-
-  /* Confirmed: the team's votes on the date by name sit with the result, at body size. */
-  .edit-head .vote-dots-list {
-    font-size: var(--font-size-md);
   }
 
   /* The grid gap alone separates the actions from the next section. */
@@ -462,8 +462,9 @@
 
     /* One text run per player: on a phone the name and the vote word wrap together, hanging beside the dot. */
     > li {
-      padding-inline-start: calc(var(--vote-dot-size) + var(--space-2));
-      text-indent: calc(-1 * (var(--vote-dot-size) + var(--space-2)));
+      --hang: calc(var(--vote-dot-size) + var(--space-2));
+      padding-inline-start: var(--hang);
+      text-indent: calc(-1 * var(--hang));
       overflow-wrap: anywhere;
     }
 

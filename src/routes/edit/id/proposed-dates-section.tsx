@@ -195,7 +195,8 @@ export function VoteNames(props: {
   t: TranslateFn
 }): JSX.Element {
   return (
-    <ul class="vote-dots-list" aria-label={props.label}>
+    // `role`: WebKit drops the list semantics of a list without markers, and its name with them.
+    <ul class="vote-dots-list" role="list" aria-label={props.label}>
       {props.votes.map((cell) => (
         <li key={cell.playerId}>
           <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>

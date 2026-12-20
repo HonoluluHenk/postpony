@@ -225,7 +225,9 @@ describe('EditPage Confirmed view', () => {
       .toContain('calendar.ics');
   });
 
-  const headOf = (html: string): string => /<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+  function headOf(html: string): string {
+    return /<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+  }
 
   it('labels the original match date in the head', () => {
     const head = headOf(renderToString(EditPage(baseProps({session: confirmed()}))));
@@ -262,7 +264,7 @@ describe('EditPage Confirmed view', () => {
     }))));
 
     expect(head)
-      .toContain('</p><ul class="vote-dots-list" aria-label="Your team votes">'
+      .toContain('</p><ul class="vote-dots-list" role="list" aria-label="Your team votes">'
         + '<li><span class="vote-dot vote-dot--yes" aria-hidden="true"></span>Alice <span class="vote-dots-vote">Yes</span></li>'
         + '<li><span class="vote-dot vote-dot--no" aria-hidden="true"></span>Bob <span class="vote-dots-vote">No</span></li>'
         + '<li><span class="vote-dot vote-dot--none" aria-hidden="true"></span>Dave <span class="vote-dots-vote">No vote (not joined)</span></li>'

@@ -1,12 +1,11 @@
 import type { App } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Postponement } from '../../lib/models';
-import { opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
+import { confirmedDate, opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
-import { confirmedDate } from '../partials/match-head';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
 import { StatusAnnouncement } from '../partials/status-announcement';
 import {
@@ -36,6 +35,7 @@ export function buildOpponentViewData(
   const rules = new PostponementRules();
   const team = opponentTeam(session);
   const opponentTeamName = storedTeamName(session, team) ?? '';
+  const confirmed = confirmedDate(session);
 
   const dates = rules.votableDates(session)
     .map((pd) => {
@@ -60,8 +60,10 @@ export function buildOpponentViewData(
     opponentTeamName,
     players: session.players.filter((p) => p.teamId === team),
     dates,
-    confirmedDateVotes: rules.ownTeamResults(session, team)
-      .find((result) => result.dateId === confirmedDate(session)?.id),
+    confirmedDateVotes: confirmed
+                        ? rules.ownTeamResults(session, team)
+                          .find((result) => result.dateId === confirmed.id)
+                        : undefined,
     sort,
     availabilityBands: rules.availabilityRanking(session, team)
       .map((group) => ({kind: group.kind, ids: group.dates.map((date) => date.id)})),

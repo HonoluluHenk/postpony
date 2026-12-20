@@ -15,9 +15,10 @@ import {
   type CreatePostponementInput,
   canChangeDatesAndPlayers,
   canCreateProposedDates,
+  confirmedDate,
   derivePostponementName,
+  joinPageUrl,
   opponentTeam,
-  playerPassword,
   PostponementRules,
   sortedProposedDates,
   teamName,
@@ -112,10 +113,36 @@ describe('postponement', () => {
     });
   });
 
-  describe('playerPassword', () => {
-    test.each([['home', 'home-pw'], ['away', 'away-pw']] as const)('is the %s side\'s own', (team, expected) => {
-      expect(playerPassword({homePlayerPassword: 'home-pw', awayPlayerPassword: 'away-pw'}, team))
-        .toBe(expected);
+  describe('joinPageUrl', () => {
+    const session = {id: 'sess-1', homePlayerPassword: 'home-pw', awayPlayerPassword: 'away pw'};
+
+    test('leads to the home side\'s join page with its Player Password', () => {
+      expect(joinPageUrl('https://example.test', session, 'home'))
+        .toBe('https://example.test/join/sess-1/home?token=home-pw');
+    });
+
+    test('URL-encodes the away side\'s Player Password', () => {
+      expect(joinPageUrl('https://example.test', session, 'away'))
+        .toBe('https://example.test/join/sess-1/away?token=away%20pw');
+    });
+  });
+
+  describe('confirmedDate', () => {
+    const dates = [aProposedDate({id: 'pd-1'}), aProposedDate({id: 'pd-2'})];
+
+    test('is the confirmed Proposed Date while Confirmed', () => {
+      expect(confirmedDate({status: 'Confirmed', confirmedProposedDateId: 'pd-2', proposedDates: dates}))
+        .toBe(dates[1]);
+    });
+
+    test('is undefined after a reopen, although the id stays as history', () => {
+      expect(confirmedDate({status: 'Voting', confirmedProposedDateId: 'pd-2', proposedDates: dates}))
+        .toBeUndefined();
+    });
+
+    test('is undefined when the confirmed Proposed Date is gone', () => {
+      expect(confirmedDate({status: 'Confirmed', confirmedProposedDateId: 'deleted', proposedDates: dates}))
+        .toBeUndefined();
     });
   });
 

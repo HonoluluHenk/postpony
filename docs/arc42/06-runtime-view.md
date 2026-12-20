@@ -124,7 +124,7 @@ Three routes build an RFC 5545 calendar through `buildIcal` (`src/lib/ical.ts`):
 
 The Organizer's and the Opponent Captain's handlers reduce a Confirmed Postponement to its confirmed date with `confirmedDateOnly` before calling `buildIcal`; the Participants' export is unchanged.
 
-The Opponent Captain's export (`handleOpponentIcalGet`) exists for the result only. The Opponent Captain page links to it in Confirmed, while the confirmed date is votable (the Organizer page's condition); in any other status the route refuses with a `StateError` 404 (message key `calendar_export_needs_confirmed`). Calendar entries get forwarded, so its file never links to a password-protected page: the handler passes the opponent team's player password (`playerPassword`) as `token` together with `team`, and `buildIcal`, given `token` and `team` without vote `labels`, points every link at that team's join page and emits no vote links. The Organizer's and the Participants' exports do not follow this rule yet (§11.2).
+The Opponent Captain's export (`handleOpponentIcalGet`) exists for the result only. The Opponent Captain page links to it in Confirmed, while the confirmed date is votable (the Organizer page's condition); in any other status, or with the confirmed date hidden or gone, the route refuses with a `StateError` 404 (message key `calendar_export_needs_confirmed`). Calendar entries get forwarded, so its file never links to a password-protected page: the handler passes `link: {kind: 'joinPage', team}` with the opponent team, and `buildIcal` points every link at that team's join page (`joinPageUrl`) and emits no vote links. The Organizer's and the Participants' exports do not follow this rule yet (§11.2).
 
 ## 6.6 Locale resolution (every request)
 

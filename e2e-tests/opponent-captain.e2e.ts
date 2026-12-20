@@ -6,7 +6,9 @@ import { filledButtonNames } from './semantic-asserts';
 import type { SessionFixture } from './test-session';
 import { setViewport } from './viewports';
 
-const fontSize = (heading: Locator): Promise<string> => heading.evaluate((el) => getComputedStyle(el).fontSize);
+function fontSize(heading: Locator): Promise<string> {
+  return heading.evaluate((el) => getComputedStyle(el).fontSize);
+}
 
 /** The Opponent Captain accepts the first date, the Organizer confirms it; ends on the Confirmed Opponent page. */
 async function confirmFirstDate(page: Page, session: SessionFixture, editPage: EditPage): Promise<OpponentPage> {
@@ -100,7 +102,8 @@ test.describe('Opponent Captain', () => {
     // The player is named in the head, with the vote on the confirmed date.
     await expect(opponentPage.teamVote('Thun', 'Opponent Alice'))
       .toHaveText('Opponent Alice No vote (not joined)');
-    // The team's link moved under "Sharing links", its copy button named after it.
+    // The team's link moved under "Sharing links", its copy button named after it. The href is what the
+    // captain hands on: the join page of the own team with its Player Password.
     await expect(page.getByRole('heading', {level: 2, name: 'Sharing links'}))
       .toBeVisible();
     await expect(opponentPage.teamInviteLink)
@@ -227,12 +230,12 @@ test.describe('Opponent Captain', () => {
 
     // The date h1 leads with the Organizer page's weight: same h1 and section heading sizes.
     const otherDates = page.getByRole('heading', {level: 2, name: 'Other proposed dates'});
-    expect(await fontSize(page.getByRole('heading', {level: 1, name: 'Sa January 23 6:00 PM 2027'})))
-      .toBe(organizerH1);
-    expect(await fontSize(otherDates))
-      .toBe(organizerH2);
-    expect(await fontSize(page.getByRole('heading', {level: 2, name: 'Sharing links'})))
-      .toBe(organizerH2);
+    await expect(page.getByRole('heading', {level: 1, name: 'Sa January 23 6:00 PM 2027'}))
+      .toHaveCSS('font-size', organizerH1);
+    await expect(otherDates)
+      .toHaveCSS('font-size', organizerH2);
+    await expect(page.getByRole('heading', {level: 2, name: 'Sharing links'}))
+      .toHaveCSS('font-size', organizerH2);
     // The head: where the match is played and each player's vote on the confirmed date, without opening anything.
     await expect(page.getByText('Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen', {exact: true}))
       .toBeVisible();
@@ -261,8 +264,8 @@ test.describe('Opponent Captain', () => {
     await expect(page.getByText('January 23', {exact: true}))
       .toHaveCount(0);
     // The history rows keep their text tally.
-    await expect(opponentPage.teamTally(0))
-      .toHaveText('Votes team Thun: 0 (0/0/0)');
+    await expect(page.getByText('Votes team Thun: 0 (0/0/0)', {exact: true}))
+      .toBeVisible();
     // Nothing left to change: no schedule re-check, no sort.
     await expect(opponentPage.refreshButton)
       .toHaveCount(0);
@@ -298,27 +301,11 @@ test.describe('Opponent Captain', () => {
       expect(await filledButtonNames(page))
         .toEqual([expect.stringContaining('Export as calendar (.ics)')]);
     }
-    // A real download, not a swapped page.
+    // A real download, not a swapped page. What the file holds: `opponent/ical-get.spec.ts`.
     const downloadPromise = page.waitForEvent('download');
     await opponentPage.exportCalendarLink.click();
     expect((await downloadPromise).suggestedFilename())
       .toMatch(/\.ics$/);
-    // The file holds the result only, and its link leads to the team's join page: entries get forwarded,
-    // so it carries neither the captain's password nor a link to a password-protected page.
-    const href = await opponentPage.exportCalendarLink.getAttribute('href') ?? '';
-    const ics = (await (await page.request.get(href)).text()).replace(/\r\n /g, '');
-    expect(ics.match(/BEGIN:VEVENT/g))
-      .toHaveLength(1);
-    expect(ics)
-      .toContain('DTSTART;TZID=Europe/Zurich:20270123T180000');
-    expect(ics)
-      .toContain(`/join/${session.id}/away?token=${session.awayToken}`);
-    expect(ics)
-      .not
-      .toContain('opponentCaptainPassword');
-    expect(ics)
-      .not
-      .toContain('/edit/');
     await expect(page)
       .toBeAccessible();
   });
@@ -337,9 +324,8 @@ test.describe('Opponent Captain', () => {
     const response = await page.goto(exportUrl);
     expect(response?.status())
       .toBe(404);
-    await expect(page.getByText('The calendar export is available once a date is confirmed.')
-      .first())
-      .toBeVisible();
+    await expect(page.getByRole('alert'))
+      .toContainText('The calendar export is available once a date is confirmed.');
     await expect(page)
       .toBeAccessible();
   });
@@ -363,8 +349,8 @@ test.describe('Opponent Captain', () => {
       ];
       const h1Size = Number.parseFloat(await fontSize(opponentPage.heading));
       for (const section of sections) {
-        expect(await fontSize(section))
-          .toBe(organizerH2);
+        await expect(section)
+          .toHaveCSS('font-size', organizerH2);
         expect(h1Size)
           .toBeGreaterThanOrEqual(Number.parseFloat(organizerH2) * 1.25);
       }
@@ -375,7 +361,7 @@ test.describe('Opponent Captain', () => {
       expect(organizerDateFont)
         .toContain('Condensed');
       // Nothing scrolls sideways.
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
         .toBe(true);
       await expect(page)
         .toBeAccessible();

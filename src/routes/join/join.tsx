@@ -3,9 +3,10 @@ import { raw } from 'hono/utils/html';
 import type { Child } from 'hono/jsx';
 import type { ViewContext } from '../../app';
 import type { Player, Postponement } from '../../lib/models';
+import { confirmedDate } from '../../lib/postponement';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
-import { confirmedDate, HeadMeta, HeadTitle } from '../partials/match-head';
+import { HeadMeta, HeadTitle } from '../partials/match-head';
 import { joinTitle, pendingVoteQuery, type PendingVote, type Team } from './join-utils';
 
 /** What the join head reads from the Postponement. */

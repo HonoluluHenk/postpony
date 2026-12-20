@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { EditPage, OpponentPage } from './pages';
+import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 
@@ -16,6 +16,12 @@ test.describe('Organizer page: Confirmed', () => {
     await editPage.addPlayer('Olga');
     await expect(editPage.playerItem('Olga'))
       .toBeVisible();
+    // One player of the own team joins and votes on the date to be confirmed.
+    const joinPage = await new JoinPage(page)
+      .goto(session.homeHref);
+    await joinPage.join('Hanna');
+    await joinPage.castVote(0, 'Yes');
+    await editPage.goto(session.editUrl);
 
     await editPage.confirmDate(0);
 
@@ -39,6 +45,9 @@ test.describe('Organizer page: Confirmed', () => {
     await expect(ownVotes.getByRole('listitem')
       .filter({hasText: 'Olga'}))
       .toHaveText('Olga No vote (not joined)');
+    await expect(ownVotes.getByRole('listitem')
+      .filter({hasText: 'Hanna'}))
+      .toHaveText('Hanna Yes');
     await expect(page.getByText(/^\d+\/\d+ voted$/)
       .filter({visible: true}))
       .toHaveCount(0);

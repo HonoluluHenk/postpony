@@ -1,7 +1,7 @@
 import type { AppLocale } from '../locales';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import type { Postponement, ProposedDate, Team, Vote } from './models';
-import { PostponementRules } from './postponement';
+import { confirmedDate, joinPageUrl, PostponementRules } from './postponement';
 import { formatIsoToLocaleTokens, parseIsoToPlainDateTime } from './temporal-utils';
 import { resolveVenue, venueLine } from './venues';
 
@@ -29,11 +29,34 @@ export interface IcalVoteLabels {
  * absent.
  */
 export interface IcalLinkLabels {
-  /** Anchor text for the poll/edit page link. */
+  /** Anchor text for the link to the page the file leads to. */
   open: string;
   yes?: string;
   ifNecessary?: string;
   no?: string;
+}
+
+/**
+ * Where a file's links lead. Calendar entries get forwarded, so only the
+ * Organizer's own export may name a page behind a password.
+ */
+export type IcalLink =
+  /** The Organizer's export: the Organizer page, no `URL:`. */
+  | { kind: 'edit' }
+  /** A result handed to a team: its join page, also as `URL:`. No Vote links. */
+  | { kind: 'joinPage'; team: Team }
+  /** The Players' export: `URL:` is the poll and every date gains its Vote links. */
+  | IcalPollLink;
+
+export interface IcalPollLink {
+  kind: 'poll';
+  team: Team;
+  /** The team's Player Password, as the request carried it. */
+  token: string;
+  /** Participant id embedded in every link; absent → unpersonalized links. */
+  playerId?: string | undefined;
+  /** Localized choice labels. */
+  labels: IcalVoteLabels;
 }
 
 export interface IcalBuildOptions {
@@ -41,39 +64,14 @@ export interface IcalBuildOptions {
   locale: AppLocale;
   /** DTSTAMP value: the current time, read by the caller through `PostponementRules.now()`. */
   now: Date;
-  /**
-   * Invitation password. Together with `team` the export's links lead to that team's join page, never to a
-   * password-protected page (calendar entries get forwarded), and the events gain `URL:`. With `labels` too it is the
-   * join export: `URL:` targets the poll and every date gains its Vote links. The public edit export has none of them
-   * and stays byte-identical.
-   */
-  token?: string;
-  /** Team whose join page or poll the embedded links target; required with `token`. */
-  team?: Team;
-  /** Participant id embedded in every link; absent → unpersonalized links. */
-  playerId?: string | undefined;
-  /** Localized choice labels; required with `token`. */
-  labels?: IcalVoteLabels;
+  link: IcalLink;
   /** Pretty anchor texts for the `X-ALT-DESC` HTML links; absent → raw URLs as anchors. */
   linkLabels?: IcalLinkLabels;
-}
-
-interface VoteContext {
-  token: string;
-  team: Team;
-  /** '' when unpersonalized. */
-  playerId: string;
-  labels: IcalVoteLabels;
 }
 
 export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
   const dates = new PostponementRules().votableDates(session);
   const {now} = options;
-  // Join mode needs token + team + labels together; without labels no Vote is
-  // emitted rather than half-emitting, and the links lead to the join page.
-  const vote = options.token && options.team && options.labels
-               ? {token: options.token, team: options.team, playerId: options.playerId ?? '', labels: options.labels}
-               : undefined;
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -82,7 +80,7 @@ export function buildIcal(session: Postponement, options: IcalBuildOptions): str
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(session.name)}`,
-    ...dates.flatMap((date) => eventLines(session, date, now, options, vote)),
+    ...dates.flatMap((date) => eventLines(session, date, now, options)),
     'END:VCALENDAR',
   ];
 
@@ -95,9 +93,11 @@ export function buildIcal(session: Postponement, options: IcalBuildOptions): str
  * reduced to its confirmed date; unchanged in every other status.
  */
 export function confirmedDateOnly(session: Postponement): Postponement {
-  return session.status === 'Confirmed'
-         ? {...session, proposedDates: session.proposedDates.filter((pd) => pd.id === session.confirmedProposedDateId)}
-         : session;
+  if (session.status !== 'Confirmed') {
+    return session;
+  }
+  const confirmed = confirmedDate(session);
+  return {...session, proposedDates: confirmed ? [confirmed] : []};
 }
 
 function eventLines(
@@ -105,7 +105,6 @@ function eventLines(
   date: ProposedDate,
   now: Date,
   options: IcalBuildOptions,
-  vote: VoteContext | undefined,
 ): string[] {
   const start = parseIsoToPlainDateTime(date.dateTimeRange.start);
   const end = start.add({hours: CLASH_BUFFER_HOURS});
@@ -125,13 +124,13 @@ function eventLines(
   if (venue) {
     lines.push(`LOCATION:${escapeText(venueLine(venue))}`);
   }
-  const url = vote ? pollUrl(session, options.baseUrl, vote) : joinPageUrl(session, options);
-  if (url) {
-    lines.push(`URL:${url}`);
+  const page = linkedPage(session, options);
+  if (options.link.kind !== 'edit') {
+    lines.push(`URL:${page}`);
   }
   lines.push(
-    `DESCRIPTION:${escapeText(description(session, options, vote, date))}`,
-    `X-ALT-DESC;FMTTYPE=text/html:${htmlDescription(session, options, vote, date, options.linkLabels)}`,
+    `DESCRIPTION:${escapeText(description(session, options, page, date))}`,
+    `X-ALT-DESC;FMTTYPE=text/html:${htmlDescription(session, options, page, date)}`,
     `STATUS:${confirmed ? 'CONFIRMED' : 'TENTATIVE'}`,
     'END:VEVENT',
   );
@@ -145,15 +144,17 @@ function summary(session: Postponement): string {
 function description(
   session: Postponement,
   options: IcalBuildOptions,
-  vote: VoteContext | undefined,
+  page: string,
   date: ProposedDate,
 ): string {
+  const vote = pollLink(options);
   const originalMatch = session.originalMatchDateTime
                         ? formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale)
                         : '';
   const lines = [
     `Original match: ${originalMatch}`,
-    (vote ? undefined : joinPageUrl(session, options)) ?? editUrl(session, options),
+    // The Players' export names the Organizer page in its plain text; its poll link is `URL:`.
+    vote ? editUrl(session, options.baseUrl) : page,
   ];
   if (vote) {
     lines.push(`${vote.labels.action}:`);
@@ -177,19 +178,17 @@ function description(
 function htmlDescription(
   session: Postponement,
   options: IcalBuildOptions,
-  vote: VoteContext | undefined,
+  page: string,
   date: ProposedDate,
-  linkLabels: IcalLinkLabels | undefined,
 ): string {
+  const {linkLabels} = options;
+  const vote = pollLink(options);
   const parts: string[] = [];
   if (session.originalMatchDateTime) {
     const original = formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale);
     parts.push(`<b>Original match: ${escapeHtml(original)}</b>`);
   }
-  const pollHref = vote
-                   ? pollUrl(session, options.baseUrl, vote)
-                   : joinPageUrl(session, options) ?? editUrl(session, options);
-  parts.push(`<a href="${escapeHtml(pollHref)}">${escapeHtml(linkLabels?.open ?? pollHref)}</a>`);
+  parts.push(`<a href="${escapeHtml(page)}">${escapeHtml(linkLabels?.open ?? page)}</a>`);
   if (vote) {
     parts.push(`<b>${escapeHtml(vote.labels.action)}:</b>`);
     const items: string[] = [];
@@ -216,19 +215,29 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function editUrl(session: Postponement, options: IcalBuildOptions): string {
-  return `${options.baseUrl}/edit/${session.id}`;
+function pollLink(options: IcalBuildOptions): IcalPollLink | undefined {
+  return options.link.kind === 'poll' ? options.link : undefined;
 }
 
-/** The join page of the team a token-gated export was made for; undefined for the public edit export. */
-function joinPageUrl(session: Postponement, options: IcalBuildOptions): string | undefined {
-  return options.token && options.team
-         ? `${options.baseUrl}/join/${session.id}/${options.team}?token=${encodeURIComponent(options.token)}`
-         : undefined;
+/** The one page a file leads to, decided here for `URL:`, the plain text and the HTML link. */
+function linkedPage(session: Postponement, options: IcalBuildOptions): string {
+  const {baseUrl, link} = options;
+  switch (link.kind) {
+    case 'edit':
+      return editUrl(session, baseUrl);
+    case 'joinPage':
+      return joinPageUrl(baseUrl, session, link.team);
+    case 'poll':
+      return pollUrl(session, baseUrl, link);
+  }
+}
+
+function editUrl(session: Postponement, baseUrl: string): string {
+  return `${baseUrl}/edit/${session.id}`;
 }
 
 /** The choice-less poll URL behind the calendar app's "Open URL" button. */
-function pollUrl(session: Postponement, baseUrl: string, vote: VoteContext): string {
+function pollUrl(session: Postponement, baseUrl: string, vote: IcalPollLink): string {
   return `${baseUrl}/join/${session.id}/${vote.team}/vote?token=${encodeURIComponent(vote.token)}${playerParam(vote)}`;
 }
 
@@ -236,7 +245,7 @@ function pollUrl(session: Postponement, baseUrl: string, vote: VoteContext): str
 function voteUrl(
   session: Postponement,
   baseUrl: string,
-  vote: VoteContext,
+  vote: IcalPollLink,
   date: ProposedDate,
   value: Vote['type'],
 ): string {
@@ -244,7 +253,7 @@ function voteUrl(
     + `${playerParam(vote)}&vote-${encodeURIComponent(date.id)}=${value}`;
 }
 
-function playerParam(vote: VoteContext): string {
+function playerParam(vote: IcalPollLink): string {
   return vote.playerId ? `&playerId=${encodeURIComponent(vote.playerId)}` : '';
 }
 

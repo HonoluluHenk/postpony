@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_MATCH_FORMAT } from '../models';
-import { aPlayer, aProposedDate, aSession, aVote } from './builders';
+import { PostponementRules } from '../postponement';
+import { aConfirmedSession, aPlayer, aProposedDate, aSession, aVenue, aVote } from './builders';
 
 describe('builders', () => {
 
@@ -138,6 +139,44 @@ describe('builders', () => {
             votable: true,
           },
         ]);
+    });
+  });
+
+  describe('aVenue', () => {
+    test('returns a fully-populated venue by default', () => {
+      expect(aVenue())
+        .toEqual({
+          venueNumber: 1,
+          name: 'Turnhalle orange, UG, Schule Dennigkofen',
+          shortName: 'Turnhalle orange',
+          address: 'Dennigkofenweg 169',
+          postalCode: '3072',
+          city: 'Ostermundigen',
+        });
+    });
+
+    test('applies partial overrides', () => {
+      expect(aVenue({venueNumber: 2}))
+        .toMatchObject({venueNumber: 2, city: 'Ostermundigen'});
+    });
+  });
+
+  describe('aConfirmedSession', () => {
+    test('is what confirming its date through the rules gives', () => {
+      const confirmed = aConfirmedSession();
+
+      expect(new PostponementRules().confirmDate({...confirmed, status: 'Voting'}, 'proposed-date-1'))
+        .toEqual(confirmed);
+    });
+
+    test('takes overrides; a replaced date list names its confirmed date', () => {
+      const session = aConfirmedSession({
+        confirmedProposedDateId: 'pd-b',
+        proposedDates: [aProposedDate({id: 'pd-a'}), aProposedDate({id: 'pd-b'})],
+      });
+
+      expect(session)
+        .toMatchObject({status: 'Confirmed', confirmedProposedDateId: 'pd-b', proposedDates: [{id: 'pd-a'}, {id: 'pd-b'}]});
     });
   });
 

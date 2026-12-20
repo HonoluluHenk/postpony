@@ -1,7 +1,6 @@
 import type { App } from '../../app';
 import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from '../../lib/ical';
-import { opponentTeam, playerPassword, PostponementRules } from '../../lib/postponement';
-import { confirmedDate } from '../partials/match-head';
+import { confirmedDate, opponentTeam, PostponementRules } from '../../lib/postponement';
 import { requireOpponentCaptain } from './opponent-utils';
 
 /**
@@ -20,17 +19,16 @@ export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
   }
   const {session} = stored;
   await requireOpponentCaptain(app, session);
-  if (!confirmedDate(session)) {
+  // The page's condition for the link: a confirmed date that is still offered.
+  if (!confirmedDate(session)?.votable) {
     app.notFound(app.t('calendar_export_needs_confirmed'));
   }
 
-  const team = opponentTeam(session);
   const body = buildIcal(confirmedDateOnly(session), {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
-    token: playerPassword(session, team),
-    team,
+    link: {kind: 'joinPage', team: opponentTeam(session)},
     linkLabels: {open: app.t('ical_open_edit')},
   });
   return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { App } from '../../app';
-import { aProposedDate, aSession } from '../../lib/__test-utils__/builders';
+import { aConfirmedSession, aProposedDate } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
 import { StateError } from '../../lib/errors';
@@ -12,12 +12,11 @@ const OPPONENT_PASSWORD = 'opponent-captain-pw';
 // opponent-captain guard can be satisfied without a PBKDF2 derivation per test.
 const opponentPasswordHash = await hashPassword(OPPONENT_PASSWORD);
 
-function confirmedSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-  return aSession({
+function confirmedSession(overrides: Parameters<typeof aConfirmedSession>[0] = {}): Postponement {
+  return aConfirmedSession({
     name: 'Thun vs Ostermundigen',
     opponentCaptainPasswordHash: opponentPasswordHash,
     organizerTeam: 'home',
-    status: 'Confirmed',
     confirmedProposedDateId: 'pd-confirmed',
     proposedDates: [aProposedDate({id: 'pd-other'}), aProposedDate({id: 'pd-confirmed'})],
     ...overrides,
@@ -104,10 +103,12 @@ describe('handleOpponentIcalGet', () => {
   });
 
   // No page links here outside Confirmed; a stale tab or a hand-made request gets the state error.
-  test.each([
+  test.each<[string, Parameters<typeof aConfirmedSession>[0]]>([
     ['while voting', {status: 'Voting'}],
     ['when the confirmed date is gone', {confirmedProposedDateId: 'deleted'}],
-  ] as const)('refuses %s', async (_case, overrides) => {
+    // The page offers the link only for a confirmed date that is still offered; the route agrees.
+    ['when the confirmed date is hidden', {proposedDates: [aProposedDate({id: 'pd-confirmed', votable: false})]}],
+  ])('refuses %s', async (_case, overrides) => {
     const app = await appFor(confirmedSession(overrides));
 
     const error = await handleOpponentIcalGet(app)

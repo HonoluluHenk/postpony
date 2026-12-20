@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import { aConfirmedSession, aPlayer, aProposedDate, aSession, aVenue, aVote } from '../../lib/__test-utils__/builders';
 import type { Postponement } from '../../lib/models';
 import { type AppLocale, getTranslation, languageOptions, type TranslationKeys } from '../../locales';
 import { type OpponentDateItem, OpponentPage, type OpponentPageProps } from './opponent';
@@ -443,20 +443,11 @@ describe('OpponentPage head', () => {
   });
 
   describe('Confirmed, as on the Organizer page (ticket 30)', () => {
-    const venue = {
-      venueNumber: 1,
-      name: 'Turnhalle orange, UG, Schule Dennigkofen',
-      shortName: 'Turnhalle orange',
-      address: 'Dennigkofenweg 169',
-      postalCode: '3072',
-      city: 'Ostermundigen',
-    };
-
     function confirmedHead(overrides: Partial<Postponement> = {}): string {
       const html = renderToString(OpponentPage(pageProps(headSession({
         status: 'Confirmed',
         confirmedProposedDateId: 'pd-a',
-        venues: [venue],
+        venues: [aVenue()],
         originalMatchDateTime: '2026-08-25T19:30',
         players: [
           aPlayer({id: 'hp', name: 'Organizer Olga', teamId: 'home'}),
@@ -478,7 +469,7 @@ describe('OpponentPage head', () => {
           + '<h1>Tu September 1 8:00 PM 2026</h1><p class="edit-head-matchup">Ostermundigen vs Thun</p>'
           + '<p class="edit-head-venue"><i aria-hidden="true">location_on</i>'
           + '<span>Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen</span></p>'
-          + '<ul class="vote-dots-list" aria-label="Votes team Thun">'
+          + '<ul class="vote-dots-list" role="list" aria-label="Votes team Thun">'
           + '<li><span class="vote-dot vote-dot--ifnecessary" aria-hidden="true"></span>Alice <span class="vote-dots-vote">If necessary</span></li>'
           + '<li><span class="vote-dot vote-dot--none" aria-hidden="true"></span>Bob <span class="vote-dots-vote">No vote (not joined)</span></li>'
           + '</ul>'
@@ -633,8 +624,7 @@ describe('OpponentPage roster', () => {
 // User decision (ticket 30): the confirmed head names the team's votes, so Confirmed has no roster section.
 describe('OpponentPage Confirmed view', () => {
   function confirmedSession(overrides: Partial<Postponement> = {}): Postponement {
-    return aSession({
-      status: 'Confirmed',
+    return aConfirmedSession({
       confirmedProposedDateId: 'pd-a',
       organizerTeam: 'home',
       guestTeam: 'Thun',

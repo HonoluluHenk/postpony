@@ -24,14 +24,17 @@ export const handleJoinIcalGet = async (app: App): Promise<Response> => {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
-    token,
-    team,
-    playerId: knownPlayer ? playerId : undefined,
-    labels: {
-      action: app.t('vote_action_label'),
-      yes: app.t('vote_yes'),
-      no: app.t('vote_no'),
-      ifNecessary: app.t('vote_if_necessary'),
+    link: {
+      kind: 'poll',
+      team,
+      token,
+      playerId: knownPlayer ? playerId : undefined,
+      labels: {
+        action: app.t('vote_action_label'),
+        yes: app.t('vote_yes'),
+        no: app.t('vote_no'),
+        ifNecessary: app.t('vote_if_necessary'),
+      },
     },
     linkLabels: {
       open: app.t('ical_open_poll'),

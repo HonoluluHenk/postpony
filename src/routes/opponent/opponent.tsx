@@ -4,9 +4,10 @@ import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement, Team } from '../../lib/models';
 import {
   canChangeDatesAndPlayers,
+  confirmedDate,
+  joinPageUrl,
   opponentTeam,
   type OwnTeamDateResults,
-  playerPassword,
   storedTeamName,
 } from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
@@ -15,7 +16,7 @@ import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
 import { ConfirmedHistory } from '../partials/confirmed-history';
-import { confirmedDate, HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../partials/match-head';
+import { HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../partials/match-head';
 import { type SharingLink, SharingLinks } from '../partials/sharing-links';
 import {
   type AvailabilityBand,
@@ -260,7 +261,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
   const team = opponentTeam(props.session);
   const teamName = storedTeamName(props.session, team);
   const invite: SharingLink = {
-    href: `${props.baseUrl}/join/${props.session.id}/${team}?token=${playerPassword(props.session, team)}`,
+    href: joinPageUrl(props.baseUrl, props.session, team),
     label: teamName === undefined
            ? props.t('invite_link_own_label')
            : props.t('invite_link_own_label_named', {teamName}),

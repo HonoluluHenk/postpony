@@ -1,17 +1,10 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { AppLocale, TranslateFn } from '../../locales';
-import type { Postponement, PostponementStatus, ProposedDate, Venue } from '../../lib/models';
+import type { Postponement, PostponementStatus, Venue } from '../../lib/models';
 import { matchUpLine, type OwnTeamDateResults } from '../../lib/postponement';
 import { resolveVenue, venueLine } from '../../lib/venues';
 import { datePartsLine, VoteNames } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
-
-/** The confirmed date while Confirmed; undefined otherwise (a reopen keeps the id as history). */
-export function confirmedDate(session: Pick<Postponement, 'status' | 'proposedDates' | 'confirmedProposedDateId'>): ProposedDate | undefined {
-  return session.status === 'Confirmed'
-         ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId)
-         : undefined;
-}
 
 /**
  * The page head's `h1`, shared by the Organizer, Opponent and join pages (Head
