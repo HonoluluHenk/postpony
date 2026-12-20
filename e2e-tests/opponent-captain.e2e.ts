@@ -123,6 +123,8 @@ test.describe('Opponent Captain', () => {
     await opponentPage.toggleAccepted(0);
     await editPage.goto(session.editUrl);
     await editPage.confirmDate(0);
+    await expect(editPage.status)
+      .toHaveText('Status: Confirmed');
 
     await opponentPage.goto(session.opponentCaptainHref);
 

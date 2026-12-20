@@ -956,6 +956,8 @@
   }
 
   .generate-time-head {
+    /* A header that wraps ("Venue occupancy limit" at 390 px) keeps its last line on the controls. */
+    align-items: end;
     font-size: var(--font-size-sm);
     color: var(--ink-soft);
     margin-block-end: var(--space-1);
