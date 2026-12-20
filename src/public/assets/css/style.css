@@ -64,6 +64,13 @@
     box-sizing: border-box;
   }
 
+  /* Escape dismissed this control's tooltip (initTooltipDismiss in ui.js).
+     !important so it wins over every page's :hover / :focus-within reveal. */
+  [data-tooltip-dismissed] > [role="tooltip"] {
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+
   body {
     margin: 0;
     display: flex;

@@ -855,3 +855,29 @@ export function initGeneratorMemory() {
   prefillAll();
   document.addEventListener('htmx:afterSettle', prefillAll);
 }
+
+/**
+ * Escape hides every visible tooltip (a `[role="tooltip"]` that CSS reveals on
+ * :hover or :focus-within of its trigger) and leaves focus where it is (WCAG
+ * 1.4.13 "dismissible"). The trigger keeps `data-tooltip-dismissed` until focus
+ * and pointer have both left it, so the tooltip comes back only when the user
+ * returns to the control. Delegated on `document`, so swapped-in tooltips work too.
+ */
+export function initTooltipDismiss() {
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll(':is(:hover, :focus-within) > [role="tooltip"]')
+      .forEach((tooltip) => tooltip.parentElement.setAttribute('data-tooltip-dismissed', ''));
+  });
+
+  // focusout and mouseout bubble (blur and mouseleave don't); relatedTarget is
+  // where focus or the pointer went.
+  const release = (event) => {
+    const trigger = event.target.closest('[data-tooltip-dismissed]');
+    if (!trigger || trigger.contains(event.relatedTarget)) return;
+    const otherStillThere = event.type === 'focusout' ? ':hover' : ':focus-within';
+    if (!trigger.matches(otherStillThere)) trigger.removeAttribute('data-tooltip-dismissed');
+  };
+  document.addEventListener('focusout', release);
+  document.addEventListener('mouseout', release);
+}

@@ -393,6 +393,34 @@ test.describe('Scraping Flow', () => {
       .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true});
   });
 
+  test('Escape hides the "Too late" tooltip and leaves focus on the label', async ({page}) => {
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await waitForIdle(page);
+    const row = scrapePage.matchRow('29.08.2026');
+    const tooLate = row.getByRole('cell', {name: 'Too late', exact: true})
+      .getByText('Too late');
+    const tooltip = row.getByRole('tooltip', {name: '4-week window ended'});
+
+    await tooLate.focus();
+    await expect(tooltip)
+      .toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tooltip)
+      .toBeHidden();
+    await expect(tooLate)
+      .toBeFocused();
+
+    await scrapePage.selectButton('29.08.2026')
+      .focus();
+    await tooLate.focus();
+    await expect(tooltip)
+      .toBeVisible();
+    await expect(page)
+      .toBeAccessible();
+  });
+
   test('phone, German at 360 px: Select stays on the teams\' line', async ({page}) => {
     await setViewport(page, 'phoneSmall');
     await scrapePage.pickLeague('MTTV 2026/27');

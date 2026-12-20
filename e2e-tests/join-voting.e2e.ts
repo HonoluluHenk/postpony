@@ -1100,3 +1100,49 @@ test.describe('Vote tooltips sit by their option', () => {
     });
   }
 });
+
+// Ticket 39: Escape dismisses a visible tooltip without moving focus (WCAG 1.4.13).
+test.describe('Escape hides a vote tooltip', () => {
+  for (const width of [390, 1280]) {
+    test(`${String(width)} px: Escape hides a date card's and the Set-all bar's tooltip, focus stays, coming back shows it`, async ({page}) => {
+      await page.setViewportSize({width, height: 800});
+      const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-15T20:00']);
+      const joinPage = await new JoinPage(page)
+        .goto(session.homeHref);
+      await joinPage.join('Alice');
+
+      const card = joinPage.voteGroup(0);
+      const setAll = page.getByRole('group', {name: 'Set all', exact: true});
+      const controls = [
+        {
+          control: card.getByRole('radio', {name: 'If necessary', exact: true}),
+          tooltip: card.getByRole('tooltip', {name: 'I\'ll make it work if needed'}),
+        },
+        {
+          control: setAll.getByRole('button', {name: 'Set all: No', exact: true}),
+          tooltip: setAll.getByRole('tooltip', {name: 'I don\'t have time'}),
+        },
+      ];
+      for (const {control, tooltip} of controls) {
+        await control.focus();
+        await expect(tooltip)
+          .toHaveCSS('opacity', '1');
+
+        await page.keyboard.press('Escape');
+        await expect(tooltip)
+          .toBeHidden();
+        await expect(control)
+          .toBeFocused();
+
+        await joinPage.voteGroup(1)
+          .getByRole('radio', {name: 'Yes', exact: true})
+          .focus();
+        await control.focus();
+        await expect(tooltip)
+          .toHaveCSS('opacity', '1');
+      }
+      await expect(page)
+        .toBeAccessible();
+    });
+  }
+});

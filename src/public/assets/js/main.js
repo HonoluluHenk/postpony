@@ -13,7 +13,8 @@ import {
   initGeneratorDatePickers,
   initProposedDateTimePicker,
   initPersistedDetails,
-  initGeneratorMemory
+  initGeneratorMemory,
+  initTooltipDismiss
 } from './ui.js';
 
 // The Spinner only registers listeners in its constructor and reads
@@ -29,6 +30,9 @@ initVoteForm(spinner);
 // Delegated on document too: an "Add dates" click right after the page appears
 // must not depend on the load event having run.
 initDisclosureButtons();
+
+// Delegated on document: Escape hides a visible tooltip (WCAG 1.4.13).
+initTooltipDismiss();
 
 // Registered before the load/pageshow events so the sort radio group is
 // re-synced after Firefox's form-state restore on reload.
