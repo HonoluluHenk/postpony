@@ -266,7 +266,7 @@ No longer a factor in the decision (decision 5): the IDE stays on the host and e
 - Two attach modes exist: a backend in the container with JetBrains Client, and a native in-window mode that is on by default but "still in development" ([overview](https://www.jetbrains.com/help/idea/connect-to-devcontainer.html), [native mode](https://www.jetbrains.com/help/idea/open-project-with-dev-container-natively.html)). **[V]**
 - "Podman support is under development"; Colima is unsupported; rootless Docker is not mentioned ([prerequisites](https://www.jetbrains.com/help/idea/prerequisites-for-dev-containers.html)). So attaching a JetBrains IDE to the recommended Podman container is not something to count on. **[V]** / **[I]**
 - Known gaps: only `label` of the port attributes, no host requirements, leftover volumes to delete by hand ([limitations](https://www.jetbrains.com/help/idea/dev-container-limitations.html), [FAQ](https://www.jetbrains.com/help/idea/faq-about-dev-containers.html)). **[V]**
-- One consequence to accept: the `app-reformat-files` skill (IntelliJ code style) cannot run inside the container. Agents there skip it; reformat on the host before committing, or let the host-side session do it. **[I]**
+- No formatting consequence: code is formatted by Prettier from `node_modules` (`npm run format`, `lint:format`, the Claude edit hook), which runs inside the container like any other npm script; the IDE is not involved. **[I]**
 
 ### 7. Coding agents
 

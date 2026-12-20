@@ -37,7 +37,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 | `npm run worker:dev`   | Cloudflare Worker dev server on `WORKER_DEV_PORT`, against `db:dev` (never a real DB)                                         |
 | `npm run worker:smoke` | Build the Worker, run it against an ephemeral local DB, check key responses (CI runs it before every deploy)                  |
 | `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                                           |
-| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                              |
+| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0` → `prettier --check .`       |
 | `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host`    |
 | `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                                 |
 | `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                      |
