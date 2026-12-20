@@ -179,7 +179,7 @@ export function RailGroupHeading(props: {
   matchFormat?: Pick<MatchFormat, 'minPlayers' | 'maxPlayers'>;
   /** An element rendered after the week range — e.g. the venue chip the vote
    *  page hoists into the heading of a same-venue week group. */
-  trailing?: JSX.Element;
+  trailing?: JSX.Element | undefined;
 }): JSX.Element {
   const kind = availabilityKind(props.group.key);
   const tooltipId = kind ? `rail-group-${props.group.key}-tooltip` : undefined;

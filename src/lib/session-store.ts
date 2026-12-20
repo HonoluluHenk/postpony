@@ -225,18 +225,19 @@ export class SqliteSessionStore implements SessionStore {
       return this.client;
     }
     let client: Client;
+    const clientConfig = {url: this.url, ...(this.authToken === undefined ? {} : {authToken: this.authToken})};
     if (this.url.startsWith('file:')) {
       // ponytail: node client is dev-only (file: URLs). Non-literal specifier
       // keeps it out of the Cloudflare Worker bundle — this branch is never
       // reached on the Worker (which uses libsql:// Turso URLs).
       const nodeMod = '@libsql/client';
       const mod = (await import(nodeMod)) as typeof import('@libsql/client');
-      client = mod.createClient({url: this.url, authToken: this.authToken});
+      client = mod.createClient(clientConfig);
     } else {
       // ponytail: the web client MUST be bundled into the Worker (literal
       // specifier) so the Turso HTTP client actually ships with the deploy.
       const mod = await import('@libsql/client/web');
-      client = mod.createClient({url: this.url, authToken: this.authToken});
+      client = mod.createClient(clientConfig);
     }
     this.client = client;
     return client;

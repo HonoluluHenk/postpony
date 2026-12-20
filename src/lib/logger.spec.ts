@@ -33,7 +33,7 @@ describe('consoleLogger', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const err = new Error('boom');
     const bare = new Error('no stack');
-    bare.stack = undefined;
+    delete bare.stack;
 
     consoleLogger.error({err, bare, status: 500});
 
@@ -63,10 +63,7 @@ describe('buildPinoLogger', () => {
 
     const built = buildPinoLogger({default: pino as never});
 
-    expect(pino).toHaveBeenCalledWith({
-      level: 'info',
-      transport: undefined,
-    });
+    expect(pino).toHaveBeenCalledWith({level: 'info'});
     expect(built).toBe(instance);
   });
 });

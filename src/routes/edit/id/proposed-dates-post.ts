@@ -83,7 +83,7 @@ function parseTupleTimes(times: readonly string[], locale: App['locale']): Parse
 
 interface SingleDateOutput {
   proposedDateTime: string;
-  venueNumber?: number;
+  venueNumber?: number | undefined;
 }
 
 /**
@@ -97,11 +97,11 @@ function maxVenueNumber(venues: readonly Venue[]): number {
 interface TupleOutput {
   generate: typeof TUPLE_DISCRIMINATOR;
   'time[]': string[];
-  'venueOccupancyLimit[]'?: (VenueOccupancyLimit | undefined)[];
+  'venueOccupancyLimit[]'?: (VenueOccupancyLimit | undefined)[] | undefined;
   fromDate: string;
   toDate: string;
-  venueNumber?: number;
-  proposedDateTime?: never;
+  venueNumber?: number | undefined;
+  proposedDateTime?: undefined;
 }
 
 /**

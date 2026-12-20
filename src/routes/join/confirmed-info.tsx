@@ -5,13 +5,13 @@ import type { Team } from './join-utils';
 
 export interface ConfirmedInfoPageProps extends ViewContext {
   title?: string;
-  confirmedDateDisplay?: string;
+  confirmedDateDisplay?: string | undefined;
   reopenCount: number;
   sessionId: string;
   team: Team;
   token: string;
   /** Current Participant id when the visitor is identified; personalizes the export link. */
-  playerId?: string;
+  playerId?: string | undefined;
   /** Whether the Postponement still has dates open for export (hidden otherwise). */
   hasVotableDates: boolean;
   globalError?: string;

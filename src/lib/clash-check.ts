@@ -113,7 +113,7 @@ export async function computeClashesForSession(session: Postponement): Promise<C
 /** The fresh input for a single-side re-check: that side's schedule, plus the home club's Venue Occupancy when that side can compute it. */
 export interface OwnSideCheckResult {
   schedule: Match[];
-  venueOccupancy?: VenueOccupancyByProposedDate;
+  venueOccupancy?: VenueOccupancyByProposedDate | undefined;
 }
 
 /**

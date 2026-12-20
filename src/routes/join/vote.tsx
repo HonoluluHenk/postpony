@@ -18,9 +18,9 @@ export interface VotePageDate extends VoteTallyItem {
   };
   currentVote: string;
   /** venue number the date applies to; absent means venue 1 (legacy dates predate venues). */
-  venueNumber?: number;
+  venueNumber?: number | undefined;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the scrape failed, or the session has no club id. */
-  venueOccupancy?: VenueOccupancy;
+  venueOccupancy?: VenueOccupancy | undefined;
 }
 
 export interface VotePageProps extends ViewContext {

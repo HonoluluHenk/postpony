@@ -46,7 +46,7 @@ export interface IcalBuildOptions {
   /** Team whose poll the embedded links target; required with `token`. */
   team?: Team;
   /** Participant id embedded in every link; absent → unpersonalized links. */
-  playerId?: string;
+  playerId?: string | undefined;
   /** Localized choice labels; required with `token`. */
   labels?: IcalVoteLabels;
   /** Pretty anchor texts for the `X-ALT-DESC` HTML links; absent → raw URLs as anchors. */

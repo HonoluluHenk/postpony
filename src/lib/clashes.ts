@@ -18,9 +18,9 @@ export interface Clash {
 }
 
 export interface OriginalMatchIdentity {
-  start?: string;   // ISO datetime of the postponed match
-  homeTeam?: string;
-  guestTeam?: string;
+  start?: string | undefined;   // ISO datetime of the postponed match
+  homeTeam?: string | undefined;
+  guestTeam?: string | undefined;
 }
 
 export interface DateClashes {
@@ -33,7 +33,7 @@ export type ClashesByProposedDate = Record<string, DateClashes>;
 /** The full pure result of a clash check: every Proposed Date's Clashes plus the home club's Venue Occupancy when that scrape succeeded. */
 export interface ClashCheckResult {
   clashes: ClashesByProposedDate;
-  venueOccupancy?: VenueOccupancyByProposedDate;
+  venueOccupancy?: VenueOccupancyByProposedDate | undefined;
 }
 
 export interface BufferedWindow {

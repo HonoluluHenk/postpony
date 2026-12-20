@@ -14,8 +14,8 @@ export interface AddPlayerFormProps {
   /** Id of the heading that names the form. */
   labelledBy?: string;
   /** The rejected name and its message after a failed submit. */
-  value?: string;
-  error?: string;
+  value?: string | undefined;
+  error?: string | undefined;
 }
 
 /** The add-player field and button, shared by the Organizer's "Players" and the Opponent Captain's roster. */

@@ -11,7 +11,7 @@ export const HEADING_IN_CONTENT = Symbol('heading-in-content');
 export interface LayoutProps extends ViewContext {
   title: string;
   headingTitle?: Child | typeof HEADING_IN_CONTENT;
-  globalError?: string;
+  globalError?: string | undefined;
   children?: Child;
   /** Clock for the footer year; defaults to the current time read through `PostponementRules.now()`. */
   now?: Date;
@@ -110,7 +110,7 @@ export interface PartialLayoutProps {
   title: string;
   headingTitle: Child | typeof HEADING_IN_CONTENT;
   children?: Child;
-  globalError?: string;
+  globalError?: string | undefined;
 }
 
 /**
