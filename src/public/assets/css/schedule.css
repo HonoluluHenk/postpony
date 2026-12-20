@@ -452,16 +452,23 @@
 
   .vote-dots-list {
     display: grid;
+    /* minmax(0, …): a long unbroken name wraps inside the column instead of widening it past the page. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     margin: var(--space-2) 0 0;
     padding: 0;
     list-style: none;
     font-size: var(--font-size-sm);
 
+    /* One text run per player: on a phone the name and the vote word wrap together, hanging beside the dot. */
     > li {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
+      padding-inline-start: calc(var(--vote-dot-size) + var(--space-2));
+      text-indent: calc(-1 * (var(--vote-dot-size) + var(--space-2)));
+      overflow-wrap: anywhere;
+    }
+
+    .vote-dot {
+      margin-inline-end: var(--space-2);
     }
   }
 
@@ -472,8 +479,8 @@
   .vote-dot {
     display: inline-block;
     vertical-align: middle;
-    width: 0.85rem;
-    height: 0.85rem;
+    width: var(--vote-dot-size);
+    height: var(--vote-dot-size);
     border-radius: 50%;
     border: 1.5px solid var(--line);
     background: transparent;

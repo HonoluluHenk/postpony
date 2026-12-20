@@ -149,6 +149,7 @@
     --page-width: 46rem;
     --date-cell-width: 11rem;
     --picker-btn-size: 2.5rem; /* the icon button inside a date/time field */
+    --vote-dot-size: 0.85rem; /* one player's vote dot; the names list hangs its wrapped lines by it */
 
     /* ------------------------------------------------------------------
        Motion
