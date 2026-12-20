@@ -1,6 +1,6 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { EditPage, OpponentPage } from './pages';
+import { EditPage, OpponentPage, StartPage } from './pages';
 import { setViewport, viewportNames } from './viewports';
 
 const PHONE_VIEWPORT = {width: 375, height: 667};
@@ -103,15 +103,6 @@ test.describe('Responsive Layout', () => {
     await expect(editPage.hideButton(0))
       .toBeVisible();
     await expectFullyInViewport(editPage.hideButton(0));
-  });
-
-  test('desktop viewport: container caps at 1200px', async ({page}) => {
-    await page.setViewportSize({width: 1440, height: 900});
-    await EditPage.createSession(page);
-
-    await expect(page.locator('.container')
-      .first())
-      .toHaveCSS('max-width', '1200px');
   });
 
   test('phone viewport: vote-dot page stays accessible', async ({page}) => {
@@ -231,5 +222,63 @@ test.describe('Invitation link row on phone', () => {
 
     await expect(page)
       .toBeAccessible();
+  });
+});
+
+async function leftAndRight(locator: Locator): Promise<{ left: number; right: number }> {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error('element has no bounding box');
+  }
+  return {left: box.x, right: box.x + box.width};
+}
+
+// One left edge (docs/ux-guidelines.md): the header and footer sit in the
+// page's content column, so logo, page title, first content and footer start
+// at the same x, and the language select ends where the content ends.
+async function expectOneLeftEdge(page: Page, title: Locator, firstContent: Locator): Promise<void> {
+  const main = await leftAndRight(page.getByRole('main'));
+  const banner = page.getByRole('banner');
+  const edges = [
+    await leftAndRight(banner.getByAltText('PostPony')),
+    await leftAndRight(title),
+    await leftAndRight(firstContent),
+    await leftAndRight(page.getByRole('contentinfo')
+      .getByText(/PostPony/)),
+  ];
+  for (const {left} of edges) {
+    expect(left)
+      .toBeCloseTo(main.left, 0);
+  }
+  const languageSelect = await leftAndRight(banner.getByRole('combobox'));
+  expect(languageSelect.right)
+    .toBeCloseTo(main.right, 0);
+}
+
+async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+}
+
+test.describe('One left edge', () => {
+  test('start page: header, title, action and footer share the content column', async ({page}) => {
+    await setViewport(page, 'desktop');
+    const startPage = await new StartPage(page)
+      .goto();
+
+    await expectOneLeftEdge(page, startPage.heading, startPage.scrapeLink);
+
+    await setViewport(page, 'phone');
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('organizer page: header, title, content and footer share the content column', async ({page}) => {
+    await setViewport(page, 'desktop');
+    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+
+    await expectOneLeftEdge(page, editPage.heading, editPage.bookmarkReminder);
+
+    await setViewport(page, 'phone');
+    await expectNoHorizontalOverflow(page);
   });
 });

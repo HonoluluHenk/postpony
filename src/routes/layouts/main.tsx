@@ -73,7 +73,7 @@ export function Layout(props: LayoutProps): JSX.Element {
             {props.children}
           </article>
         </main>
-        <footer class="padding center-align">
+        <footer>
           <p>&copy; {new Date().getFullYear()} PostPony</p>
         </footer>
       </div>

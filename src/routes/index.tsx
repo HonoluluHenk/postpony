@@ -8,8 +8,8 @@ export interface IndexPageProps extends ViewContext {
 
 export function IndexContent(props: { t: ViewContext['t'] }): JSX.Element {
   return (
-    <p class="center-align mt-4">
-      <a class="button" href="/create/scrape">{props.t('scrape_start_wizard')}</a>
+    <p class="mt-4">
+      <a class="button no-margin" href="/create/scrape">{props.t('scrape_start_wizard')}</a>
     </p>
   );
 }

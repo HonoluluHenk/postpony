@@ -13,6 +13,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 ## Layout
 
 - **Phone first.** One column, designed at 390 px, centred at about 46rem on wider screens. No sidebar.
+- **One left edge.** The site header and footer sit in the page's content column: logo, page title, content and footer start on the same left edge, and the language select ends on the content's right edge. The header's page title takes its own line under the logo. One page-width token sets the column for every page; a page that needs a wider column widens header, content and footer together.
 - **Order follows the task.** If a page needs numbered instructions to be usable, reorder the page.
 - **Show what the current state needs.** A page whose content depends on a status renders only what that status can use. Hide what is not usable yet, such as sharing links before a date exists.
 - **Layout over labels.** Grouping, order, hierarchy and one primary action carry the meaning. Add a subtitle, helper text or section description only where the layout cannot.

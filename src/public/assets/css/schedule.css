@@ -10,11 +10,9 @@
   /* ------------------------------------------------------------------
      Page surface
      ------------------------------------------------------------------ */
-  /* The Organizer page: one column, phone first, centred on wider screens. */
+  /* The Organizer page fills the page column (.container). */
   .organizer-page {
-    max-width: var(--edit-max-width);
-    margin-inline: auto;
-    padding: var(--space-4) var(--space-4-5) var(--space-7);
+    padding-block: var(--space-4) var(--space-7);
     background: var(--paper);
     color: var(--ink);
     font-size: var(--font-size-md);
@@ -1029,13 +1027,8 @@
 
   /* ------------------------------------------------------------------
      Vote page: horizontal Yes/Maybe/No row per date + sticky Set-all bar.
-     The poll is constrained to a comfortable reading column and centred so
-     it doesn't sprawl across the full container.
      ------------------------------------------------------------------ */
   #vote-region {
-    max-width: 52rem;
-    margin-inline: auto;
-
     /* The calendar-export button on its own row sits flush with the cards. */
     > a.button {
       margin-block-end: var(--space-4);
