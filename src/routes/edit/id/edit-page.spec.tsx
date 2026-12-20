@@ -225,16 +225,73 @@ describe('EditPage Confirmed view', () => {
       .toContain('calendar.ics');
   });
 
-  it('labels the original match date and shows the own team\'s votes on the confirmed date in the head', () => {
-    const html = renderToString(EditPage(baseProps({session: confirmed()})));
-    const head = /<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+  const headOf = (html: string): string => /<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+
+  it('labels the original match date in the head', () => {
+    const head = headOf(renderToString(EditPage(baseProps({session: confirmed()}))));
 
     expect(head)
       .toContain('<span>Originally Tue, Sep 1, 2026, 8:00 PM</span>');
+  });
+
+  // User decision (ticket 30): the venue of the confirmed date, in the calendar export's LOCATION wording.
+  it('names the venue of the confirmed date under the match-up, with a decorative icon', () => {
+    const head = headOf(renderToString(EditPage(baseProps({session: confirmed()}))));
+
     expect(head)
+      .toContain('<p class="edit-head-matchup">Home Team vs Guest Team</p>'
+        + '<p class="edit-head-venue"><i aria-hidden="true">location_on</i>'
+        + '<span>Turnhalle orange, Dennigkofenweg 169, 3072 Ostermundigen</span></p>');
+  });
+
+  it('renders no venue line when the venue does not resolve', () => {
+    const head = headOf(renderToString(EditPage(baseProps({session: {...confirmed(), venues: []}}))));
+
+    expect(head)
+      .not
+      .toContain('edit-head-venue');
+  });
+
+  // User decision (ticket 30): the result's votes are always in view, by name; no disclosure, dot row or count.
+  it('lists the own team\'s votes on the confirmed date by name, between the venue and the meta line', () => {
+    const head = headOf(renderToString(EditPage(baseProps({
+      session: confirmed({
+        players: [{}, {}, {}, aPlayer({id: 'p4', name: 'Dave', teamId: 'home'})],
+        votes: [{}, {}, aVote({id: 'v3', proposedDateId: 'pd-2', participantId: 'p1', type: 'Yes'})],
+      }),
+    }))));
+
+    expect(head)
+      .toContain('</p><ul class="vote-dots-list" aria-label="Your team votes">'
+        + '<li><span class="vote-dot vote-dot--yes" aria-hidden="true"></span>Alice <span class="vote-dots-vote">Yes</span></li>'
+        + '<li><span class="vote-dot vote-dot--no" aria-hidden="true"></span>Bob <span class="vote-dots-vote">No</span></li>'
+        + '<li><span class="vote-dot vote-dot--none" aria-hidden="true"></span>Dave <span class="vote-dots-vote">No vote (not joined)</span></li>'
+        + '</ul><div class="edit-head-meta">');
+    // The opponent's players stay in "Votes by player".
+    expect(head)
+      .not
+      .toContain('Carol');
+    expect(head)
+      .not
+      .toContain('<details');
+    expect(head)
+      .not
+      .toContain('voted');
+  });
+
+  it('renders no votes list in the head for a team without players', () => {
+    const head = headOf(renderToString(EditPage(baseProps({session: {...confirmed(), players: []}}))));
+
+    expect(head)
+      .not
+      .toContain('vote-dots-list');
+  });
+
+  it('keeps the expandable vote dots on the history rows', () => {
+    const html = renderToString(EditGrid(baseProps({session: confirmed()})));
+
+    expect(html)
       .toContain('<details class="vote-dots">');
-    expect(head)
-      .toContain('2/2 voted');
   });
 
   it('keeps the history rows plain: no sort control, no schedule refresh', () => {

@@ -26,14 +26,29 @@ export class OpponentPage {
     return this.page.getByRole('list', {name: 'Your team roster'});
   }
 
-  // The invite block lives inside the roster section; the link is the away/home
-  // join URL with the player token, scoped to the opponent side.
+  // The own team's join link with the player token: in the roster section while
+  // voting, under "Sharing links" once confirmed.
   get teamInviteLink(): Locator {
-    return this.page.locator('#opponent-roster a[href*="/join/"]');
+    return this.page.getByRole('link', {name: /^My team invitation link/});
   }
 
+  // Named "Copy to clipboard" while voting, "Copy to clipboard · <link>" once confirmed.
   get teamInviteCopyButton(): Locator {
-    return this.page.locator('#opponent-roster button.copy-btn');
+    return this.page.getByRole('button', {name: /^Copy to clipboard/});
+  }
+
+  // Confirmed: the team's votes on the confirmed date by name, in the head.
+  teamVotes(teamName: string): Locator {
+    return this.page.getByRole('list', {name: `Votes team ${teamName}`});
+  }
+
+  get status(): Locator {
+    return this.page.getByText(/^Status: /);
+  }
+
+  // Confirmed only: the page's one filled button.
+  get exportCalendarLink(): Locator {
+    return this.page.getByRole('link', {name: 'Export as calendar (.ics)'});
   }
 
   get playerItems(): Locator {

@@ -2,14 +2,21 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement, Team } from '../../lib/models';
-import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
+import {
+  canChangeDatesAndPlayers,
+  invitationPassword,
+  opponentTeam,
+  type OwnTeamDateResults,
+  storedTeamName,
+} from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { ClashChip, dateParts } from '../edit/id/proposed-dates-section';
+import { ClashChip, dateParts, datePartsLine, ExportCalendarLink } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
 import { ConfirmedHistory } from '../partials/confirmed-history';
-import { confirmedDate, HeadTitle } from '../partials/match-head';
+import { confirmedDate, HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../partials/match-head';
+import { type SharingLink, SharingLinks } from '../partials/sharing-links';
 import {
   type AvailabilityBand,
   type DateSort,
@@ -48,6 +55,8 @@ export interface OpponentViewData {
   opponentTeamName: string;
   players: Player[];
   dates: OpponentDateItem[];
+  /** The opponent team's votes on the confirmed date by name, for the confirmed head; undefined outside Confirmed. */
+  confirmedDateVotes: OwnTeamDateResults | undefined;
   /** List ordering; `date` is week-grouped, `availability` renders the domain bands. */
   sort: DateSort;
   /** The opponent team's ranked availability bands, in the domain's order (ADR-0027). */
@@ -163,22 +172,32 @@ export function opponentHeadingTitle(props: Pick<OpponentPageProps, 'session' | 
 }
 
 /**
- * Confirmed leads with the result, as on the Organizer page: the confirmed date
- * is the h1, the match-up the line beneath. Outside `#opponent-view`, so
- * partials re-send it out of band; otherwise an empty slot with the same id.
+ * Confirmed leads with the result, with the Organizer page's head: the confirmed
+ * date is the h1, then the match-up, the venue, the team's votes by name and
+ * the meta line with the status. Outside `#opponent-view`, so partials re-send
+ * it out of band; otherwise an empty slot with the same id.
  */
-export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale' | 't' | 'opponentTeamName' | 'dates'> & {
+export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale' | 't' | 'opponentTeamName' | 'confirmedDateVotes'> & {
   isOob?: boolean
 }): JSX.Element {
-  const date = confirmedDate(props.session);
+  const {session, t} = props;
+  const date = confirmedDate(session);
   const oob = props.isOob ? 'true' : undefined;
-  // The confirmed date's row left the list (history), so its tally sits with the result, as the Organizer's vote dots
-  // do.
-  const tallied = props.dates.find((item) => item.id === date?.id);
   return date ? (
     <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
-      <HeadTitle session={props.session} confirmedStart={date.dateTimeRange.start} locale={props.locale}/>
-      {tallied ? <TeamTally date={tallied} teamName={props.opponentTeamName} t={props.t}/> : null}
+      <HeadTitle session={session} confirmedStart={date.dateTimeRange.start} locale={props.locale}/>
+      <HeadVenue venueNumber={date.venueNumber} venues={session.venues}/>
+      <HeadVotes result={props.confirmedDateVotes} label={t('opponent_team_votes', {team: props.opponentTeamName})}
+                 t={t}/>
+      <HeadMeta
+        originalDisplay={session.originalMatchDateTime
+                         ? datePartsLine(session.originalMatchDateTime, props.locale)
+                         : undefined}
+        confirmed
+        status={session.status}
+        reopenCount={session.reopenCount}
+        t={t}
+      />
     </header>
   ) : <span id="opponent-head" hidden hx-swap-oob={oob}/>;
 }
@@ -220,12 +239,13 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
   const title = props.title ?? props.t('opponent_title');
 
   const content = (
-    <>
+    // The Organizer page's surface (condensed tabular date numerals, body size), in every status.
+    <div class="organizer-page">
       <OpponentHead {...props}/>
       <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
       <OpponentWorkflowInstructions session={props.session} t={props.t}/>
       <OpponentView {...props}/>
-    </>
+    </div>
   );
 
   return pageLayout(props, content, title, props.globalError, opponentHeadingTitle(props));
@@ -239,76 +259,46 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
 export function OpponentView(props: OpponentPageProps): JSX.Element {
   const team = opponentTeam(props.session);
   const teamName = storedTeamName(props.session, team);
-  const inviteHref = `${props.baseUrl}/join/${props.session.id}/${team}?token=${
-    team === 'home' ? props.session.homePlayerPassword : props.session.awayPlayerPassword
-  }`;
-  const inviteLabel = teamName === undefined
-                      ? props.t('invite_link_own_label')
-                      : props.t('invite_link_own_label_named', {teamName});
+  const invite: SharingLink = {
+    href: `${props.baseUrl}/join/${props.session.id}/${team}?token=${invitationPassword(props.session, team)}`,
+    label: teamName === undefined
+           ? props.t('invite_link_own_label')
+           : props.t('invite_link_own_label_named', {teamName}),
+  };
   // Confirmed locks the roster and the date toggles on the server, so none of their controls is offered.
   const changesOpen = canChangeDatesAndPlayers(props.session.status);
+  const confirmed = confirmedDate(props.session);
 
   return (
-    // Confirmed: the Organizer page's column rhythm between the blocks (its grid gap).
-    <div id="opponent-view" class={changesOpen ? undefined : 'edit-grid opponent-grid'}>
-      <div class="side-block">
-        <StatusChip status={props.session.status} t={props.t}/>
-      </div>
-
-      {/* Confirmed: the Organizer page's section heading size, so the date h1 leads the page as it does there. */}
-      <section id="opponent-roster" class={changesOpen ? undefined : 'edit-section'}>
-        <h2>{props.t('opponent_roster_heading')}</h2>
-        <ul class="list" aria-label={props.t('opponent_roster_heading')}>
-          {props.players.map((player) => (
-            <li key={player.id}>
-              <i aria-hidden="true">person</i>
-              <div class="max">{player.name}</div>
-              {changesOpen ? (
-                <form
-                  hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
-                  hx-target="#opponent-view"
-                >
-                  <input type="hidden" name="playerId" value={player.id}/>
-                  <button
-                    type="submit"
-                    class="button small transparent"
-                    aria-label={props.t('remove_player_aria_label', {name: player.name})}
-                  >
-                    {props.t('remove_player')}
-                  </button>
-                </form>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <div class="invite mt-4">
-          <span>
-            <a href={inviteHref}>{inviteLabel}</a>
-            <button
-              class="copy-btn"
-              data-copy={inviteHref}
-              data-copied-label={props.t('copied_to_clipboard')}
-              aria-label={props.t('copy_to_clipboard')}
-              type="button"
-            >
-              <i aria-hidden="true">content_copy</i>
-            </button>
-          </span>
+    // The Organizer page's column rhythm between the blocks (its grid gap).
+    <div id="opponent-view" class="edit-grid opponent-grid">
+      {/* The confirmed head carries the status in its meta line. */}
+      {confirmed ? null : (
+        <div class="side-block">
+          <StatusChip status={props.session.status} t={props.t}/>
         </div>
-        {changesOpen ? (
-          <AddPlayerForm
-            action={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
-            target="#opponent-view"
-            inputId="playerName"
-            value={props.playerName}
-            error={props.playerError}
-            t={props.t}
-          />
-        ) : null}
-      </section>
+      )}
+
+      {changesOpen ? <Roster {...props} invite={invite}/> : (
+        <>
+          {/* The result's one action, as on the Organizer page: offered while the file would hold the confirmed date. */}
+          {confirmed?.votable ? (
+            <div class="row wrap confirmed-actions">
+              <ExportCalendarLink
+                href={withOpponentPassword(`${props.baseUrl}/opponent/${props.session.id}/calendar.ics`, props.opponentCaptainPassword)}
+                t={props.t} primary/>
+            </div>
+          ) : null}
+          {/* The confirmed head names the team's votes; what the roster section still had to offer is its link. */}
+          <section class="edit-section">
+            <h2>{props.t('sharing_links')}</h2>
+            <SharingLinks links={[invite]} t={props.t}/>
+          </section>
+        </>
+      )}
 
       {changesOpen ? (
-        <section id="opponent-dates">
+        <section id="opponent-dates" class="edit-section dates-list">
           <h2>{props.t('proposed_dates_management')}</h2>
           <div class="row wrap mt-2">
             {props.refreshCheckable && props.dates.length > 0 ? (
@@ -345,6 +335,58 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
                                                                      changesOpen={false}/>}/>
        )}
     </div>
+  );
+}
+
+/** Voting: the Opponent Captain's roster with its add and remove controls, and the team's invite link. */
+function Roster(props: OpponentPageProps & {
+  invite: SharingLink
+}): JSX.Element {
+  const playersUrl = withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword);
+  return (
+    <section id="opponent-roster" class="edit-section">
+      <h2>{props.t('opponent_roster_heading')}</h2>
+      <ul class="list" aria-label={props.t('opponent_roster_heading')}>
+        {props.players.map((player) => (
+          <li key={player.id}>
+            <i aria-hidden="true">person</i>
+            <div class="max">{player.name}</div>
+            <form hx-post={playersUrl} hx-target="#opponent-view">
+              <input type="hidden" name="playerId" value={player.id}/>
+              <button
+                type="submit"
+                class="button small transparent"
+                aria-label={props.t('remove_player_aria_label', {name: player.name})}
+              >
+                {props.t('remove_player')}
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <div class="invite mt-4">
+        <span>
+          <a href={props.invite.href}>{props.invite.label}</a>
+          <button
+            class="copy-btn"
+            data-copy={props.invite.href}
+            data-copied-label={props.t('copied_to_clipboard')}
+            aria-label={props.t('copy_to_clipboard')}
+            type="button"
+          >
+            <i aria-hidden="true">content_copy</i>
+          </button>
+        </span>
+      </div>
+      <AddPlayerForm
+        action={playersUrl}
+        target="#opponent-view"
+        inputId="playerName"
+        value={props.playerName}
+        error={props.playerError}
+        t={props.t}
+      />
+    </section>
   );
 }
 

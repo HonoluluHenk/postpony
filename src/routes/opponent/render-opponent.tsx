@@ -6,6 +6,7 @@ import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
+import { confirmedDate } from '../partials/match-head';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
 import { StatusAnnouncement } from '../partials/status-announcement';
 import {
@@ -25,6 +26,7 @@ import { opponentPasswordFromRequest } from './opponent-utils';
  * Each date also carries its ISO range (for the four-part date cell) and only the
  * opponent side's own clash lines — undefined when never checked (no clash UI),
  * empty when checked clean. The organizer side's lines never reach the template.
+ * In Confirmed it adds the opponent team's votes on the confirmed date by name.
  */
 export function buildOpponentViewData(
   session: Postponement,
@@ -58,6 +60,8 @@ export function buildOpponentViewData(
     opponentTeamName,
     players: session.players.filter((p) => p.teamId === team),
     dates,
+    confirmedDateVotes: rules.ownTeamResults(session, team)
+      .find((result) => result.dateId === confirmedDate(session)?.id),
     sort,
     availabilityBands: rules.availabilityRanking(session, team)
       .map((group) => ({kind: group.kind, ids: group.dates.map((date) => date.id)})),

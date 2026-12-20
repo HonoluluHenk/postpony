@@ -442,17 +442,113 @@ describe('OpponentPage head', () => {
       .toContain('Sort by');
   });
 
-  // ux-reviewer (ticket 27): the confirmed date's row left the list, so its tally moves to the head.
-  it('shows the own team\'s tally for the confirmed date under the match-up when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({
-      status: 'Confirmed',
-      confirmedProposedDateId: 'pd-a',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
-      votes: [aVote({id: 'v1', proposedDateId: 'pd-a', participantId: 'ap', type: 'Yes'})],
-    }))));
+  describe('Confirmed, as on the Organizer page (ticket 30)', () => {
+    const venue = {
+      venueNumber: 1,
+      name: 'Turnhalle orange, UG, Schule Dennigkofen',
+      shortName: 'Turnhalle orange',
+      address: 'Dennigkofenweg 169',
+      postalCode: '3072',
+      city: 'Ostermundigen',
+    };
+
+    function confirmedHead(overrides: Partial<Postponement> = {}): string {
+      const html = renderToString(OpponentPage(pageProps(headSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: 'pd-a',
+        venues: [venue],
+        originalMatchDateTime: '2026-08-25T19:30',
+        players: [
+          aPlayer({id: 'hp', name: 'Organizer Olga', teamId: 'home'}),
+          aPlayer({id: 'ap', name: 'Alice', teamId: 'away'}),
+          aPlayer({id: 'bp', name: 'Bob', teamId: 'away'}),
+        ],
+        votes: [
+          aVote({id: 'v0', proposedDateId: 'pd-a', participantId: 'hp', type: 'No'}),
+          aVote({id: 'v1', proposedDateId: 'pd-a', participantId: 'ap', type: 'IfNecessary'}),
+        ],
+        ...overrides,
+      }))));
+      return /<header id="opponent-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+    }
+
+    it('orders the head: confirmed date, match-up, venue, the team\'s votes by name, meta line', () => {
+      expect(confirmedHead())
+        .toBe('<header id="opponent-head" class="edit-head opponent-head">'
+          + '<h1>Tu September 1 8:00 PM 2026</h1><p class="edit-head-matchup">Ostermundigen vs Thun</p>'
+          + '<p class="edit-head-venue"><i aria-hidden="true">location_on</i>'
+          + '<span>Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen</span></p>'
+          + '<ul class="vote-dots-list" aria-label="Votes team Thun">'
+          + '<li><span class="vote-dot vote-dot--ifnecessary" aria-hidden="true"></span>Alice <span class="vote-dots-vote">If necessary</span></li>'
+          + '<li><span class="vote-dot vote-dot--none" aria-hidden="true"></span>Bob <span class="vote-dots-vote">No vote (not joined)</span></li>'
+          + '</ul>'
+          + '<div class="edit-head-meta"><span>Originally Tu August 25 7:30 PM 2026</span>'
+          + '<p class="chip" id="status-chip">Status: Confirmed</p></div>'
+          + '</header>');
+    });
+
+    it('renders no venue line when the venue does not resolve', () => {
+      expect(confirmedHead({venues: []}))
+        .not
+        .toContain('edit-head-venue');
+    });
+
+    it('renders no votes list for a team without players', () => {
+      expect(confirmedHead({players: []}))
+        .not
+        .toContain('vote-dots-list');
+    });
+
+    it('renders no votes list when the view data carries no votes for the confirmed date', () => {
+      const session = headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'});
+
+      const html = renderToString(OpponentPage(pageProps(session, 'en-US', {confirmedDateVotes: undefined})));
+
+      expect(html)
+        .not
+        .toContain('vote-dots-list');
+    });
+
+    it('shows the reopen count in the meta line once the postponement was reopened', () => {
+      expect(confirmedHead({reopenCount: 2}))
+        .toContain('<p class="chip" id="status-chip">Status: Confirmed</p><span class="muted">Times reopened: 2</span></div>');
+    });
+
+    it('replaces the text tally in the head; the history rows keep theirs', () => {
+      const html = renderToString(OpponentPage(pageProps(headSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: 'pd-a',
+        proposedDates: [
+          aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
+          aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
+        ],
+      }))));
+
+      expect(html.match(/class="team-tally"/g))
+        .toHaveLength(1);
+      expect(html.indexOf('class="team-tally"'))
+        .toBeGreaterThan(html.indexOf('id="opponent-dates"'));
+    });
+
+    it('shows the status once, in the head: no separate status card', () => {
+      const html = renderToString(OpponentPage(pageProps(headSession({
+        status: 'Confirmed',
+        confirmedProposedDateId: 'pd-a',
+      }))));
+
+      expect(html.match(/id="status-chip"/g))
+        .toHaveLength(1);
+      expect(html)
+        .not
+        .toContain('<div class="side-block">');
+    });
+  });
+
+  it('keeps the status card under "How it works" while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
 
     expect(html)
-      .toContain('<p class="edit-head-matchup">Ostermundigen vs Thun</p><span class="team-tally">Votes team Thun: 1 (1/0/0)</span>');
+      .toContain('<div class="side-block"><p class="chip" id="status-chip">Status: Voting</p></div>');
   });
 
   it('renders no date list when the confirmed date is the only one', () => {
@@ -466,29 +562,28 @@ describe('OpponentPage head', () => {
       .toContain('id="opponent-dates"');
   });
 
-  // Ticket 27: the Organizer page's section headings, so the date h1 carries the same weight there.
-  it('gives the roster the Organizer page\'s section heading style when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({
-      status: 'Confirmed',
-      confirmedProposedDateId: 'pd-a',
-    }))));
+  // User decision (ticket 30): the Organizer page's surface and section styles, in Voting and Confirmed.
+  it.each(['Voting', 'Confirmed'] as const)('sits on the Organizer page\'s surface and column in %s', (status) => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status, confirmedProposedDateId: 'pd-a'}))));
+
+    expect(html)
+      .toMatch(/<div class="organizer-page">(<header|<span) id="opponent-head"/);
+    expect(html)
+      .toContain('<div id="opponent-view" class="edit-grid opponent-grid">');
+  });
+
+  it('gives the roster the Organizer page\'s section heading style while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
 
     expect(html)
       .toContain('<section id="opponent-roster" class="edit-section"><h2>Your team roster</h2>');
   });
 
-  it('keeps the roster section unstyled while voting', () => {
+  it('keeps the full date list under "Proposed dates" while voting, with the Organizer page\'s section style', () => {
     const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
 
     expect(html)
-      .toContain('<section id="opponent-roster"><h2>Your team roster</h2>');
-  });
-
-  it('keeps the full date list under "Proposed dates" while voting', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
-
-    expect(html)
-      .toContain('<section id="opponent-dates"><h2>Proposed dates</h2>');
+      .toContain('<section id="opponent-dates" class="edit-section dates-list"><h2>Proposed dates</h2>');
     expect(html)
       .toContain('<span class="date-num">September 1</span>');
   });
@@ -533,20 +628,96 @@ describe('OpponentPage roster', () => {
       .toContain('<label for="playerName">New player name</label>');
   });
 
-  // User decision (ticket 18): the server rejects both in Confirmed, so neither is offered.
-  it('lists the players without Remove or the add-player form when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(rosterSession('Confirmed'))));
+});
 
-    expect(html)
-      .toContain('<div class="max">Alice</div>');
-    expect(html)
-      .toContain('My team invitation link (Thun)');
-    expect(html)
+// User decision (ticket 30): the confirmed head names the team's votes, so Confirmed has no roster section.
+describe('OpponentPage Confirmed view', () => {
+  function confirmedSession(overrides: Partial<Postponement> = {}): Postponement {
+    return aSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+      organizerTeam: 'home',
+      guestTeam: 'Thun',
+      players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})],
+      proposedDates: [
+        aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
+        aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
+      ],
+      ...overrides,
+    });
+  }
+
+  function viewOf(session: Postponement): string {
+    const html = renderToString(OpponentPage(pageProps(session, 'en-US', {opponentCaptainPassword: 'captain-pw'})));
+    return html.slice(html.indexOf('<div id="opponent-view"'));
+  }
+
+  it('renders no roster section and no player controls', () => {
+    const view = viewOf(confirmedSession());
+
+    expect(view)
+      .not
+      .toContain('opponent-roster');
+    expect(view)
+      .not
+      .toContain('Your team roster');
+    expect(view)
       .not
       .toContain('Remove');
-    expect(html)
+    expect(view)
       .not
       .toContain('name="playerName"');
+  });
+
+  it('keeps the team\'s invite link, with its copy button, under "Sharing links" in the Organizer page\'s markup', () => {
+    const href = `${BASE_URL}/join/test-session/away?token=away-player-pw`;
+
+    expect(viewOf(confirmedSession()))
+      .toContain('<section class="edit-section"><h2>Sharing links</h2><div class="invite" hx-boost="false">'
+        + `<span><a href="${href}">My team invitation link (Thun)</a>`
+        + `<button class="copy-btn" data-copy="${href}" data-copied-label="Copied to clipboard" `
+        + 'aria-label="Copy to clipboard · My team invitation link (Thun)" type="button">'
+        + '<i aria-hidden="true">content_copy</i></button></span></div></section>');
+  });
+
+  it('leads the view with the calendar export, the page\'s only filled button', () => {
+    const html = renderToString(OpponentPage(pageProps(confirmedSession(), 'en-US', {opponentCaptainPassword: 'captain-pw'})));
+
+    expect(html)
+      .toContain('<div id="opponent-view" class="edit-grid opponent-grid"><div class="row wrap confirmed-actions">'
+        + `<a class="button" href="${BASE_URL}/opponent/test-session/calendar.ics?opponentCaptainPassword=captain-pw" `
+        + 'hx-boost="false" data-no-spinner="true">Export as calendar (.ics)</a></div>'
+        + '<section class="edit-section"><h2>Sharing links</h2>');
+    expect(html.match(/class="button"/g))
+      .toHaveLength(1);
+    // Under "How it works".
+    expect(html.indexOf('calendar.ics'))
+      .toBeGreaterThan(html.indexOf('id="opponent-workflow"'));
+  });
+
+  // As on the Organizer page: a file without its event is not offered.
+  it('offers no calendar export when the confirmed date is hidden', () => {
+    const view = viewOf(confirmedSession({
+      proposedDates: [
+        aProposedDate({
+          id: 'pd-a',
+          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          votable: false,
+        }),
+      ],
+    }));
+
+    expect(view)
+      .not
+      .toContain('calendar.ics');
+    expect(view)
+      .toContain('Sharing links');
+  });
+
+  it('links no calendar export while voting', () => {
+    expect(viewOf(confirmedSession({status: 'Voting'})))
+      .not
+      .toContain('calendar.ics');
   });
 });
 

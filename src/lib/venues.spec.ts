@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Venue } from './models';
-import { defaultVenueNumber, resolveVenue } from './venues';
+import { defaultVenueNumber, resolveVenue, venueLine } from './venues';
 
 function aVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -24,6 +24,13 @@ describe('venues', () => {
     it('keeps a stored venue number', () => {
       expect(defaultVenueNumber(3))
         .toBe(3);
+    });
+  });
+
+  describe('venueLine', () => {
+    it('names the venue in one line: full name, address, postal code and city', () => {
+      expect(venueLine(aVenue()))
+        .toBe('Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen');
     });
   });
 

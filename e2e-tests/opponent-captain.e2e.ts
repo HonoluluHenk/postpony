@@ -1,7 +1,24 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
+import { filledButtonNames } from './semantic-asserts';
+import type { SessionFixture } from './test-session';
+import { setViewport } from './viewports';
+
+const fontSize = (heading: Locator): Promise<string> => heading.evaluate((el) => getComputedStyle(el).fontSize);
+
+/** The Opponent Captain accepts the first date, the Organizer confirms it; ends on the Confirmed Opponent page. */
+async function confirmFirstDate(page: Page, session: SessionFixture, editPage: EditPage): Promise<OpponentPage> {
+  const opponentPage = await new OpponentPage(page)
+    .goto(session.opponentCaptainHref);
+  await opponentPage.toggleAccepted(0);
+  await editPage.goto(session.editUrl);
+  await editPage.confirmDate(0);
+  await expect(editPage.status)
+    .toHaveText('Status: Confirmed');
+  return opponentPage.goto(session.opponentCaptainHref);
+}
 
 test.describe('Opponent Captain', () => {
   test('manages the own roster, votable and accepted flags within the scoped view', async ({page}) => {
@@ -59,30 +76,38 @@ test.describe('Opponent Captain', () => {
       .toBeAccessible();
   });
 
-  test('keeps the roster read-only once the postponement is confirmed', async ({page}) => {
+  // User decision (ticket 30): the confirmed head names the team's votes, so the roster section goes; its link stays.
+  test('drops the roster and keeps the team\'s invite link once the postponement is confirmed', async ({page}) => {
     const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00']);
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
     await opponentPage.addPlayer('Opponent Alice');
     await expect(opponentPage.playerItem('Opponent Alice'))
       .toBeVisible();
-    await opponentPage.toggleAccepted(0);
-    await editPage.goto(session.editUrl);
-    await editPage.confirmDate(0);
-    await expect(editPage.reopenButton())
-      .toBeVisible();
 
-    await opponentPage.goto(session.opponentCaptainHref);
+    await confirmFirstDate(page, session, editPage);
 
-    // The player is still listed, but neither removed nor added here any more.
-    await expect(opponentPage.playerItem('Opponent Alice'))
-      .toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Your team roster'}))
+      .toHaveCount(0);
+    await expect(opponentPage.roster)
+      .toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Remove Opponent Alice'}))
       .toHaveCount(0);
     await expect(opponentPage.playerNameInput)
       .toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Add player'}))
       .toHaveCount(0);
+    // The player is named in the head, with the vote on the confirmed date.
+    await expect(opponentPage.teamVotes('Thun')
+      .getByRole('listitem'))
+      .toHaveText(['Opponent Alice No vote (not joined)']);
+    // The team's link moved under "Sharing links", its copy button named after it.
+    await expect(page.getByRole('heading', {level: 2, name: 'Sharing links'}))
+      .toBeVisible();
+    await expect(opponentPage.teamInviteLink)
+      .toHaveAttribute('href', new RegExp(`/join/${session.id}/away\\?token=${session.awayToken}$`));
+    await expect(page.getByRole('button', {name: 'Copy to clipboard · My team invitation link (Thun)'}))
+      .toBeVisible();
     await expect(page)
       .toBeAccessible();
   });
@@ -181,20 +206,24 @@ test.describe('Opponent Captain', () => {
       .toBeAccessible();
   });
 
-  // User decision (ticket 27): the Confirmed Opponent page follows the Organizer page's Confirmed view.
+  // User decisions (tickets 27 and 30): the Confirmed Opponent page follows the Organizer page's Confirmed view.
   test('shows the confirmed result as the Organizer page does', async ({page}) => {
     const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
+    // One player the captain added (never joined), one who joined and voted on the date to be confirmed.
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
-    await opponentPage.toggleAccepted(0);
+    await opponentPage.addPlayer('Opponent Alice');
+    await expect(opponentPage.playerItem('Opponent Alice'))
+      .toBeVisible();
+    const joinPage = await new JoinPage(page)
+      .goto(session.awayHref);
+    await joinPage.join('Bob');
+    await joinPage.castVote(0, 'Yes');
+
+    await confirmFirstDate(page, session, editPage);
     await editPage.goto(session.editUrl);
-    await editPage.confirmDate(0);
-    await expect(editPage.status)
-      .toHaveText('Status: Confirmed');
-    const fontSize = (heading: Locator): Promise<string> => heading.evaluate((el) => getComputedStyle(el).fontSize);
     const organizerH1 = await fontSize(page.getByRole('heading', {level: 1}));
     const organizerH2 = await fontSize(page.getByRole('heading', {level: 2, name: 'Other proposed dates'}));
-
     await opponentPage.goto(session.opponentCaptainHref);
 
     // The date h1 leads with the Organizer page's weight: same h1 and section heading sizes.
@@ -203,12 +232,21 @@ test.describe('Opponent Captain', () => {
       .toBe(organizerH1);
     expect(await fontSize(otherDates))
       .toBe(organizerH2);
-    expect(await fontSize(page.getByRole('heading', {level: 2, name: 'Your team roster'})))
+    expect(await fontSize(page.getByRole('heading', {level: 2, name: 'Sharing links'})))
       .toBe(organizerH2);
-    // The team's tally for the confirmed date sits with the result (the history rows' tallies are still closed).
-    await expect(page.getByText('Votes team Thun: 0 (0/0/0)', {exact: true})
-      .filter({visible: true}))
-      .toHaveCount(1);
+    // The head: where the match is played and each player's vote on the confirmed date, without opening anything.
+    await expect(page.getByText('Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen', {exact: true}))
+      .toBeVisible();
+    await expect(opponentPage.teamVotes('Thun'))
+      .toBeVisible();
+    await expect(opponentPage.teamVotes('Thun')
+      .getByRole('listitem'))
+      .toHaveText(['Opponent Alice No vote (not joined)', 'Bob Yes']);
+    // The status sits in the head's meta line, once; the status card is gone.
+    await expect(page.getByText(/^Originally Th January 14 /))
+      .toBeVisible();
+    await expect(opponentPage.status)
+      .toHaveText('Status: Confirmed');
     // The confirmed date left the list; the other one is history behind a closed disclosure.
     await expect(page.getByRole('heading', {level: 2, name: 'Proposed dates', exact: true}))
       .toHaveCount(0);
@@ -219,6 +257,9 @@ test.describe('Opponent Captain', () => {
       .toBeVisible();
     await expect(page.getByText('January 23', {exact: true}))
       .toHaveCount(0);
+    // The history rows keep their text tally.
+    await expect(opponentPage.teamTally(0))
+      .toHaveText('Votes team Thun: 0 (0/0/0)');
     // Nothing left to change: no schedule re-check, no sort.
     await expect(opponentPage.refreshButton)
       .toHaveCount(0);
@@ -235,6 +276,108 @@ test.describe('Opponent Captain', () => {
     await expect(page)
       .toBeAccessible();
   });
+
+  // User decision (ticket 30): the result's one action is putting it in the calendar.
+  test('offers the calendar export of the confirmed date as the only filled button', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
+    // While voting nothing is exported here.
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await expect(opponentPage.exportCalendarLink)
+      .toHaveCount(0);
+
+    await confirmFirstDate(page, session, editPage);
+
+    for (const width of ['phone', 'desktop'] as const) {
+      await setViewport(page, width);
+      await expect(opponentPage.exportCalendarLink)
+        .toBeVisible();
+      expect(await filledButtonNames(page))
+        .toEqual([expect.stringContaining('Export as calendar (.ics)')]);
+    }
+    // A real download, not a swapped page.
+    const downloadPromise = page.waitForEvent('download');
+    await opponentPage.exportCalendarLink.click();
+    expect((await downloadPromise).suggestedFilename())
+      .toMatch(/\.ics$/);
+    // The file holds the result only, and its link leads to the team's join page: entries get forwarded,
+    // so it carries neither the captain's password nor a link to a password-protected page.
+    const href = await opponentPage.exportCalendarLink.getAttribute('href') ?? '';
+    const ics = (await (await page.request.get(href)).text()).replace(/\r\n /g, '');
+    expect(ics.match(/BEGIN:VEVENT/g))
+      .toHaveLength(1);
+    expect(ics)
+      .toContain('DTSTART;TZID=Europe/Zurich:20270123T180000');
+    expect(ics)
+      .toContain(`/join/${session.id}/away?token=${session.awayToken}`);
+    expect(ics)
+      .not
+      .toContain('opponentCaptainPassword');
+    expect(ics)
+      .not
+      .toContain('/edit/');
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  test('refuses the calendar export without the captain password and before a date is confirmed', async ({page}) => {
+    const {session} = await EditPage.createSession(page, ['2027-01-23T18:00']);
+    const exportUrl = session.opponentCaptainHref.replace('?', '/calendar.ics?');
+
+    const noPassword = await page.request.get(`/opponent/${session.id}/calendar.ics`);
+    expect(noPassword.status())
+      .toBe(403);
+    const wrongPassword = await page.request.get(`/opponent/${session.id}/calendar.ics?opponentCaptainPassword=WRONG`);
+    expect(wrongPassword.status())
+      .toBe(403);
+    // Still voting: the page links no export, and the route has nothing to give.
+    const response = await page.goto(exportUrl);
+    expect(response?.status())
+      .toBe(404);
+    await expect(page.getByText('The calendar export is available once a date is confirmed.')
+      .first())
+      .toBeVisible();
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  // User decision (ticket 30): the Opponent page takes the Organizer page's surface and section styles while voting too.
+  for (const width of ['desktop', 'phone'] as const) {
+    test(`uses the Organizer page's surface and section styles while voting at the ${width} width`, async ({page}) => {
+      const {session} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
+      await setViewport(page, width);
+      const organizerH2 = await fontSize(page.getByRole('heading', {level: 2, name: 'Sharing links'}));
+      const organizerDateFont = await page.getByText('January 23', {exact: true})
+        .evaluate((el) => getComputedStyle(el).fontFamily);
+
+      const opponentPage = await new OpponentPage(page)
+        .goto(session.opponentCaptainHref);
+
+      // The h1 (the team) clearly leads the section headings, which are the Organizer page's.
+      const sections = [
+        page.getByRole('heading', {level: 2, name: 'Your team roster'}),
+        page.getByRole('heading', {level: 2, name: 'Proposed dates', exact: true}),
+      ];
+      const h1Size = Number.parseFloat(await fontSize(opponentPage.heading));
+      for (const section of sections) {
+        expect(await fontSize(section))
+          .toBe(organizerH2);
+        expect(h1Size)
+          .toBeGreaterThanOrEqual(Number.parseFloat(organizerH2) * 1.25);
+      }
+      // The Organizer page's condensed date numerals.
+      expect(await page.getByText('January 23', {exact: true})
+        .evaluate((el) => getComputedStyle(el).fontFamily))
+        .toBe(organizerDateFont);
+      expect(organizerDateFont)
+        .toContain('Condensed');
+      // Nothing scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+        .toBe(true);
+      await expect(page)
+        .toBeAccessible();
+    });
+  }
 
   // Ticket 27: a tab opened while voting picks up the Confirmed head and note on its next swap.
   test('replaces the Voting steps in a stale tab once the Organizer confirms', async ({page, context}) => {
@@ -254,6 +397,9 @@ test.describe('Opponent Captain', () => {
 
     await expect(page.getByRole('heading', {level: 1, name: 'Sa January 23 6:00 PM 2027'}))
       .toBeVisible();
+    // The status moved into the head with it: one status on the page, not the stale card's "Voting".
+    await expect(opponentPage.status)
+      .toHaveText('Status: Confirmed');
     await expect(opponentPage.workflowInstructions)
       .toContainText('The organizer has confirmed a date. Voting and the roster are closed.');
     await expect(opponentPage.workflowInstructions.getByRole('listitem'))

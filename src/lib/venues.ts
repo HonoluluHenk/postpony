@@ -14,3 +14,8 @@ export function defaultVenueNumber(venueNumber: number | undefined): number {
 export function resolveVenue(venueNumber: number | undefined, venues: readonly Venue[]): Venue | undefined {
   return venues.find((v) => v.venueNumber === defaultVenueNumber(venueNumber));
 }
+
+/** A venue in one line (full name, address, postal code, city): the calendar export's LOCATION and the confirmed head's venue line. */
+export function venueLine(venue: Venue): string {
+  return `${venue.name}, ${venue.address}, ${venue.postalCode} ${venue.city}`;
+}

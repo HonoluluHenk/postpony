@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { aProposedDate, aSession, withoutVenueNumber } from './__test-utils__/builders';
 import { CLASH_BUFFER_HOURS } from './clashes';
-import { buildIcal, icalFilename, icalResponseHeaders } from './ical';
+import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from './ical';
 import type { Postponement, Venue } from './models';
 
 const BASE_URL = 'https://game-scheduler.localhost:3000';
@@ -637,6 +637,77 @@ describe('buildIcal vote links (join export)', () => {
     expect(ical)
       .not
       .toContain('vote-');
+  });
+});
+
+// Rule (ticket 30): an export links to the join page of the team it was exported for, never to a
+// password-protected page. Calendar entries get forwarded.
+describe('buildIcal join-page link (token-gated export without vote links)', () => {
+  const NOW = new Date('2026-09-01T10:00:00Z');
+  const JOIN_URL = `${BASE_URL}/join/sess-1/away?token=tok%20123`;
+
+  function joinLinkExport(): string {
+    const session = aSession({
+      id: 'sess-1',
+      status: 'Confirmed',
+      confirmedProposedDateId: 'date-a',
+      originalMatchDateTime: '2026-08-29T16:00',
+      proposedDates: [aProposedDate({id: 'date-a'})],
+    });
+    return buildIcal(session, {
+      baseUrl: BASE_URL,
+      locale: 'en-US',
+      now: NOW,
+      token: 'tok 123',
+      team: 'away',
+      linkLabels: {open: 'Open the postponement'},
+    });
+  }
+
+  test('points URL, the description and the HTML description at the team\'s join page', () => {
+    const ical = joinLinkExport();
+
+    expect(urlOf(ical, 'date-a'))
+      .toBe(JOIN_URL);
+    expect(descriptionOf(ical, 'date-a').split('\n')[1])
+      .toBe(JOIN_URL);
+    expect(altDescOf(ical, 'date-a'))
+      .toContain(`<a href="${JOIN_URL}">Open the postponement</a>`);
+  });
+
+  test('carries no link to the edit page and no vote links', () => {
+    const ical = joinLinkExport().replace(/\r\n /g, '');
+
+    expect(ical)
+      .not
+      .toContain('/edit/');
+    expect(ical)
+      .not
+      .toContain('vote');
+  });
+});
+
+describe('confirmedDateOnly', () => {
+  test('keeps only the confirmed date of a Confirmed postponement', () => {
+    const session = aSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'date-b',
+      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
+    });
+
+    expect(confirmedDateOnly(session).proposedDates.map((date) => date.id))
+      .toEqual(['date-b']);
+  });
+
+  test('leaves a postponement that is not Confirmed as it is', () => {
+    const session = aSession({
+      status: 'Voting',
+      confirmedProposedDateId: 'date-b',
+      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
+    });
+
+    expect(confirmedDateOnly(session))
+      .toBe(session);
   });
 });
 

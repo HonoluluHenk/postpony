@@ -13,6 +13,9 @@ test.describe('Organizer page: Confirmed', () => {
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
     await editPage.goto(session.editUrl);
+    await editPage.addPlayer('Olga');
+    await expect(editPage.playerItem('Olga'))
+      .toBeVisible();
 
     await editPage.confirmDate(0);
 
@@ -26,10 +29,19 @@ test.describe('Organizer page: Confirmed', () => {
     // Two dates in the head: the original one says so.
     await expect(page.getByText(/^Originally Th January 14 /))
       .toBeVisible();
-    // The own team's votes on the result sit right under it; the other dates' dots stay in the closed section.
+    // Where the match is played, and the own team's votes on the result by name, in view without opening anything
+    // (user decision, ticket 30). The other dates' dots stay in the closed section.
+    await expect(page.getByText('Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen', {exact: true}))
+      .toBeVisible();
+    const ownVotes = page.getByRole('list', {name: 'Your team votes'});
+    await expect(ownVotes)
+      .toBeVisible();
+    await expect(ownVotes.getByRole('listitem')
+      .filter({hasText: 'Olga'}))
+      .toHaveText('Olga No vote (not joined)');
     await expect(page.getByText(/^\d+\/\d+ voted$/)
       .filter({visible: true}))
-      .toHaveCount(1);
+      .toHaveCount(0);
     await expect(editPage.clipboardStatus)
       .toHaveText('Date confirmed');
 

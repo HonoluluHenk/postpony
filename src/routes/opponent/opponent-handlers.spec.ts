@@ -258,6 +258,11 @@ describe('opponent handlers', () => {
         .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
       expect(html)
         .toContain('<header id="opponent-head" class="edit-head opponent-head" hx-swap-oob="true"><h1>Tu September 1 8:00 PM 2026</h1>');
+      // Ticket 30: the status travels with the head's meta line; the stale tab's status card goes with the view.
+      expect(html)
+        .toMatch(/<p class="chip" id="status-chip">Status: Confirmed<\/p><\/div><\/header>/);
+      expect(html.match(/id="status-chip"/g))
+        .toHaveLength(1);
     });
 
     test('swaps the team name back into the header title while voting', async () => {

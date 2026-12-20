@@ -10,6 +10,7 @@ import {
   type Vote,
   type VoteTallyItem,
 } from '../../../lib/models';
+import type { OwnTeamVoteCell } from '../../../lib/postponement';
 import { formatLocalizedDateTime, isoHasTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
@@ -178,19 +179,34 @@ export function VoteDots(props: {
         })}</span>
         <i aria-hidden="true">expand_more</i>
       </summary>
-      <ul class="vote-dots-list">
-        {result.votes.map((cell) => (
-          <li key={cell.playerId}>
-            <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>
-            {cell.playerName}{' '}
-            <span class="vote-dots-vote">
-              {voteText(cell.vote, t)}
-              {cell.joined ? null : ` (${t('not_joined')})`}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <VoteNames votes={result.votes} t={t}/>
     </details>
+  );
+}
+
+/**
+ * A team's votes on one date by name, one player per line: the dot, the name and
+ * the vote word. The body of a row's vote dots and, with its `label`, the
+ * always-visible list in the confirmed head.
+ */
+export function VoteNames(props: {
+  votes: readonly OwnTeamVoteCell[];
+  label?: string;
+  t: TranslateFn
+}): JSX.Element {
+  return (
+    <ul class="vote-dots-list" aria-label={props.label}>
+      {props.votes.map((cell) => (
+        <li key={cell.playerId}>
+          <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>
+          {cell.playerName}{' '}
+          <span class="vote-dots-vote">
+            {voteText(cell.vote, props.t)}
+            {cell.joined ? null : ` (${props.t('not_joined')})`}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -687,13 +703,19 @@ export function AddDateForm(props: {
   );
 }
 
-/** The calendar export link; filled only where it is the view's main action (Confirmed). */
-export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessionId' | 't'> & {
+/** The Organizer's calendar export. */
+export function organizerCalendarHref(props: Pick<EditGridProps, 'baseUrl' | 'sessionId'>): string {
+  return `${props.baseUrl}/edit/${props.sessionId}/calendar.ics`;
+}
+
+/** The calendar export link to a role's own export (`href`); filled only where it is the view's main action (Confirmed). */
+export function ExportCalendarLink(props: {
+  href: string;
+  t: TranslateFn;
   primary?: boolean
 }): JSX.Element {
   return (
-    <a class={props.primary ? 'button' : 'button border'} href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`}
-       hx-boost="false" data-no-spinner>
+    <a class={props.primary ? 'button' : 'button border'} href={props.href} hx-boost="false" data-no-spinner>
       {props.t('export_calendar')}
     </a>
   );
@@ -809,7 +831,8 @@ function VotingDates(props: EditGridProps): JSX.Element {
          </div>
        )}
       <div class="row wrap mt-2">
-        {props.proposedDates.some((pd) => pd.votable) ? <ExportCalendarLink {...props}/> : null}
+        {props.proposedDates.some((pd) => pd.votable)
+         ? <ExportCalendarLink href={organizerCalendarHref(props)} t={props.t}/> : null}
         {props.clashCheckable && props.proposedDates.length > 0 ? (
           <div class="refresh-check-tooltip">
             <button type="button" class="button border"

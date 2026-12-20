@@ -1,8 +1,9 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { AppLocale, TranslateFn } from '../../locales';
-import type { Postponement, PostponementStatus, ProposedDate } from '../../lib/models';
-import { matchUpLine } from '../../lib/postponement';
-import { datePartsLine } from '../edit/id/proposed-dates-section';
+import type { Postponement, PostponementStatus, ProposedDate, Venue } from '../../lib/models';
+import { matchUpLine, type OwnTeamDateResults } from '../../lib/postponement';
+import { resolveVenue, venueLine } from '../../lib/venues';
+import { datePartsLine, VoteNames } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 
 /** The confirmed date while Confirmed; undefined otherwise (a reopen keeps the id as history). */
@@ -29,6 +30,38 @@ export function HeadTitle(props: {
       <p class="edit-head-matchup">{matchUp}</p>
     </>
   ) : <h1>{matchUp}</h1>;
+}
+
+/**
+ * Confirmed: where the match is played, under the match-up, in the calendar
+ * export's LOCATION wording. Nothing when the venue does not resolve.
+ */
+export function HeadVenue(props: {
+  venueNumber: number | undefined;
+  venues: readonly Venue[];
+}): JSX.Element | null {
+  const venue = resolveVenue(props.venueNumber, props.venues);
+  return venue ? (
+    <p class="edit-head-venue">
+      <i aria-hidden="true">location_on</i>
+      <span>{venueLine(venue)}</span>
+    </p>
+  ) : null;
+}
+
+/**
+ * Confirmed: one team's votes on the confirmed date by name, always in view
+ * (user decision, ticket 30: the result's votes are never behind a disclosure).
+ * `label` names the list, saying whose votes these are. Nothing for a team
+ * without players.
+ */
+export function HeadVotes(props: {
+  result: OwnTeamDateResults | undefined;
+  label: string;
+  t: TranslateFn;
+}): JSX.Element | null {
+  const votes = props.result?.votes ?? [];
+  return votes.length > 0 ? <VoteNames votes={votes} label={props.label} t={props.t}/> : null;
 }
 
 /**

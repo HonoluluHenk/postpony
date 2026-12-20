@@ -1,9 +1,10 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Postponement, Team } from '../../../lib/models';
+import { invitationPassword } from '../../../lib/postponement';
 import { HEADING_IN_CONTENT, pageLayout } from '../../layouts/main';
-import { controlNameWithDate } from '../../partials/control-with-date';
-import { HeadMeta, HeadTitle } from '../../partials/match-head';
+import { HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../../partials/match-head';
+import { SharingLinks } from '../../partials/sharing-links';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { withOrganizerPassword } from './edit-auth';
@@ -14,9 +15,9 @@ import {
   EditGenerateForm,
   type EditGridProps,
   ExportCalendarLink,
+  organizerCalendarHref,
   PlanningWindowEndedNote,
   ProposedDates,
-  VoteDots,
 } from './proposed-dates-section';
 import { TeamSection } from './team-section';
 import { VotesByPlayer } from './votes-by-player';
@@ -40,46 +41,27 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
   const labels = inviteLinkLabels(session, t);
 
   const joinLink = (side: Team): string =>
-    `${baseUrl}/join/${session.id}/${side}?token=${side === 'home'
-                                                   ? session.homePlayerPassword
-                                                   : session.awayPlayerPassword}`;
-
-  const links: {
-    href: string;
-    label: string
-  }[] = [
-    {href: joinLink(session.organizerTeam), label: labels.own},
-    {
-      href: `${baseUrl}/opponent/${session.id}?opponentCaptainPassword=${session.opponentCaptainPassword}`,
-      label: labels.opponentCaptain,
-    },
-  ];
+    `${baseUrl}/join/${session.id}/${side}?token=${invitationPassword(session, side)}`;
 
   return (
-    // Not boosted: the target pages have their own head, which a boosted swap of <main> would not bring along.
-    <div class="invite" hx-boost="false">
-      {links.map((link) => (
-        <span key={link.href}>
-          <a href={link.href}>{link.label}</a>
-          <button
-            class="copy-btn"
-            data-copy={link.href}
-            data-copied-label={props.t('copied_to_clipboard')}
-            aria-label={controlNameWithDate(t, 'copy_to_clipboard', link.label)}
-            type="button"
-          >
-            <i aria-hidden="true">content_copy</i>
-          </button>
-        </span>
-      ))}
-    </div>
+    <SharingLinks
+      links={[
+        {href: joinLink(session.organizerTeam), label: labels.own},
+        {
+          href: `${baseUrl}/opponent/${session.id}?opponentCaptainPassword=${session.opponentCaptainPassword}`,
+          label: labels.opponentCaptain,
+        },
+      ]}
+      t={t}
+    />
   );
 }
 
 /**
  * The page head: the match-up as the page's only `h1`, the original match date
- * and the status beneath it. Outside `#edit-grid`, so status-changing swaps
- * re-render it out of band (`statusChanged`).
+ * and the status beneath it; in Confirmed the confirmed date, the match-up, the
+ * venue and the own team's votes by name. Outside `#edit-grid`, so
+ * status-changing swaps re-render it out of band (`statusChanged`).
  */
 export function EditHead(props: EditPageProps & {
   isOob?: boolean
@@ -89,7 +71,11 @@ export function EditHead(props: EditPageProps & {
   return (
     <header id="edit-head" class="edit-head" hx-swap-oob={props.isOob ? 'true' : undefined}>
       <HeadTitle session={props.session} confirmedStart={confirmedDate?.dateTimeRange.start} locale={props.locale}/>
-      {confirmedDate ? <VoteDots row={confirmedDate} ownTeamResults={props.ownTeamResults} t={props.t}/> : null}
+      {confirmedDate ? <HeadVenue venueNumber={confirmedDate.venueNumber} venues={props.venues}/> : null}
+      {confirmedDate ? (
+        <HeadVotes result={props.ownTeamResults.find((result) => result.dateId === confirmedDate.id)}
+                   label={props.t('own_team_votes')} t={props.t}/>
+      ) : null}
       <HeadMeta
         originalDisplay={props.originalMatchDateTimeDisplay}
         confirmed={confirmedDate !== undefined}
@@ -134,7 +120,8 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       {confirmed ? (
         // The result's actions: put it in the calendar (the one filled button), or go back to Voting.
         <div class="row wrap confirmed-actions">
-          {confirmedRow(props)?.votable ? <ExportCalendarLink {...props} primary/> : null}
+          {confirmedRow(props)?.votable
+           ? <ExportCalendarLink href={organizerCalendarHref(props)} t={props.t} primary/> : null}
           <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/reopen`, props.organizerPassword)}
                 hx-target="#edit-grid">
             <button type="submit" class="button border">{props.t('reopen')}</button>

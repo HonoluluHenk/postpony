@@ -100,6 +100,14 @@ export function opponentTeam(session: Pick<Postponement, 'organizerTeam'>): Team
   return session.organizerTeam === 'home' ? 'away' : 'home';
 }
 
+/** A side's invitation password: the `?token=` of its join page (ADR-0002). */
+export function invitationPassword(
+  session: Pick<Postponement, 'homePlayerPassword' | 'awayPlayerPassword'>,
+  team: Team,
+): string {
+  return team === 'home' ? session.homePlayerPassword : session.awayPlayerPassword;
+}
+
 /** A side's stored club name; `undefined` for the '' a row stored before team names existed carries. */
 export function storedTeamName(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>, team: Team): string | undefined {
   const name = team === 'home' ? session.homeTeam : session.guestTeam;

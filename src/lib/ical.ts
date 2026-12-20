@@ -1,9 +1,9 @@
 import type { AppLocale } from '../locales';
 import { CLASH_BUFFER_HOURS } from './clashes';
-import type { Postponement, ProposedDate, Team, Venue, Vote } from './models';
+import type { Postponement, ProposedDate, Team, Vote } from './models';
 import { PostponementRules } from './postponement';
 import { formatIsoToLocaleTokens, parseIsoToPlainDateTime } from './temporal-utils';
-import { resolveVenue } from './venues';
+import { resolveVenue, venueLine } from './venues';
 
 /**
  * The iCal export module: a pure function turning a Postponement into an RFC
@@ -41,9 +41,14 @@ export interface IcalBuildOptions {
   locale: AppLocale;
   /** DTSTAMP value: the current time, read by the caller through `PostponementRules.now()`. */
   now: Date;
-  /** Invitation password. When present together with `team` and `labels` the export is a token-gated join export and gains `URL:` plus per-date Vote links; the public edit export omits them and stays byte-identical. */
+  /**
+   * Invitation password. Together with `team` the export's links lead to that team's join page, never to a
+   * password-protected page (calendar entries get forwarded), and the events gain `URL:`. With `labels` too it is the
+   * join export: `URL:` targets the poll and every date gains its Vote links. The public edit export has none of them
+   * and stays byte-identical.
+   */
   token?: string;
-  /** Team whose poll the embedded links target; required with `token`. */
+  /** Team whose join page or poll the embedded links target; required with `token`. */
   team?: Team;
   /** Participant id embedded in every link; absent → unpersonalized links. */
   playerId?: string | undefined;
@@ -64,8 +69,8 @@ interface VoteContext {
 export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
   const dates = new PostponementRules().votableDates(session);
   const {now} = options;
-  // Join mode needs token + team + labels together; a partial state (e.g. a
-  // handler forgetting labels) drops Vote emission rather than half-emitting.
+  // Join mode needs token + team + labels together; without labels no Vote is
+  // emitted rather than half-emitting, and the links lead to the join page.
   const vote = options.token && options.team && options.labels
                ? {token: options.token, team: options.team, playerId: options.playerId ?? '', labels: options.labels}
                : undefined;
@@ -83,6 +88,16 @@ export function buildIcal(session: Postponement, options: IcalBuildOptions): str
 
   return `${lines.map(foldLine)
     .join('\r\n')}\r\n`;
+}
+
+/**
+ * What an export holds once Confirmed: the result only. The Postponement
+ * reduced to its confirmed date; unchanged in every other status.
+ */
+export function confirmedDateOnly(session: Postponement): Postponement {
+  return session.status === 'Confirmed'
+         ? {...session, proposedDates: session.proposedDates.filter((pd) => pd.id === session.confirmedProposedDateId)}
+         : session;
 }
 
 function eventLines(
@@ -110,8 +125,9 @@ function eventLines(
   if (venue) {
     lines.push(`LOCATION:${escapeText(venueLine(venue))}`);
   }
-  if (vote) {
-    lines.push(`URL:${pollUrl(session, options.baseUrl, vote)}`);
+  const url = vote ? pollUrl(session, options.baseUrl, vote) : joinPageUrl(session, options);
+  if (url) {
+    lines.push(`URL:${url}`);
   }
   lines.push(
     `DESCRIPTION:${escapeText(description(session, options, vote, date))}`,
@@ -137,7 +153,7 @@ function description(
                         : '';
   const lines = [
     `Original match: ${originalMatch}`,
-    `${options.baseUrl}/edit/${session.id}`,
+    (vote ? undefined : joinPageUrl(session, options)) ?? editUrl(session, options),
   ];
   if (vote) {
     lines.push(`${vote.labels.action}:`);
@@ -170,7 +186,9 @@ function htmlDescription(
     const original = formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale);
     parts.push(`<b>Original match: ${escapeHtml(original)}</b>`);
   }
-  const pollHref = vote ? pollUrl(session, options.baseUrl, vote) : `${options.baseUrl}/edit/${session.id}`;
+  const pollHref = vote
+                   ? pollUrl(session, options.baseUrl, vote)
+                   : joinPageUrl(session, options) ?? editUrl(session, options);
   parts.push(`<a href="${escapeHtml(pollHref)}">${escapeHtml(linkLabels?.open ?? pollHref)}</a>`);
   if (vote) {
     parts.push(`<b>${escapeHtml(vote.labels.action)}:</b>`);
@@ -198,6 +216,17 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function editUrl(session: Postponement, options: IcalBuildOptions): string {
+  return `${options.baseUrl}/edit/${session.id}`;
+}
+
+/** The join page of the team a token-gated export was made for; undefined for the public edit export. */
+function joinPageUrl(session: Postponement, options: IcalBuildOptions): string | undefined {
+  return options.token && options.team
+         ? `${options.baseUrl}/join/${session.id}/${options.team}?token=${encodeURIComponent(options.token)}`
+         : undefined;
+}
+
 /** The choice-less poll URL behind the calendar app's "Open URL" button. */
 function pollUrl(session: Postponement, baseUrl: string, vote: VoteContext): string {
   return `${baseUrl}/join/${session.id}/${vote.team}/vote?token=${encodeURIComponent(vote.token)}${playerParam(vote)}`;
@@ -217,10 +246,6 @@ function voteUrl(
 
 function playerParam(vote: VoteContext): string {
   return vote.playerId ? `&playerId=${encodeURIComponent(vote.playerId)}` : '';
-}
-
-function venueLine(venue: Venue): string {
-  return `${venue.name}, ${venue.address}, ${venue.postalCode} ${venue.city}`;
 }
 
 function formatPlainDateTime(dateTime: ReturnType<typeof parseIsoToPlainDateTime>): string {

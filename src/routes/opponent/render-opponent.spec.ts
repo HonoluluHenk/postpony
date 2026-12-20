@@ -152,6 +152,38 @@ describe('buildOpponentViewData', () => {
       .toBe(false);
   });
 
+  test('carries the opponent team\'s votes on the confirmed date by name once Confirmed', () => {
+    const session = aSession({
+      organizerTeam: 'home',
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-2',
+      players: [
+        aPlayer({id: 'hp', name: 'Home Player', teamId: 'home'}),
+        aPlayer({id: 'ap', name: 'Alice', teamId: 'away'}),
+      ],
+      proposedDates: [aProposedDate({id: 'pd-1'}), aProposedDate({id: 'pd-2'})],
+      votes: [
+        aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'ap', type: 'No'}),
+        aVote({id: 'v2', proposedDateId: 'pd-2', participantId: 'ap', type: 'Yes'}),
+        aVote({id: 'v3', proposedDateId: 'pd-2', participantId: 'hp', type: 'No'}),
+      ],
+    });
+
+    expect(buildOpponentViewData(session, 'en-US').confirmedDateVotes?.votes)
+      .toEqual([{playerId: 'ap', playerName: 'Alice', vote: 'Yes', joined: true}]);
+  });
+
+  test('carries no confirmed-date votes while voting', () => {
+    const session = aSession({
+      status: 'Voting',
+      confirmedProposedDateId: 'pd-1',
+      proposedDates: [aProposedDate({id: 'pd-1'})],
+    });
+
+    expect(buildOpponentViewData(session, 'en-US').confirmedDateVotes)
+      .toBeUndefined();
+  });
+
   test('carries the requested sort, defaulting to date', () => {
     expect(buildOpponentViewData(aSession(), 'en-US').sort)
       .toBe('date');

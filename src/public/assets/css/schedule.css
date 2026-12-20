@@ -52,9 +52,23 @@
     font-size: var(--font-size-lg);
   }
 
-  /* The confirmed date's vote dots sit with the result, not in a card. */
-  .edit-head .vote-dots {
-    margin-block-start: var(--space-2);
+  /* Confirmed: where the match is played; the pin leads the line and stays on its first row when the address wraps. */
+  .edit-head-venue {
+    display: flex;
+    align-items: start;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-md);
+    color: var(--ink-soft);
+
+    > i {
+      font-size: 1.25em;
+    }
+  }
+
+  /* Confirmed: the team's votes on the date by name sit with the result, at body size. */
+  .edit-head .vote-dots-list {
+    font-size: var(--font-size-md);
   }
 
   /* The grid gap alone separates the actions from the next section. */
@@ -67,7 +81,7 @@
     margin-block-end: var(--space-4);
   }
 
-  /* Confirmed opponent page: the Organizer's grid gap alone spaces the blocks. */
+  /* Opponent page: the Organizer's grid gap alone spaces the blocks. */
   .edit-grid.opponent-grid > * {
     margin-block: 0;
   }

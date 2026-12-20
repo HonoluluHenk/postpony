@@ -1,5 +1,5 @@
 import type { App } from '../../../app';
-import { buildIcal, icalFilename, icalResponseHeaders } from '../../../lib/ical';
+import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from '../../../lib/ical';
 import { PostponementRules } from '../../../lib/postponement';
 
 /**
@@ -15,14 +15,7 @@ export const handleEditIcalGet = async (app: App): Promise<Response> => {
     app.notFound(app.t('session_not_found'));
   }
   const {session} = stored;
-  const exported = session.status === 'Confirmed'
-                   ? {
-      ...session,
-      proposedDates: session.proposedDates.filter((pd) => pd.id === session.confirmedProposedDateId),
-    }
-                   : session;
-
-  const body = buildIcal(exported, {
+  const body = buildIcal(confirmedDateOnly(session), {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
