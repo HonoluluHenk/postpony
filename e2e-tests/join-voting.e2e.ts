@@ -40,7 +40,7 @@ test.describe('Join and Voting', () => {
   });
 
   test('error state: the radios read the player names only, the error names the fix', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
     await joinPage.join('Alice');
