@@ -75,7 +75,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 Built on the Organizer page; reuse them when another page needs the same job done.
 
 - **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count. The join page's Confirmed view leaves the status out (user decision, ticket 29): its `h1` already is the result.
-- **Bookmark line:** one sentence with an icon copy button, under the head.
+- **Bookmark line:** one sentence under the head, then a named link to the page ("My organizer link") with an icon copy button, like the sharing links.
 - **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link.
 - **Section heading with its action:** the `h2` and its secondary action share a line ("Proposed dates" + "Add dates"); where both don't fit (German at 390 px), the action wraps under the heading. List actions follow under it.
 - **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, exception chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.

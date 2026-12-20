@@ -122,6 +122,11 @@ export class EditPage {
     return this.page.getByText('Bookmark this page. It is the only way back to this postponement.');
   }
 
+  // The link to the page itself, inside the bookmark reminder.
+  get bookmarkLink(): Locator {
+    return this.bookmarkReminder.getByRole('link', {name: 'My organizer link'});
+  }
+
   get bookmarkCopyButton(): Locator {
     return this.bookmarkReminder.getByRole('button', {name: 'Copy the page address'});
   }
