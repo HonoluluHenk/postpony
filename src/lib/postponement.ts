@@ -165,8 +165,8 @@ export class PostponementRules {
     return generateId();
   }
 
-  // The clock seam: creation and any future timestamped operation read the current
-  // time through here so tests can override it; it reads the server clock (`nowInstant`).
+  // Creation and any future timestamped operation read the current time through here so
+  // tests can override it; it derives from the one server clock, `nowInstant()`.
   now(): string {
     return new Date(nowInstant().epochMilliseconds).toISOString();
   }

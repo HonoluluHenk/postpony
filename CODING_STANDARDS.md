@@ -14,7 +14,7 @@ Goal: code that is easy to understand and cheap to change. Each rule below is a 
 
 ## Seams for system resources
 
-- **Logic reaches system resources only through a seam.** Clock (`new Date()`, `Temporal.Now`), randomness, ids, env vars, network and storage come in through a small domain-shaped port, never a 1:1 mirror of the platform API: `PostponementRules.now()`/`newId()` (`src/lib/postponement.ts`), `SessionStore`, the `now` option of `ical.ts`. Where a value suffices, pass it in (`now` as a parameter). Lint bans `Date.now`, `Math.random` and `crypto.randomUUID`; the forms lint cannot catch are the reviewer's job.
+- **Logic reaches system resources only through a seam.** Clock (`new Date()`, `Temporal.Now`), randomness, ids, env vars, network and storage come in through a small domain-shaped port, never a 1:1 mirror of the platform API: the server clock `nowInstant()` (`src/lib/temporal-utils.ts`, the only reader of `Temporal.Now`, pinned by `APP_FIXED_NOW`; `PostponementRules.now()` and `nowPlainDateTimeIso()` derive from it), `PostponementRules.newId()` (`src/lib/postponement.ts`), `SessionStore`, the `now` option of `ical.ts`. Where a value suffices, pass it in (`now` as a parameter). Lint bans `Date.now`, `Math.random` and `crypto.randomUUID`; the forms lint cannot catch are the reviewer's job.
 - **A `vi.spyOn` on a global or a `vi.mock` of a platform module signals a missing seam.** Add the seam, then inject a fake in the test.
 
 ## Immutable data, pure functions

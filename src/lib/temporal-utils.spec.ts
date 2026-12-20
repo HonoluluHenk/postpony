@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { afterEach, describe, expect, it, test } from 'vitest';
+import { afterEach, describe, expect, it, test, vi } from 'vitest';
 import config from '../config';
 import { weekdayLabels } from '../locales';
 import {
@@ -115,14 +115,16 @@ describe('Temporal Utils', () => {
         .toBe('2027-01-04T23:30:00');
     });
 
-    test('without a pin, now follows the real clock', () => {
-      const before = Date.now();
-      const now = nowInstant().epochMilliseconds;
-
-      expect(now)
-        .toBeGreaterThanOrEqual(before);
-      expect(now)
-        .toBeLessThanOrEqual(Date.now());
+    test('without a pin, now follows the system clock', () => {
+      vi.useFakeTimers({toFake: ['Date']});
+      vi.setSystemTime(new Date('2030-05-06T07:08:09Z'));
+      try {
+        // The polyfill adds sub-millisecond nanoseconds, so compare at millisecond precision.
+        expect(nowInstant().epochMilliseconds)
+          .toBe(Date.parse('2030-05-06T07:08:09Z'));
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

@@ -12,3 +12,5 @@
 - [ ] `npm run verify` green.
 
 ## Comments
+
+- 2026-12-20 (merge into `organizer-redesign`): the clock seam is now `nowInstant()` in `src/lib/temporal-utils.ts` (pinned by `APP_FIXED_NOW`); the footer year and the `ical.ts` `now` default already read it, and `PostponementRules.now()` derives from it. For the clock, exempt only `temporal-utils.ts` (plus specs that build their own fixed date).

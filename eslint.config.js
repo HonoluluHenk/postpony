@@ -86,11 +86,11 @@ export default tseslint.config(
       'no-lonely-if': 'error',
       // A rethrown error keeps its cause, so the log shows the root of the failure.
       'preserve-caught-error': 'error',
-      // Clock, randomness and ids go through their seams (`PostponementRules.now()`/`newId()`,
-      // `crypto-utils.ts`), so tests stay deterministic.
+      // Clock, randomness and ids go through their seams (`nowInstant()` in `temporal-utils.ts`,
+      // `PostponementRules.newId()`, `crypto-utils.ts`), so tests stay deterministic.
       'no-restricted-properties': [
         'error',
-        {object: 'Date', property: 'now', message: 'Read the clock through a seam (e.g. PostponementRules.now()).'},
+        {object: 'Date', property: 'now', message: 'Read the clock through its seam: nowInstant() in temporal-utils.ts.'},
         {object: 'Math', property: 'random', message: 'Use the random/id seam in crypto-utils.ts.'},
         {object: 'crypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
       ],
