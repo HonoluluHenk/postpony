@@ -9,6 +9,11 @@ if [[ "$(docker info --format '{{json .SecurityOptions}}')" == *'"name=rootless"
   container_user=0:0
 fi
 
+# One e2e run per machine: parallel worktrees queue here. The lock sits on fd 9, which
+# `exec docker run` inherits, so it is held until the run ends and released on any exit.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock"
+flock --nonblock 9 || { echo "waiting for the e2e lock…"; flock 9; }
+
 docker build --pull --tag "$image" --file "$project_root/Dockerfile.e2e" "$project_root"
 
 exec docker run --rm \

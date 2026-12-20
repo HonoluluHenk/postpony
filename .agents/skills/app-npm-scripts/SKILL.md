@@ -118,6 +118,7 @@ Run gate commands (`lint`, `test`, `e2e`, `verify`) unpiped, or under `set -o pi
 - `npm run release` is a **shell-out seam, deliberately not unit-tested** (spec "Testing Decisions" exempts it from the vitest coverage surface; it lives in `scripts/`, outside the `src/` coverage include). Its mechanics are exercised by the manual first-release run pushed as a `v*` tag.
 - `tsx` is used as the dev runner; production runs plain `node` on the Vite output.
 - `npm test` runs Vitest **once**. Use `npm run dev:test` for watch mode.
+- `npm run e2e`, `e2e-baseline` and `verify` share one machine-wide lock (`flock` on `${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock`, in `scripts/docker-e2e.sh`): a run from another worktree queues and prints "waiting for the e2e lock…". The lock releases when the run exits, crash included. A long wait means another worktree's suite is running; let it finish.
 - `npm run e2e` installs its locked dependencies, Playwright Chromium, system libraries, and test TLS trust in the E2E image. Host escape hatches require the host toolchain and Playwright browser.
 - HTTPS in dev requires local certs — see AGENTS.md "HTTPS & certificates".
 - Local config comes from a `.env` file at the repo root (loaded by

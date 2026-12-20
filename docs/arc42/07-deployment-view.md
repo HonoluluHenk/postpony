@@ -67,7 +67,8 @@ The certificate directory is selected with `APP_TLS_CERT_DIR=/opt/postpony-e2e-c
 is written to the host workspace. With rootful Docker, the container runs as the host UID; with
 rootless Docker, it runs as container root, which maps bind-mount writes to the host user. The
 container mounts the workspace, uses an anonymous `/workspace/node_modules` volume, and writes
-reports, traces, and screenshots through the workspace mount. Explicit container environment values force HTTPS, click-tt fixtures, UTC/English
+reports, traces, and screenshots through the workspace mount. A machine-wide `flock` on
+`${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock` serialises build and run, so suites from parallel worktrees queue. Explicit container environment values force HTTPS, click-tt fixtures, UTC/English
 browser settings, and `file:/tmp/postpony-e2e.db`; they override any mounted `.env`.
 `npm run e2e:host` and `npm run e2e-baseline:host` are explicit debugging escape hatches. Host runs
 retain the historical `ignoreHTTPSErrors` default, while the container sets
