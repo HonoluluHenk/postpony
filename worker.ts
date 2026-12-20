@@ -9,8 +9,6 @@ export interface Env {
   TURSO_DB_URL: string;
   /** Turso auth token — set via `wrangler secret put TURSO_DB_AUTH_TOKEN`. */
   TURSO_DB_AUTH_TOKEN: string;
-  /** Workers Assets binding serving the static files from `src/public`. */
-  ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 // ponytail: a single app instance is reused across requests. The store is
@@ -35,13 +33,9 @@ export default {
       APP_DB_URL: env.TURSO_DB_URL,
       APP_DB_AUTH_TOKEN: env.TURSO_DB_AUTH_TOKEN || '',
     });
+    // Workers Assets serves files from src/public before the Worker runs, so
+    // every request reaching here belongs to the app (including its 404 pages).
     const application = await getApp(env);
-    const response = await application.fetch(request);
-    // Fall back to Workers Assets for anything the app did not handle
-    // (static CSS/JS under /assets/*). Hono returns 404 for unknown routes.
-    if (response.status === 404) {
-      return env.ASSETS.fetch(request);
-    }
-    return response;
+    return application.fetch(request);
   },
 };

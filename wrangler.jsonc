@@ -15,11 +15,10 @@
       "custom_domain": true
     }
   ],
-  // Static assets (CSS, vendor) served by Workers Assets instead of the Node
-  // serveStatic middleware (which is kept out of the Worker build).
+  // Static assets (CSS, vendor) served by Workers Assets before the Worker runs,
+  // instead of the Node serveStatic middleware (kept out of the Worker build).
   "assets": {
-    "directory": "src/public",
-    "binding": "ASSETS"
+    "directory": "src/public"
   },
   // Config values that are safe to commit. Secrets (the Turso auth token) are
   // provided via `wrangler secret put TURSO_DB_AUTH_TOKEN` and never stored here.
