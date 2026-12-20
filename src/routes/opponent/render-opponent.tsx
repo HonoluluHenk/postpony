@@ -2,7 +2,7 @@ import type { App } from '../../app';
 import type { AppLocale } from '../../locales';
 import type { Clash } from '../../lib/clashes';
 import type { Postponement } from '../../lib/models';
-import { NO_VOTES, opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
+import { opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { opponentPasswordFromRequest } from './opponent-utils';
 import { OpponentHead, OpponentPage, OpponentView, opponentHeadingTitle, type OpponentPageProps, type OpponentViewData } from './opponent';
@@ -25,12 +25,11 @@ export function buildOpponentViewData(
 ): OpponentViewData {
   const rules = new PostponementRules();
   const team = opponentTeam(session);
-  const tallies = rules.tally(session, team);
   const opponentTeamName = storedTeamName(session, team) ?? '';
 
   const dates = rules.votableDates(session)
     .map((pd) => {
-      const counts = tallies[pd.id] ?? NO_VOTES;
+      const counts = rules.tallyFor(session, pd, team);
       const ownClashes: Clash[] | undefined = pd.clashes === undefined
                                               ? undefined
                                               : (team === 'home' ? pd.clashes.home : pd.clashes.away);

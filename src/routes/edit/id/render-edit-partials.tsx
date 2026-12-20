@@ -1,7 +1,7 @@
 import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import type { Postponement } from '../../../lib/models';
-import { NO_VOTES, PostponementRules, sortedProposedDates } from '../../../lib/postponement';
+import { PostponementRules, sortedProposedDates } from '../../../lib/postponement';
 import { Temporal } from '@js-temporal/polyfill';
 import { planningWindowEnd, planningWindowEnded } from '../../../lib/proposed-dates-generator';
 import {
@@ -68,11 +68,10 @@ export function buildEditPartialsData(
   sort: DateSort = 'date',
 ): EditPartialsData {
   const rules = new PostponementRules();
-  const tallies = rules.tally(session);
   const dates = sortedProposedDates(session.proposedDates);
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
-    const counts = tallies[pd.id] ?? NO_VOTES;
+    const counts = rules.tallyFor(session, pd);
     return {
       id: pd.id,
       dateTimeRange: pd.dateTimeRange,

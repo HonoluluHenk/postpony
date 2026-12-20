@@ -31,9 +31,6 @@ export interface VoteTally {
   ifNecessary: number;
 }
 
-/** The tally of a Proposed Date nobody voted on. */
-export const NO_VOTES: Readonly<VoteTally> = {yes: 0, no: 0, ifNecessary: 0};
-
 /** The four cascading availability bands a date can rank into (ADR-0027). */
 export type AvailabilityGroupKind =
   | 'fullStrength'
@@ -390,40 +387,21 @@ export class PostponementRules {
   }
 
   /**
-   * Aggregates Votes per Proposed Date, keyed by Proposed Date id.
-   * When `team` is provided, only counts votes from participants on that team.
+   * Counts a Proposed Date's Votes. When `team` is provided, only counts votes from
+   * participants on that team.
    */
-  tally(session: Postponement, team?: Team): Record<string, VoteTally> {
+  tallyFor(session: Postponement, proposedDate: ProposedDate, team?: Team): VoteTally {
     const teamPlayerIds = team
                           ? new Set(session.players.filter((p) => p.teamId === team)
         .map((p) => p.id))
                           : null;
-
-    const result: Record<string, VoteTally> = {};
-    for (const pd of session.proposedDates) {
-      const dateVotes = session.votes.filter(
-        (v) => v.proposedDateId === pd.id && (!teamPlayerIds || teamPlayerIds.has(v.participantId)),
-      );
-      result[pd.id] = {
-        yes: dateVotes.filter((v) => v.type === 'Yes').length,
-        no: dateVotes.filter((v) => v.type === 'No').length,
-        ifNecessary: dateVotes.filter((v) => v.type === 'IfNecessary').length,
-      };
-    }
-    return result;
-  }
-
-  /**
-   * Computes per-team tallies for the organizer view.
-   */
-  splitTallies(session: Postponement): {
-    home: Record<string, VoteTally>;
-    away: Record<string, VoteTally>
-  }
-  {
+    const dateVotes = session.votes.filter(
+      (v) => v.proposedDateId === proposedDate.id && (!teamPlayerIds || teamPlayerIds.has(v.participantId)),
+    );
     return {
-      home: this.tally(session, 'home'),
-      away: this.tally(session, 'away'),
+      yes: dateVotes.filter((v) => v.type === 'Yes').length,
+      no: dateVotes.filter((v) => v.type === 'No').length,
+      ifNecessary: dateVotes.filter((v) => v.type === 'IfNecessary').length,
     };
   }
 
@@ -437,10 +415,9 @@ export class PostponementRules {
    * page's votable-only surface never receives them.
    */
   availabilityRanking(session: Postponement, team: Team): AvailabilityGroup[] {
-    const tallies = this.tally(session, team);
     const {minPlayers, maxPlayers} = session.matchFormat;
 
-    const scoreOf = (pd: ProposedDate): VoteTally => tallies[pd.id] ?? NO_VOTES;
+    const scoreOf = (pd: ProposedDate): VoteTally => this.tallyFor(session, pd, team);
     const availabilityOf = (counts: VoteTally): number => counts.yes + counts.ifNecessary;
 
     const byRank = (fullStrength: boolean) => (a: ProposedDate, b: ProposedDate): number => {
