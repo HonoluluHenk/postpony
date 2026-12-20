@@ -4,8 +4,6 @@ import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
-const clockDependent = new URL('hide-clock-dependent.css', import.meta.url).pathname;
-
 /** Per match row: does its Select share a line with the home team? */
 async function selectOnTeamsLine(scrapePage: ScrapePage): Promise<boolean[]> {
   return scrapePage.matchRows.evaluateAll((rows) => rows.slice(1)
@@ -388,7 +386,7 @@ test.describe('Scraping Flow', () => {
     await expect(page)
       .toBeAccessible();
     await expect(page)
-      .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true, stylePath: clockDependent});
+      .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true});
   });
 
   test('phone, German at 360 px: Select stays on the teams\' line', async ({page}) => {
@@ -441,7 +439,7 @@ test.describe('Scraping Flow', () => {
       .toBeAccessible();
     await waitForIdle(page);
     await expect(page)
-      .toHaveScreenshot('scrape-matches-desktop.png', {fullPage: true, stylePath: clockDependent});
+      .toHaveScreenshot('scrape-matches-desktop.png', {fullPage: true});
 
     // The note column squeezes no cell onto a second line, in German either
     // (the Postponed chip stays beside its time).

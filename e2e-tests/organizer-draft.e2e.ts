@@ -181,7 +181,6 @@ test.describe('Organizer page: Draft', () => {
   test('a single date in the past is refused at the field', async ({page}) => {
     const {editPage} = await EditPage.createSession(page);
 
-    // Any day before today is past for good, so the test needs no pinned clock.
     await editPage.proposedDateTimeInput.fill('01/05/2026 08:00 pm');
     await editPage.addProposedDateButton.click();
 

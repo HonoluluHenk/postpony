@@ -1,4 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
+import config from '../config';
 import type { AppLocale } from '../locales';
 import { defaultLocale, localeConfig, weekdayLabels } from '../locales';
 import ComparisonResult = Temporal.ComparisonResult;
@@ -261,12 +262,22 @@ const TIME_24H_PATTERN = /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/;
 const TIME_12H_PATTERN = /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?\s*(am|pm)$/i;
 
 /**
+ * The server's one clock: every "now" and "today" reads it. `APP_FIXED_NOW`
+ * pins it (the e2e server sets it so the suite gives the same result on any
+ * day); otherwise it is the real clock.
+ */
+export function nowInstant(): Temporal.Instant {
+  const fixedNow = config.get('fixed-now');
+  return fixedNow ? Temporal.Instant.from(fixedNow) : Temporal.Now.instant();
+}
+
+/**
  * Today as a wall-clock `PlainDateTime` ISO string in `Europe/Zurich`. Spied
  * on in tests so handler specs get a deterministic `todayIso` for the pure
- * generator; production callers go straight through `Temporal.Now`.
+ * generator.
  */
 export function nowPlainDateTimeIso(): string {
-  return Temporal.Now.plainDateTimeISO('Europe/Zurich').toString();
+  return nowInstant().toZonedDateTimeISO('Europe/Zurich').toPlainDateTime().toString();
 }
 
 /**

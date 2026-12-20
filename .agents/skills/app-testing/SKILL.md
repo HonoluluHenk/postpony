@@ -129,6 +129,12 @@ Prefer writing semantic HTML instead of sprinkling `aria-*` attributes everywher
 e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 `npm run lint` validates them (see the `app-npm-scripts` skill).
 
+### Today in e2e (pinned clock)
+
+- The e2e server's clock is pinned (`APP_FIXED_NOW`, set in `playwright.config.ts`) to `E2E_FIXED_NOW` from `e2e-tests/fixed-now.ts`: "today" is 20.12.2026 on every run. Use fixed dates from the fixtures; when a test needs "today", read `E2E_FIXED_NOW`, never `new Date()`. No masks or hide-styles for dates in baselines.
+- Server code reads the time only through `nowInstant()` / `nowPlainDateTimeIso()` (`src/lib/temporal-utils.ts`); unit tests pin it with `config.set('fixed-now', …)` or spy on `nowPlainDateTimeIso`.
+- The browser clock stays real; don't add `page.clock.setFixedTime` (a frozen `Date` made HTMX tests flaky).
+
 ### Locale & `Accept-Language` in e2e
 
 - Playwright navigations send `Accept-Language: en-US` by default, so pages default to `en-US` UI in tests — that is what most assertions expect.

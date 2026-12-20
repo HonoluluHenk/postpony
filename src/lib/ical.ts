@@ -2,7 +2,7 @@ import type { AppLocale } from '../locales';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import type { Postponement, ProposedDate, Team, Venue, Vote } from './models';
 import { PostponementRules } from './postponement';
-import { formatIsoToLocaleTokens, parseIsoToPlainDateTime } from './temporal-utils';
+import { formatIsoToLocaleTokens, nowInstant, parseIsoToPlainDateTime } from './temporal-utils';
 import { resolveVenue } from './venues';
 
 /**
@@ -64,7 +64,7 @@ interface VoteContext {
 export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
   const rules = new PostponementRules();
   const dates = rules.votableDates(session);
-  const now = options.now ?? new Date();
+  const now = options.now ?? new Date(nowInstant().epochMilliseconds);
   // Join mode needs token + team + labels together; a partial state (e.g. a
   // handler forgetting labels) drops Vote emission rather than half-emitting.
   const vote = options.token && options.team && options.labels

@@ -1,3 +1,4 @@
+import { E2E_FIXED_NOW } from './fixed-now';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { isoToLocaleDateTokens } from './pages/locale-tokens';
@@ -5,12 +6,10 @@ import { setViewport, viewports } from './viewports';
 
 // The session's anchor is the scraped fixture match (14.01.2027, the
 // createSession default), so the generator's
-// `[max(today, anchor − 8w), anchor + 4w]` window reaches ~5 months ahead of
-// today (env 2026-09) — wide enough to produce 10+ future candidates for any
-// weekday + time pattern we feed.
-// ponytail: the count is wall-clock dependent on the lower bound, so the
-// assertions here check the live `toast.count === list.count` invariant
-// instead of nailing the absolute date list.
+// `[max(today, anchor − 8w), anchor + 4w]` window reaches from the pinned e2e
+// today (20.12.2026, fixed-now.ts) to 11.02.2027 — wide enough to produce 10+
+// future candidates for any weekday + time pattern we feed. The assertions
+// check the `toast.count === list.count` invariant, not the absolute date list.
 
 // Two NON-adjacent weekdays (Wednesday 3, Saturday 6): every blank row
 // (Mon/Tue/Thu/Fri/Sun) sits next to, between, or beyond a filled one, so any
@@ -63,11 +62,10 @@ function stripWeekdayPrefix(displayText: string): string {
   return displayText.replace(/^[A-Za-z]{2}, /, '');
 }
 
-// The from/to window is bounded below by max(today, anchor − 8w), so a fixed
-// ISO string rots the day the wall clock passes it (2026-09-01 did). Build the
-// fill values relative to today, anchored at local noon to dodge UTC day-roll.
+// The from/to window is bounded below by max(today, anchor − 8w): build the
+// fill values relative to the pinned e2e "today", at local noon to dodge UTC day-roll.
 function isoDate(offsetDays: number): string {
-  const d = new Date();
+  const d = new Date(E2E_FIXED_NOW);
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + offsetDays);
   const y = d.getFullYear();
@@ -338,7 +336,7 @@ test.describe('Proposed Date Generator', () => {
 
     // Fill from/to with a valid range inside the allowed window
     // Anchor is the scraped match (2027-01-14), cap is 2027-02-11 (4 weeks after)
-    // from=tomorrow, to=FROM+21d — both ≥ today, both ≤ cap until early 2027.
+    // from=tomorrow, to=FROM+21d — both ≥ the pinned today, both ≤ cap.
     await editPage.fillFromDate(FROM);
     await editPage.fillToDate(TO);
     await editPage.generateProposedDates([...TUPLES]);
@@ -450,13 +448,9 @@ test.describe('Proposed Date Generator', () => {
   test('custom from/to with anchor generates within specified range', async ({page}) => {
     const {editPage} = await EditPage.createSession(page);
 
-    // Narrow window: any 7 consecutive days starting tomorrow (start weekday
-    // varies with the wall clock). Anchor is the scraped match (2027-01-14),
-    // cap is 2027-02-11 (4 weeks after), so [tomorrow, tomorrow+6] is inside
-    // the window. Starting tomorrow (not today) keeps every candidate strictly
-    // after "now": the generator drops candidates at or before the current
-    // wall-clock time, so a today-anchored window would lose today's own
-    // Wed/Sat candidate whenever the test runs after 19:30/20:00.
+    // Narrow window: 7 consecutive days starting tomorrow (of the pinned e2e
+    // today). Anchor is the scraped match (2027-01-14), cap is 2027-02-11
+    // (4 weeks after), so [tomorrow, tomorrow+6] is inside the window.
     const from = isoDate(1);
     const to = isoDate(7);
     await editPage.fillFromDate(from);

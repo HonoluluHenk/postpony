@@ -103,8 +103,7 @@ async function expectAtBothWidths(
     await expectSingleColumnPage(page, editPage, status);
     await waitForIdle(page);
     await expect(page)
-      // The server fills From (today) and To (from today or the original date): mask them so the baseline holds over time.
-      .toHaveScreenshot(`${baseline}-${width}.png`, {fullPage: true, mask: [editPage.fromDateInput, editPage.toDateInput]});
+      .toHaveScreenshot(`${baseline}-${width}.png`, {fullPage: true});
   }
   await expect(page)
     .toBeAccessible();

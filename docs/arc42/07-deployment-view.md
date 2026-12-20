@@ -101,6 +101,7 @@ failures.
 | db-auth-token         | `APP_DB_AUTH_TOKEN`         | `''`                                  |
 | tls-enabled           | `APP_TLS_ENABLED`           | true                                  |
 | tls-cert-dir          | `APP_TLS_CERT_DIR`          | `developer-local-settings/conf/certs` |
+| fixed-now             | `APP_FIXED_NOW`             | `''` (real clock; e2e only, §8.9)     |
 
 `config.validate({allowed:'strict'})` runs at import. `E2E_APP_PORT` (default 3001), `E2E_IGNORE_HTTPS_ERRORS` (default: ignore; the E2E container sets `false`) and `CI` are read by Playwright, not convict.
 
