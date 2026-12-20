@@ -44,6 +44,8 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
 
+Deployed: staging at `https://postpony-staging.cloudflare-com-707.workers.dev` (Worker `postpony-staging`), production at `https://spielverlegung.date`.
+
 ## Pushing when SSH port 22 is blocked
 
 Some networks block port 22, and HTTPS has no stored credentials. Push through GitHub's SSH endpoint on port 443 instead. It serves the same host key as `github.com` (`HostKeyAlias` reuses the trusted entry); git config and `known_hosts` stay untouched:
