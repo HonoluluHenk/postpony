@@ -69,7 +69,7 @@ const OPPONENT_TOGGLES = `
     <label class="action action--votable action--accepted"><input type="checkbox">Accepted</label>
   </div>`;
 
-// Vote summary table (src/routes/partials/vote-tally.tsx) plus the edit-rail
+// Vote summary table (src/routes/partials/vote-tally.tsx) plus the dates-list
 // tallies and voted count.
 const TALLIES = `
   <table>
@@ -93,7 +93,7 @@ describe('target size (WCAG 2.5.8)', () => {
     }
   });
 
-  it('gives the edit-rail sort radios at least a 24x24 click target', () => {
+  it('gives the dates-list sort radios at least a 24x24 click target', () => {
     render(SORT_CONTROL);
 
     const boxes = rects('.sort-option');

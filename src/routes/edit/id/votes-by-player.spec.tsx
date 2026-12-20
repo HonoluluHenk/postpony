@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getTranslation, type TranslationKeys } from '../../../locales';
-import type { TeamDateResults } from './own-team-view';
+import type { TeamDateResults } from './team-votes-view';
 import { VotesByPlayer, type VotesByPlayerProps } from './votes-by-player';
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>

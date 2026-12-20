@@ -55,6 +55,6 @@ describe('design tokens — app-wide type family and color-scheme', () => {
 
   it('keeps the condensed face scoped to the edit date cells only', () => {
     expect(scheduleCss)
-      .toMatch(/\.edit-redesign\s*\{[\s\S]*?\.date-cell,\s*\n\s*\.date-num\s*\{\s*font-family: var\(--font-condensed\);/);
+      .toMatch(/\.organizer-page\s*\{[\s\S]*?\.date-cell,\s*\n\s*\.date-num\s*\{\s*font-family: var\(--font-condensed\);/);
   });
 });

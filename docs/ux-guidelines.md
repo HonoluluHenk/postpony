@@ -24,7 +24,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 
 ## Actions
 
-- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed.
+- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. The one exception: Confirm is filled on each confirmable row; a disabled Confirm is outlined, never a filled block.
 - **Secondary actions use the bordered button.** Actions on a row are text buttons.
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
 - **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row.
@@ -47,7 +47,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 ## Type
 
 - IBM Plex Sans, weights 400 and 500. Hierarchy comes from size and colour. IBM Plex Sans Condensed sets the numerals of a date row.
-- Titles are left-aligned. The shared site header still centres the `h1` of the pages that keep their title there (start page, match wizard, Opponent Captain and Participant pages) until those pages get their own redesign.
+- Titles are left-aligned, the site header's `h1` included.
 - Dates, times and counts use tabular figures and one format per page. On the Organizer page that is the date row's: weekday, day and month, time, year ("Th March 5 8:00 PM 2026").
 
 ## Copy
@@ -57,7 +57,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **No exclamation marks**, no "please" or "sorry" as filler.
 - **No helper text by default.** Add one short sentence only when a field fails without it, such as an input format.
 - **Labels are not secondary text.** Every field keeps a visible label and every control an accessible name.
-- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear. Venue Occupancy below its limit is not an exception: its chip appears only at the limit.
+- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear. Venue Occupancy below its limit is not an exception: its chip appears only at the limit. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown.
 - **One word per concept** across pages and roles. German: the Opponent Captain's acceptance is "angenommen" everywhere, reopening is "wieder öffnen".
 - **Status feedback stays**, short: "Votes saved".
 - **English is read by French and Italian speakers too.** Keep it short and plain.
@@ -94,7 +94,7 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 
 ## Checklist
 
-1. One filled button in the view, and it is the next step.
+1. One filled button in the view, and it is the next step (Confirm: one per confirmable row).
 2. Nothing on the page is unusable in the current state.
 3. The order matches the order of work.
 4. Every remaining heading, helper line and paragraph survives the removal test.
@@ -102,7 +102,7 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 6. Every field has a visible label; every control has an accessible name.
 7. One `h1`, no skipped level, no repeated heading.
 8. Sentence case; "du" in German; no exclamation marks.
-9. Chips only for exceptions and "not checked".
+9. Chips only for exceptions and "not checked" (and the status chip).
 10. Colour only where it means something; surfaces neutral.
 11. No pill shapes; one field style; visible focus ring.
 12. No horizontal scrolling at 390 px.

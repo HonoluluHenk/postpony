@@ -26,7 +26,7 @@ import {
 } from '../../partials/sort-control';
 import { VenueChip } from '../../partials/venues';
 import { withOrganizerPassword } from './edit-auth';
-import type { OwnTeamView } from './own-team-view';
+import type { TeamVotesView } from './team-votes-view';
 
 export interface ProposedDateTallyItem extends VoteTallyItem {
   votable: boolean;
@@ -56,7 +56,7 @@ export interface ProposedDateTallyItem extends VoteTallyItem {
  */
 export const FALLBACK_VENUE_COUNT = 10;
 
-export type EditPartialsData = OwnTeamView & {
+export type EditPartialsData = TeamVotesView & {
   sessionId: string;
   matchFormat: MatchFormat;
   status: PostponementStatus;
@@ -701,7 +701,7 @@ function DateGroups(props: EditGridProps & {
 function VotingDates(props: EditGridProps): JSX.Element {
   const addDatesOpen = props.addDatesOpen === true;
   return (
-    <div id="proposed-dates-management" class="edit-rail">
+    <div id="proposed-dates-management" class="dates-list">
       <div class="rail-head">
         <h2>{props.t('proposed_dates_management')}</h2>
         <button type="button" class="button border add-dates-toggle" aria-expanded={String(addDatesOpen)}
@@ -765,7 +765,7 @@ function ConfirmedHistory(props: EditGridProps): JSX.Element | null {
     return null;
   }
   return (
-    <details id="proposed-dates-management" class="edit-section edit-rail">
+    <details id="proposed-dates-management" class="edit-section dates-list">
       <summary><h2>{props.t('other_proposed_dates')}</h2></summary>
       <DateGroups {...props} rows={otherDates} sort="date" confirmed={true}/>
     </details>
@@ -773,6 +773,6 @@ function ConfirmedHistory(props: EditGridProps): JSX.Element | null {
 }
 
 /** The Proposed Dates: the voting list, or the history once Confirmed. */
-export function ProposedDatesRail(props: EditGridProps): JSX.Element | null {
+export function ProposedDates(props: EditGridProps): JSX.Element | null {
   return props.status === 'Confirmed' ? <ConfirmedHistory {...props}/> : <VotingDates {...props}/>;
 }

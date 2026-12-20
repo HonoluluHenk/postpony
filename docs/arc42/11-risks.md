@@ -43,7 +43,7 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | Worker observability                  | console logger only (pino can't bundle)                              | accepted                |
 | `.spec.` files under asset root       | blocked by a path filter instead of moved out                        | accepted                |
 | libSQL node client kept out of bundle | lazy non-literal import (`session-store.ts`)                         | accepted                |
-| Pre-redesign look on other pages      | Header `h1` centred (start, wizard, Opponent Captain, Participant pages), weight 600 left on Opponent Captain and Participant pages, Opponent page with several filled buttons; out of the Organizer redesign's scope (`docs/ux-guidelines.md` notes the header) | second redesign phase |
+| Pre-redesign look on other pages      | Weight 600 left on Opponent Captain and Participant pages; out of the Organizer redesign's scope (header titles are left-aligned on every page since the review fixes) | second redesign phase |
 
 ## 11.3 Known ceilings (ponytail markers)
 

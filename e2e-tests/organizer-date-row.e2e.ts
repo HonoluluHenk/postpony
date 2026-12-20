@@ -96,9 +96,9 @@ test.describe('Organizer page: Proposed Date row', () => {
       expect(reasonBox?.y)
         .toBeLessThan(firstRowBox?.y ?? 0);
 
-      // Confirm is the view's only filled button.
-      expect(new Set(await filledButtonNames(page)))
-        .toEqual(new Set(['Confirm date']));
+      // One filled Confirm per confirmable row; the disabled one is outlined.
+      expect(await filledButtonNames(page))
+        .toEqual(['Confirm date']);
     }
 
     await expect(page)
@@ -112,6 +112,8 @@ test.describe('Organizer page: Proposed Date row', () => {
       .toBeEnabled();
     await expect(page.getByText(CONFIRM_REASON, {exact: true}))
       .toHaveCount(0);
+    expect(await filledButtonNames(page))
+      .toEqual(['Confirm date', 'Confirm date']);
 
     await editPage.confirmDate(0);
     await expect(editPage.status)

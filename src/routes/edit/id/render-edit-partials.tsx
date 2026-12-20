@@ -18,7 +18,7 @@ import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
-import { buildOwnTeamView } from './own-team-view';
+import { buildTeamVotesView } from './team-votes-view';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 
 /**
@@ -116,7 +116,7 @@ export function buildEditPartialsData(
     clashDataStale: session.clashDataStale === true,
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
-    ...buildOwnTeamView(session, locale),
+    ...buildTeamVotesView(session, locale),
   };
 }
 

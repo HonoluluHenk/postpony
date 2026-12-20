@@ -15,7 +15,7 @@ import {
   EditGenerateForm,
   type EditGridProps,
   ExportCalendarLink,
-  ProposedDatesRail,
+  ProposedDates,
   VoteDots,
 } from './proposed-dates-section';
 import { StatusChip } from './status-chip';
@@ -152,7 +152,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
         <h2>{props.t('sharing_links')}</h2>
         <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t}/>
       </section>
-      <ProposedDatesRail {...props} />
+      <ProposedDates {...props} />
       <VotesByPlayer {...props}/>
       {/* Confirmed: "Votes by player" already names everyone, and players can no longer be added. */}
       {confirmed ? null : (
@@ -180,7 +180,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
   const title = props.title ?? props.t('app_title');
 
   const content = (
-    <div class="edit-redesign">
+    <div class="organizer-page">
       <EditHead {...props}/>
       {/* Initial render only: a partial's request URL is not the page to bookmark. */}
       {!props.isPartial ? (

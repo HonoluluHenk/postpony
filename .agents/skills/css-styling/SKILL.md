@@ -21,7 +21,7 @@ src/public/assets/css/
                                            utilities, spinner, dialogs, fields and picker buttons,
                                            air-datepicker theme
   schedule.css                           — layer `design`: the scheduling UI shared by the Organizer,
-                                           Opponent Captain and Participant pages (`.edit-redesign`
+                                           Opponent Captain and Participant pages (`.organizer-page`
                                            page surface, edit head, date rows, chips, vote dots,
                                            votes table, sort control, generator, vote poll)
   route-classes.spec.ts                  — guardrail: every class a route uses is defined, and no

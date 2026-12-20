@@ -11,7 +11,7 @@
      Page surface
      ------------------------------------------------------------------ */
   /* The Organizer page: one column, phone first, centred on wider screens. */
-  .edit-redesign {
+  .organizer-page {
     max-width: var(--edit-max-width);
     margin-inline: auto;
     padding: var(--space-4) var(--space-4-5) var(--space-7);
@@ -102,7 +102,7 @@
 
   /* "How it works" is shared with the opponent page, where it stays a card;
      on the Organizer page sections are not boxed. */
-  .edit-redesign .workflow-instructions {
+  .organizer-page .workflow-instructions {
     padding: 0;
     border: 0;
     background: none;
@@ -117,7 +117,7 @@
   /* BeerCSS gives buttons a side margin; in the column every block starts on its left edge. */
   .confirmed-actions .button,
   .rail-head > .button,
-  .edit-rail > .row .button {
+  .dates-list > .row .button {
     margin-inline: 0;
   }
 
@@ -154,7 +154,7 @@
     }
   }
 
-  .edit-rail {
+  .dates-list {
     min-width: 0;
 
     h2 {
@@ -1197,7 +1197,7 @@
       display: none;
     }
 
-    .edit-redesign .date-year {
+    .organizer-page .date-year {
       display: inline;
     }
   }

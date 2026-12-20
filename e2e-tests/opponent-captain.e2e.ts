@@ -115,6 +115,28 @@ test.describe('Opponent Captain', () => {
       .toHaveAttribute('open');
   });
 
+  // User decision: once the Organizer confirms, the Opponent Captain's toggles go and "How it works" closes on its note.
+  test('locks the toggles and closes "How it works" once a date is confirmed', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await opponentPage.toggleAccepted(0);
+    await editPage.goto(session.editUrl);
+    await editPage.confirmDate(0);
+
+    await opponentPage.goto(session.opponentCaptainHref);
+
+    await expect(page.getByRole('checkbox'))
+      .toHaveCount(0);
+    await expect(opponentPage.workflowInstructions)
+      .not
+      .toHaveAttribute('open');
+    await expect(opponentPage.workflowInstructions)
+      .toContainText('The organizer has confirmed a date. Voting and the roster are closed.');
+    await expect(page)
+      .toBeAccessible();
+  });
+
   test('sorts the proposed dates by availability and keeps the sort across a mutation', async ({page}) => {
     const {session} = await EditPage.createSession(page, [
       '2026-03-05T20:00',

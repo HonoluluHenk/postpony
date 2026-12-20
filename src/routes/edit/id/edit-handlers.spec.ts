@@ -10,7 +10,7 @@ import { generateProposedDates } from '../../../lib/proposed-dates-generator';
 import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleConfirmDatePost } from './confirm-date-post';
 import { handleEditGet } from './edit-id-get';
-import { buildOwnTeamView } from './own-team-view';
+import { buildTeamVotesView } from './team-votes-view';
 import { handleEditPlayersPost } from './players-post';
 import { handleProposedDateDeletePost } from './proposed-date-delete-post';
 import { handleProposedDateVisibilityPost } from './proposed-date-visibility-post';
@@ -2771,7 +2771,7 @@ describe('edit handlers', () => {
     });
   });
 
-  describe('buildOwnTeamView', () => {
+  describe('buildTeamVotesView', () => {
     test('returns the organizer team\'s per-date results with a localized display', () => {
       const session = seedSession({
         organizerTeam: 'home',
@@ -2784,7 +2784,7 @@ describe('edit handlers', () => {
         votes: [aVote({proposedDateId: 'pd-1', participantId: 'p1', type: 'Yes'})],
       });
 
-      const view = buildOwnTeamView(session, 'en-US');
+      const view = buildTeamVotesView(session, 'en-US');
 
       expect(view.ownTeamResults)
         .toHaveLength(1);
@@ -2813,7 +2813,7 @@ describe('edit handlers', () => {
         votes: [aVote({proposedDateId: 'pd-1', participantId: 'a1', type: 'No'})],
       });
 
-      const view = buildOwnTeamView(session, 'en-US');
+      const view = buildTeamVotesView(session, 'en-US');
 
       expect(view.ownTeamResults[0])
         .toMatchObject({
@@ -2829,7 +2829,7 @@ describe('edit handlers', () => {
         players: [aPlayer({id: 'p1', name: 'Voter', teamId: 'home'})],
       });
 
-      const view = buildOwnTeamView(session, 'en-US');
+      const view = buildTeamVotesView(session, 'en-US');
 
       expect(view.ownTeamResults)
         .toEqual([]);

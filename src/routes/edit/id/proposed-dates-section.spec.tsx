@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
 import { getTranslation, type TranslationKeys } from '../../../locales';
-import { AddDateForm, type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
+import { AddDateForm, type EditGridProps, GenerateForm, ProposedDates } from './proposed-dates-section';
 import { buildEditPartialsData } from './render-edit-partials';
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
@@ -120,7 +120,7 @@ function renderToString(node: unknown): string {
   }).toString();
 }
 
-describe('ProposedDatesRail week grouping', () => {
+describe('ProposedDates week grouping', () => {
   it('groups dates into week headings carrying the ISO week label and date range', () => {
     const session = buildSession({
       proposedDates: [
@@ -144,7 +144,7 @@ describe('ProposedDatesRail week grouping', () => {
         }),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('<h3 class="week-head">');
@@ -182,12 +182,12 @@ const at = (id: string, day: string, extra: Partial<Parameters<typeof aProposedD
     ...extra,
   });
 
-describe('ProposedDatesRail check chips', () => {
+describe('ProposedDates check chips', () => {
   it('renders no chip for a date that is checked and clear', () => {
     const session = buildSession({
       proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .not
@@ -204,7 +204,7 @@ describe('ProposedDatesRail check chips', () => {
     const session = buildSession({
       proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('<span>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
@@ -212,7 +212,7 @@ describe('ProposedDatesRail check chips', () => {
 
   it('keeps a not-checked chip for the schedule and the venue when neither was checked', () => {
     const session = buildSession({proposedDates: [at('pd-unchecked', '01')]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('<span class="chip">Team schedule: not checked</span>');
@@ -222,7 +222,7 @@ describe('ProposedDatesRail check chips', () => {
 
   it('keeps the schedule not-checked chip when the match has no click-tt identities', () => {
     const session = aSession({proposedDates: [at('pd-unchecked', '01', {venueOccupancy: {count: 0, matches: []}})]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('<span class="chip">Team schedule: not checked</span>');
@@ -240,7 +240,7 @@ describe('ProposedDatesRail check chips', () => {
         venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
       })],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('class="date-row date-row--hidden clash-row"');
@@ -264,7 +264,7 @@ describe('ProposedDatesRail check chips', () => {
         },
       })],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     // Closed: no `open`; the chip is the summary.
     expect(html)
@@ -286,7 +286,7 @@ describe('ProposedDatesRail check chips', () => {
       })],
     });
     const de = (key: TranslationKeys, params?: Record<string, string>): string => getTranslation('de-CH', key, params);
-    const html = renderToString(ProposedDatesRail(railProps(session, {t: de, locale: 'de-CH'})));
+    const html = renderToString(ProposedDates(railProps(session, {t: de, locale: 'de-CH'})));
 
     expect(html)
       .toContain('aria-label="Spiele am Austragungsort"><li>19:30 Thun II gegen Köniz II</li></ul>');
@@ -306,7 +306,7 @@ describe('ProposedDatesRail check chips', () => {
         }),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .not
@@ -327,14 +327,14 @@ describe('ProposedDatesRail check chips', () => {
         venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
       })],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('<summary class="chip chip--error">Venue occupancy: 2 other home matches at this venue<i');
   });
 });
 
-describe('ProposedDatesRail Opponent Captain acceptance', () => {
+describe('ProposedDates Opponent Captain acceptance', () => {
   it('says on each date whether the Opponent Captain accepted it or hid it', () => {
     const session = buildSession({
       proposedDates: [
@@ -343,7 +343,7 @@ describe('ProposedDatesRail Opponent Captain acceptance', () => {
         at('pd-opponent-off', '15', {opponentVotable: false, accepted: true}),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(rowHtml(html, 'pd-accepted'))
       .toContain('<span>Opponent captain: accepted</span>');
@@ -360,7 +360,7 @@ describe('ProposedDatesRail Opponent Captain acceptance', () => {
         at('pd-opponent-off', '08', {opponentVotable: false}),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toMatch(/<article class="date-row date-row--hidden"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 8/);
@@ -374,7 +374,7 @@ describe('ProposedDatesRail Opponent Captain acceptance', () => {
   });
 });
 
-describe('ProposedDatesRail vote dots', () => {
+describe('ProposedDates vote dots', () => {
   function votesSession(): Postponement {
     return buildSession({
       players: [
@@ -407,7 +407,7 @@ describe('ProposedDatesRail vote dots', () => {
   }
 
   it('summarises the own team in one dot per player, a count and a text alternative, inside a closed disclosure', () => {
-    const html = rowHtml(renderToString(ProposedDatesRail(railProps(votesSession()))), 'pd-votes');
+    const html = rowHtml(renderToString(ProposedDates(railProps(votesSession()))), 'pd-votes');
 
     expect(html)
       .toContain('<details class="vote-dots"><summary>');
@@ -426,7 +426,7 @@ describe('ProposedDatesRail vote dots', () => {
   });
 
   it('lists the own team players with their vote for that date when expanded, the opponent never', () => {
-    const html = rowHtml(renderToString(ProposedDatesRail(railProps(votesSession()))), 'pd-votes');
+    const html = rowHtml(renderToString(ProposedDates(railProps(votesSession()))), 'pd-votes');
 
     expect(html)
       .toContain('<li><span class="vote-dot vote-dot--yes" aria-hidden="true"></span>Alice <span class="vote-dots-vote">Yes</span></li>');
@@ -441,7 +441,7 @@ describe('ProposedDatesRail vote dots', () => {
   });
 
   it('marks a missing vote of a joined player without the not-joined note', () => {
-    const html = rowHtml(renderToString(ProposedDatesRail(railProps(votesSession()))), 'pd-other');
+    const html = rowHtml(renderToString(ProposedDates(railProps(votesSession()))), 'pd-other');
 
     expect(html)
       .toContain('Alice <span class="vote-dots-vote">No vote</span>');
@@ -450,7 +450,7 @@ describe('ProposedDatesRail vote dots', () => {
   });
 
   it('keeps the row short: no team tallies and no vote tables in the rail', () => {
-    const html = renderToString(ProposedDatesRail(railProps(votesSession())));
+    const html = renderToString(ProposedDates(railProps(votesSession())));
 
     for (const absent of ['team-tall', 'own-team-votes', 'vote-summary', 'votes-by-player']) {
       expect(html)
@@ -461,7 +461,7 @@ describe('ProposedDatesRail vote dots', () => {
 
   it('shows no dots when the own team has no players', () => {
     const session = {...buildSession(), players: [aPlayer({id: 'p5', name: 'Olga', teamId: 'away'})]};
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .not
@@ -469,12 +469,12 @@ describe('ProposedDatesRail vote dots', () => {
   });
 });
 
-describe('ProposedDatesRail date actions', () => {
+describe('ProposedDates date actions', () => {
   it('offers Hide on a votable date and Show on a hidden one, both on the visibility toggle', () => {
     const session = buildSession({
       proposedDates: [at('pd-open', '01'), at('pd-closed', '08', {votable: false})],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
     const open = rowHtml(html, 'pd-open');
     const closed = rowHtml(html, 'pd-closed');
 
@@ -507,7 +507,7 @@ describe('ProposedDatesRail date actions', () => {
 
   it('opens the delete confirmation from a text button that names the date', () => {
     const session = buildSession({proposedDates: [at('pd-open', '01')]});
-    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-open');
+    const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-open');
 
     expect(row)
       .toMatch(/data-open-dialog="delete-proposed-date-pd-open" aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM">Delete<\/button>/);
@@ -528,7 +528,7 @@ describe('ProposedDatesRail date actions', () => {
         at('pd-opponent-off', '22', {opponentVotable: false, accepted: true}),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
     const confirmButton = (id: string): string =>
       /<button[^>]*proposed-date-confirm[^>]*>/.exec(rowHtml(html, id))?.[0] ?? '';
 
@@ -549,7 +549,7 @@ describe('ProposedDatesRail date actions', () => {
 
   it('makes Confirm the only filled button of the row', () => {
     const session = buildSession({proposedDates: [at('pd-ready', '01', {accepted: true})]});
-    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-ready');
+    const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-ready');
     const buttons = [...row.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
       .map(([, cls, text]) => `${text ?? ''}: ${cls ?? ''}`);
 
@@ -566,7 +566,7 @@ describe('ProposedDatesRail date actions', () => {
   // User decision: one filled Confirm per confirmable row; a disabled one is no filled block.
   it('draws a disabled Confirm as an outlined button', () => {
     const session = buildSession({proposedDates: [at('pd-open', '01')]});
-    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-open');
+    const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-open');
 
     expect(row)
       .toMatch(/<button type="button" class="button border" hx-post="[^"]*proposed-date-confirm[^>]* disabled=""/);
@@ -574,7 +574,7 @@ describe('ProposedDatesRail date actions', () => {
 
   it('keeps accessible names of two rows apart via their different dates', () => {
     const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08')]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .not
@@ -587,7 +587,7 @@ describe('ProposedDatesRail date actions', () => {
 
   it('orders the row actions Hide, Delete, Confirm', () => {
     const session = buildSession({proposedDates: [at('pd-open', '01')]});
-    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-open');
+    const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-open');
 
     expect(row.indexOf('>Hide</button>'))
       .toBeLessThan(row.indexOf('data-open-dialog'));
@@ -600,7 +600,7 @@ describe('ProposedDatesRail date actions', () => {
       status: 'Confirmed',
       proposedDates: [at('pd-open', '08'), at('pd-accepted', '15', {accepted: true})],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     // Confirmed rows carry no actions, so `rowHtml` (anchored on Hide/Show) can't find them.
     expect(html)
@@ -614,7 +614,7 @@ describe('ProposedDatesRail date actions', () => {
 
   it('hides the row actions, the confirm reason and the add-date form when the status is Confirmed', () => {
     const session = buildSession({status: 'Confirmed', proposedDates: [at('pd-1', '01')]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('<h4 class="visually-hidden">');
@@ -639,7 +639,7 @@ describe('ProposedDatesRail date actions', () => {
   });
 });
 
-describe('ProposedDatesRail in Confirmed (history)', () => {
+describe('ProposedDates in Confirmed (history)', () => {
   const history = (): Postponement => buildSession({
     status: 'Confirmed',
     confirmedProposedDateId: 'pd-1',
@@ -649,7 +649,7 @@ describe('ProposedDatesRail in Confirmed (history)', () => {
 
   // Spec review 5: history follows the date, not a leftover ?sort=availability.
   it('lists the other dates by week even when sorted by availability', () => {
-    const html = renderToString(ProposedDatesRail(railProps(history(), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(history(), {sort: 'availability'})));
 
     expect(html)
       .toContain('class="week-head"');
@@ -660,7 +660,7 @@ describe('ProposedDatesRail in Confirmed (history)', () => {
 
   // Spec review 6: no alert inside the closed history disclosure.
   it('renders no refresh-failure or stale-data alert', () => {
-    const html = renderToString(ProposedDatesRail(railProps(history(), {refreshError: true})));
+    const html = renderToString(ProposedDates(railProps(history(), {refreshError: true})));
 
     expect(html)
       .not
@@ -668,22 +668,22 @@ describe('ProposedDatesRail in Confirmed (history)', () => {
   });
 });
 
-describe('ProposedDatesRail structure', () => {
+describe('ProposedDates structure', () => {
   // AGENTS.md: a <section> starts with its heading; the list's h2 shares a row with "Add dates".
   it('wraps the voting list in a div, its h2 inside the head row', () => {
-    const html = renderToString(ProposedDatesRail(railProps(buildSession())));
+    const html = renderToString(ProposedDates(railProps(buildSession())));
 
     expect(html)
-      .toMatch(/^<div id="proposed-dates-management" class="edit-rail"><div class="rail-head"><h2>Proposed dates<\/h2>/);
+      .toMatch(/^<div id="proposed-dates-management" class="dates-list"><div class="rail-head"><h2>Proposed dates<\/h2>/);
   });
 });
 
-describe('ProposedDatesRail confirm reason', () => {
+describe('ProposedDates confirm reason', () => {
   const reason = 'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
 
   it('states the reason once, above the dates, while dates cannot be confirmed', () => {
     const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08'), at('pd-c', '15', {accepted: true})]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html.split(reason).length - 1)
       .toBe(1);
@@ -695,7 +695,7 @@ describe('ProposedDatesRail confirm reason', () => {
 
   it('drops the reason once every date can be confirmed', () => {
     const session = buildSession({proposedDates: [at('pd-a', '01', {accepted: true}), at('pd-b', '08', {accepted: true})]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .not
@@ -707,14 +707,14 @@ describe('ProposedDatesRail confirm reason', () => {
 
   it('counts a hidden date as one that cannot be confirmed', () => {
     const session = buildSession({proposedDates: [at('pd-a', '01', {accepted: true, votable: false})]});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain(reason);
   });
 });
 
-describe('ProposedDatesRail rail-level controls', () => {
+describe('ProposedDates rail-level controls', () => {
   it('renders the export and refresh-clash controls when there are votable, checked dates', () => {
     const session = buildSession({
       proposedDates: [
@@ -727,7 +727,7 @@ describe('ProposedDatesRail rail-level controls', () => {
         }),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain(`href="${BASE_URL}/edit/test-session/calendar.ics"`);
@@ -743,7 +743,7 @@ describe('ProposedDatesRail rail-level controls', () => {
 
   it('announces a refresh failure when set', () => {
     const session = buildSession();
-    const html = renderToString(ProposedDatesRail(railProps(session, {refreshError: true})));
+    const html = renderToString(ProposedDates(railProps(session, {refreshError: true})));
 
     expect(html)
       .toContain('Couldn&#39;t refresh the schedule check — showing the previous results.');
@@ -751,7 +751,7 @@ describe('ProposedDatesRail rail-level controls', () => {
 
   it('warns that the clash data is stale when the last check failed transiently', () => {
     const session = buildSession({clashDataStale: true});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('Schedule check failed — the dates were saved without clash data. Refresh the check to try again.');
@@ -759,7 +759,7 @@ describe('ProposedDatesRail rail-level controls', () => {
 
   it('hides the stale notice while the refresh-failure notice is shown', () => {
     const session = buildSession({clashDataStale: true});
-    const html = renderToString(ProposedDatesRail(railProps(session, {refreshError: true})));
+    const html = renderToString(ProposedDates(railProps(session, {refreshError: true})));
 
     expect(html)
       .not
@@ -768,14 +768,14 @@ describe('ProposedDatesRail rail-level controls', () => {
 
   it('renders the success toast after a date is added', () => {
     const session = buildSession();
-    const html = renderToString(ProposedDatesRail(railProps(session, {success: true})));
+    const html = renderToString(ProposedDates(railProps(session, {success: true})));
 
     expect(html)
       .toContain('Proposed date added');
   });
 });
 
-describe('ProposedDatesRail sort control', () => {
+describe('ProposedDates sort control', () => {
   const sortDates = [
     aProposedDate({
       id: 'pd-a',
@@ -813,7 +813,7 @@ describe('ProposedDatesRail sort control', () => {
 
   it('renders the radiogroup with Date and Availability options that get the edit grid', () => {
     const session = buildSession({proposedDates: sortDates, votes: sortVotes});
-    const html = renderToString(ProposedDatesRail(railProps(session)));
+    const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
       .toContain('class="sort-control" role="radiogroup" aria-label="Sort by"');
@@ -831,7 +831,7 @@ describe('ProposedDatesRail sort control', () => {
 
   it('renders the four domain band headers with counts in cascade order when sorted by availability', () => {
     const session = allBandsSession();
-    const html = renderToString(ProposedDatesRail(railProps(session, {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability'})));
 
     for (const header of [
       '<span>Full strength (1)</span>',
@@ -877,7 +877,7 @@ describe('ProposedDatesRail sort control', () => {
   it('explains the availability bands in German', () => {
     const deT = (key: TranslationKeys, params?: Record<string, string>): string =>
       getTranslation('de-CH', key, params);
-    const html = renderToString(ProposedDatesRail(railProps(allBandsSession(), {sort: 'availability', t: deT})));
+    const html = renderToString(ProposedDates(railProps(allBandsSession(), {sort: 'availability', t: deT})));
 
     for (const tooltip of [
       'Genug feste Ja-Stimmen für volle Besetzung.',
@@ -893,7 +893,7 @@ describe('ProposedDatesRail sort control', () => {
 
   it('ranks each band by availability then start and drops empty bands', () => {
     const session = buildSession({proposedDates: sortDates, votes: sortVotes});
-    const html = renderToString(ProposedDatesRail(railProps(session, {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability'})));
 
     // Availability: pd-b=2, pd-c=2 (reduced), pd-a=1, pd-d=0 (not playable).
     expect(html)
@@ -951,7 +951,7 @@ describe('ProposedDatesRail sort control', () => {
         aVote({id: 'o3', proposedDateId: 'pd-open', participantId: 'p3', type: 'Yes'}),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session, {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability'})));
 
     expect(html)
       .toContain('<span>Full strength (1)</span>');
@@ -966,7 +966,7 @@ describe('ProposedDatesRail sort control', () => {
 
   it('restores ISO-week grouping when sorted by date', () => {
     const session = buildSession({proposedDates: sortDates, votes: sortVotes});
-    const html = renderToString(ProposedDatesRail(railProps(session, {sort: 'date'})));
+    const html = renderToString(ProposedDates(railProps(session, {sort: 'date'})));
 
     expect(html)
       .toContain('Week 36');
@@ -1002,7 +1002,7 @@ describe('ProposedDatesRail sort control', () => {
         aVote({id: 'a2', proposedDateId: 'pd-c', participantId: 'p4', type: 'IfNecessary'}),
       ],
     });
-    const html = renderToString(ProposedDatesRail(railProps(session, {sort: 'availability', organizerTeam: 'away'})));
+    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability', organizerTeam: 'away'})));
 
     expect(html)
       .toContain('<span>Reduced strength (1)</span>');
@@ -1014,7 +1014,7 @@ describe('ProposedDatesRail sort control', () => {
   });
 });
 
-describe('ProposedDatesRail availability band collapse', () => {
+describe('ProposedDates availability band collapse', () => {
   const nDates = (n: number, voted: boolean): Postponement => buildSession({
     players: [
       aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
@@ -1043,7 +1043,7 @@ describe('ProposedDatesRail availability band collapse', () => {
   });
 
   it('renders a playable band at the threshold as a plain section', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(6, true), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(nDates(6, true), {sort: 'availability'})));
 
     expect(html)
       .not
@@ -1055,7 +1055,7 @@ describe('ProposedDatesRail availability band collapse', () => {
   });
 
   it('collapses Not playable even when its row count is below the threshold', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(4, false), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(nDates(4, false), {sort: 'availability'})));
 
     expect(html)
       .toContain('<details class="availability-band">');
@@ -1069,7 +1069,7 @@ describe('ProposedDatesRail availability band collapse', () => {
   });
 
   it('collapses a band over the threshold into a closed disclosure with the band heading', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(7, false), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(nDates(7, false), {sort: 'availability'})));
 
     expect(html)
       .toContain('<details class="availability-band">');
@@ -1097,7 +1097,7 @@ describe('ProposedDatesRail availability band collapse', () => {
   });
 
   it('opens the full-strength band by default once it exceeds the threshold', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(7, true), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(nDates(7, true), {sort: 'availability'})));
 
     expect(html)
       .toContain('<details class="availability-band" open="">');
@@ -1106,7 +1106,7 @@ describe('ProposedDatesRail availability band collapse', () => {
   });
 
   it('keeps the Hide / Delete / Confirm date controls inside the disclosure', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(7, false), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(nDates(7, false), {sort: 'availability'})));
 
     const detailsOpen = html.indexOf('<details class="availability-band">');
     expect(detailsOpen)
@@ -1126,7 +1126,7 @@ describe('ProposedDatesRail availability band collapse', () => {
   });
 
   it('never collapses the week-grouped date list', () => {
-    const html = renderToString(ProposedDatesRail(railProps(nDates(7, false), {sort: 'date'})));
+    const html = renderToString(ProposedDates(railProps(nDates(7, false), {sort: 'date'})));
 
     expect(html)
       .not

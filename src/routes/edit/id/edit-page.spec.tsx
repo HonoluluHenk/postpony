@@ -183,7 +183,7 @@ describe('EditPage Confirmed view', () => {
     const html = renderToString(EditGrid(baseProps({session: confirmed()})));
 
     expect(html)
-      .toContain('<details id="proposed-dates-management" class="edit-section edit-rail"><summary><h2>Other proposed dates</h2></summary>');
+      .toContain('<details id="proposed-dates-management" class="edit-section dates-list"><summary><h2>Other proposed dates</h2></summary>');
     expect(html)
       .not
       .toContain('<h2>Proposed dates</h2>');

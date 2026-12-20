@@ -6,7 +6,7 @@ import { formatProposedDateDisplay } from '../../../lib/temporal-utils';
 /** One team's per-player votes on one Proposed Date, with its localized display and ISO start. */
 export type TeamDateResults = OwnTeamDateResults & { display: string; start: string };
 
-export interface OwnTeamView {
+export interface TeamVotesView {
   ownTeamResults: TeamDateResults[];
   opponentResults: TeamDateResults[];
 }
@@ -18,7 +18,7 @@ export interface OwnTeamView {
  * string and its ISO start. The organizer team drives the row dots; both teams fill
  * "Votes by player".
  */
-export function buildOwnTeamView(session: Postponement, locale: AppLocale): OwnTeamView {
+export function buildTeamVotesView(session: Postponement, locale: AppLocale): TeamVotesView {
   const rules = new PostponementRules();
   const startByDateId = new Map(session.proposedDates.map((pd) => [pd.id, pd.dateTimeRange.start]));
   const teamResults = (team: Team): TeamDateResults[] => rules.ownTeamResults(session, team).map((result) => {

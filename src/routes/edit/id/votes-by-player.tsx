@@ -2,10 +2,10 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { Team, Vote } from '../../../lib/models';
 import { opponentTeam, teamName } from '../../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../../locales';
-import type { OwnTeamView, TeamDateResults } from './own-team-view';
+import type { TeamVotesView, TeamDateResults } from './team-votes-view';
 import { dateParts, dotClass, voteText } from './proposed-dates-section';
 
-export interface VotesByPlayerProps extends OwnTeamView {
+export interface VotesByPlayerProps extends TeamVotesView {
   organizerTeam: Team;
   homeTeam?: string;
   guestTeam?: string;
