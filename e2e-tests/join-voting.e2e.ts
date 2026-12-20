@@ -264,7 +264,7 @@ test.describe('Join and Voting', () => {
       .toBeVisible();
 
     // One date format: each date's group and summary row read like the head's original date.
-    await expect(page.getByText('Do 14. Januar 00:00 2027', {exact: true}))
+    await expect(page.getByText('Do 14. Januar 2027', {exact: true}))
       .toBeVisible();
     await expect(voteForm.getByRole('group', {name: 'Do 14. Januar 20:00 2027'}))
       .toBeVisible();
