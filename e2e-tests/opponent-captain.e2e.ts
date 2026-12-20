@@ -102,6 +102,14 @@ test.describe('Opponent Captain', () => {
     // The availability-sort explanation rides along in the block.
     await expect(instructions)
       .toContainText('Tip: sorting by availability');
+    // A page section, not a card (cards only around repeated items); same for the status.
+    for (const block of [instructions, page.getByText(/^Status: /)
+      .locator('..')]) {
+      await expect(block)
+        .toHaveCSS('border-top-width', '0px');
+      await expect(block)
+        .toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
 
     // Collapse; the closed state survives a reload.
     await instructions.locator('summary')

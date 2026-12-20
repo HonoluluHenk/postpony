@@ -62,7 +62,7 @@
     margin-block-start: 0;
   }
 
-  /* The opponent page has no grid gap: the head keeps its own distance to the first card. */
+  /* The opponent page has no grid gap: the head keeps its own distance to the first block. */
   .opponent-head {
     margin-block-end: var(--space-4);
   }
@@ -101,20 +101,6 @@
     /* The generator's From/To/Venue row stacks via a container query when the
        column is narrower than the row it would force. */
     container-type: inline-size;
-  }
-
-  /* "How it works" is shared with the opponent page, where it stays a card;
-     on the Organizer page sections are not boxed. */
-  .organizer-page .workflow-instructions {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-
-    > summary {
-      font-size: var(--font-size-lg);
-      font-weight: 500;
-    }
   }
 
   /* BeerCSS gives buttons a side margin; in the column every block starts on its left edge. */
@@ -779,31 +765,11 @@
   }
 
   /* ------------------------------------------------------------------
-     Card blocks (opponent page; "How it works" outside the edit page)
+     Page blocks ("How it works", the opponent page's status): not boxed,
+     sections are separated by headings and space.
      ------------------------------------------------------------------ */
   .side-block {
-    border: 1px solid var(--line);
-    background: var(--surface-container-lowest);
-    border-radius: var(--radius-card);
-    padding: var(--space-4);
     margin-bottom: var(--space-4);
-    box-shadow: var(--shadow-sm);
-
-    h3 {
-      margin: 0 0 var(--space-2-5);
-      font-size: var(--font-size-md);
-      font-weight: 600;
-    }
-
-    details > summary {
-      cursor: pointer;
-      font-weight: 600;
-      font-size: var(--font-size-md);
-    }
-
-    .field label {
-      color: var(--ink-soft);
-    }
   }
 
   /* BeerCSS hides the native disclosure marker; re-add a chevron that points
@@ -829,6 +795,11 @@
   /* Workflow steps are long prose; break overlong lines instead of
      overflowing the sidebar block. */
   .workflow-instructions {
+    > summary {
+      font-size: var(--font-size-lg);
+      font-weight: 500;
+    }
+
     summary,
     li,
     p {
