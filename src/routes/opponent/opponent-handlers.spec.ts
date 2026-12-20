@@ -311,7 +311,7 @@ describe('opponent handlers', () => {
 
       await expect(handleOpponentPlayersPost(app))
         .rejects
-        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change players.'});
+        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change the roster.'});
       expect(saveSpy)
         .not
         .toHaveBeenCalled();
@@ -326,7 +326,7 @@ describe('opponent handlers', () => {
 
       await expect(handleOpponentPlayersPost(app))
         .rejects
-        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change players.'});
+        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change the roster.'});
       expect(saveSpy)
         .not
         .toHaveBeenCalled();
