@@ -17,10 +17,9 @@ function rootDeclarations(): string {
 
 describe('design tokens — app-wide type family and color-scheme', () => {
   it('leads the app-wide --font with the self-hosted Plex face and keeps the vendor stack as fallback', () => {
-    expect(rootDeclarations())
-      .toContain("--font: 'IBM Plex Sans', 'Inter'");
-    expect(rootDeclarations())
-      .toContain("'Nimbus Sans', 'Noto Sans', 'Arial', sans-serif");
+    // Whitespace-tolerant: the formatter wraps the long stack over several lines.
+    expect(rootDeclarations()).toMatch(/--font:\s+'IBM Plex Sans', 'Inter'/);
+    expect(rootDeclarations()).toMatch(/'Nimbus Sans',\s+'Noto Sans', 'Arial', sans-serif/);
   });
 
   it('reuses the single family token for --font-sans', () => {

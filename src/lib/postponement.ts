@@ -22,9 +22,7 @@ import { formatIsoToLocaleTokens, nowInstant } from './temporal-utils';
 // so read it off there. Works under node-ESM, tsx, and vitest alike. The typings
 // declare no `firstBy` on the default, hence the cast.
 // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-const firstBy = (thenby as {
-  firstBy?: typeof thenby
-}).firstBy ?? thenby;
+const firstBy = (thenby as { firstBy?: typeof thenby }).firstBy ?? thenby;
 
 export interface VoteTally {
   yes: number;

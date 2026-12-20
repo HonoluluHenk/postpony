@@ -120,8 +120,9 @@ const PostponementSchema = v.object({
 // line compiling instead.
 // Exact type equality: two generic signatures are mutually assignable only when A and B
 // are identical, where plain assignability would accept a missing optional field.
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the idiom needs the one-use T
+/* eslint-disable @typescript-eslint/no-unnecessary-type-parameters -- the idiom needs the one-use T */
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+/* eslint-enable @typescript-eslint/no-unnecessary-type-parameters */
 const _schemaMatchesModel: Equals<v.InferOutput<typeof PostponementSchema>, Postponement> = true;
 
 function parseStoredPostponement(id: string, data: unknown): Postponement {

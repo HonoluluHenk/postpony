@@ -81,9 +81,7 @@ if (isNode) {
   import(pinoModule).then((m) => {
     // A non-literal import() is typed `any`; the specifier above names the module.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-    current = buildPinoLogger(m as {
-      default: typeof Pino
-    });
+    current = buildPinoLogger(m as { default: typeof Pino });
   }, () => undefined);
 }
 
