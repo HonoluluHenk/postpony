@@ -175,6 +175,23 @@ describe('computeVenueOccupancy', () => {
       });
   });
 
+  test('counts a home match without a time at the venue for every proposed date on its day', () => {
+    const proposedDates = [
+      aProposedDate({id: 'morning', dateTimeRange: {start: '2026-09-05T08:00', end: '2026-09-05T08:00'}}),
+      aProposedDate({id: 'evening', dateTimeRange: {start: '2026-09-05T20:00', end: '2026-09-05T20:00'}}),
+      aProposedDate({id: 'next-day', dateTimeRange: {start: '2026-09-06T00:30', end: '2026-09-06T00:30'}}),
+    ];
+    const untimed: Match = {day: 'Sa.', date: '05.09.2026', homeTeam: HOME, guestTeam: 'Port', venueNumber: 1};
+    const sameDay = {count: 1, matches: [{homeTeam: HOME, opponent: 'Port', start: '2026-09-05'}]};
+
+    expect(computeVenueOccupancy(proposedDates, [untimed], originalMatch))
+      .toEqual({
+        'morning': sameDay,
+        'evening': sameDay,
+        'next-day': {count: 0, matches: []},
+      });
+  });
+
   test('yields empty occupancy per proposed date for an empty schedule', () => {
     const proposedDates = [
       aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-05T18:00', end: '2026-09-05T18:00'}}),

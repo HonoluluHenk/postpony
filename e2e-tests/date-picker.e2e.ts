@@ -71,7 +71,7 @@ test.describe('Proposed date picker', () => {
     await editPage.proposedDateTimeInput.fill('not-a-date');
     await editPage.addProposedDateButton.click();
     await expect(page.getByRole('alert')
-      .filter({hasText: 'Please provide a valid date and time'}))
+      .filter({hasText: 'Enter the date and time as MM/DD/YYYY hh:mm am'}))
       .toBeVisible();
 
     await editPage.pickerButton.click();

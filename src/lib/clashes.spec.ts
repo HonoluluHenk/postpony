@@ -206,6 +206,24 @@ describe('computeClashes', () => {
       ]);
   });
 
+  test('counts a game without a time on the same day as a possible clash at any time of day', () => {
+    const proposedDates = [
+      aProposedDate({id: 'morning', dateTimeRange: {start: '2026-09-05T08:00', end: '2026-09-05T08:00'}}),
+      aProposedDate({id: 'evening', dateTimeRange: {start: '2026-09-05T20:00', end: '2026-09-05T20:00'}}),
+      aProposedDate({id: 'next-day', dateTimeRange: {start: '2026-09-06T00:30', end: '2026-09-06T00:30'}}),
+    ];
+    const untimed: Match = {day: 'Sa.', date: '05.09.2026', homeTeam: HOME, guestTeam: 'Port'};
+
+    const clashes = computeClashes(proposedDates, [untimed], [], originalMatch);
+
+    expect(clashes)
+      .toEqual({
+        'morning': {home: [{opponent: 'Port', start: '2026-09-05'}], away: []},
+        'evening': {home: [{opponent: 'Port', start: '2026-09-05'}], away: []},
+        'next-day': {home: [], away: []},
+      });
+  });
+
   test('yields empty clash sets for empty schedules, keyed per proposed date', () => {
     const proposedDates = [
       aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-05T18:00', end: '2026-09-05T18:00'}}),

@@ -128,7 +128,7 @@ test.describe('Postponement Editing', () => {
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
-    await editPage.addProposedDate('2027-01-25T18:30');
+    await editPage.addProposedDate('2027-01-26T18:30');
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
@@ -217,7 +217,7 @@ test.describe('Postponement Editing', () => {
     await editPage.addProposedDate('2027-01-11T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
-    await editPage.addProposedDate('2027-01-25T18:30');
+    await editPage.addProposedDate('2027-01-26T18:30');
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
 
@@ -284,7 +284,7 @@ test.describe('Postponement Editing', () => {
     const {session} = await EditPage.createSession(page, [
       '2027-01-11T20:00',
       '2027-01-18T20:00',
-      '2027-01-25T20:00',
+      '2027-01-26T20:00',
       '2027-02-01T20:00',
     ]);
     const editPage = new EditPage(page);
@@ -338,7 +338,7 @@ test.describe('Postponement Editing', () => {
       .toHaveAccessibleName('Reduced strength (1)');
     await expect(editPage.groupHeads.nth(3))
       .toHaveAccessibleName('Not playable (1)');
-    const notPlayableDate = editPage.proposedDateRows.filter({hasText: 'January 25'});
+    const notPlayableDate = editPage.proposedDateRows.filter({hasText: 'January 26'});
     await expect(notPlayableDate)
       .toHaveCount(1);
     await expect(notPlayableDate)
@@ -348,19 +348,19 @@ test.describe('Postponement Editing', () => {
     await expect(notPlayableDate)
       .toBeVisible();
     // January 18 (three firm Yes) leads, then January 11 (two Yes + one if-necessary),
-    // February 1 (two available) and January 25 (one available).
+    // February 1 (two available) and January 26 (one available).
     await expect(editPage.proposedDateDisplays())
       .resolves
       .toEqual([
         expect.stringContaining('January 18 2027'),
         expect.stringContaining('January 11 2027'),
         expect.stringContaining('February 1 2027'),
-        expect.stringContaining('January 25 2027'),
+        expect.stringContaining('January 26 2027'),
       ]);
 
     // A mutation (adding a date) recovers the sort from the current URL, and the
     // new unvoted date joins Not playable.
-    await editPage.addProposedDate('2027-02-08T20:00');
+    await editPage.addProposedDate('2027-02-09T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(5);
     await expect(editPage.sortRadio('Availability'))
@@ -490,7 +490,7 @@ test.describe('Postponement Editing', () => {
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
 
-    await editPage.addProposedDate('2027-01-25T18:30');
+    await editPage.addProposedDate('2027-01-26T18:30');
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
@@ -640,7 +640,7 @@ test.describe('Postponement Editing', () => {
 
     // A new date added after the reopen is votable too — dates start votable
     // for both teams and the organizer may close specific ones.
-    await editPage.addProposedDate('2027-01-25T18:30');
+    await editPage.addProposedDate('2027-01-26T18:30');
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
     await expect(editPage.hideButton(1))
@@ -655,7 +655,7 @@ test.describe('Postponement Editing', () => {
     await editPage.addProposedDate('2027-01-11T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
-    await editPage.addProposedDate('2027-01-25T18:30');
+    await editPage.addProposedDate('2027-01-26T18:30');
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
 

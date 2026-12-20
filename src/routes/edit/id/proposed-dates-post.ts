@@ -22,6 +22,7 @@ import {
   parseLocaleTimeOnly,
 } from '../../../lib/temporal-utils';
 import { defaultVenueNumber } from '../../../lib/venues';
+import { inputHint, localeConfig } from '../../../locales';
 import { dayLine, FALLBACK_VENUE_COUNT } from './proposed-dates-section';
 import { addFormDefaults, type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
@@ -113,16 +114,21 @@ interface TupleOutput {
   proposedDateTime?: undefined;
 }
 
+/** The invalid date-time message names the format to type, e.g. "Enter the date and time as TT.MM.JJJJ HH:mm". */
+function invalidDateTimeMessage(app: App): string {
+  return app.t('proposed_date_time_invalid', {format: inputHint(app.locale)});
+}
+
 /**
  * Shared From/To date-only field schema: required, parsed under the rendering
  * locale so `dd.MM.yyyy` (CH) or `MM/dd/yyyy` (en-US) submissions are
  * deterministic (ADR-0016). An empty value is a required error surfaced on the
- * offending field; a non-empty value that fails the locale grammar keeps the
- * generic invalid-datetime message. The transformed output is the ISO date.
+ * offending field; a non-empty value that fails the locale grammar names the
+ * date format to type. The transformed output is the ISO date.
  */
 function dateOnlyFieldSchema(app: App): v.BaseSchema<unknown, string, v.BaseIssue<unknown>> {
   const requiredMsg = app.t('proposed_dates_generate_date_required');
-  const invalidMsg = app.t('proposed_date_time_invalid');
+  const invalidMsg = app.t('proposed_date_invalid', {format: localeConfig(app.locale).dateHint});
   return v.pipe(
     v.string(requiredMsg),
     // Required: an empty (or missing) value is a required error. Guarded so
@@ -164,7 +170,7 @@ function buildTupleSchema(
   venues: readonly Venue[],
 ): v.BaseSchema<unknown, TupleOutput, v.BaseIssue<unknown>> {
   return v.object({
-    generate: v.literal(TUPLE_DISCRIMINATOR, app.t('proposed_date_time_invalid')),
+    generate: v.literal(TUPLE_DISCRIMINATOR, invalidDateTimeMessage(app)),
     'time[]': v.array(v.string()),
     'venueOccupancyLimit[]': v.optional(v.pipe(
       v.array(v.pipe(
@@ -183,7 +189,7 @@ function buildTupleSchema(
     // field is explicitly rejected. The schema encodes it via the `never`
     // output type — passing `proposedDateTime` makes the parse fail before
     // any persistence happens.
-    proposedDateTime: v.optional(v.never(app.t('proposed_date_time_invalid'))),
+    proposedDateTime: v.optional(v.never(invalidDateTimeMessage(app))),
   });
 }
 
@@ -197,7 +203,7 @@ function buildSingleDateSchema(
     proposedDateTime: v.pipe(
       v.string(),
       v.check((val: string): boolean => parseLocaleDateTime(val, app.locale) !==
-        undefined, app.t('proposed_date_time_invalid')),
+        undefined, invalidDateTimeMessage(app)),
       // Today or later, like the generator's From; an unparseable value already failed above.
       v.check((val: string): boolean => {
         const parsed = parseLocaleDateTime(val, app.locale);
@@ -283,7 +289,7 @@ function handleTupleSubmit(
             venueOccupancyLimits: rawVenueOccupancyLimits,
             generatorError: onlyRangeErrors ? undefined : errors.fields['venueOccupancyLimit[]'] ??
               errors.fields['venueNumber'] ?? errors.global ?? errors.fields['generate'] ??
-              app.t('proposed_date_time_invalid'),
+              invalidDateTimeMessage(app),
             generatorFromError: errors.fields['fromDate'],
             generatorToError: errors.fields['toDate'],
             fromDate: typeof values['fromDate'] === 'string' ? values['fromDate'] : '',
@@ -303,7 +309,7 @@ function handleTupleSubmit(
         // security guard against a hand-crafted oversized time[] array.
         if (app.isPartial) {
           return renderAddDates(app, session, {
-            generatorError: app.t('proposed_date_time_invalid'),
+            generatorError: invalidDateTimeMessage(app),
             fromDate: fromDateToken,
             toDate: toDateToken,
             venueOccupancyLimits: rawVenueOccupancyLimits,
@@ -483,7 +489,7 @@ function handleSingleSubmit(
       const parsed = parseLocaleDateTime(proposedDateTime, locale);
       // ponytail: the schema's `check` predicate already guarantees `parsed` is defined.
       // Use ?-chained parse so the lint ban on non-null assertions stays clean.
-      const parsedOrFail = parsed ?? app.failure(app.t('proposed_date_time_invalid'));
+      const parsedOrFail = parsed ?? app.failure(invalidDateTimeMessage(app));
       const proposed = proposeDateOrFail(app, rules, session, parsedOrFail.toString(), venueNumber);
       const updated = await withClashCheck(proposed.session, [proposed.proposedDate.id]);
 

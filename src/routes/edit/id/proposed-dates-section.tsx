@@ -1,5 +1,5 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
-import { type DateClashes, isDateClashing } from '../../../lib/clashes';
+import { type Clash, type DateClashes, isDateClashing } from '../../../lib/clashes';
 import type {
   MatchFormat,
   PostponementStatus,
@@ -10,7 +10,7 @@ import type {
   VoteTallyItem,
 } from '../../../lib/models';
 import { formatLocalizedDateTime, isoHasTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
-import type { VenueOccupancy } from '../../../lib/venue-occupancy';
+import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
@@ -224,11 +224,30 @@ export function datePartsLine(iso: string, locale: AppLocale): string {
     .join(' ');
 }
 
-/** A scraped game's start time for a Clash or Venue Occupancy line; a game click-tt has no time for yet (an ISO date alone) is "time not set", not midnight. */
-export function gameStartTime(iso: string, locale: AppLocale, t: TranslateFn): string {
-  return isoHasTime(iso)
-         ? formatLocalizedDateTime(parseIsoToPlainDateTime(iso), locale, {timeStyle: 'short'})
-         : t('time_not_set');
+/** A scraped game's Clash line, e.g. "8:00 PM vs Port"; a game click-tt has no time for yet (an ISO date alone) ends with "time not set" instead of a made-up midnight. */
+export function gameLine(game: Clash, locale: AppLocale, t: TranslateFn): string {
+  return isoHasTime(game.start)
+         ? t('game_line', {time: shortTime(game.start, locale), opponent: game.opponent})
+         : t('game_line_untimed', {opponent: game.opponent});
+}
+
+/** A Venue Occupancy match line, naming the club team that plays it when the snapshot recorded it. */
+function venueMatchLine(match: VenueMatch, locale: AppLocale, t: TranslateFn): string {
+  if (match.homeTeam === undefined) {
+    // Snapshot stored before the home team was recorded.
+    return gameLine(match, locale, t);
+  }
+  return isoHasTime(match.start)
+         ? t('venue_occupancy_match_teams', {
+      time: shortTime(match.start, locale),
+      homeTeam: match.homeTeam,
+      opponent: match.opponent,
+    })
+         : t('venue_occupancy_match_teams_untimed', {homeTeam: match.homeTeam, opponent: match.opponent});
+}
+
+function shortTime(isoDateTime: string, locale: AppLocale): string {
+  return formatLocalizedDateTime(parseIsoToPlainDateTime(isoDateTime), locale, {timeStyle: 'short'});
 }
 
 /** A day without its time in the page's one date format, e.g. "Sa September 26 2026". */
@@ -260,19 +279,18 @@ function DateChips(props: {
   locale: AppLocale
 }): JSX.Element | null {
   const {row, t, locale} = props;
-  const localTime = (start: string): string => gameStartTime(start, locale, t);
   const chips: JSX.Element[] = [];
   if (row.clashes === undefined) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
   } else {
     for (const clash of row.clashes.home) {
       chips.push(<span class="chip chip--error">
-        {t('clash_line_home', {time: localTime(clash.start), opponent: clash.opponent})}
+        {t('clash_line_home', {game: gameLine(clash, locale, t)})}
       </span>);
     }
     for (const clash of row.clashes.away) {
       chips.push(<span class="chip chip--error">
-        {t('clash_line_away', {time: localTime(clash.start), opponent: clash.opponent})}
+        {t('clash_line_away', {game: gameLine(clash, locale, t)})}
       </span>);
     }
   }
@@ -292,14 +310,7 @@ function DateChips(props: {
         <ul class="occupancy-matches-list" aria-label={t('venue_occupancy_matches_title')}>
           {row.venueOccupancy.matches.map((match) => (
             <li>
-              {match.homeTeam === undefined
-                // Snapshot stored before the home team was recorded.
-               ? t('venue_occupancy_match', {time: localTime(match.start), opponent: match.opponent})
-               : t('venue_occupancy_match_teams', {
-                  time: localTime(match.start),
-                  homeTeam: match.homeTeam,
-                  opponent: match.opponent,
-                })}
+              {venueMatchLine(match, locale, t)}
             </li>
           ))}
         </ul>

@@ -252,20 +252,46 @@ describe('ProposedDates check chips', () => {
                  + 'Venue occupancy: 1 other home match at this venue');
   });
 
-  it('names a game without a time (click-tt shows 00:00) "time not set", not midnight', () => {
+  it('ends a game without a time (click-tt shows 00:00) with "time not set", not midnight', () => {
     const session = buildSession({
       proposedDates: [at('pd-untimed', '01', {
-        clashes: {home: [{opponent: 'Burgdorf', start: '2026-09-01'}], away: []},
-        venueOccupancyLimit: 1,
-        venueOccupancy: {count: 1, matches: [{homeTeam: 'Thun', opponent: 'Köniz II', start: '2026-09-01'}]},
+        clashes: {home: [{opponent: 'Burgdorf', start: '2026-09-01'}], away: [{opponent: 'Port', start: '2026-09-01'}]},
+        venueOccupancyLimit: 2,
+        venueOccupancy: {
+          count: 2,
+          matches: [
+            {homeTeam: 'Thun', opponent: 'Köniz II', start: '2026-09-01'},
+            {opponent: 'Bern', start: '2026-09-01'}, // snapshot without the home team
+          ],
+        },
       })],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
-      .toContain('Team schedule clash (home): time not set vs Burgdorf</span>');
+      .toContain('Team schedule clash (home): vs Burgdorf, time not set</span>');
     expect(html)
-      .toContain('<li>time not set Thun vs Köniz II</li>');
+      .toContain('Team schedule clash (away): vs Port, time not set</span>');
+    expect(html)
+      .toContain('<li>Thun vs Köniz II, time not set</li>');
+    expect(html)
+      .toContain('<li>vs Bern, time not set</li>');
+  });
+
+  it('ends a German game without a time with "Zeit noch offen"', () => {
+    const session = buildSession({
+      proposedDates: [at('pd-untimed', '01', {
+        clashes: {home: [{opponent: 'Burgdorf', start: '2026-09-01'}], away: []},
+      })],
+    });
+    const html = renderToString(ProposedDates({
+      ...railProps(session),
+      t: (key: TranslationKeys, params?: Record<string, string>): string => getTranslation('de-CH', key, params),
+      locale: 'de-CH',
+    }));
+
+    expect(html)
+      .toContain('Überschneidung im Team-Spielplan (Heim): gegen Burgdorf, Zeit noch offen</span>');
   });
 
   it('makes the occupancy chip at the limit the closed summary of the conflicting matches', () => {

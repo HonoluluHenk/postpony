@@ -902,7 +902,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
-        .toContain('Please provide a valid date and time');
+        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     test('tuple branch anchor missing: uses today-based window and shows success toast', async () => {
@@ -1025,7 +1025,7 @@ describe('edit handlers', () => {
       // The error sits at the From field only, not repeated as a form-level message.
       expect(html)
         .not
-        .toContain('Please provide a valid date and time');
+        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     test('tuple branch empty To: required message on the To field, no Proposed Dates added', async () => {
@@ -1197,7 +1197,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates)
         .toHaveLength(0);
       expect(html)
-        .toContain('Please provide a valid date and time');
+        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     test('rogue POST combining tuple branch and proposedDateTime: rejected with 400, no store write', async () => {
@@ -1223,7 +1223,7 @@ describe('edit handlers', () => {
       expect(stored?.status)
         .toBe('Draft');
       expect(html)
-        .toContain('Please provide a valid date and time');
+        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     describe('schedule clash check', () => {
@@ -2032,6 +2032,46 @@ describe('edit handlers', () => {
       expect(html)
         .not
         .toContain('id="clipboard-status"');
+    });
+
+    test.each([
+      ['en-US', 'Enter the date and time as MM/DD/YYYY hh:mm am'],
+      ['de-CH', 'Gib Datum und Uhrzeit als TT.MM.JJJJ HH:mm ein'],
+    ] as const)('proposed dates: an invalid datetime names the expected format (%s)', async (locale, message) => {
+      const session = seedSession();
+      const app = editApp({
+        params: {id: session.id},
+        headers: partialHeaders,
+        body: {proposedDateTime: 'not-a-date'},
+        locale,
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleEditProposedDatesPost(app)).text();
+
+      expect(html)
+        .toContain(`>${message}</`);
+    });
+
+    test.each([
+      ['en-US', 'Enter the date as MM/DD/YYYY'],
+      ['de-CH', 'Gib das Datum als TT.MM.JJJJ ein'],
+    ] as const)('proposed dates: an invalid generator From date names the date format (%s)', async (locale, message) => {
+      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00', status: 'Draft'});
+      const app = editApp({
+        params: {id: session.id},
+        headers: partialHeaders,
+        body: {generate: 'tuple', 'time[]': ['', '', '', '', '', '', ''], fromDate: 'not-a-date', toDate: 'not-a-date'},
+        locale,
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleEditProposedDatesPost(app)).text();
+
+      expect(html)
+        .toContain('id="fromDate-error"');
+      expect(html)
+        .toContain(`>${message}</span>`);
     });
   });
 

@@ -43,7 +43,7 @@ test.describe('Semantic structure', () => {
   });
 
   test('edit page with votes', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00', '2027-01-25T18:30']);
+    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00', '2027-01-26T18:30']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);

@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { Match } from './click-tt-scraper';
 import type { Postponement, ProposedDate, Team } from './models';
 import { canChangeDatesAndPlayers, PostponementRules } from './postponement';
-import { parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
+import { isoHasTime, parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
 import type { VenueOccupancyByProposedDate } from './venue-occupancy';
 
 /**
@@ -14,7 +14,7 @@ export const CLASH_BUFFER_HOURS = 2;
 
 export interface Clash {
   opponent: string;
-  start: string; // ISO-normalized via parseClickTtDateTime: the ISO date alone when click-tt has no time yet (counted at midnight)
+  start: string; // ISO-normalized via parseClickTtDateTime: the ISO date alone when click-tt has no time yet (a possible Clash all day)
 }
 
 export interface OriginalMatchIdentity {
@@ -41,7 +41,7 @@ export interface BufferedWindow {
   upper: Temporal.PlainDateTime;
 }
 
-/** A scraped Match whose start falls inside a Proposed Date's buffered window. */
+/** A scraped Match near a Proposed Date: inside its buffered window, or untimed on its day. */
 export interface WindowedGame {
   match: Match;
   start: string;
@@ -62,17 +62,24 @@ export function bufferedWindow(dateTimeRange: ProposedDate['dateTimeRange']): Bu
 }
 
 /**
- * The shared buffered-window scan: the scraped games whose start falls inside
+ * The shared scan behind the clash and venue-occupancy checks, so their rules
+ * never drift: a timed game counts when its start falls inside
  * `[proposedStart − CLASH_BUFFER_HOURS, proposedEnd + CLASH_BUFFER_HOURS]`,
- * inclusive at the edges, each paired with its ISO-normalized start. A game with
- * no parsable date/time is skipped. Used by both the clash and venue-occupancy
- * checks so the window edges never drift between them.
+ * inclusive at the edges; a game click-tt has no time for yet counts on every
+ * day the range touches, whatever the time of day, since the app can't know
+ * when it starts and must not call the date clear. Each game is paired with its
+ * ISO-normalized start (the date alone when untimed). A game with no parsable
+ * date is skipped.
  */
-export function gamesInBufferedWindow(
+export function gamesAroundProposedDate(
   dateTimeRange: ProposedDate['dateTimeRange'],
   games: readonly Match[],
 ): WindowedGame[] {
   const {lower, upper} = bufferedWindow(dateTimeRange);
+  const firstDay = parseIsoToPlainDateTime(dateTimeRange.start)
+    .toPlainDate();
+  const lastDay = parseIsoToPlainDateTime(dateTimeRange.end)
+    .toPlainDate();
 
   const windowed: WindowedGame[] = [];
   for (const game of games) {
@@ -80,10 +87,7 @@ export function gamesInBufferedWindow(
     if (!start) {
       continue;
     }
-    const startTime = parseIsoToPlainDateTime(start);
-    if (Temporal.PlainDateTime.compare(startTime, lower) < 0
-      || Temporal.PlainDateTime.compare(startTime, upper) > 0)
-    {
+    if (isoHasTime(start) ? !isWithinWindow(start, lower, upper) : !isWithinDays(start, firstDay, lastDay)) {
       continue;
     }
     windowed.push({match: game, start});
@@ -91,14 +95,25 @@ export function gamesInBufferedWindow(
   return windowed;
 }
 
+function isWithinWindow(isoDateTime: string, lower: Temporal.PlainDateTime, upper: Temporal.PlainDateTime): boolean {
+  const start = parseIsoToPlainDateTime(isoDateTime);
+  return Temporal.PlainDateTime.compare(start, lower) >= 0 && Temporal.PlainDateTime.compare(start, upper) <= 0;
+}
+
+function isWithinDays(isoDate: string, firstDay: Temporal.PlainDate, lastDay: Temporal.PlainDate): boolean {
+  const day = Temporal.PlainDate.from(isoDate);
+  return Temporal.PlainDate.compare(day, firstDay) >= 0 && Temporal.PlainDate.compare(day, lastDay) <= 0;
+}
+
 /**
  * Computes the Clashes of every Proposed Date against both teams' scraped
  * schedules, keyed by Proposed Date id. A game clashes when its start falls
  * within `[proposedStart - CLASH_BUFFER_HOURS, proposedEnd + CLASH_BUFFER_HOURS]`,
- * inclusive at the edges. The postponed match (same date plus home/guest names)
- * is excluded from both schedules before evaluation. A game listed on both team
- * pages appears on both sides; a hand-entered match (no identity) excludes
- * nothing.
+ * inclusive at the edges; a game without a time clashes with every Proposed
+ * Date on its day (`gamesAroundProposedDate`). The postponed match (same date
+ * plus home/guest names) is excluded from both schedules before evaluation. A
+ * game listed on both team pages appears on both sides; a hand-entered match
+ * (no identity) excludes nothing.
  */
 export function computeClashes(
   proposedDates: ProposedDate[],
@@ -124,7 +139,7 @@ function clashesInRange(
   games: Match[],
   sideName: string | undefined,
 ): Clash[] {
-  return gamesInBufferedWindow(dateTimeRange, games)
+  return gamesAroundProposedDate(dateTimeRange, games)
     .map(({match, start}) => ({opponent: opponentOf(match, sideName), start}));
 }
 

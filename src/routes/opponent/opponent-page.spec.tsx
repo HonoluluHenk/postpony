@@ -250,7 +250,7 @@ describe('OpponentPage row-level labels', () => {
       .toContain('aria-label="No other games:');
   });
 
-  it('names an own clash without a time "time not set", not midnight', () => {
+  it('ends an own clash without a time with "time not set", not midnight (en and de)', () => {
     const dates: OpponentDateItem[] = [
       {
         id: 'pd-untimed',
@@ -265,9 +265,12 @@ describe('OpponentPage row-level labels', () => {
       },
     ];
     const html = renderToString(OpponentPage(pageProps(clashingSession(), 'en-US', {dates})));
+    const htmlDe = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH', {dates})));
 
     expect(html)
-      .toContain('time not set vs Own Opp');
+      .toContain('>vs Own Opp, time not set</span>');
+    expect(htmlDe)
+      .toContain('>gegen Own Opp, Zeit noch offen</span>');
   });
 
   it('judges the row on the opponent side only when both sides clash', () => {

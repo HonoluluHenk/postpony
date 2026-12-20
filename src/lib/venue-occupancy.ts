@@ -1,4 +1,4 @@
-import { gamesInBufferedWindow, isOriginalMatch } from './clashes';
+import { gamesAroundProposedDate, isOriginalMatch } from './clashes';
 import type { Clash, OriginalMatchIdentity } from './clashes';
 import type { Match } from './click-tt-scraper';
 import type { ProposedDate } from './models';
@@ -10,8 +10,9 @@ import { defaultVenueNumber } from './venues';
  * meetings and pass the rows in. A home Match occupies the date's venue when
  * its `venueNumber` matches the date's venue (default 1) and its start falls
  * within `[proposedStart − CLASH_BUFFER_HOURS, proposedEnd + CLASH_BUFFER_HOURS]`,
- * the same window as clash checks. The postponed Match is excluded and
- * venue-less Matches are skipped (never guessed as venue 1).
+ * the same window as clash checks; a home Match without a time occupies the
+ * venue for every Proposed Date on its day, like a Clash. The postponed Match
+ * is excluded and venue-less Matches are skipped (never guessed as venue 1).
  */
 export interface VenueOccupancy {
   count: number;
@@ -36,7 +37,7 @@ export function computeVenueOccupancy(
   for (const proposedDate of proposedDates) {
     const venue = defaultVenueNumber(proposedDate.venueNumber);
 
-    const matches: VenueMatch[] = gamesInBufferedWindow(proposedDate.dateTimeRange, games)
+    const matches: VenueMatch[] = gamesAroundProposedDate(proposedDate.dateTimeRange, games)
       .filter(({match}) => match.venueNumber === venue)
       .map(({match, start}) => ({homeTeam: match.homeTeam, opponent: match.guestTeam, start}));
     result[proposedDate.id] = {count: matches.length, matches};

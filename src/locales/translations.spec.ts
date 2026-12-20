@@ -70,9 +70,9 @@ describe('translations registry', () => {
         .toBe('Team schedule: not checked');
       expect(getTranslation('de-CH', 'clash_check_not_checked'))
         .toBe('Team-Spielplan: nicht geprüft');
-      expect(getTranslation('en-US', 'clash_line_home', {time: '7:30 PM', opponent: 'Burgdorf'}))
+      expect(getTranslation('en-US', 'clash_line_home', {game: '7:30 PM vs Burgdorf'}))
         .toBe('Team schedule clash (home): 7:30 PM vs Burgdorf');
-      expect(getTranslation('de-CH', 'clash_line_home', {time: '19:30', opponent: 'Burgdorf'}))
+      expect(getTranslation('de-CH', 'clash_line_home', {game: '19:30 gegen Burgdorf'}))
         .toBe('Überschneidung im Team-Spielplan (Heim): 19:30 gegen Burgdorf');
       expect(getTranslation('en-US', 'venue_occupancy_not_checked'))
         .toBe('Venue occupancy: not checked');
