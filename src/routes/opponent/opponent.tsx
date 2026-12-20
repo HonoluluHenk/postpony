@@ -2,11 +2,12 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement } from '../../lib/models';
-import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
+import { canChangeDatesAndPlayers, matchUpLine, opponentTeam, storedTeamName } from '../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
 import { type AppLocale, type TranslateFn, weekdayLabels } from '../../locales';
+import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
-import { pageLayout } from '../layouts/main';
+import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
 import {
   type AvailabilityBand,
@@ -142,10 +143,19 @@ function DateActions(props: {
 
 export function OpponentPage(props: OpponentPageProps): JSX.Element {
   const title = props.title ?? props.t('opponent_title');
-  const confirmed = props.session.status === 'Confirmed';
+  const {session} = props;
+  const confirmed = session.status === 'Confirmed';
+  // Confirmed leads with the result, as on the Organizer page: the confirmed date is the h1, the match-up the line beneath.
+  const confirmedDate = confirmed ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId) : undefined;
 
   const content = (
     <>
+      {confirmedDate ? (
+        <header class="edit-head opponent-head">
+          <h1>{datePartsLine(confirmedDate.dateTimeRange.start, props.locale)}</h1>
+          <p class="edit-head-matchup">{matchUpLine(session.homeTeam ?? '', session.guestTeam ?? '')}</p>
+        </header>
+      ) : null}
       <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
       <WorkflowInstructions
         id="opponent-workflow"
@@ -167,7 +177,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, title, props.globalError, props.opponentTeamName);
+  return pageLayout(props, content, title, props.globalError, confirmedDate ? HEADING_IN_CONTENT : props.opponentTeamName);
 }
 
 /**

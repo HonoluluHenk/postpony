@@ -139,6 +139,32 @@ test.describe('Opponent Captain', () => {
       .toBeAccessible();
   });
 
+  // User decision (ticket 19): in Confirmed the page leads with the result, like the Organizer page.
+  test('leads with the confirmed date as the page heading once confirmed', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2026-10-10T18:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    // While voting the heading is the own team's name.
+    await expect(page.getByRole('heading', {level: 1, name: 'Thun', exact: true}))
+      .toBeVisible();
+    await opponentPage.toggleAccepted(0);
+    await editPage.goto(session.editUrl);
+    await editPage.confirmDate(0);
+    await expect(editPage.status)
+      .toHaveText('Status: Confirmed');
+
+    await opponentPage.goto(session.opponentCaptainHref);
+
+    await expect(page.getByRole('heading', {level: 1}))
+      .toHaveCount(1);
+    await expect(page.getByRole('heading', {level: 1, name: 'Sa October 10 6:00 PM 2026', exact: true}))
+      .toBeVisible();
+    await expect(page.getByText('Ostermundigen vs Thun', {exact: true}))
+      .toBeVisible();
+    await expect(page)
+      .toBeAccessible();
+  });
+
   test('sorts the proposed dates by availability and keeps the sort across a mutation', async ({page}) => {
     const {session} = await EditPage.createSession(page, [
       '2026-03-05T20:00',
