@@ -13,6 +13,7 @@ import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/t
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
+import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
   type AvailabilityBand,
@@ -768,26 +769,16 @@ function VotingDates(props: EditGridProps): JSX.Element {
   );
 }
 
-/**
- * Confirmed: the other dates are history in a closed disclosure, by date
- * (no sort, no checks, no actions); none when only the confirmed date exists.
- * The export moved to the page's main action.
- */
-function ConfirmedHistory(props: EditGridProps): JSX.Element | null {
-  const confirmedId = confirmedRow(props)?.id;
-  const otherDates = props.proposedDates.filter((row) => row.id !== confirmedId);
-  if (otherDates.length === 0) {
-    return null;
-  }
+/** Confirmed: the other dates as history, by date (no sort, no checks, no actions); the export moved to the page's main action. */
+function OrganizerConfirmedHistory(props: EditGridProps): JSX.Element | null {
   return (
-    <details id="proposed-dates-management" class="edit-section dates-list">
-      <summary><h2>{props.t('other_proposed_dates')}</h2></summary>
-      <DateGroups {...props} rows={otherDates} sort="date" confirmed={true}/>
-    </details>
+    <ConfirmedHistory id="proposed-dates-management" t={props.t} rows={props.proposedDates}
+                      confirmedId={confirmedRow(props)?.id}
+                      renderRows={(rows) => <DateGroups {...props} rows={rows} sort="date" confirmed={true}/>}/>
   );
 }
 
 /** The Proposed Dates: the voting list, or the history once Confirmed. */
 export function ProposedDates(props: EditGridProps): JSX.Element | null {
-  return props.status === 'Confirmed' ? <ConfirmedHistory {...props}/> : <VotingDates {...props}/>;
+  return props.status === 'Confirmed' ? <OrganizerConfirmedHistory {...props}/> : <VotingDates {...props}/>;
 }

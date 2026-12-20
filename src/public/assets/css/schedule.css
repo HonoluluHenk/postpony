@@ -67,6 +67,11 @@
     margin-block-end: var(--space-4);
   }
 
+  /* Confirmed opponent page: the Organizer's grid gap alone spaces the blocks. */
+  .edit-grid.opponent-grid > * {
+    margin-block: 0;
+  }
+
   .edit-head-meta {
     display: flex;
     flex-wrap: wrap;
@@ -1178,16 +1183,6 @@
   @media (max-width: 992px) {
     .date-cell {
       flex-wrap: wrap;
-    }
-
-    /* The opponent page drops the year on phones; the Organizer page keeps
-       its one date format (the head shows the year too). */
-    .date-year {
-      display: none;
-    }
-
-    .organizer-page .date-year {
-      display: inline;
     }
   }
 

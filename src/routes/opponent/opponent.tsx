@@ -4,11 +4,12 @@ import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement, ProposedDate } from '../../lib/models';
 import { canChangeDatesAndPlayers, matchUpLine, opponentTeam, storedTeamName } from '../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
-import { type AppLocale, type TranslateFn, weekdayLabels } from '../../locales';
-import { datePartsLine } from '../edit/id/proposed-dates-section';
+import type { AppLocale, TranslateFn } from '../../locales';
+import { dateParts, datePartsLine } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
+import { ConfirmedHistory } from '../partials/confirmed-history';
 import {
   type AvailabilityBand,
   type DateSort,
@@ -173,30 +174,43 @@ export function OpponentHead(props: { session: Postponement; locale: AppLocale; 
   ) : <span id="opponent-head" hidden hx-swap-oob={oob}/>;
 }
 
+/**
+ * The Opponent Captain's "How it works": open with the steps while voting,
+ * closed on the confirmed note once Confirmed. Partials re-send it out of band
+ * (ui.js re-applies a stored open/closed choice), so a confirm by the Organizer
+ * in another tab never leaves the Voting steps listed.
+ */
+export function OpponentWorkflowInstructions(props: { session: Postponement; t: TranslateFn; isOob?: boolean }): JSX.Element {
+  const confirmed = props.session.status === 'Confirmed';
+  return (
+    <WorkflowInstructions
+      id="opponent-workflow"
+      storageKey="postpony-workflow-opponent"
+      open={!confirmed}
+      heading={props.t('workflow_heading')}
+      steps={[
+        props.t('workflow_opponent_step1'),
+        props.t('workflow_opponent_step2'),
+        props.t('workflow_opponent_step3'),
+        props.t('workflow_opponent_step4'),
+      ]}
+      tip={props.t('workflow_sort_tip', {
+        playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
+      })}
+      confirmedNote={confirmed ? props.t('workflow_opponent_confirmed') : undefined}
+      isOob={props.isOob}
+    />
+  );
+}
+
 export function OpponentPage(props: OpponentPageProps): JSX.Element {
   const title = props.title ?? props.t('opponent_title');
-  const confirmed = props.session.status === 'Confirmed';
 
   const content = (
     <>
       <OpponentHead session={props.session} locale={props.locale}/>
       <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
-      <WorkflowInstructions
-        id="opponent-workflow"
-        storageKey="postpony-workflow-opponent"
-        open={!confirmed}
-        heading={props.t('workflow_heading')}
-        steps={[
-          props.t('workflow_opponent_step1'),
-          props.t('workflow_opponent_step2'),
-          props.t('workflow_opponent_step3'),
-          props.t('workflow_opponent_step4'),
-        ]}
-        tip={props.t('workflow_sort_tip', {
-          playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
-        })}
-        confirmedNote={confirmed ? props.t('workflow_opponent_confirmed') : undefined}
-      />
+      <OpponentWorkflowInstructions session={props.session} t={props.t}/>
       <OpponentView {...props}/>
     </>
   );
@@ -210,11 +224,6 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
  * target and never nests.
  */
 export function OpponentView(props: OpponentPageProps): JSX.Element {
-  const rows = sortedRows(props.dates);
-  const groups = props.sort === 'availability'
-                 ? groupByAvailabilityBands(rows, props.availabilityBands, props.t)
-                 : groupByWeek(rows, props.locale, props.t);
-
   const team = opponentTeam(props.session);
   const teamName = storedTeamName(props.session, team);
   const inviteHref = `${props.baseUrl}/join/${props.session.id}/${team}?token=${
@@ -227,12 +236,14 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
   const changesOpen = canChangeDatesAndPlayers(props.session.status);
 
   return (
-    <div id="opponent-view">
+    // Confirmed: the Organizer page's column rhythm between the blocks (its grid gap).
+    <div id="opponent-view" class={changesOpen ? undefined : 'edit-grid opponent-grid'}>
       <div class="side-block">
         <StatusChip status={props.session.status} t={props.t}/>
       </div>
 
-      <section id="opponent-roster">
+      {/* Confirmed: the Organizer page's section heading size, so the date h1 leads the page as it does there. */}
+      <section id="opponent-roster" class={changesOpen ? undefined : 'edit-section'}>
         <h2>{props.t('opponent_roster_heading')}</h2>
         <ul class="list" aria-label={props.t('opponent_roster_heading')}>
           {props.players.map((player) => (
@@ -283,78 +294,93 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
         ) : null}
       </section>
 
-      <section id="opponent-dates">
-        <h2>{props.t('proposed_dates_management')}</h2>
-        <div class="row wrap mt-2">
-          {props.refreshCheckable && props.dates.length > 0 ? (
-            <div class="refresh-check-tooltip">
-              <button
-                type="button"
-                class="button border no-margin"
-                hx-post={withOpponentPassword(`/opponent/${props.session.id}/refresh-clashes`, props.opponentCaptainPassword)}
-                hx-target="#opponent-view"
-                aria-describedby="opponent-refresh-clash-tooltip"
-              >
-                <i aria-hidden="true">refresh</i>
-                {props.t('clash_check_refresh')}
-              </button>
-              <span class="tooltip" role="tooltip" id="opponent-refresh-clash-tooltip">
-                {props.t('clash_check_refresh_tooltip')}
-              </span>
-            </div>
-          ) : null}
-        </div>
-        {props.refreshError ? <p class="error mt-2" role="alert">{props.t('clash_check_refresh_failed')}</p> : null}
-        {props.dates.length > 1 ? <SortControl sort={props.sort} t={props.t}
-                                               selectUrl={withOpponentPassword(`/opponent/${props.session.id}`, props.opponentCaptainPassword)}
-                                               target="#opponent-view"/> : null}
-        {props.dates.length === 0 ? (
-          <p class="muted mt-2">{props.t('proposed_dates_none')}</p>
-        ) : (
-           groups.map((group) => (
-             <section key={group.key}>
-               <RailGroupHeading group={group} t={props.t} matchFormat={props.session.matchFormat}/>
-               {group.rows.map((date) => {
-                 const dt = parseIsoToPlainDateTime(date.dateTimeRange.start);
-                 const hasClashes = date.ownClashes !== undefined && date.ownClashes.length > 0;
-                 const isClean = date.ownClashes !== undefined && !hasClashes;
-                 const ariaLabel = hasClashes ? props.t('clash_row_label', {date: date.display}) : isClean
-                                                                                                   ? props.t('clash_row_clean_label', {date: date.display})
-                                                                                                   : undefined;
-                 return (
-                   <article key={date.id} class={`date-row${hasClashes ? ' clash-row' : ''}`}
-                            role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
-                     <div class="date-cell">
-                       <span class="date-day">{weekdayLabels[props.locale][dt.dayOfWeek - 1] ?? ''}</span>
-                       <span class="date-num">{formatLocalizedDateTime(dt, props.locale, {
-                         month: 'long',
-                         day: 'numeric',
-                       })}</span>
-                       <span class="date-time">{formatLocalizedDateTime(dt, props.locale, {timeStyle: 'short'})}</span>
-                       <span class="date-year">{dt.year}</span>
-                     </div>
-                     <div class="date-main">
-                       <OpponentDateChips date={date} t={props.t} locale={props.locale}/>
-                       <span class="team-tally">
-                          {props.t('opponent_team_votes', {team: props.opponentTeamName})}: {date.yes +
-                         date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
-                       </span>
-                       {changesOpen ? (
-                         <DateActions
-                           session={props.session}
-                           date={date}
-                           t={props.t}
-                           opponentCaptainPassword={props.opponentCaptainPassword}
-                         />
-                       ) : null}
-                     </div>
-                   </article>
-                 );
-               })}
-             </section>
-           ))
-         )}
-      </section>
+      {changesOpen ? (
+        <section id="opponent-dates">
+          <h2>{props.t('proposed_dates_management')}</h2>
+          <div class="row wrap mt-2">
+            {props.refreshCheckable && props.dates.length > 0 ? (
+              <div class="refresh-check-tooltip">
+                <button
+                  type="button"
+                  class="button border no-margin"
+                  hx-post={withOpponentPassword(`/opponent/${props.session.id}/refresh-clashes`, props.opponentCaptainPassword)}
+                  hx-target="#opponent-view"
+                  aria-describedby="opponent-refresh-clash-tooltip"
+                >
+                  <i aria-hidden="true">refresh</i>
+                  {props.t('clash_check_refresh')}
+                </button>
+                <span class="tooltip" role="tooltip" id="opponent-refresh-clash-tooltip">
+                  {props.t('clash_check_refresh_tooltip')}
+                </span>
+              </div>
+            ) : null}
+          </div>
+          {props.refreshError ? <p class="error mt-2" role="alert">{props.t('clash_check_refresh_failed')}</p> : null}
+          {props.dates.length > 1 ? <SortControl sort={props.sort} t={props.t}
+                                                 selectUrl={withOpponentPassword(`/opponent/${props.session.id}`, props.opponentCaptainPassword)}
+                                                 target="#opponent-view"/> : null}
+          {props.dates.length === 0
+           ? <p class="muted mt-2">{props.t('proposed_dates_none')}</p>
+           : <OpponentDateGroups {...props} rows={props.dates} sort={props.sort} changesOpen={changesOpen}/>}
+        </section>
+      ) : (
+        // Confirmed: the Organizer page's history (no refresh, no sort, no toggles).
+        <ConfirmedHistory id="opponent-dates" t={props.t} rows={props.dates}
+                          confirmedId={props.session.confirmedProposedDateId}
+                          renderRows={(rows) => <OpponentDateGroups {...props} rows={rows} sort="date" changesOpen={false}/>}/>
+      )}
     </div>
+  );
+}
+
+/** The dates grouped by week or availability band, one row each; toggles only while changes are open. */
+function OpponentDateGroups(props: OpponentPageProps & { rows: OpponentDateItem[]; sort: DateSort; changesOpen: boolean }): JSX.Element {
+  const rows = sortedRows(props.rows);
+  const groups = props.sort === 'availability'
+                 ? groupByAvailabilityBands(rows, props.availabilityBands, props.t)
+                 : groupByWeek(rows, props.locale, props.t);
+  return (
+    <>
+      {groups.map((group) => (
+        <section key={group.key}>
+          <RailGroupHeading group={group} t={props.t} matchFormat={props.session.matchFormat}/>
+          {group.rows.map((date) => {
+            const parts = dateParts(date.dateTimeRange.start, props.locale);
+            const hasClashes = date.ownClashes !== undefined && date.ownClashes.length > 0;
+            const isClean = date.ownClashes !== undefined && !hasClashes;
+            const ariaLabel = hasClashes ? props.t('clash_row_label', {date: date.display}) : isClean
+                                                                                              ? props.t('clash_row_clean_label', {date: date.display})
+                                                                                              : undefined;
+            return (
+              <article key={date.id} class={`date-row${hasClashes ? ' clash-row' : ''}`}
+                       role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
+                <div class="date-cell">
+                  <span class="date-day">{parts.day}</span>
+                  <span class="date-num">{parts.date}</span>
+                  <span class="date-time">{parts.time}</span>
+                  <span class="date-year">{parts.year}</span>
+                </div>
+                <div class="date-main">
+                  <OpponentDateChips date={date} t={props.t} locale={props.locale}/>
+                  <span class="team-tally">
+                    {props.t('opponent_team_votes', {team: props.opponentTeamName})}: {date.yes +
+                    date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
+                  </span>
+                  {props.changesOpen ? (
+                    <DateActions
+                      session={props.session}
+                      date={date}
+                      t={props.t}
+                      opponentCaptainPassword={props.opponentCaptainPassword}
+                    />
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      ))}
+    </>
   );
 }

@@ -5,7 +5,7 @@ import type { Postponement } from '../../lib/models';
 import { opponentTeam, PostponementRules, storedTeamName, type VoteTally } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { opponentPasswordFromRequest } from './opponent-utils';
-import { OpponentHead, OpponentPage, OpponentView, opponentHeadingTitle, type OpponentPageProps, type OpponentViewData } from './opponent';
+import { OpponentHead, OpponentPage, OpponentView, OpponentWorkflowInstructions, opponentHeadingTitle, type OpponentPageProps, type OpponentViewData } from './opponent';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
 import { StatusAnnouncement } from '../partials/status-announcement';
@@ -89,6 +89,7 @@ export function renderOpponent(
       <ErrorContainer globalError={extra.globalError} isOob={true}/>
       <SiteTitle headingTitle={opponentHeadingTitle(props)} isOob={true}/>
       <OpponentHead session={session} locale={app.locale} isOob={true}/>
+      <OpponentWorkflowInstructions session={session} t={props.t} isOob={true}/>
       <StatusAnnouncement message={extra.statusMessage} isOob={true}/>
       <OpponentView {...props}/>
     </>,
