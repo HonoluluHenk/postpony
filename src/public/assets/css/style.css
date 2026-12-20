@@ -565,6 +565,11 @@
     --adp-time-day-period-color: var(--on-surface-variant);
   }
 
+  /* Disabled days share the other-month colour; the strike tells them apart. */
+  .air-datepicker-cell.-disabled- {
+    text-decoration: line-through;
+  }
+
   .air-datepicker--pointer:after {
     background: var(--surface);
   }

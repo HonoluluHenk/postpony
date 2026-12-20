@@ -1089,6 +1089,20 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     expect(fakeInstances[0].opts.selectedDates).toEqual([]);
   });
 
+  it.each([
+    ['before the min date', '01/05/2026 08:00 pm'],
+    ['after the max date', '02/12/2027 08:00 pm'],
+  ])('selects nothing for a refused value %s, so the calendar opens on a pickable month', (_case, value) => {
+    const {input, button} = installPickerDom();
+    input.value = value;
+    input.dataset.minDate = '2026-12-20';
+    input.dataset.maxDate = '2027-02-11';
+
+    initDatePicker(input, button, {showTime: true});
+
+    expect(fakeInstances[0].opts.selectedDates).toEqual([]);
+  });
+
   it('destroys previous instance on re-init (HTMX swap)', () => {
     const {input, button} = installPickerDom();
     initDatePicker(input, button);

@@ -182,7 +182,10 @@ function mountPicker(input, button, options) {
     // A date picker gets the value parsed in the locale's token order; handing
     // it the string lets `Date` read 11.02.2027 as November 2.
     const selected = options.dateFormat ? parsePickerDate(input.value, options.dateFormat) : input.value;
-    picker = build(selected ? [selected] : []);
+    // A refused value outside the bounds would open the calendar on a month with nothing to pick.
+    const outOfBounds = selected instanceof Date &&
+      ((options.minDate && selected < options.minDate) || (options.maxDate && selected > options.maxDate));
+    picker = build(selected && !outOfBounds ? [selected] : []);
   } catch {
     // ponytail: an unparseable echoed value (validation error) must not kill
     // the picker; retry without a selection so it still opens for picking.
