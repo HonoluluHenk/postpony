@@ -627,7 +627,7 @@ test.describe('Join and Voting', () => {
       .toBeVisible();
     // The result leads: the confirmed date is the one h1, the match beneath, no chip.
     await expect(confirmedPage.heading)
-      .toHaveText(/^Th March 5 8:00\sPM 2026$/);
+      .toHaveText(/^Th January 14 8:00\sPM 2027$/);
     await expect(page.getByRole('heading'))
       .toHaveCount(1);
     await expect(page.getByText(MATCHUP, {exact: true}))
