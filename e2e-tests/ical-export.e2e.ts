@@ -100,7 +100,7 @@ test.describe('Calendar export', () => {
     const response = await page.goto('/join/nonexistent/home/calendar.ics?token=whatever');
     expect(response?.status())
       .toBe(404);
-    await expect(page.getByRole('heading', {name: 'Error', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
       .toBeVisible();
 
     await expect(page)

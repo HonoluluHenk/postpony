@@ -349,7 +349,7 @@ test.describe('Join and Voting', () => {
     const response = await page.goto(`/join/${session.id}/home?token=WRONG`);
     expect(response?.status())
       .toBe(403);
-    await expect(page.getByRole('heading', {name: 'Error', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
       .toBeVisible();
     await expect(page.getByRole('alert'))
       .toContainText('Invalid or missing invitation token');
@@ -499,6 +499,15 @@ test.describe('Join and Voting', () => {
       .goto(session.homeHref);
     await expect(joinPage.heading)
       .toBeVisible();
+    // One page title: the header h1 is the only heading.
+    await expect(page.getByRole('heading'))
+      .toHaveCount(1);
+    // One left edge: Continue starts where its form's field does.
+    const fieldBox = await joinPage.playerNameInput.locator('..')
+      .boundingBox();
+    const buttonBox = await joinPage.continueButton.boundingBox();
+    expect(buttonBox?.x)
+      .toBeCloseTo(fieldBox?.x ?? Number.NaN, 0);
     await expect(page)
       .toBeAccessible();
     await waitForIdle(page);

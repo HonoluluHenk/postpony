@@ -9,6 +9,8 @@ test.describe('Error Handling', () => {
 
     await expect(page.getByRole('heading', {name: 'Error', level: 1}))
       .toBeVisible();
+    await expect(page.getByRole('heading'))
+      .toHaveCount(1);
     await expect(page.getByRole('alert'))
       .toContainText('Session not found');
     await expect(page.getByRole('link', {name: 'Return to home'}))

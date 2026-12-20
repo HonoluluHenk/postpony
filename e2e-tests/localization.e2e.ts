@@ -63,7 +63,7 @@ test.describe('Localization', () => {
 
     // Navigate to another page, language should persist (via cookie)
     await page.goto('/create/scrape');
-    await expect(page.getByRole('heading', {level: 2}))
+    await expect(page.getByRole('heading', {level: 1}))
       .toContainText('Wähle deine Liga');
 
     await expect(page)
@@ -113,7 +113,7 @@ test.describe('Localization', () => {
     await joinPage.switchLanguage('de-CH');
 
     // Token must be preserved — page should still show the join form (not error page)
-    const germanHeading = page.getByRole('heading', {name: 'Der Verschiebung beitreten', level: 2});
+    const germanHeading = page.getByRole('heading', {name: 'Der Verschiebung beitreten', level: 1});
     await expect(germanHeading)
       .toBeVisible();
 

@@ -67,6 +67,9 @@ test.describe('Postponement Creation', () => {
       .goto();
     await expect(scrapePage.heading)
       .toBeVisible();
+    // One page title: the step's h1 is not repeated in the content.
+    await expect(page.getByRole('heading'))
+      .toHaveCount(1);
     await expect(page)
       .toBeAccessible();
     await waitForIdle(page);

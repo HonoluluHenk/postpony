@@ -17,7 +17,7 @@ test.describe('Postponement Editing', () => {
 
     expect(response?.status())
       .toBe(403);
-    await expect(page.getByRole('heading', {name: 'Error', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
       .toBeVisible();
     await expect(page.getByRole('alert'))
       .toContainText('Invalid organizer password');

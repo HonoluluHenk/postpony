@@ -68,8 +68,8 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
           <label for="newPlayerName">{props.t('join_new_player')}</label>
         </div>
 
-        <div class="right-align">
-          <button type="submit">{props.t('join_continue')}</button>
+        <div>
+          <button type="submit" class="no-margin">{props.t('join_continue')}</button>
         </div>
       </form>
 

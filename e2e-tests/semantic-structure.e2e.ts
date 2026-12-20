@@ -122,7 +122,7 @@ test.describe('Semantic structure', () => {
 
   test('error page', async ({page}) => {
     await page.goto('/edit/non-existent-id');
-    await expect(page.getByRole('heading', {name: 'Error', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
       .toBeVisible();
 
     await expectNoSkippedHeadings(page);
