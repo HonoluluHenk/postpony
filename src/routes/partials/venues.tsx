@@ -33,13 +33,14 @@ export function VenueChip(props: {
   venueNumber?: number;
   venues: readonly Venue[];
   extra?: string;
-  class?: string
+  /** Plain text instead of a chip (the Organizer's date rows). */
+  plain?: boolean
 }): JSX.Element {
   const name = venueDisplayName(props.venueNumber, props.venues);
   const base = name ? `${venueNumberToken(props.venueNumber)} ${name}` : venueNumberToken(props.venueNumber);
   const visible = props.extra ? `${base}, ${props.extra}` : base;
   return (
-    <span class={props.class ?? 'chip venue-chip'}>
+    <span class={props.plain === true ? undefined : 'chip venue-chip'}>
       {visible}
       {name ? <span class="visually-hidden">{venueFullName(props.venueNumber, props.venues)}</span> : null}
     </span>

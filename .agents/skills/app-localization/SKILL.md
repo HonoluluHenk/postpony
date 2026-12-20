@@ -23,8 +23,9 @@ Use this skill whenever you need to:
   `key -> string` maps).
 - `src/locales/config.ts` is the **single source of truth** for the four
   `AppLocale`s, their Intl tags, date/time input formats (`dd.MM.yyyy HH:mm`
-  vs `MM/dd/yyyy hh:mm aa`), clock style, and dropdown labels. Read formats via
-  `inputFormat(locale)` / `localeConfig(locale)` — never hard-code a format.
+  vs `MM/dd/yyyy hh:mm aa`), their placeholder hints (`TT.MM.JJJJ`, `MM/DD/YYYY`;
+  parser tokens never reach a placeholder), clock style, and dropdown labels.
+  Read formats via `localeConfig(locale)` / `inputHint(locale)` — never hard-code a format.
 - `src/locales/constants.ts` derives the key type from English:
 
   ```ts

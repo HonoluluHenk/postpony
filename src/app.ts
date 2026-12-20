@@ -8,7 +8,6 @@ import {
   type AppLocale,
   defaultLocale,
   getTranslation,
-  inputFormat,
   type LanguageOption,
   languageOptions,
   LOCALE_KEY,
@@ -21,7 +20,6 @@ export interface ViewContext {
   locale: AppLocale;
   isPartial: boolean;
   baseUrl: string;
-  inputFormat: string;
   languageOptions: readonly LanguageOption[];
 }
 
@@ -94,7 +92,6 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
-      inputFormat: inputFormat(this.locale),
     };
   }
 

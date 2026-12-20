@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AppLocales, inputFormat, languageOptions, localeConfig, localeConfigs } from './config';
+import { AppLocales, inputHint, languageOptions, localeConfig, localeConfigs } from './config';
 
 describe('locale config', () => {
   it('defines exactly the four supported AppLocales', () => {
@@ -25,6 +25,19 @@ describe('locale config', () => {
       .toBeTruthy();
   });
 
+  // User decision: placeholders show human hints; the parser tokens stay internal.
+  it.each([
+    ['de-CH', 'TT.MM.JJJJ', 'TT.MM.JJJJ HH:mm'],
+    ['fr-CH', 'DD.MM.YYYY', 'DD.MM.YYYY HH:mm'],
+    ['it-CH', 'DD.MM.YYYY', 'DD.MM.YYYY HH:mm'],
+    ['en-US', 'MM/DD/YYYY', 'MM/DD/YYYY hh:mm am'],
+  ] as const)('hints %s dates as %s and date-times as %s', (locale, dateHint, dateTimeHint) => {
+    expect(localeConfig(locale).dateHint)
+      .toBe(dateHint);
+    expect(inputHint(locale))
+      .toBe(dateTimeHint);
+  });
+
   it('gives the CH locales a day-first 24h format and en-US a month-first 12h format', () => {
     for (const locale of ['de-CH', 'fr-CH', 'it-CH'] as const) {
       expect(localeConfig(locale).dayFirst)
@@ -36,17 +49,6 @@ describe('locale config', () => {
       .toBe(false);
     expect(localeConfig('en-US').clock24)
       .toBe(false);
-  });
-
-  it('builds the combined input-format tokens from the date and time parts', () => {
-    expect(inputFormat('de-CH'))
-      .toBe('dd.MM.yyyy HH:mm');
-    expect(inputFormat('fr-CH'))
-      .toBe('dd.MM.yyyy HH:mm');
-    expect(inputFormat('it-CH'))
-      .toBe('dd.MM.yyyy HH:mm');
-    expect(inputFormat('en-US'))
-      .toBe('MM/dd/yyyy hh:mm aa');
   });
 
   it('exposes a native label for each locale for the header dropdown', () => {

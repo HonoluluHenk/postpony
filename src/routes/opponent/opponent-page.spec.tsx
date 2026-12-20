@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import type { Postponement } from '../../lib/models';
-import { getTranslation, inputFormat, languageOptions, type AppLocale, type TranslationKeys } from '../../locales';
+import { getTranslation, languageOptions, type AppLocale, type TranslationKeys } from '../../locales';
 import { OpponentPage, type OpponentDateItem, type OpponentPageProps } from './opponent';
 import { buildOpponentViewData } from './render-opponent';
 
@@ -22,7 +22,6 @@ function pageProps(
     locale,
     isPartial: false,
     baseUrl: BASE_URL,
-    inputFormat: inputFormat(locale),
     languageOptions: languageOptions(),
     ...buildOpponentViewData(session, locale),
     session,

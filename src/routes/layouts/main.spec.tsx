@@ -10,7 +10,6 @@ function baseProps(): LayoutProps {
     t,
     locale: 'en-US',
     baseUrl: 'https://game-scheduler.localhost:3000',
-    inputFormat: 'MM/dd/yyyy hh:mm aa',
     isPartial: false,
     languageOptions: languageOptions(),
   };

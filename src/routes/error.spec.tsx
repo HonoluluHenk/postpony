@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTranslation, inputFormat, languageOptions } from '../locales';
+import { getTranslation, languageOptions } from '../locales';
 import { ErrorPage, type ErrorPageProps } from './error';
 
 function baseProps(overrides: Partial<ErrorPageProps> = {}): ErrorPageProps {
@@ -8,7 +8,6 @@ function baseProps(overrides: Partial<ErrorPageProps> = {}): ErrorPageProps {
     locale: 'en-US',
     isPartial: false,
     baseUrl: 'https://game-scheduler.localhost:3000',
-    inputFormat: inputFormat('en-US'),
     languageOptions: languageOptions(),
     ...overrides,
   };

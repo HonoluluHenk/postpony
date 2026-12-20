@@ -250,8 +250,7 @@ function handleTupleSubmit(
         const onlyRangeErrors = errors.global === undefined &&
           Object.keys(errors.fields).every((field) => field === 'fromDate' || field === 'toDate');
         if (app.isPartial) {
-          return app.html(renderEditPartials(app, session, {
-            addDatesOpen: true,
+          return renderAddDates(app, session, {
             times: rawTimes,
             venueOccupancyLimits: rawVenueOccupancyLimits,
             generatorError: onlyRangeErrors ? undefined : errors.fields['venueOccupancyLimit[]'] ??
@@ -261,7 +260,7 @@ function handleTupleSubmit(
             generatorToError: errors.fields['toDate'],
             fromDate: typeof values['fromDate'] === 'string' ? values['fromDate'] : '',
             toDate: typeof values['toDate'] === 'string' ? values['toDate'] : '',
-          }), {status: 400});
+          }, 400);
         }
         return redirectAfterEdit(app, session);
       }
@@ -275,13 +274,12 @@ function handleTupleSubmit(
         // ponytail: the fixed 7-row form can never exceed MAX_TUPLES; this is a
         // security guard against a hand-crafted oversized time[] array.
         if (app.isPartial) {
-          return app.html(renderEditPartials(app, session, {
-            addDatesOpen: true,
+          return renderAddDates(app, session, {
             generatorError: app.t('proposed_date_time_invalid'),
             fromDate: fromDateToken,
             toDate: toDateToken,
             venueOccupancyLimits: rawVenueOccupancyLimits,
-          }), {status: 400});
+          }, 400);
         }
         return redirectAfterEdit(app, session);
       }
@@ -289,14 +287,13 @@ function handleTupleSubmit(
       const parsed = parseTupleTimes(times, locale);
       if (parsed.invalidRowIndex !== undefined) {
         if (app.isPartial) {
-          return app.html(renderEditPartials(app, session, {
-            addDatesOpen: true,
+          return renderAddDates(app, session, {
             times,
             venueOccupancyLimits: rawVenueOccupancyLimits,
             generatorInvalidRow: parsed.invalidRowIndex,
             fromDate: fromDateToken,
             toDate: toDateToken,
-          }), {status: 400});
+          }, 400);
         }
         return redirectAfterEdit(app, session);
       }
@@ -402,7 +399,6 @@ function handleTupleSubmit(
       updated = await withClashCheck(updated, addedIds);
 
       extras = {
-        addDatesOpen: true,
         times,
         venueOccupancyLimits: rawVenueOccupancyLimits,
         generatorSuccessCount: generated.added.length,
@@ -413,7 +409,7 @@ function handleTupleSubmit(
       return updated;
     },
     message: () => message,
-    extras: () => extras,
+    extras: () => ({...extras, addDatesOpen: true}),
   });
 }
 
@@ -439,13 +435,12 @@ function handleSingleSubmit(
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);
         if (app.isPartial) {
-          return app.html(renderEditPartials(app, session, {
-            addDatesOpen: true,
+          return renderAddDates(app, session, {
             proposedDateTime: rawDateTime,
             error: errors.fields['proposedDateTime'],
             globalError: errors.fields['venueNumber'] ?? errors.global,
             ...generatorRange(session, locale),
-          }), {status: 400});
+          }, 400);
         }
         return app.redirect(`/edit/${id}?organizerPassword=${organizerQuery(app)}`);
       }
@@ -460,7 +455,6 @@ function handleSingleSubmit(
       const updated = await withClashCheck(proposed.session, [proposed.proposedDate.id]);
 
       extras = {
-        addDatesOpen: true,
         success: true,
         // The single-date field starts empty after an add, so the next date is typed fresh.
         ...generatorRange(session, locale),
@@ -468,7 +462,7 @@ function handleSingleSubmit(
       return updated;
     },
     message: app.t('proposed_date_added'),
-    extras: () => extras,
+    extras: () => ({...extras, addDatesOpen: true}),
   });
 }
 
@@ -481,6 +475,11 @@ interface GeneratorRenderExtras {
   generatorToError?: string;
   fromDate?: string;
   toDate?: string;
+}
+
+/** Renders the edit partials with "Add dates" open: every proposed-dates response leaves the user adding. */
+function renderAddDates(app: App, session: Postponement, extras: EditPartialExtras, status?: 400): Response {
+  return app.html(renderEditPartials(app, session, {...extras, addDatesOpen: true}), status === undefined ? undefined : {status});
 }
 
 function generatorRange(session: Postponement, locale: App['locale']): Pick<EditPartialExtras, 'fromDate' | 'toDate'> {
@@ -497,11 +496,7 @@ function renderPartial(
   if (app.isPartial) {
     // A failed Generate keeps the single-date field's start value; the
     // generator's own fields are echoed in `extras`.
-    return app.html(renderEditPartials(app, updatedSession, {
-      ...addFormDefaults(session, app.locale),
-      ...extras,
-      addDatesOpen: true,
-    }));
+    return renderAddDates(app, updatedSession, {...addFormDefaults(session, app.locale), ...extras});
   }
   return app.redirect(`/edit/${session.id}`);
 }

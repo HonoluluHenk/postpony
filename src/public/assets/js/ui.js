@@ -206,6 +206,8 @@ function mountPicker(input, button, options) {
  * @param {string} dateFormat - the locale's date tokens; day-first when it starts with `dd`
  * @returns {Date | undefined}
  */
+// ponytail: a hand copy of the server grammar (`parseLocaleDateTime` in temporal-utils.ts),
+// so a new format means editing both; upgrade: serve the grammar from one shared module.
 function parsePickerDate(value, dateFormat) {
   const [datePart = '', ...timeParts] = value.trim().split(/\s+/);
   const match = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(datePart);
@@ -371,6 +373,9 @@ export function initDeleteDialogs() {
  * panel's first field. Delegated on `document`, so swapped-in buttons work too.
  */
 export function initDisclosureButtons() {
+  // ponytail: claims every `button[aria-expanded][aria-controls]` on the page; a
+  // widget that toggles itself (a menu, a combobox) would need an opt-out
+  // attribute such as `data-disclosure` on the buttons this handles.
   document.addEventListener('click', (event) => {
     const button = event.target.closest('button[aria-expanded][aria-controls]');
     const panel = button && document.getElementById(button.getAttribute('aria-controls'));
@@ -599,11 +604,10 @@ export function initFocusManagement() {
       // id) after a swap, with preventScroll; only fall back to the heading
       // when there is nothing to restore, and never scroll the page for it.
       if (el.contains(document.activeElement)) return;
-      // In the one-column edit grid the sharing links come first; the
-      // Proposed dates heading is still the place to land, unless the grid
-      // names another (Confirmed: the confirmed date, the page h1).
+      // In the one-column edit grid the sharing links come first, so the grid
+      // names the heading to land on (Voting: Proposed dates; Confirmed: the page h1).
       var named = el.dataset.focusHeading ? document.querySelector(el.dataset.focusHeading) : null;
-      var heading = named || el.querySelector('#proposed-dates-management h2') || el.querySelector('h2, h3, h4');
+      var heading = named || el.querySelector('h2, h3, h4');
       if (heading) {
         heading.setAttribute('tabindex', '-1');
         heading.focus({preventScroll: true});

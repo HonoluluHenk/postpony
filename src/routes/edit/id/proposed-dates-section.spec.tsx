@@ -2,7 +2,7 @@ import merge from 'lodash-es/merge';
 import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
-import { getTranslation, inputFormat, type TranslationKeys } from '../../../locales';
+import { getTranslation, type TranslationKeys } from '../../../locales';
 import { AddDateForm, type EditGridProps, GenerateForm, ProposedDatesRail } from './proposed-dates-section';
 import { buildEditPartialsData } from './render-edit-partials';
 
@@ -57,7 +57,6 @@ function railProps(session: Postponement, overrides: Partial<EditGridProps> = {}
   return {
     t,
     locale: 'en-US',
-    inputFormat: inputFormat('en-US'),
     baseUrl: BASE_URL,
     ...buildEditPartialsData(session, 'en-US'),
     ...overrides,
@@ -208,7 +207,7 @@ describe('ProposedDatesRail check chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(html)
-      .toContain('<span class="date-venue">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
+      .toContain('<span>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
   });
 
   it('keeps a not-checked chip for the schedule and the venue when neither was checked', () => {
@@ -347,11 +346,11 @@ describe('ProposedDatesRail Opponent Captain acceptance', () => {
     const html = renderToString(ProposedDatesRail(railProps(session)));
 
     expect(rowHtml(html, 'pd-accepted'))
-      .toContain('<span class="date-opponent">Opponent captain: accepted</span>');
+      .toContain('<span>Opponent captain: accepted</span>');
     expect(rowHtml(html, 'pd-open'))
-      .toContain('<span class="date-opponent">Opponent captain: not accepted yet</span>');
+      .toContain('<span>Opponent captain: not accepted yet</span>');
     expect(rowHtml(html, 'pd-opponent-off'))
-      .toContain('<span class="date-opponent">Opponent captain: hidden</span>');
+      .toContain('<span>Opponent captain: hidden</span>');
   });
 
   it('dims a date the Opponent Captain hid, without the Organizer\'s "Hidden" mark', () => {
@@ -564,6 +563,15 @@ describe('ProposedDatesRail date actions', () => {
       ]);
   });
 
+  // User decision: one filled Confirm per confirmable row; a disabled one is no filled block.
+  it('draws a disabled Confirm as an outlined button', () => {
+    const session = buildSession({proposedDates: [at('pd-open', '01')]});
+    const row = rowHtml(renderToString(ProposedDatesRail(railProps(session))), 'pd-open');
+
+    expect(row)
+      .toMatch(/<button type="button" class="button border" hx-post="[^"]*proposed-date-confirm[^>]* disabled=""/);
+  });
+
   it('keeps accessible names of two rows apart via their different dates', () => {
     const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08')]});
     const html = renderToString(ProposedDatesRail(railProps(session)));
@@ -596,9 +604,9 @@ describe('ProposedDatesRail date actions', () => {
 
     // Confirmed rows carry no actions, so `rowHtml` (anchored on Hide/Show) can't find them.
     expect(html)
-      .toContain('<span class="date-opponent">Opponent captain: not accepted</span>');
+      .toContain('<span>Opponent captain: not accepted</span>');
     expect(html)
-      .toContain('<span class="date-opponent">Opponent captain: accepted</span>');
+      .toContain('<span>Opponent captain: accepted</span>');
     expect(html)
       .not
       .toContain('not accepted yet');
@@ -628,6 +636,45 @@ describe('ProposedDatesRail date actions', () => {
     expect(html)
       .not
       .toContain('id="proposedDateTime"');
+  });
+});
+
+describe('ProposedDatesRail in Confirmed (history)', () => {
+  const history = (): Postponement => buildSession({
+    status: 'Confirmed',
+    confirmedProposedDateId: 'pd-1',
+    clashDataStale: true,
+    proposedDates: [at('pd-1', '01', {accepted: true}), at('pd-2', '08'), at('pd-3', '15')],
+  });
+
+  // Spec review 5: history follows the date, not a leftover ?sort=availability.
+  it('lists the other dates by week even when sorted by availability', () => {
+    const html = renderToString(ProposedDatesRail(railProps(history(), {sort: 'availability'})));
+
+    expect(html)
+      .toContain('class="week-head"');
+    expect(html)
+      .not
+      .toContain('availability-band');
+  });
+
+  // Spec review 6: no alert inside the closed history disclosure.
+  it('renders no refresh-failure or stale-data alert', () => {
+    const html = renderToString(ProposedDatesRail(railProps(history(), {refreshError: true})));
+
+    expect(html)
+      .not
+      .toContain('role="alert"');
+  });
+});
+
+describe('ProposedDatesRail structure', () => {
+  // AGENTS.md: a <section> starts with its heading; the list's h2 shares a row with "Add dates".
+  it('wraps the voting list in a div, its h2 inside the head row', () => {
+    const html = renderToString(ProposedDatesRail(railProps(buildSession())));
+
+    expect(html)
+      .toMatch(/^<div id="proposed-dates-management" class="edit-rail"><div class="rail-head"><h2>Proposed dates<\/h2>/);
   });
 });
 
@@ -1190,6 +1237,16 @@ describe('GenerateForm', () => {
       .toContain('<button type="submit" id="generate-submit" class="button border">Generate</button>');
   });
 
+  it('hints From and To as dates people read, per locale', () => {
+    const en = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
+    const de = renderToString(GenerateForm({sessionId: 's', t, locale: 'de-CH', venueOptions: []}));
+
+    expect(en)
+      .toMatch(/id="fromDate"[^>]*placeholder="MM\/DD\/YYYY"/);
+    expect(de)
+      .toMatch(/id="toDate"[^>]*placeholder="TT\.MM\.JJJJ"/);
+  });
+
   it('shows the 12-hour marker as "am" in the time placeholder, not the raw token', () => {
     const en = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
     const de = renderToString(GenerateForm({sessionId: 's', t, locale: 'de-CH', venueOptions: []}));
@@ -1285,11 +1342,11 @@ describe('GenerateForm', () => {
 });
 
 describe('AddDateForm', () => {
-  it('shows the 12-hour marker as "am" in the placeholder, not the raw token', () => {
-    const html = renderToString(AddDateForm({sessionId: 's', t, locale: 'en-US', inputFormat: inputFormat('en-US'), venueOptions: []}));
+  it('shows a human date-time hint in the placeholder, not the parser tokens', () => {
+    const html = renderToString(AddDateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
 
     expect(html)
-      .toContain('placeholder="MM/dd/yyyy hh:mm am"');
+      .toContain('placeholder="MM/DD/YYYY hh:mm am"');
   });
 });
 

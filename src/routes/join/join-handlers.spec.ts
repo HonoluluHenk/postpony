@@ -5,7 +5,7 @@ import { hashPassword } from '../../lib/crypto-utils';
 import { ConflictError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
 import { MemorySessionStore, type SessionStore, type StoredSession } from '../../lib/session-store';
-import { getTranslation, inputFormat, languageOptions } from '../../locales';
+import { getTranslation, languageOptions } from '../../locales';
 import { handleJoinGet } from './join-get';
 import { handleJoinRegisterPost } from './join-register-post';
 import { handleJoinVoteGet } from './join-vote-get';
@@ -909,7 +909,6 @@ describe('join handlers', () => {
         locale: 'en-US',
         isPartial: false,
         baseUrl: 'https://game-scheduler.localhost:3000',
-        inputFormat: inputFormat('en-US'),
         languageOptions: languageOptions(),
         sessionId: 'session-1',
         team: 'home',

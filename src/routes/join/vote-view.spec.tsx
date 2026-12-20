@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
-import { getTranslation, inputFormat, languageOptions } from '../../locales';
+import { getTranslation, languageOptions } from '../../locales';
 import { ConfirmedInfoPage, type ConfirmedInfoPageProps } from './confirmed-info';
 import { renderConfirmedInfo, renderVoteStep } from './vote-view';
 
@@ -1452,7 +1452,6 @@ describe('renderConfirmedInfo', () => {
       locale: 'en-US',
       isPartial: false,
       baseUrl: 'https://game-scheduler.localhost:3000',
-      inputFormat: inputFormat('en-US'),
       languageOptions: languageOptions(),
       confirmedDateDisplay: 'Sep 1, 2025, 8:00 PM',
       reopenCount: 0,

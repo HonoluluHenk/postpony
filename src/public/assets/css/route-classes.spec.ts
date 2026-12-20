@@ -21,24 +21,7 @@ const ALLOWED_HOOKS: Readonly<Record<string, string>> = {
   'action--accepted': 'e2e hook: OpponentPage.acceptedToggle',
   'action--opponent-votable': 'e2e hook: OpponentPage.opponentVotableToggle',
   'clash-row': 'test marker for a clashing date row; its styling went with the card grid',
-  'sharing-row': 'unit-spec hook (edit-page.spec.tsx); InviteLinks styles its own content',
-  'date-venue': 'unit-spec hook (proposed-dates-section.spec.tsx); plain-text venue',
-  'date-opponent': 'unit-spec hook (proposed-dates-section.spec.tsx); plain text',
 };
-
-/**
- * Markup that expects styling which does not exist. Recorded, not fixed, so the
- * test passes today; delete an entry once its markup or CSS is repaired.
- */
-const KNOWN_DEAD_CLASSES: Readonly<Record<string, string>> = {};
-
-/**
- * Nested `&--x` / `&__x` rules in the app stylesheets. Native CSS nesting does not
- * join names, so the browser drops them. This catches what the class scan cannot:
- * classes built in helper functions (the vote dots). Recorded, not fixed; delete
- * an entry once its rule is rewritten (`.block--x` or `&.block--x`).
- */
-const KNOWN_DROPPED_RULES: readonly string[] = [];
 
 function read(relativePath: string): string {
   return readFileSync(`${srcDir}${relativePath}`, 'utf8');
@@ -147,21 +130,23 @@ describe('route component classes', () => {
 
   it('uses only classes a stylesheet defines (or a listed hook / known dead class)', () => {
     const unknown = [...used]
-      .filter(([name]) => !isDefined(name, defs) && !(name in ALLOWED_HOOKS) && !(name in KNOWN_DEAD_CLASSES))
+      .filter(([name]) => !isDefined(name, defs) && !(name in ALLOWED_HOOKS))
       .map(([name, locations]) => `.${name} in ${locations.join(', ')}`);
 
     expect(unknown, 'no stylesheet defines these classes').toEqual([]);
   });
 
-  it('keeps ALLOWED_HOOKS and KNOWN_DEAD_CLASSES current', () => {
-    const stale = [...Object.keys(ALLOWED_HOOKS), ...Object.keys(KNOWN_DEAD_CLASSES)]
+  it('keeps ALLOWED_HOOKS current', () => {
+    const stale = Object.keys(ALLOWED_HOOKS)
       .filter((name) => !used.has(name) || isDefined(name, defs))
       .map((name) => `${name}: ${used.has(name) ? 'now defined by a stylesheet' : 'no longer used'}, remove it`);
 
     expect(stale).toEqual([]);
   });
 
-  it('has no nested `&--x` / `&__x` rules beyond the recorded ones', () => {
-    expect(droppedRules(), 'the browser drops these; write `.block--x` or `&.block--x`').toEqual(KNOWN_DROPPED_RULES);
+  // Native CSS nesting does not join names, so the browser drops `&--x` / `&__x`
+  // rules; this catches what the class scan cannot (classes built in helpers).
+  it('has no nested `&--x` / `&__x` rules', () => {
+    expect(droppedRules(), 'the browser drops these; write `.block--x` or `&.block--x`').toEqual([]);
   });
 });

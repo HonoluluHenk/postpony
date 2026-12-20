@@ -344,11 +344,12 @@ describe('initFocusManagement', () => {
     expect(document.activeElement).toBe(h2);
   });
 
-  it('falls back to the Proposed dates heading, not the first heading, in #edit-grid', () => {
+  it('lands on the heading the grid names, not the first heading, in #edit-grid', () => {
     const grid = document.createElement('div');
     grid.id = 'edit-grid';
+    grid.dataset.focusHeading = '#proposed-dates-management h2';
     grid.innerHTML = '<section><h2>Sharing links</h2></section>'
-      + '<section id="proposed-dates-management"><h2>Proposed dates</h2></section>';
+      + '<div id="proposed-dates-management"><div class="rail-head"><h2>Proposed dates</h2></div></div>';
     document.body.appendChild(grid);
     cleanup = () => document.body.removeChild(grid);
 

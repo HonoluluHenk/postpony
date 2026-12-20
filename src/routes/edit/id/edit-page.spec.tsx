@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import merge from 'lodash-es/merge';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
-import { getTranslation, inputFormat, languageOptions, type TranslationKeys } from '../../../locales';
+import { getTranslation, languageOptions, type TranslationKeys } from '../../../locales';
 import { EditGrid, EditPage, type EditPageProps } from './edit';
 import { buildEditPartialsData } from './render-edit-partials';
 
@@ -76,7 +76,6 @@ function baseProps(options: PageOptions = {}): EditPageProps {
     locale: 'en-US',
     isPartial: options.isPartial ?? false,
     baseUrl: BASE_URL,
-    inputFormat: inputFormat('en-US'),
     languageOptions: languageOptions(),
     ...buildEditPartialsData(session, 'en-US'),
     organizerPassword: options.organizerPassword,
@@ -317,7 +316,7 @@ describe('EditPage single column', () => {
     const html = renderToString(EditPage(baseProps()));
 
     expect(html)
-      .toContain('<div id="edit-grid" class="edit-grid">');
+      .toContain('<div id="edit-grid" class="edit-grid" data-focus-heading="#proposed-dates-management h2">');
     expect(html)
       .not
       .toContain('edit-sidebar');
@@ -325,7 +324,7 @@ describe('EditPage single column', () => {
       .not
       .toContain('edit-rail-column');
     expect(html)
-      .toMatch(/<section class="edit-section sharing-row">\s*<h2>Sharing links<\/h2>/);
+      .toMatch(/<section class="edit-section">\s*<h2>Sharing links<\/h2>/);
     expect(html)
       .toContain('<summary><h2>Players</h2></summary>');
   });

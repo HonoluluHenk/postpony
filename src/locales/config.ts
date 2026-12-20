@@ -17,6 +17,10 @@ export interface LocaleConfig {
   dateFormat: string;
   /** Time part of the input token vocabulary, e.g. `HH:mm` or `hh:mm aa`. */
   timeFormat: string;
+  /** The date format as people read it in a placeholder, e.g. `TT.MM.JJJJ`; the parser never sees it. */
+  dateHint: string;
+  /** The time format as people read it: the 12-hour marker shows as "am", the way US forms write "hh:mm AM" ("am/pm" does not fit the generator's time fields at 390 px). */
+  timeHint: string;
   /** True for 24-hour clocks, false for the 12-hour `am`/`pm` clock. */
   clock24: boolean;
   /** True when the date format is day-first (`dd` before `MM`). */
@@ -32,6 +36,8 @@ export const localeConfigs: Record<AppLocale, LocaleConfig> = {
     intlTag: 'de-CH',
     dateFormat: 'dd.MM.yyyy',
     timeFormat: 'HH:mm',
+    dateHint: 'TT.MM.JJJJ',
+    timeHint: 'HH:mm',
     clock24: true,
     dayFirst: true,
     label: 'Deutsch',
@@ -41,6 +47,8 @@ export const localeConfigs: Record<AppLocale, LocaleConfig> = {
     intlTag: 'fr-CH',
     dateFormat: 'dd.MM.yyyy',
     timeFormat: 'HH:mm',
+    dateHint: 'DD.MM.YYYY',
+    timeHint: 'HH:mm',
     clock24: true,
     dayFirst: true,
     label: 'Français',
@@ -50,6 +58,8 @@ export const localeConfigs: Record<AppLocale, LocaleConfig> = {
     intlTag: 'it-CH',
     dateFormat: 'dd.MM.yyyy',
     timeFormat: 'HH:mm',
+    dateHint: 'DD.MM.YYYY',
+    timeHint: 'HH:mm',
     clock24: true,
     dayFirst: true,
     label: 'Italiano',
@@ -59,6 +69,8 @@ export const localeConfigs: Record<AppLocale, LocaleConfig> = {
     intlTag: 'en-US',
     dateFormat: 'MM/dd/yyyy',
     timeFormat: 'hh:mm aa',
+    dateHint: 'MM/DD/YYYY',
+    timeHint: 'hh:mm am',
     clock24: false,
     dayFirst: false,
     label: 'English',
@@ -70,18 +82,10 @@ export function localeConfig(locale: AppLocale): LocaleConfig {
   return localeConfigs[locale];
 }
 
-/**
- * The combined token string shown as the input placeholder and used as the
- * parse grammar for the locale, e.g. `dd.MM.yyyy HH:mm`.
- */
-export function inputFormat(locale: AppLocale): string {
-  const {dateFormat, timeFormat} = localeConfigs[locale];
-  return `${dateFormat} ${timeFormat}`;
-}
-
-/** A token format as people read it in a placeholder: the 12-hour marker token `aa` shows as "am", the way US forms write "hh:mm AM" ("am/pm" does not fit the generator's time fields at 390 px). */
-export function formatHint(format: string): string {
-  return format.replace('aa', 'am');
+/** The date-time placeholder hint, e.g. `TT.MM.JJJJ HH:mm` (fr-CH/it-CH spell it in English, ADR-0016). */
+export function inputHint(locale: AppLocale): string {
+  const {dateHint, timeHint} = localeConfigs[locale];
+  return `${dateHint} ${timeHint}`;
 }
 
 export interface LanguageOption {

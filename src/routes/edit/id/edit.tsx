@@ -131,7 +131,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
 
   const confirmed = props.status === 'Confirmed';
   return (
-    <div id="edit-grid" class="edit-grid" data-focus-heading={confirmed ? '#edit-head h1' : undefined}>
+    <div id="edit-grid" class="edit-grid" data-focus-heading={confirmed ? '#edit-head h1' : '#proposed-dates-management h2'}>
       {confirmed ? (
         // The result's actions: put it in the calendar (the one filled button), or go back to Voting.
         <div class="row wrap confirmed-actions">
@@ -148,7 +148,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
           {props.t('clash_check_confirm_warning')}
         </p>
       ) : null}
-      <section class="edit-section sharing-row">
+      <section class="edit-section">
         <h2>{props.t('sharing_links')}</h2>
         <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t}/>
       </section>

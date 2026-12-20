@@ -1958,7 +1958,7 @@ describe('edit handlers', () => {
       const html = await (await handleEditProposedDatesPost(app)).text();
 
       expect(html)
-        .toContain('<section id="proposed-dates-management"');
+        .toContain('<div id="proposed-dates-management"');
       expect(html)
         .toContain('<p class="mt-2">Proposed date added</p>');
       expect(html)
@@ -2363,7 +2363,7 @@ describe('edit handlers', () => {
       const html = await (await handleProposedDateDeletePost(app)).text();
 
       expect(html)
-        .toContain('<section id="proposed-dates-management"');
+        .toContain('<div id="proposed-dates-management"');
       expect(html)
         .not
         .toContain('proposedDateId=pd-1');
@@ -2479,7 +2479,7 @@ describe('edit handlers', () => {
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
       expect(html)
-        .toContain('<section id="proposed-dates-management"');
+        .toContain('<div id="proposed-dates-management"');
       expect(html)
         .toContain('proposed-date-visibility?proposedDateId=pd-1&amp;votable=false');
       expect(html)
@@ -2890,7 +2890,7 @@ describe('edit handlers', () => {
       const html = await (await handleEditGet(app)).text();
 
       expect(html)
-        .toContain('<div id="edit-grid" class="edit-grid">');
+        .toContain('<div id="edit-grid" class="edit-grid" data-focus-heading="#proposed-dates-management h2">');
       expect(html)
         .not
         .toContain('<main id="main-content"');
