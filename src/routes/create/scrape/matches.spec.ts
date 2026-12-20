@@ -85,7 +85,7 @@ describe('ScrapeMatchesPage', () => {
     expect(html)
       .toContain('<td class="match-picker__note"></td>');
     expect(html)
-      .toContain('<td class="match-picker__note"><span class="chip match-picker__warning" tabindex="0" aria-describedby="match-note-1">Over<span class="tooltip" role="tooltip" id="match-note-1">4-week window ended</span></span></td>');
+      .toContain('<td class="match-picker__note"><span class="chip match-picker__warning" tabindex="0" aria-describedby="match-note-1">Too late<span class="tooltip" role="tooltip" id="match-note-1">4-week window ended</span></span></td>');
     expect(html.match(/aria-describedby="match-note-1"/g))
       .toHaveLength(2);
     expect(html)

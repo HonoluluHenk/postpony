@@ -6,6 +6,18 @@ import { waitForIdle } from './wait-for-idle';
 
 const clockDependent = new URL('hide-clock-dependent.css', import.meta.url).pathname;
 
+/** Per match row: does its Select share a line with the home team? */
+async function selectOnTeamsLine(scrapePage: ScrapePage): Promise<boolean[]> {
+  return scrapePage.matchRows.evaluateAll((rows) => rows.slice(1)
+    .map((row) => {
+      const home = (row as HTMLTableRowElement).cells.item(2)
+        ?.getBoundingClientRect();
+      const select = row.querySelector('button')
+        ?.getBoundingClientRect();
+      return home !== undefined && select !== undefined && select.top < home.bottom && select.bottom > home.top;
+    }));
+}
+
 /**
  * Drives the full click-tt.ch scraping drilldown (leagues → groups → teams →
  * matches → create) end-to-end. The server is started with
@@ -329,18 +341,18 @@ test.describe('Scraping Flow', () => {
       .toBe(true);
     // A long-past match warns that its 4-week window has ended; it stays
     // selectable, and its Select is described by the warning.
-    // The short label "Over" carries the long text as a tooltip, which
+    // The short label "Too late" carries the long text as a tooltip, which
     // also describes the label and the row's Select for screen readers.
-    const over = row.getByRole('cell', {name: 'Over', exact: true})
-      .getByText('Over');
-    await expect(over)
+    const tooLate = row.getByRole('cell', {name: 'Too late', exact: true})
+      .getByText('Too late');
+    await expect(tooLate)
       .toHaveAccessibleDescription('4-week window ended');
     await expect(scrapePage.selectButton('29.08.2026'))
       .toHaveAccessibleDescription('4-week window ended');
     await expect(page.getByRole('tooltip', {name: '4-week window ended'})
       .first())
       .toBeHidden();
-    await over.focus();
+    await tooLate.focus();
     await expect(row.getByRole('tooltip', {name: '4-week window ended'}))
       .toBeVisible();
     // Focused, the tooltip joins the cell's name; leave focus off the page.
@@ -348,9 +360,12 @@ test.describe('Scraping Flow', () => {
       (document.activeElement as HTMLElement | null)?.blur();
     });
 
-    // Every fixture match without that warning fits its two lines (a third
-    // one is ~110 px).
-    for (const height of await scrapePage.matchRows.filter({hasNotText: 'Over'}).evaluateAll(
+    // Every fixture match keeps Select on the teams' line, and one without
+    // that warning fits its two lines (a third one is ~110 px).
+    expect(await selectOnTeamsLine(scrapePage))
+      .not
+      .toContain(false);
+    for (const height of await scrapePage.matchRows.filter({hasNotText: 'Too late'}).evaluateAll(
       (rows) => rows.slice(1)
         .map((element) => element.getBoundingClientRect().height),
     )) {
@@ -395,6 +410,9 @@ test.describe('Scraping Flow', () => {
       .getByRole('cell', {name: 'Vorbei', exact: true})
       .getByText('Vorbei'))
       .toHaveAccessibleDescription('4-Wochen-Fenster abgelaufen');
+    expect(await selectOnTeamsLine(scrapePage))
+      .not
+      .toContain(false);
     for (const height of await scrapePage.matchRows.filter({hasNotText: 'Vorbei'}).evaluateAll(
       (rows) => rows.slice(1)
         .map((element) => element.getBoundingClientRect().height),
@@ -417,13 +435,27 @@ test.describe('Scraping Flow', () => {
         .toBeVisible();
     }
     await expect(scrapePage.matchRow('29.08.2026')
-      .getByRole('cell', {name: 'Over', exact: true}))
+      .getByRole('cell', {name: 'Too late', exact: true}))
       .toBeVisible();
     await expect(page)
       .toBeAccessible();
     await waitForIdle(page);
     await expect(page)
       .toHaveScreenshot('scrape-matches-desktop.png', {fullPage: true, stylePath: clockDependent});
+
+    // The note column squeezes no cell onto a second line, in German either
+    // (the Postponed chip stays beside its time).
+    await page.goto(`${page.url()}&lang=de-CH`);
+    await expect(page.getByRole('heading', {name: 'Wähle das zu verschiebende Spiel', level: 1}))
+      .toBeVisible();
+    await waitForIdle(page);
+    for (const height of await scrapePage.matchRows.evaluateAll(
+      (rows) => rows.slice(1)
+        .map((element) => element.getBoundingClientRect().height),
+    )) {
+      expect(height)
+        .toBeLessThan(55);
+    }
   });
 
   test('should navigate back from groups to leagues', async ({page}) => {

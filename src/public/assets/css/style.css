@@ -448,12 +448,6 @@
     .match-picker__action {
       order: 2;
       margin-inline-start: auto;
-
-      /* Narrow side padding keeps Select on the teams' line at 360 px for
-         most names; longer ones push it to a third line. */
-      & > form > button {
-        padding-inline: var(--space-3);
-      }
     }
 
     .match-picker__home {
@@ -489,9 +483,23 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The note column must not squeeze the date onto two lines. */
-  .match-picker__date {
+  /* The note column must not squeeze the date, or the time and its
+     Postponed chip, onto two lines. */
+  .match-picker__date,
+  .match-picker__time {
     white-space: nowrap;
+  }
+
+  /* The chip brings its own padding; the column takes no more than it. */
+  .match-picker__note {
+    padding-inline: 0;
+  }
+
+  /* Narrow side padding: on a phone it keeps Select on the teams' line at
+     360 px for most names (longer ones push it to a third line); on desktop
+     it leaves room for the note column in German. */
+  .match-picker__action > form > button {
+    padding-inline: var(--space-3);
   }
 
   /* The ended-window label: the vote tooltips' pattern. The chip is the
@@ -510,6 +518,17 @@
       visibility: visible;
       opacity: 1;
       transform: translate(-50%, -100%) scale(1);
+    }
+
+    /* On a phone the chip sits on the row's start edge: a centred tooltip
+       would run off the screen, so it opens from the chip's start. */
+    @media (max-width: 992px) {
+      > .tooltip,
+      &:hover > .tooltip,
+      &:focus-within > .tooltip {
+        inset-inline-start: 0;
+        transform: translate(0, -100%);
+      }
     }
   }
 
