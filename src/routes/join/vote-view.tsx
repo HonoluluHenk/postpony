@@ -1,7 +1,7 @@
 import type { App } from '../../app';
 import type { Player, Postponement } from '../../lib/models';
 import { PostponementRules } from '../../lib/postponement';
-import { formatProposedDateDisplay } from '../../lib/temporal-utils';
+import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { ConfirmedInfoPage } from './confirmed-info';
 import type { Team } from './join-utils';
 import { VotePage, VoteRegion, type VotePageDate, type VotePageProps } from './vote';
@@ -61,7 +61,8 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
     const counts = rules.tallyFor(session, pd, team);
     return {
       id: pd.id,
-      display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
+      // The Organizer page's date-row format, so the rows read like the head.
+      display: datePartsLine(pd.dateTimeRange.start, locale),
       dateTimeRange: {start: pd.dateTimeRange.start},
       currentVote: current?.type ?? '',
       yes: counts.yes,

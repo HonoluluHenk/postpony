@@ -69,15 +69,12 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
   const action = `/join/${props.sessionId}/${props.team}/register?token=${props.token}` +
     (pendingQuery ? `&${pendingQuery}` : '');
 
+  const invalid = props.error !== undefined;
+  const hasPlayers = props.players.length > 0;
   const content = (
     <>
       {props.error ? (
-        <div id="join-error" class="error padding white-text" role="alert">
-          <i aria-hidden="true">error</i>
-          <div class="max">
-            <p>{props.error}</p>
-          </div>
-        </div>
+        <div id="join-error" class="error padding white-text" role="alert"><p>{props.error}</p></div>
       ) : null}
 
       <form
@@ -85,12 +82,17 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
         action={action}
         hx-boost="false"
       >
-        {props.players.length > 0 ? (
-          <fieldset class="field border radio-group">
+        {hasPlayers ? (
+          <fieldset
+            class={`field border radio-group${invalid ? ' invalid' : ''}`}
+            aria-invalid={invalid ? 'true' : undefined}
+            aria-describedby={invalid ? 'join-error' : undefined}
+          >
             <legend>{props.t('join_select_player')}</legend>
-            {props.players.map((player) => (
+            {props.players.map((player, index) => (
               <label class="radio" key={player.id}>
-                <input type="radio" name="playerId" value={player.id} />
+                {/* After the error the first radio takes focus: the first invalid control. */}
+                <input type="radio" name="playerId" value={player.id} autofocus={invalid && index === 0}/>
                 <span>{player.name}</span>
               </label>
             ))}
@@ -105,8 +107,9 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
             autocomplete="name"
             aria-invalid={props.error ? 'true' : undefined}
             aria-describedby={props.error ? 'join-error' : undefined}
+            autofocus={invalid && !hasPlayers}
           />
-          <label for="newPlayerName">{props.t('join_new_player')}</label>
+          <label for="newPlayerName">{props.t(hasPlayers ? 'join_new_player' : 'join_your_name')}</label>
         </div>
 
         <div>

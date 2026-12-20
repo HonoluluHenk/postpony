@@ -42,10 +42,10 @@ export function VoteTally(props: VoteTallyProps): JSX.Element | null {
       <tbody>
         {props.proposedDates.map((pd) => (
           <tr>
-            <td data-label={props.t('proposed_date_time_label')}>{pd.display}</td>
-            <td data-label={props.t('vote_yes')} class="num">{pd.yes}</td>
-            <td data-label={props.t('vote_if_necessary')} class="num">{pd.ifNecessary}</td>
-            <td data-label={props.t('vote_no')} class="num">{pd.no}</td>
+            <td>{pd.display}</td>
+            <td class="num">{pd.yes}</td>
+            <td class="num">{pd.ifNecessary}</td>
+            <td class="num">{pd.no}</td>
           </tr>
         ))}
       </tbody>

@@ -92,10 +92,10 @@ test.describe('Postponement Editing', () => {
 
     await expect(joinPage.voteForm.locator('.vote-radio-group')
       .nth(0))
-      .toContainText('Jan 14');
+      .toContainText('January 14');
     await expect(joinPage.voteForm.locator('.vote-radio-group')
       .nth(1))
-      .toContainText('Jan 21');
+      .toContainText('January 21');
 
     await expect(page)
       .toBeAccessible();

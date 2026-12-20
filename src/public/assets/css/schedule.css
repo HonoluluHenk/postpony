@@ -216,6 +216,8 @@
     color: var(--ink-soft);
 
     .week-range {
+      /* The range ends the label's line whether a venue chip follows or not. */
+      margin-inline-start: auto;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
@@ -1127,6 +1129,40 @@
     > .row {
       flex: 1 1 auto;
     }
+
+    /* BeerCSS's button margin on top of the row gap wrapped "Nein" to a second
+       line in German at 390 px. */
+    .button {
+      margin: 0;
+    }
+  }
+
+  /* On a phone a tooltip centred on its option runs off the screen's edge, so
+     it opens from the card's start instead: the options stop being the
+     positioned ancestor and the card (the date's fieldset, the sticky Set-all
+     bar) takes over. */
+  @media (max-width: 599px) {
+    .vote-radio-group {
+      position: relative;
+    }
+
+    :is(.vote-radio-group, .vote-set-all) .vote-option {
+      position: static;
+
+      > .tooltip,
+      &:hover > .tooltip,
+      &:focus-within > .tooltip {
+        /* Above the card's legend (the date), not over it. */
+        inset-block-start: calc(-1 * var(--space-4-5));
+        inset-inline-start: var(--space-3);
+        transform: translate(0, -100%);
+      }
+    }
+
+    /* The Set-all legend sits higher above its buttons than a date's. */
+    .vote-set-all .vote-option > .tooltip {
+      inset-block-start: calc(-1 * (var(--space-4-5) + var(--space-2)));
+    }
   }
 
   /* Vote summary: a card with a clean, aligned table. Numeric columns are
@@ -1160,6 +1196,19 @@
       font-weight: 600;
       font-size: var(--font-size-sm);
       color: var(--ink-soft);
+    }
+
+    /* Compact on a phone: one row per date, the counts in narrow columns. A
+       balanced date breaks between day and time ("Th January 14 / 8:00 PM
+       2027"), not inside the time. */
+    @media (max-width: 599px) {
+      padding: var(--space-3);
+
+      th,
+      td {
+        padding: var(--space-1-5) var(--space-2);
+        text-wrap: balance;
+      }
     }
   }
 

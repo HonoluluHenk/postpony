@@ -111,6 +111,15 @@
     border-radius: var(--radius-control);
   }
 
+  /* The app's alert box: rounded like the controls, the text alone (no icon). */
+  .error.padding[role="alert"] {
+    border-radius: var(--radius-control);
+
+    > p {
+      margin: 0;
+    }
+  }
+
   /* Dialogs are white cards over the page, not page-grey panels. */
   dialog {
     border-radius: var(--radius-card);
@@ -637,8 +646,25 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-2) 0;
+    /* Inline room so the radios' focus ring stays clear of the border. */
+    padding: var(--space-2) var(--space-3);
     height: auto;
+  }
+
+  /* An invalid name list is red like the invalid field beside it. */
+  .radio-group.invalid {
+    border-color: var(--error);
+  }
+
+  /* BeerCSS's focus halo spreads past the radio icon into a 4px gap and over
+     the name's first letter; a wider gap keeps the name clear. */
+  .radio-group .radio > span {
+    padding-inline-start: var(--space-3);
+  }
+
+  /* The join page's error sits apart from the head above and the form below. */
+  #join-error {
+    margin-block: var(--space-4);
   }
 
   /* BeerCSS draws the radio as an icon ligature in span::before, and generated

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote, withoutVenueNumber } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
-import { formatProposedDateDisplay } from '../../lib/temporal-utils';
+import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { renderConfirmedInfo, renderVoteStep } from './vote-view';
 
 describe('renderVoteStep date visibility', () => {
@@ -197,7 +197,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('<legend>Set all:</legend>');
+      .toContain('<legend>Set all</legend>');
     expect(body)
       .toContain('data-set-all="Yes"');
     expect(body)
@@ -474,8 +474,8 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    const earlier = formatProposedDateDisplay('2026-09-05T18:00', 'en-US');
-    const later = formatProposedDateDisplay('2026-09-12T18:00', 'en-US');
+    const earlier = datePartsLine('2026-09-05T18:00', 'en-US');
+    const later = datePartsLine('2026-09-12T18:00', 'en-US');
 
     const earlierRadio = body.indexOf('name="vote-date-earlier"');
     const laterRadio = body.indexOf('name="vote-date-later"');
@@ -517,31 +517,29 @@ describe('renderVoteStep', () => {
       .toContain('name="vote-');
   });
 
-  test('renders dates in the locale input format for de-CH', async () => {
+  test.each([
+    ['en-US', /Mo September 1 8:00\sPM 2025/],
+    ['de-CH', /Mo 1\. September 20:00 2025/],
+  ] as const)('%s: rows and summary use the Organizer date-row format, like the head', async (locale, format) => {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate()],
+      originalMatchDateTime: '2025-08-25T20:00',
+      proposedDates: [aProposedDate({dateTimeRange: {start: '2025-09-01T20:00'}})],
     });
-    const app = createApp({locale: 'de-CH'});
+    const app = createApp({locale});
     await app.store.save(session, 0);
 
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
+    const body = await renderVoteStep(app, {session, team: 'home', token: 'token', player}).text();
 
     expect(body)
-      .toContain('01.09.2025');
+      .toMatch(new RegExp(`<legend>${format.source}`));
     expect(body)
-      .toContain('20:00');
+      .toMatch(new RegExp(`<td>${format.source}</td>`));
     expect(body)
       .not
-      .toContain('Sep 1, 2025');
+      .toMatch(/01\.09\.2025|Sep 1, 2025/);
   });
 
   test('renders the venue number and short name inside the vote page\'s venue pill', async () => {
@@ -847,135 +845,30 @@ describe('renderVoteStep', () => {
   });
 });
 
-describe('renderVoteStep availability description', () => {
-  test('explains the vote choices and the calendar export on a full page render', async () => {
+describe('renderVoteStep removal test', () => {
+  test.each([
+    ['en-US', ['Here you can state', 'means you are available', 'You can change your answers', 'Hint:', 'calendar file (.ics) and import', '<legend>Set all:']],
+    ['de-CH', ['Hier kannst du', 'bedeutet, dass du verfügbar bist', 'Du kannst deine Antworten', 'Tipp:', 'Lade die Kalenderdatei', 'umstellen:</legend>']],
+  ] as const)('%s: no intro, glossary or hint text, and the set-all legend ends without a colon', async (locale, gone) => {
     const player = aPlayer({id: 'player-1', name: 'Alice'});
     const session = aSession({
       status: 'Voting',
       players: [player],
       proposedDates: [aProposedDate({votable: true})],
     });
-    const app = createApp();
+    const app = createApp({locale});
     await app.store.save(session, 0);
 
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
+    const body = await renderVoteStep(app, {session, team: 'home', token: 'token', player}).text();
 
+    for (const text of gone) {
+      expect(body)
+        .not
+        .toContain(text);
+    }
+    // The vote form follows the section heading directly.
     expect(body)
-      .toContain('Here you can state your availability for each proposed date:<ul>');
-    expect(body)
-      .toContain('<li><strong>Yes</strong> means you are available.</li>');
-    expect(body)
-      .toContain('<li><strong>If necessary</strong> means you can make it happen if nobody else is available.</li>');
-    expect(body)
-      .toContain('<li><strong>No</strong> means you cannot participate.</li>');
-    expect(body)
-      .toContain('You can change your answers until the organizer confirms a date.');
-    expect(body)
-      .toContain('download the calendar file (.ics) and import it into your calendar app');
-    expect(body)
-      .toContain('<strong>Hint:</strong>');
-    expect(body)
-      .toContain('from your calendar.<br/>It is often easier');
-    expect(body)
-      .toContain('It is often easier to first accept all the dates and then decline');
-    expect(body.indexOf('<li><strong>If necessary</strong>'))
-      .toBeLessThan(body.indexOf('<li><strong>No</strong>'));
-    expect(body.indexOf('Here you can state your availability'))
-      .toBeLessThan(body.indexOf('name="vote-proposed-date-1"'));
-  });
-
-  test('renders the description in German for de-CH and uses the German vote labels', async () => {
-    const player = aPlayer({id: 'player-1'});
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [aProposedDate({votable: true})],
-    });
-    const app = createApp({locale: 'de-CH'});
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body)
-      .toContain('Hier kannst du deine Verfügbarkeit für jeden vorgeschlagenen Termin angeben:<ul>');
-    expect(body)
-      .toContain('<li><strong>Ja</strong> bedeutet, dass du verfügbar bist.</li>');
-    expect(body.indexOf('<li><strong>Notfalls</strong>'))
-      .toBeLessThan(body.indexOf('<li><strong>Nein</strong>'));
-    expect(body)
-      .toContain('Lade die Kalenderdatei (.ics) herunter');
-    expect(body)
-      .toContain('<strong>Tipp:</strong>');
-    expect(body)
-      .toContain('ablehnen kannst.<br/>Oft ist es einfacher');
-    expect(body)
-      .toContain('Oft ist es einfacher, zuerst allen Terminen zuzusagen');
-  });
-
-  test('keeps the description outside the HTMX-swapped vote region', async () => {
-    const player = aPlayer({id: 'player-1'});
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [aProposedDate({votable: true})],
-    });
-    const app = createApp({headers: {'HX-Request': 'true'}});
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body)
-      .toContain('<div id="vote-region">');
-    expect(body)
-      .not
-      .toContain('Here you can state your availability');
-    expect(body)
-      .not
-      .toContain('calendar file (.ics)');
-  });
-
-  test('hides the description when no date is votable', async () => {
-    const player = aPlayer({id: 'player-1'});
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [aProposedDate({votable: false})],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body)
-      .not
-      .toContain('Here you can state your availability');
-    expect(body)
-      .not
-      .toContain('calendar file (.ics)');
+      .toMatch(/<\/h2><\/header><div id="vote-region">/);
   });
 });
 
@@ -1543,6 +1436,50 @@ describe('renderVoteStep week grouping', () => {
     expect(body)
       .not
       .toContain('Turnhalle orange</span></legend>');
+  });
+
+  test('shows the shared venue chip once across weeks, again only where a week differs', async () => {
+    const body = await voteBody(weekSession({
+      venues: [orange, green],
+      dates: [
+        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
+        {id: 'date-b', venueNumber: 1, dateTimeRange: {start: '2026-09-08T20:00'}},
+        {id: 'date-c', venueNumber: 2, dateTimeRange: {start: '2026-09-15T20:00'}},
+        {id: 'date-d', venueNumber: 1, dateTimeRange: {start: '2026-09-22T20:00'}},
+        {id: 'date-e', venueNumber: 1, dateTimeRange: {start: '2026-09-29T20:00'}},
+      ],
+    }));
+
+    const chips = [...body.matchAll(/<span class="week-range">([^<]+)<\/span>(<span class="chip venue-chip">\(\d\))?/g)]
+      .map((match) => match[2] ?? 'none');
+    expect(chips)
+      .toEqual([
+        '<span class="chip venue-chip">(1)',
+        'none',
+        '<span class="chip venue-chip">(2)',
+        '<span class="chip venue-chip">(1)',
+        'none',
+      ]);
+  });
+
+  test('repeats the chip on a same-venue week when its occupancy clause differs', async () => {
+    const body = await voteBody(weekSession({
+      venues: [orange],
+      dates: [
+        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
+        {
+          id: 'date-b',
+          venueNumber: 1,
+          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2026-09-08T20:15'}]},
+          dateTimeRange: {start: '2026-09-08T20:00'},
+        },
+      ],
+    }));
+
+    expect(body.split('class="chip venue-chip"').length - 1)
+      .toBe(2);
+    expect(body)
+      .toContain('(1) Turnhalle orange, 2 other matches');
   });
 
   test('treats a legacy date without a venue number as venue 1 for the hoist', async () => {
