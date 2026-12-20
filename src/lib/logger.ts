@@ -7,21 +7,35 @@ import type { pino as Pino } from 'pino';
 // Under Node pino loads dynamically; a failed import is swallowed. A
 // console-based logger backs the export until pino resolves, and remains the
 // only logger on Workers.
+export type LogFields = Record<string, unknown>;
+
 export interface AppLogger {
-  info(obj: unknown, msg?: string): void;
-  warn(obj: unknown, msg?: string): void;
-  error(obj: unknown, msg?: string): void;
+  info(fields: LogFields, msg?: string): void;
+  warn(fields: LogFields, msg?: string): void;
+  error(fields: LogFields, msg?: string): void;
+}
+
+/**
+ * One flat object per log line: Workers Logs indexes the fields of a single
+ * logged object, so `sessionId` etc. stay filterable. An Error becomes its
+ * stack, which JSON serialization would otherwise drop.
+ */
+export function logEntry(fields: LogFields, msg?: string): LogFields {
+  const flat = Object.fromEntries(
+    Object.entries(fields).map(([key, value]) => [key, value instanceof Error ? value.stack ?? String(value) : value]),
+  );
+  return {...flat, msg};
 }
 
 export const consoleLogger: AppLogger = {
-  info: (obj, msg) => {
-    console.log(obj ?? '', msg ?? '');
+  info: (fields, msg) => {
+    console.log(logEntry(fields, msg));
   },
-  warn: (obj, msg) => {
-    console.warn(obj ?? '', msg ?? '');
+  warn: (fields, msg) => {
+    console.warn(logEntry(fields, msg));
   },
-  error: (obj, msg) => {
-    console.error(obj ?? '', msg ?? '');
+  error: (fields, msg) => {
+    console.error(logEntry(fields, msg));
   },
 };
 
@@ -63,13 +77,13 @@ if (isNode) {
 }
 
 export const logger: AppLogger = {
-  info: (obj, msg) => {
-    current.info(obj, msg);
+  info: (fields, msg) => {
+    current.info(fields, msg);
   },
-  warn: (obj, msg) => {
-    current.warn(obj, msg);
+  warn: (fields, msg) => {
+    current.warn(fields, msg);
   },
-  error: (obj, msg) => {
-    current.error(obj, msg);
+  error: (fields, msg) => {
+    current.error(fields, msg);
   },
 };

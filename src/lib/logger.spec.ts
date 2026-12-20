@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe('consoleLogger', () => {
-  it('logs objects and messages via console', () => {
+  it('logs one object per line, the message as `msg`, so Workers Logs indexes every field', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -24,23 +24,20 @@ describe('consoleLogger', () => {
     consoleLogger.warn({b: 2}, 'warn-msg');
     consoleLogger.error({c: 3}, 'error-msg');
 
-    expect(log).toHaveBeenCalledWith({a: 1}, 'info-msg');
-    expect(warn).toHaveBeenCalledWith({b: 2}, 'warn-msg');
-    expect(error).toHaveBeenCalledWith({c: 3}, 'error-msg');
+    expect(log).toHaveBeenCalledWith({a: 1, msg: 'info-msg'});
+    expect(warn).toHaveBeenCalledWith({b: 2, msg: 'warn-msg'});
+    expect(error).toHaveBeenCalledWith({c: 3, msg: 'error-msg'});
   });
 
-  it('falls back to empty strings when no object or message is given', () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('turns an Error field into its stack, which JSON would drop', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const err = new Error('boom');
+    const bare = new Error('no stack');
+    bare.stack = undefined;
 
-    consoleLogger.info(undefined, undefined);
-    consoleLogger.warn(undefined, undefined);
-    consoleLogger.error(undefined, undefined);
+    consoleLogger.error({err, bare, status: 500});
 
-    expect(log).toHaveBeenCalledWith('', '');
-    expect(warn).toHaveBeenCalledWith('', '');
-    expect(error).toHaveBeenCalledWith('', '');
+    expect(error).toHaveBeenCalledWith({err: err.stack, bare: 'Error: no stack', status: 500, msg: undefined});
   });
 });
 
@@ -92,8 +89,8 @@ describe('logger', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     installLogger(consoleLogger);
 
-    logger.info('just-a-string');
+    logger.info({a: 1}, 'hi');
 
-    expect(log).toHaveBeenCalledWith('just-a-string', '');
+    expect(log).toHaveBeenCalledWith({a: 1, msg: 'hi'});
   });
 });
