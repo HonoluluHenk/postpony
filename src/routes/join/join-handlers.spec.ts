@@ -619,7 +619,7 @@ describe('join handlers', () => {
       expect(body)
         .toContain('Voting is closed');
       expect(body)
-        .toContain('Sep 1, 2025');
+        .toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1>/);
       expect(body)
         .toContain('Times reopened');
       expect(body)
@@ -900,11 +900,22 @@ describe('join handlers', () => {
     });
   });
 
-  describe('page title names the match', () => {
-    const H1 = '<h1 id="site-title" class="site-header__title">Thun vs Ostermundigen</h1>';
+  describe('page head', () => {
     const TITLE = '<title>Thun vs Ostermundigen</title>';
+    const HEADER_H1 = '<h1 id="site-title" class="site-header__title">Thun vs Ostermundigen</h1>';
+    const CONTENT_H1 = '<h1>Thun vs Ostermundigen</h1>';
+    // The Organizer head's format (datePartsLine): weekday, date, time, year.
+    const CONFIRMED_H1 = /<h1>Mo September 1 8:00\sPM 2025<\/h1>\s*<p class="edit-head-matchup">Thun vs Ostermundigen<\/p>/;
+    const META = /<div class="edit-head-meta"><span>We August 20 7:30\sPM 2025<\/span><p class="chip" id="status-chip">Status: Voting<\/p><\/div>/;
+    const match = {homeTeam: 'Thun', guestTeam: 'Ostermundigen', originalMatchDateTime: '2025-08-20T19:30'};
+    const confirmed = {
+      ...match,
+      status: 'Confirmed' as const,
+      proposedDates: [aProposedDate()],
+      confirmedProposedDateId: 'proposed-date-1',
+    };
 
-    // One page title (ticket 21): one h1, and no content heading repeats it.
+    // One page title (ticket 21): one h1, and nothing else repeats it.
     function onlyH1(body: string): void {
       expect(body.match(/<h1/g))
         .toHaveLength(1);
@@ -913,22 +924,28 @@ describe('join handlers', () => {
         .toMatch(/<h[2-6][^>]*>Thun vs Ostermundigen/);
     }
 
-    test('pick/add player view', async () => {
-      const session = await seedSession({homeTeam: 'Thun', guestTeam: 'Ostermundigen'});
-      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}});
+    async function joinGet(session: Postponement, headers: Record<string, string> = {}): Promise<string> {
+      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}, headers});
       await app.store.save(session, 0);
+      return (await handleJoinGet(app)).text();
+    }
 
-      const body = await (await handleJoinGet(app)).text();
+    test('pick/add player view: the match as the h1, the original date and the status beneath', async () => {
+      const body = await joinGet(await seedSession({...match, status: 'Voting'}));
 
       expect(body)
         .toContain(TITLE);
       expect(body)
-        .toContain(H1);
+        .toContain(`<header class="edit-head">${CONTENT_H1}`);
+      expect(body)
+        .toMatch(META);
+      expect(body)
+        .toContain('<span id="site-title" hidden=""></span>');
       onlyH1(body);
     });
 
-    test('pick/add player view re-rendered with an error', async () => {
-      const session = await seedSession({homeTeam: 'Thun', guestTeam: 'Ostermundigen'});
+    test('pick/add player view re-rendered with an error keeps the head', async () => {
+      const session = await seedSession({...match, status: 'Voting'});
       const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}, body: {}});
       await app.store.save(session, 0);
 
@@ -939,14 +956,32 @@ describe('join handlers', () => {
       expect(body)
         .toContain(TITLE);
       expect(body)
-        .toContain(H1);
+        .toContain(CONTENT_H1);
+      expect(body)
+        .toMatch(META);
       onlyH1(body);
     });
 
-    test('vote view', async () => {
+    test('pick/add player view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
+      const body = await joinGet(await seedSession({...match, status: 'Voting'}), {'HX-Request': 'true'});
+
+      expect(body)
+        .not
+        .toContain('<!DOCTYPE html>');
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(body)
+        .toContain(CONTENT_H1);
+      expect(body)
+        .toMatch(META);
+      onlyH1(body);
+    });
+
+    test('vote view keeps the match as the header h1', async () => {
       const session = await seedSession({
-        homeTeam: 'Thun',
-        guestTeam: 'Ostermundigen',
+        ...match,
         players: [aPlayer()],
         proposedDates: [aProposedDate()],
       });
@@ -960,42 +995,34 @@ describe('join handlers', () => {
       expect(body)
         .toContain(TITLE);
       expect(body)
-        .toContain(H1);
+        .toContain(HEADER_H1);
       onlyH1(body);
     });
 
-    test('Confirmed view', async () => {
-      const session = await seedSession({
-        homeTeam: 'Thun',
-        guestTeam: 'Ostermundigen',
-        status: 'Confirmed',
-        proposedDates: [aProposedDate()],
-        confirmedProposedDateId: 'proposed-date-1',
-      });
-      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}});
-      await app.store.save(session, 0);
+    test('Confirmed view: the confirmed date as the h1, the match beneath, no chip', async () => {
+      const body = await joinGet(await seedSession({...confirmed, reopenCount: 1}));
 
-      const body = await (await handleJoinGet(app)).text();
-
-      expect(body)
-        .toContain('Confirmed date:');
       expect(body)
         .toContain(TITLE);
       expect(body)
-        .toContain(H1);
+        .toMatch(CONFIRMED_H1);
+      expect(body)
+        .toContain('<span>Originally We August 20 7:30');
+      expect(body)
+        .toContain('<span class="muted">Times reopened: 1</span>');
+      expect(body)
+        .not
+        .toContain('class="chip"');
+      expect(body)
+        .not
+        .toContain('Confirmed date:');
+      expect(body)
+        .toContain('<span id="site-title" hidden=""></span>');
       onlyH1(body);
     });
 
-    test('boosted navigation re-sends the tab title and the header h1 out of band', async () => {
-      const session = await seedSession({homeTeam: 'Thun', guestTeam: 'Ostermundigen'});
-      const app = createApp({
-        params: {id: session.id, team: 'home'},
-        queries: {token: TOKEN},
-        headers: {'HX-Request': 'true'},
-      });
-      await app.store.save(session, 0);
-
-      const body = await (await handleJoinGet(app)).text();
+    test('Confirmed view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
+      const body = await joinGet(await seedSession(confirmed), {'HX-Request': 'true'});
 
       expect(body)
         .not
@@ -1003,7 +1030,10 @@ describe('join handlers', () => {
       expect(body)
         .toContain(TITLE);
       expect(body)
-        .toContain('<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Thun vs Ostermundigen</h1>');
+        .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(body)
+        .toMatch(CONFIRMED_H1);
+      onlyH1(body);
     });
   });
 
@@ -1017,7 +1047,7 @@ describe('join handlers', () => {
         languageOptions: languageOptions(),
         sessionId: 'session-1',
         team: 'home',
-        title: 'Thun vs Ostermundigen',
+        session: aSession({homeTeam: 'Thun', guestTeam: 'Ostermundigen'}),
         token: TOKEN,
         players: [aPlayer({id: 'player-1', name: 'Alice'})],
         ...overrides,

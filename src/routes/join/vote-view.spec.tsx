@@ -505,11 +505,9 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
+      .toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1><p class="edit-head-matchup">Home Team vs Guest Team<\/p>/);
     expect(body)
       .toContain('Voting is closed');
-    expect(body)
-      .toContain('Sep 1, 2025');
     expect(body)
       .not
       .toContain('name="vote-');
@@ -1350,7 +1348,7 @@ describe('renderVoteStep venue occupancy info', () => {
 });
 
 describe('renderConfirmedInfo', () => {
-  test('renders the confirmed date chip and hides the reopen count when it is zero', async () => {
+  test('leads with the confirmed date and hides the reopen count when it is zero', async () => {
     const session = aSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'proposed-date-1',
@@ -1362,9 +1360,7 @@ describe('renderConfirmedInfo', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
-    expect(body)
-      .toContain('Sep 1, 2025');
+      .toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1>/);
     expect(body)
       .not
       .toContain('Times reopened');
@@ -1381,8 +1377,9 @@ describe('renderConfirmedInfo', () => {
     const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
     const body = await response.text();
 
+    // The view's one action: filled, on the content's left edge.
     expect(body)
-      .toContain('href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token"');
+      .toContain('<a class="button no-margin" href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token"');
     expect(body)
       .toContain('Export as calendar (.ics)');
   });
