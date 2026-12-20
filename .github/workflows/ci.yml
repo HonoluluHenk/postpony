@@ -40,14 +40,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Separate step, not part of `npm run verify`: validates the Worker
-      # bundle via wrangler --dry-run. `--env=""` pins the top-level
-      # (production) config explicitly — once wrangler.jsonc defines
-      # environments, an unpinned dry-run still works but leaves the target
-      # ambiguous. Keeps the local gate fast while CI owns disposable bundle
-      # validation; the staging bundle gets its own dry-run in deploy-staging.
+      # Separate step, not part of `npm run verify`: builds the production
+      # Worker (cf build defaults to the production mode) and runs cf's deploy
+      # checks without uploading or credentials. Keeps the local gate fast while
+      # CI owns disposable bundle validation; the staging bundle gets its own
+      # dry-run in deploy-staging.
       - name: Validate Worker bundle
-        run: npm run worker:build
+        run: |
+          npm run worker:build
+          npx cf deploy --prebuilt --dry-run
 
   e2e:
     runs-on: ubuntu-latest
@@ -77,7 +78,7 @@ jobs:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     env:
       # Credentials come from GitHub secrets only; nothing sensitive is
-      # committed. Account id is a secret, never a wrangler.jsonc entry.
+      # committed. Account id is a secret, never a cloudflare.config.ts entry.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -90,19 +91,26 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      # Cheap fast-fail before anything touches the account: the staging env
-      # config and bundle are validated here (no credentials needed), so a bad
-      # env block or bundle breaks the pipeline before it reaches the deploy.
+      # Build once in the staging mode; both steps below reuse this Build
+      # Output (`--prebuilt` picks up the recorded mode).
+      - name: Build staging Worker
+        run: npx cf build --mode staging
+
+      # Cheap fast-fail before anything touches the account: the staging config
+      # and bundle are validated here (no credentials needed), so a bad config
+      # or bundle breaks the pipeline before it reaches the deploy.
       - name: Validate staging Worker bundle (dry-run)
-        run: npx wrangler deploy --dry-run --env staging
+        run: npx cf deploy --prebuilt --dry-run
 
       # The worker reads TURSO_DB_AUTH_TOKEN as its Turso auth. It stays a
-      # Worker secret — `--env staging` scopes it to postpony-staging, never the
-      # production worker — and is refreshed from the GitHub secret on every
-      # deploy, so a token rotation is just a secret edit. Fail-loud guard: with
-      # a missing secret the pipe would otherwise mint a worker with dead DB
-      # auth and still report a successful deploy.
-      - name: Set staging Turso auth token (secret)
+      # Worker secret of postpony-staging only, uploaded together with the new
+      # version (--secrets-file), so code and token go live atomically and a
+      # token rotation is just a GitHub secret edit. The JSON file avoids dotenv
+      # $-expansion and keeps the token off the command line. Fail-loud guard:
+      # with a missing secret the pipe would otherwise mint a worker with dead
+      # DB auth and still report a successful deploy. Lazy migration lives in
+      # the worker (first request migrates the store), so no migration step.
+      - name: Deploy staging Worker
         env:
           TURSO_DB_AUTH_TOKEN: ${{ secrets.TURSO_DB_AUTH_TOKEN_STAGING }}
         run: |
@@ -110,12 +118,9 @@ jobs:
             echo "::error::GitHub secret TURSO_DB_AUTH_TOKEN_STAGING is empty; refusing to deploy staging."
             exit 1
           fi
-          printf '%s' "$TURSO_DB_AUTH_TOKEN" | npx wrangler secret put TURSO_DB_AUTH_TOKEN --env staging
-
-      # Lazy migration lives in the worker (first request migrates the store),
-      # so a deploy is just a deploy — no migration step in the pipeline.
-      - name: Deploy staging Worker
-        run: npm run worker:deploy:staging
+          umask 077
+          node -e 'process.stdout.write(JSON.stringify({TURSO_DB_AUTH_TOKEN: process.env.TURSO_DB_AUTH_TOKEN}))' > "$RUNNER_TEMP/worker-secrets.json"
+          npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
 
   deploy-prod:
     runs-on: ubuntu-latest
@@ -129,7 +134,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     env:
       # Credentials come from GitHub secrets only; nothing sensitive is
-      # committed. Account id is a secret, never a wrangler.jsonc entry.
+      # committed. Account id is a secret, never a cloudflare.config.ts entry.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -155,14 +160,15 @@ jobs:
             exit 1
           fi
 
-      # The worker reads TURSO_DB_AUTH_TOKEN as its Turso auth. It stays a
-      # Worker secret on the production worker (no --env → the top-level
-      # `postpony` config, same target as the deploy below) and is refreshed
-      # from the GitHub secret on every release deploy, so a token rotation is
-      # just a secret edit — the same flow staging proved. Fail-loud guard: a
-      # missing secret would otherwise mint a worker with dead DB auth and
-      # still report a successful deploy.
-      - name: Set production Turso auth token (secret)
+      # No --mode: cf build defaults to production, the `postpony` config with
+      # the custom domain. Same build-once / --prebuilt flow as staging.
+      - name: Build production Worker
+        run: npm run worker:build
+
+      # Same atomic code + token upload as staging (see there), from the
+      # production GitHub secret. Fail-loud guard: a missing secret would
+      # otherwise mint a worker with dead DB auth and still report success.
+      - name: Deploy production Worker
         env:
           TURSO_DB_AUTH_TOKEN: ${{ secrets.TURSO_DB_AUTH_TOKEN }}
         run: |
@@ -170,11 +176,6 @@ jobs:
             echo "::error::GitHub secret TURSO_DB_AUTH_TOKEN is empty; refusing to deploy production."
             exit 1
           fi
-          printf '%s' "$TURSO_DB_AUTH_TOKEN" | npx wrangler secret put TURSO_DB_AUTH_TOKEN
-
-      # Lazy migration lives in the worker (first request migrates the store),
-      # so a deploy is just a deploy — no migration step in the pipeline. No
-      # --env: the default target is the top-level `postpony` production
-      # config with the custom-domain route.
-      - name: Deploy production Worker
-        run: npm run worker:deploy
+          umask 077
+          node -e 'process.stdout.write(JSON.stringify({TURSO_DB_AUTH_TOKEN: process.env.TURSO_DB_AUTH_TOKEN}))' > "$RUNNER_TEMP/worker-secrets.json"
+          npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"

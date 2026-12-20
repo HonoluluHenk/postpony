@@ -2,10 +2,14 @@ import { buildApp } from './src/build-app';
 import { SqliteSessionStore } from './src/lib/session-store';
 import type { SessionStore } from './src/lib/session-store';
 
+// ponytail: hand-written mirror of the bindings in cloudflare.config.ts. The
+// generated .cloudflare/types carry workerd globals that clash with the Node
+// types in our shared tsconfig; upgrade to generated types once the Worker gets
+// its own type program.
 export interface Env {
   /** libSQL/Turso database URL (e.g. libsql://<db>.turso.io). */
   TURSO_DB_URL: string;
-  /** Turso auth token — set via `wrangler secret put TURSO_DB_AUTH_TOKEN`. */
+  /** Turso auth token — a Worker secret, uploaded by `cf deploy --secrets-file` in CI. */
   TURSO_DB_AUTH_TOKEN: string;
 }
 

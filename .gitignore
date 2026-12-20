@@ -29,7 +29,6 @@ out/
 ### Temp-Files and Output ###
 node_modules/
 /dist/
-/dist-worker/
 .env
 /playwright-report/
 /.playwright-mcp/
@@ -46,3 +45,6 @@ node_modules/
 ### Always keep files
 !.gitkeep
 
+# cf build output + generated types; local Worker secrets
+/.cloudflare/
+.dev.vars*

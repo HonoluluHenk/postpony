@@ -6,7 +6,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
-      'dist-worker/**',
+      '.cloudflare/**',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
