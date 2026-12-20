@@ -25,7 +25,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 
 ## Actions
 
-- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. The one exception: Confirm is filled on each confirmable row; a disabled Confirm is outlined, never a filled block.
+- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. Two exceptions, both a list of equal choices where picking any row is the next step: Confirm is filled on each confirmable row (a disabled Confirm is outlined, never a filled block), and Select is filled on every match of the match-finding wizard's matches step (no match is preferred, so every row carries one).
 - **Secondary actions use the bordered button.** Actions on a row are text buttons.
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
 - **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row. An action that can never come back for this postponement (adding dates once the Planning Window has ended) is removed and replaced by its reason.
@@ -95,7 +95,7 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 
 ## Checklist
 
-1. One filled button in the view, and it is the next step (Confirm: one per confirmable row).
+1. One filled button in the view, and it is the next step (exceptions: Confirm on each confirmable row, Select on each match in the wizard).
 2. Nothing on the page is unusable in the current state.
 3. The order matches the order of work.
 4. Every remaining heading, helper line and paragraph survives the removal test.

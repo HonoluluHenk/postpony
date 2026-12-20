@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures';
 import { EditPage, ScrapePage } from './pages';
+import { filledButtonNames } from './semantic-asserts';
+import { setViewport } from './viewports';
+import { waitForIdle } from './wait-for-idle';
 
 /**
  * Drives the full click-tt.ch scraping drilldown (leagues → groups → teams →
@@ -278,6 +281,83 @@ test.describe('Scraping Flow', () => {
 
     await expect(page)
       .toBeAccessible();
+  });
+
+  test('phone: each match takes two lines, postponed ones are labelled, every match has its filled Select', async ({page}) => {
+    await setViewport(page, 'phone');
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await expect(scrapePage.matchesHeading)
+      .toBeVisible();
+    await waitForIdle(page);
+
+    // click-tt's "v" (22.02., and "t/v" on 04.03.) reads as "Postponed"; a
+    // lone "t" (home right exchanged, 15.03.) is no postponement.
+    await expect(scrapePage.matchRow('22.02.2027')
+      .getByRole('cell', {name: '00:00 Postponed', exact: true}))
+      .toBeVisible();
+    await expect(scrapePage.matchRow('04.03.2027')
+      .getByRole('cell', {name: '00:00 Postponed', exact: true}))
+      .toBeVisible();
+    await expect(scrapePage.matchRow('15.03.2027')
+      .getByRole('cell', {name: '00:00', exact: true}))
+      .toBeVisible();
+    await expect(scrapePage.matchRows.filter({hasText: 'Postponed'}))
+      .toHaveCount(2);
+
+    // Two lines: date and time, then home, guest and Select; no field labels.
+    const row = scrapePage.matchRow('29.08.2026');
+    const top = async (name: string): Promise<number> =>
+      (await row.getByRole('cell', {name, exact: true})
+        .boundingBox())?.y ?? Number.NaN;
+    const dateLine = await top('Sa 29.08.2026');
+    expect(await top('16:00'))
+      .toBeCloseTo(dateLine, 0);
+    const teamsLine = await top('Thun');
+    expect(teamsLine)
+      .toBeGreaterThan(dateLine);
+    expect(await top('Ostermundigen'))
+      .toBeCloseTo(teamsLine, 0);
+    const select = await scrapePage.selectButton('29.08.2026')
+      .boundingBox();
+    const thun = await row.getByRole('cell', {name: 'Thun', exact: true})
+      .boundingBox();
+    expect(select && thun && select.y < thun.y + thun.height && select.y + select.height > thun.y)
+      .toBe(true);
+    expect((await row.boundingBox())?.height)
+      .toBeLessThan(100);
+
+    // All matches are equal choices: each carries a filled Select (the
+    // documented exception to "one filled button per view").
+    expect(await filledButtonNames(page))
+      .toEqual(Array<string>(14)
+        .fill('Select'));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      .toBe(true);
+    await expect(page)
+      .toBeAccessible();
+    await expect(page)
+      .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true});
+  });
+
+  test('desktop: the matches stay a table with a column per field', async ({page}) => {
+    await setViewport(page, 'desktop');
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await expect(scrapePage.matchesHeading)
+      .toBeVisible();
+
+    for (const name of ['Date', 'Time', 'Home', 'Guest']) {
+      await expect(page.getByRole('columnheader', {name, exact: true}))
+        .toBeVisible();
+    }
+    await expect(page)
+      .toBeAccessible();
+    await waitForIdle(page);
+    await expect(page)
+      .toHaveScreenshot('scrape-matches-desktop.png', {fullPage: true});
   });
 
   test('should navigate back from groups to leagues', async ({page}) => {

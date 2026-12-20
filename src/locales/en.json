@@ -157,6 +157,7 @@
   "scrape_match_date": "Date",
   "scrape_match_guest": "Guest",
   "scrape_match_home": "Home",
+  "scrape_match_postponed": "Postponed",
   "scrape_match_time": "Time",
   "scrape_no_groups": "No groups found for this league.",
   "scrape_no_leagues": "No leagues could be loaded.",

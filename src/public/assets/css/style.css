@@ -397,6 +397,90 @@
   }
 
   /* ------------------------------------------------------------------
+     Match picker (scrape wizard). Below 993px each match takes two lines,
+     "date time [Postponed]" over "home – guest … Select", with no
+     per-field labels; the header row is visually hidden but keeps the
+     table semantics. Select shares the teams' line, not the date's: the
+     date's line has to fit the Postponed chip at 360 px.
+     ------------------------------------------------------------------ */
+  @media (max-width: 992px) {
+    .match-picker {
+      & > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+
+      & > tbody {
+        display: block;
+      }
+
+      & > tbody > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-1-5);
+        padding-block: var(--space-2);
+      }
+
+      & > tbody > tr:not(:last-child) {
+        border-block-end: 0.0625rem solid var(--outline-variant);
+      }
+
+      /* A zero-height full-width item: the line break before the teams. */
+      & > tbody > tr::after {
+        content: "";
+        flex-basis: 100%;
+        order: 1;
+      }
+
+      & > tbody > tr > td {
+        display: block;
+        padding: 0;
+        border: 0;
+      }
+    }
+
+    .match-picker__action {
+      order: 2;
+      margin-inline-start: auto;
+    }
+
+    .match-picker__home {
+      order: 2;
+
+      /* The dash is decoration: its empty alt text keeps it out of the
+         accessible name, which reads the two cells as home and guest. */
+      &::after {
+        content: " –" / "";
+      }
+    }
+
+    .match-picker__guest {
+      order: 2;
+    }
+  }
+
+  .match-picker__date,
+  .match-picker__time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Same compact chip as a date row's exception chips. */
+  .match-picker__time .chip {
+    height: auto;
+    margin: 0;
+    padding: var(--space-0-5) var(--space-2);
+    font-size: var(--font-size-xs);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--surface-container-lowest);
+  }
+
+  /* ------------------------------------------------------------------
      Global loading spinner
      ------------------------------------------------------------------ */
   .global-spinner {

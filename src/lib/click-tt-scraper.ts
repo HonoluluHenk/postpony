@@ -59,7 +59,10 @@ export interface PlayerOnTeam {
 export interface Match {
   day: string;
   date: string;
+  /** `HH:MM`, without click-tt's markers. */
   time: string;
+  /** click-tt's `v` after the time: rescheduled ("verschoben"). Set by `fetchMatches` only (the match picker shows it). */
+  postponed?: boolean;
   homeTeam: string;
   guestTeam: string;
   /** Venue number of the home hall, from the row's `Ort` cell link (`(n)`); undefined when the league assigns no hall. */
@@ -237,6 +240,18 @@ function cellAt(cells: HTMLElement[], index: number): HTMLElement {
 }
 
 /**
+ * Splits a schedule time cell ("16:00", "16:00 v", "20:00 t/v") into the bare
+ * time and the postponed flag. Markers: `v` rescheduled, `t` home right
+ * exchanged (not shown, so dropped).
+ */
+function timeCell(cell: HTMLElement): {time: string; postponed: boolean} {
+  const [time = '', markers = ''] = cell.text.trim()
+    .split(/\s+/);
+  return {time, postponed: markers.split('/')
+    .includes('v')};
+}
+
+/**
  * Scrapes a plain group page and returns every team of the group together with
  * the `teamtable` id needed to open its team page.
  */
@@ -302,10 +317,7 @@ export async function fetchMatches(
       if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
         continue;
       }
-      const time = cellAt(cells, 2)
-        .text
-        .trim()
-        .replace(/\s+/g, ' ');
+      const {time, postponed} = timeCell(cellAt(cells, 2));
       // cells[3] = location, cells[4] = round
       const homeTeam = cellAt(cells, 5)
         .text
@@ -323,7 +335,7 @@ export async function fetchMatches(
         continue;
       }
       seen.add(key);
-      matches.push({day, date, time, homeTeam, guestTeam});
+      matches.push({day, date, time, postponed, homeTeam, guestTeam});
     }
   }
   return matches;
@@ -405,10 +417,7 @@ export function extractClubId(root: HTMLElement, identity: MatchIdentity): strin
     if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
       continue;
     }
-    const time = cellAt(cells, 2)
-      .text
-      .trim()
-      .replace(/\s+/g, ' ');
+    const {time} = timeCell(cellAt(cells, 2));
     const homeTeam = cellAt(cells, 5)
       .text
       .replace(/\u00a0/g, ' ')
@@ -605,10 +614,7 @@ export async function fetchClubMeetings(clubId: string, from: string, to: string
       if (ortCell === undefined || !isClubHomeMeeting(ortCell, clubId)) {
         continue;
       }
-      const time = cellAt(cells, 2)
-        .text
-        .trim()
-        .replace(/\s+/g, ' ');
+      const {time} = timeCell(cellAt(cells, 2));
       const homeTeam = cellAt(cells, 6)
         .text
         .replace(/\u00a0/g, ' ')

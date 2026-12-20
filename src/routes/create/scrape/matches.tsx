@@ -41,7 +41,7 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
       {props.matches.length === 0 ? (
         <p>{props.t('scrape_no_matches')}</p>
       ) : (
-        <table class="border">
+        <table class="border match-picker">
           <thead>
             <tr>
               <th scope="col">{props.t('scrape_match_date')}</th>
@@ -54,11 +54,14 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
           <tbody>
             {props.matches.map((m) => (
               <tr>
-                <td data-label={props.t('scrape_match_date')}>{weekdayOf(m, props.locale)} {m.date}</td>
-                <td data-label={props.t('scrape_match_time')}>{m.time}</td>
-                <td data-label={props.t('scrape_match_home')}>{m.homeTeam}</td>
-                <td data-label={props.t('scrape_match_guest')}>{m.guestTeam}</td>
-                <td data-label={props.t('scrape_match_actions')}>
+                <td class="match-picker__date">{weekdayOf(m, props.locale)} {m.date}</td>
+                <td class="match-picker__time">
+                  {m.time}
+                  {m.postponed === true && <> <span class="chip">{props.t('scrape_match_postponed')}</span></>}
+                </td>
+                <td class="match-picker__home">{m.homeTeam}</td>
+                <td class="match-picker__guest">{m.guestTeam}</td>
+                <td class="match-picker__action">
                   <form method="post" action="/create/scrape/match">
                     <input type="hidden" name="date" value={m.date} />
                     <input type="hidden" name="time" value={m.time} />

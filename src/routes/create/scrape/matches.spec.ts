@@ -1,0 +1,73 @@
+import { describe, expect, test } from 'vitest';
+import type { ViewContext } from '../../../app';
+import { getTranslation, type AppLocale } from '../../../locales';
+import { ScrapeMatchesPage, type ScrapeMatchRow } from './matches';
+
+function view(locale: AppLocale): ViewContext {
+  return {
+    t: (key, params) => getTranslation(locale, key, params),
+    locale,
+    isPartial: true,
+    baseUrl: 'https://example.test',
+    languageOptions: [],
+  };
+}
+
+function row(overrides: Partial<ScrapeMatchRow> = {}): ScrapeMatchRow {
+  return {
+    day: 'Sat.',
+    date: '29.08.2026',
+    time: '16:00',
+    postponed: false,
+    homeTeam: 'Thun',
+    guestTeam: 'Ostermundigen',
+    opponentTeamtable: '1732195',
+    ...overrides,
+  };
+}
+
+function render(matches: ScrapeMatchRow[], locale: AppLocale = 'en-US'): string {
+  return (ScrapeMatchesPage({
+    ...view(locale),
+    matches,
+    players: [],
+    leagueName: 'MTTV',
+    groupName: '3. Liga',
+    teamName: 'Ostermundigen',
+    teamtable: '1732193',
+    championship: 'MTTV 26/27',
+    group: '219397',
+  }) as unknown as { toString(): string }).toString();
+}
+
+describe('ScrapeMatchesPage', () => {
+  test('marks a postponed match with a readable label next to its time', () => {
+    const html = render([row({date: '12.12.2026', postponed: true})]);
+
+    expect(html)
+      .toMatch(/<td class="match-picker__time">16:00 <span class="chip">Postponed<\/span><\/td>/);
+  });
+
+  test('labels a postponed match in German', () => {
+    expect(render([row({postponed: true})], 'de-CH'))
+      .toContain('<span class="chip">Verschoben</span>');
+  });
+
+  test('shows no label for a match that keeps its date', () => {
+    expect(render([row()]))
+      .not
+      .toContain('Postponed');
+  });
+
+  test('prints no per-field labels: the column headers name the cells', () => {
+    const html = render([row()]);
+
+    expect(html)
+      .not
+      .toContain('data-label');
+    expect(html)
+      .toContain('<th scope="col">Home</th>');
+    expect(html)
+      .toContain('<td class="match-picker__home">Thun</td><td class="match-picker__guest">Ostermundigen</td>');
+  });
+});
