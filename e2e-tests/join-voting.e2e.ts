@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
+import { filledButtonNames } from './semantic-asserts';
 import { waitForIdle } from './wait-for-idle';
 
 // The match every EditPage.createSession session is about.
@@ -637,6 +638,9 @@ test.describe('Join and Voting', () => {
       .toHaveCount(0);
     await expect(page)
       .toHaveTitle(MATCHUP);
+    // Calendar export is the view's one filled button.
+    expect(await filledButtonNames(page))
+      .toEqual([expect.stringContaining('Export as calendar (.ics)')]);
     await expect(page.getByRole('button', {name: 'Continue'}))
       .toHaveCount(0);
 

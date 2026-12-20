@@ -73,6 +73,8 @@
   }
 
   .edit-head-meta {
+    /* The Organizer page's body size, also on pages without its surface (join). */
+    font-size: var(--font-size-md);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

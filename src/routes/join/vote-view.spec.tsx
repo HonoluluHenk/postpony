@@ -1377,8 +1377,9 @@ describe('renderConfirmedInfo', () => {
     const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
     const body = await response.text();
 
+    // The view's one action: filled, on the content's left edge.
     expect(body)
-      .toContain('href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token"');
+      .toContain('<a class="button no-margin" href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token"');
     expect(body)
       .toContain('Export as calendar (.ics)');
   });
