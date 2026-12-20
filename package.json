@@ -14,7 +14,7 @@
     "dev:lint": "tsc --noEmit --watch",
     "check:actionlint": "actionlint",
     "clean": "rimraf dist playwright-report test-results coverage",
-    "build": "vite build",
+    "build": "vite build -c vite.node.config.ts",
     "start": "run-s -n start:*",
     "start:build": "npm run build",
     "start:start": "node --env-file-if-exists=.env dist/index.js",
