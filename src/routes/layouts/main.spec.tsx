@@ -12,6 +12,7 @@ function baseProps(): LayoutProps {
     baseUrl: 'https://game-scheduler.localhost:3000',
     isPartial: false,
     languageOptions: languageOptions(),
+    year: 2026,
   };
 }
 
@@ -42,8 +43,8 @@ describe('Layout page shell', () => {
       .toContain('height="40" width="155"');
   });
 
-  it('takes the footer year from the injected clock', () => {
-    const html = renderToString(Layout({...baseProps(), now: new Date('2031-06-15T12:00:00Z')}));
+  it('shows the given year in the footer', () => {
+    const html = renderToString(Layout({...baseProps(), year: 2031}));
 
     expect(html)
       .toContain('\u00a9 2031 PostPony');

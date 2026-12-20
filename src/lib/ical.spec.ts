@@ -3,7 +3,6 @@ import { aProposedDate, aSession, withoutVenueNumber } from './__test-utils__/bu
 import { CLASH_BUFFER_HOURS } from './clashes';
 import { buildIcal, icalFilename, icalResponseHeaders } from './ical';
 import type { Postponement, Venue } from './models';
-import { PostponementRules } from './postponement';
 
 const BASE_URL = 'https://game-scheduler.localhost:3000';
 
@@ -414,20 +413,6 @@ describe('buildIcal', () => {
       .toContain('VEVENT');
     expect(ical)
       .toContain('BEGIN:VCALENDAR');
-  });
-
-  test('stamps DTSTAMP from the PostponementRules clock when no now is given', () => {
-    class FixedClockRules extends PostponementRules {
-      override now(): string {
-        return '2031-03-04T05:06:07.000Z';
-      }
-    }
-    const session = aSession({proposedDates: [aProposedDate()]});
-
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH'}, new FixedClockRules());
-
-    expect(ical)
-      .toContain('DTSTAMP:20310304T050607Z');
   });
 
   test('emits DTSTAMP in UTC format from the now seam', () => {

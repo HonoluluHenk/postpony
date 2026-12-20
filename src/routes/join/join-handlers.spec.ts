@@ -910,6 +910,7 @@ describe('join handlers', () => {
         isPartial: false,
         baseUrl: 'https://game-scheduler.localhost:3000',
         languageOptions: languageOptions(),
+        year: 2026,
         sessionId: 'session-1',
         team: 'home',
         token: TOKEN,

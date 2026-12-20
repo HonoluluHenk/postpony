@@ -3,6 +3,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
 import { AppError, InternalError, StateError } from './lib/errors';
+import { PostponementRules } from './lib/postponement';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
 import {
   type AppLocale,
@@ -22,6 +23,8 @@ export interface ViewContext {
   isPartial: boolean;
   baseUrl: string;
   languageOptions: readonly LanguageOption[];
+  /** The current year, for the footer. */
+  year: number;
 }
 
 export class App {
@@ -94,6 +97,7 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
+      year: new Date(new PostponementRules().now()).getFullYear(),
     };
   }
 

@@ -9,6 +9,7 @@ function baseProps(overrides: Partial<ErrorPageProps> = {}): ErrorPageProps {
     isPartial: false,
     baseUrl: 'https://game-scheduler.localhost:3000',
     languageOptions: languageOptions(),
+    year: 2026,
     ...overrides,
   };
 }

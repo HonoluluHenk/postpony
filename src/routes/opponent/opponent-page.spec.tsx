@@ -23,6 +23,7 @@ function pageProps(
     isPartial: false,
     baseUrl: BASE_URL,
     languageOptions: languageOptions(),
+    year: 2026,
     ...buildOpponentViewData(session, locale),
     session,
     title: 'Opponent Captain',

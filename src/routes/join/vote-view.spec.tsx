@@ -1456,6 +1456,7 @@ describe('renderConfirmedInfo', () => {
       isPartial: false,
       baseUrl: 'https://game-scheduler.localhost:3000',
       languageOptions: languageOptions(),
+      year: 2026,
       confirmedDateDisplay: 'Sep 1, 2025, 8:00 PM',
       reopenCount: 0,
       sessionId: 'session-1',

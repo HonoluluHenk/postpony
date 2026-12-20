@@ -39,8 +39,8 @@ export interface IcalLinkLabels {
 export interface IcalBuildOptions {
   baseUrl: string;
   locale: AppLocale;
-  /** DTSTAMP value; defaults to the current time read through `PostponementRules.now()`. */
-  now?: Date;
+  /** DTSTAMP value: the current time, read by the caller through `PostponementRules.now()`. */
+  now: Date;
   /** Invitation password. When present together with `team` and `labels` the export is a token-gated join export and gains `URL:` plus per-date Vote links; the public edit export omits them and stays byte-identical. */
   token?: string;
   /** Team whose poll the embedded links target; required with `token`. */
@@ -61,13 +61,9 @@ interface VoteContext {
   labels: IcalVoteLabels;
 }
 
-export function buildIcal(
-  session: Postponement,
-  options: IcalBuildOptions,
-  rules: PostponementRules = new PostponementRules(),
-): string {
-  const dates = rules.votableDates(session);
-  const now = options.now ?? new Date(rules.now());
+export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
+  const dates = new PostponementRules().votableDates(session);
+  const {now} = options;
   // Join mode needs token + team + labels together; a partial state (e.g. a
   // handler forgetting labels) drops Vote emission rather than half-emitting.
   const vote = options.token && options.team && options.labels
