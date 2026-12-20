@@ -85,6 +85,8 @@ export type EditPartialsData = TeamVotesView & {
   planningWindowEnded: boolean;
   /** The Planning Window's last day (ISO date): named in the note, the single-date picker's max. */
   planningWindowLastDay: string;
+  /** Today (ISO date): the single-date picker's min, like the server's "today or later" rule. */
+  today: string;
 };
 
 /** The edit view interface: the data builder's output plus the view/extra fields the page and its partials take. */
@@ -550,6 +552,7 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
       proposedDateTime={props.proposedDateTime}
       error={props.error}
       organizerPassword={props.organizerPassword}
+      minDate={props.today}
       maxDate={props.planningWindowLastDay}
     />
   );
@@ -595,6 +598,8 @@ export function AddDateForm(props: {
   proposedDateTime?: string;
   error?: string;
   organizerPassword?: string;
+  /** ISO date: the date picker offers no earlier day (the server enforces it). */
+  minDate?: string;
   /** ISO date: the date picker offers no later day (the server enforces it). */
   maxDate?: string;
 }): JSX.Element {
@@ -615,6 +620,7 @@ export function AddDateForm(props: {
             placeholder={inputHint(locale)}
             lang={locale}
             autocomplete="off"
+            data-min-date={props.minDate}
             data-max-date={props.maxDate}
           />
           <label for="proposedDateTime">{t('proposed_date_time_label')}</label>

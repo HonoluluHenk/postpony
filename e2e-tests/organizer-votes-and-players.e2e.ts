@@ -9,7 +9,7 @@ import { setViewport } from './viewports';
  * players of each team never vote, so they have not joined.
  */
 async function sessionWithVotes(page: Parameters<typeof EditPage.createSession>[0]): Promise<EditPage> {
-  const {editPage, session} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+  const {editPage, session} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
   const joinPage = new JoinPage(page);
   await joinPage.goto(session.homeHref);
   await joinPage.join('Alice');
@@ -77,7 +77,7 @@ test.describe('Organizer page: votes and players', () => {
         .toBeVisible();
       await expect(own.getByRole('columnheader', {name: /\(not joined\)$/}))
         .toHaveCount(3);
-      await expect(own.getByRole('rowheader', {name: 'Sa, Oct 10, 2026, 6:00 PM'}))
+      await expect(own.getByRole('rowheader', {name: 'Sa, Jan 23, 2027, 6:00 PM'}))
         .toBeVisible();
       // Four players on two dates: Alice's two votes, six empty cells.
       await expect(own.getByRole('cell', {name: 'Yes', exact: true}))
@@ -105,7 +105,7 @@ test.describe('Organizer page: votes and players', () => {
   });
 
   test('"Players" is closed at the bottom; adding a player keeps it open and lists the name', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-23T18:00']);
     const players = editPage.playersDisclosure;
 
     await expect(players)

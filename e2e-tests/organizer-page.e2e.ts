@@ -11,7 +11,8 @@ type PostponementStatus = 'Draft' | 'Voting' | 'Confirmed';
 const MATCHUP = 'Ostermundigen vs Thun';
 // Confirmed labels it, since the confirmed date above uses the same format.
 const ORIGINAL_DATE = /^(Originally )?Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
-const CONFIRMED_DATE = 'Th March 5 8:00 PM 2026';
+// A week after the original match, so the two date lines differ.
+const CONFIRMED_DATE = 'Th January 21 8:00 PM 2027';
 
 async function box(locator: Locator): Promise<{ x: number; y: number; height: number }> {
   const found = await locator.boundingBox();
@@ -117,13 +118,13 @@ test.describe('Organizer page: one column', () => {
   });
 
   test('Voting', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await expectAtBothWidths(page, editPage, 'Voting', 'organizer-voting');
   });
 
   test('Confirmed, reached by an HTMX update that also re-renders the page head', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T20:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-21T20:00', '2027-01-28T20:00']);
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);

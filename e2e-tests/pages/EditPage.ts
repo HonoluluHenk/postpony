@@ -213,7 +213,7 @@ export class EditPage {
 
   // The date-cell is split across `.date-day/.date-num/.date-time/.date-year`
   // spans, so reconstruct a single parseable datetime string per row
-  // (e.g. "March 5 2026 8:00 PM").
+  // (e.g. "January 14 2027 8:00 PM").
   async proposedDateDisplays(): Promise<string[]> {
     return this.proposedDateRows.locator('.date-cell')
       .evaluateAll((els) => els.map((el) => {

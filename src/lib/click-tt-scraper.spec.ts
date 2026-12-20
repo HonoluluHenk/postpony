@@ -185,18 +185,26 @@ describe('click-tt-scraper', () => {
         .toBe(14);
     });
 
-    test('keeps the rescheduled (v) / home-right-exchanged (t) flags as a time suffix', async () => {
+    test('flags a rescheduled match (v, t/v) as postponed and keeps the time bare', async () => {
       const matches = await fetchMatches('MTTV 26/27', '219397', '1732193');
 
       // Faked flags in the team-page fixture: `v`, `t` and `t/v` each occur once.
+      // `t` (home right exchanged) is not a postponement.
       expect(matches)
         .toEqual(
           expect.arrayContaining([
-            {day: 'Mon.', date: '22.02.2027', time: '00:00 v', homeTeam: 'Heimberg', guestTeam: 'Ostermundigen'},
-            {day: 'Thu.', date: '04.03.2027', time: '00:00 t/v', homeTeam: 'Ostermundigen', guestTeam: 'Solothurn'},
-            {day: 'Mon.', date: '15.03.2027', time: '00:00 t', homeTeam: 'Aarberg', guestTeam: 'Ostermundigen'},
+            {day: 'Mon.', date: '22.02.2027', time: '00:00', postponed: true, homeTeam: 'Heimberg', guestTeam: 'Ostermundigen'},
+            {day: 'Thu.', date: '04.03.2027', time: '00:00', postponed: true, homeTeam: 'Ostermundigen', guestTeam: 'Solothurn'},
+            {day: 'Mon.', date: '15.03.2027', time: '00:00', postponed: false, homeTeam: 'Aarberg', guestTeam: 'Ostermundigen'},
           ]),
         );
+    });
+
+    test('reads click-tt\'s "16:00 v" as 16:00, postponed', async () => {
+      const matches = await fetchMatches('MTTV 26/27', '219397', '1732195');
+
+      expect(matches)
+        .toContainEqual({day: 'Sat.', date: '12.12.2026', time: '16:00', postponed: true, homeTeam: 'Thun', guestTeam: 'Port'});
     });
 
     test('parses matches with concrete examples from fixture', async () => {
@@ -210,6 +218,7 @@ describe('click-tt-scraper', () => {
               day: 'Sat.',
               date: '29.08.2026',
               time: '16:00',
+              postponed: false,
               homeTeam: 'Thun',
               guestTeam: 'Ostermundigen',
             },
@@ -217,6 +226,7 @@ describe('click-tt-scraper', () => {
               day: 'Mon.',
               date: '07.09.2026',
               time: '00:00',
+              postponed: false,
               homeTeam: 'Ostermundigen',
               guestTeam: 'Port',
             },
@@ -224,6 +234,7 @@ describe('click-tt-scraper', () => {
               day: 'Tue.',
               date: '30.03.2027',
               time: '00:00',
+              postponed: false,
               homeTeam: 'Ostermundigen',
               guestTeam: 'Bern',
             },
@@ -289,6 +300,18 @@ describe('click-tt-scraper', () => {
         guestTeam: 'Thun',
       }))
         .toBe('33091');
+    });
+
+    test('finds a postponed ("16:00 v") row by its bare time, as the match picker posts it', () => {
+      const root = parse(fixture('team-thun.html'));
+
+      expect(extractClubId(root, {
+        date: '12.12.2026',
+        time: '16:00',
+        homeTeam: 'Thun',
+        guestTeam: 'Port',
+      }))
+        .toBe('33132');
     });
 
     test('returns undefined when the postponed match row has no club link', () => {
@@ -394,7 +417,7 @@ describe('click-tt-scraper', () => {
             {
               day: 'Mi',
               date: '07.09.2026',
-              time: '20:00 t/v',
+              time: '20:00',
               homeTeam: 'Ostermundigen',
               guestTeam: 'Bern',
               venueNumber: 2,
@@ -402,7 +425,7 @@ describe('click-tt-scraper', () => {
             {
               day: 'Di',
               date: '30.03.2027',
-              time: '20:15 v',
+              time: '20:15',
               homeTeam: 'Ostermundigen',
               guestTeam: 'Port',
               venueNumber: 3,
@@ -645,7 +668,7 @@ describe('click-tt-scraper', () => {
       `);
 
       expect(await fetchMatches('A', 'g', 't'))
-        .toEqual([{day: 'Sa', date: '29.08.2026', time: '16:00', homeTeam: 'Thun', guestTeam: 'Oster'}]);
+        .toEqual([{day: 'Sa', date: '29.08.2026', time: '16:00', postponed: false, homeTeam: 'Thun', guestTeam: 'Oster'}]);
     });
 
     test('fetchPlayers skips non-roster tables, short rows, summary rows, and blank names', async () => {

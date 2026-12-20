@@ -287,7 +287,7 @@ const pipelineCases: PipelineCase[] = [
     name: 'add-dates (single)',
     handler: handleEditProposedDatesPost,
     session: () => seedSession(),
-    body: {proposedDateTime: '09/01/2025 08:00 pm'},
+    body: {proposedDateTime: '09/01/2026 08:00 pm'},
     message: 'Proposed date added',
     redirectLocation: (id) => `/edit/${id}`,
   },

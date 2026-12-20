@@ -8,7 +8,7 @@ const CHECK_CHIP = /^(Team schedule|Venue occupancy)/;
 
 test.describe('Organizer page: Proposed Date row', () => {
   test('Hide takes a date out of voting and marks it hidden; Show brings it back', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
     const row = editPage.proposedDateRows.nth(0);
 
     await expect(row.getByText('Hidden', {exact: true}))
@@ -39,7 +39,7 @@ test.describe('Organizer page: Proposed Date row', () => {
   });
 
   test('Delete asks first and says what is lost', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
 
     await expect(editPage.deleteButton(0))
       .toHaveText('Delete');
@@ -61,11 +61,11 @@ test.describe('Organizer page: Proposed Date row', () => {
       .toHaveCount(1);
     await expect(editPage.proposedDateRows.nth(0)
       .getByRole('heading', {level: 4}))
-      .toHaveText('Sa, Oct 17, 2026, 6:00 PM');
+      .toHaveText('Sa, Jan 30, 2027, 6:00 PM');
   });
 
   test('Confirm works only on accepted dates; the reason is stated once and goes when every date qualifies', async ({page}) => {
-    const {editPage, session} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+    const {editPage, session} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -121,10 +121,10 @@ test.describe('Organizer page: Proposed Date row', () => {
   });
 
   test('chips only for exceptions: a Clash has one, a clear date has none', async ({page}) => {
-    // 10.10.2026 is clear; 04.12.2026 clashes with Burgdorf vs Thun. A venue
+    // 23.01.2027 is clear; 30.01.2027 clashes with Thun vs Bern. A venue
     // below its limit has no chip either: that needs the 30.03.2027 club
     // meeting, outside this match's Planning Window (clash-checks.e2e.ts).
-    const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-12-04T18:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T12:00']);
 
     for (const width of ['phone', 'desktop'] as const) {
       await setViewport(page, width);
@@ -137,7 +137,7 @@ test.describe('Organizer page: Proposed Date row', () => {
       await expect(clear.getByText('(1) Turnhalle orange'))
         .toBeVisible();
       await expect(clash.getByText(CHECK_CHIP))
-        .toHaveText(['Team schedule clash (away): 7:30 PM vs Burgdorf']);
+        .toHaveText(['Team schedule clash (away): 1:00 PM vs Bern']);
     }
 
     await expect(page)
@@ -156,7 +156,7 @@ test.describe('Organizer page: Proposed Date row', () => {
         .click(),
     ]);
     const editPage = new EditPage(page);
-    await editPage.addProposedDate('2026-10-10T18:00');
+    await editPage.addProposedDate('2027-01-23T18:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 

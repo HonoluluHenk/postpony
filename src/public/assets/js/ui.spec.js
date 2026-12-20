@@ -1089,6 +1089,20 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     expect(fakeInstances[0].opts.selectedDates).toEqual([]);
   });
 
+  it.each([
+    ['before the min date', '01/05/2026 08:00 pm'],
+    ['after the max date', '02/12/2027 08:00 pm'],
+  ])('selects nothing for a refused value %s, so the calendar opens on a pickable month', (_case, value) => {
+    const {input, button} = installPickerDom();
+    input.value = value;
+    input.dataset.minDate = '2026-12-20';
+    input.dataset.maxDate = '2027-02-11';
+
+    initDatePicker(input, button, {showTime: true});
+
+    expect(fakeInstances[0].opts.selectedDates).toEqual([]);
+  });
+
   it('destroys previous instance on re-init (HTMX swap)', () => {
     const {input, button} = installPickerDom();
     initDatePicker(input, button);
@@ -1157,16 +1171,25 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
     expect(fakeInstances[0].opts.maxDate).toEqual(new Date(2027, 1, 11, 23, 59));
   });
 
+  it('starts the single-date picker at today', () => {
+    const {input} = installSinglePickerDom();
+    input.dataset.minDate = '2026-08-25';
+    initProposedDateTimePicker();
+    // The whole first day stays pickable, from its first minute.
+    expect(fakeInstances[0].opts.minDate).toEqual(new Date(2026, 7, 25));
+  });
+
   it('titles the calendar with plain text, not the vendor <i> year (BeerCSS draws <i> as an icon)', () => {
     installSinglePickerDom();
     initProposedDateTimePicker();
     expect(fakeInstances[0].opts.navTitles).toEqual({days: 'MMMM yyyy'});
   });
 
-  it('leaves the picker uncapped without a max date', () => {
+  it('leaves the picker unbounded without a min or max date', () => {
     installSinglePickerDom();
     initProposedDateTimePicker();
     expect(fakeInstances[0].opts.maxDate).toBeUndefined();
+    expect(fakeInstances[0].opts.minDate).toBeUndefined();
   });
 
   let realAirDatepicker;

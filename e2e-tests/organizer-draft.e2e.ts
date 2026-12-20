@@ -84,7 +84,7 @@ test.describe('Organizer page: Draft', () => {
     const {editPage} = await EditPage.createSession(page);
     await markDocument(page);
 
-    await editPage.addProposedDate('2026-03-05T20:00');
+    await editPage.addProposedDate('2027-01-14T20:00');
 
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
@@ -132,7 +132,7 @@ test.describe('Organizer page: Draft', () => {
   });
 
   test('deleting the last date returns to Draft without a reload', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await markDocument(page);
 
     await editPage.deleteProposedDate(0);
@@ -176,6 +176,26 @@ test.describe('Organizer page: Draft', () => {
     await editPage.addProposedDateButton.click();
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
+  });
+
+  test('a single date in the past is refused at the field', async ({page}) => {
+    const {editPage} = await EditPage.createSession(page);
+
+    // Any day before today is past for good, so the test needs no pinned clock.
+    await editPage.proposedDateTimeInput.fill('01/05/2026 08:00 pm');
+    await editPage.addProposedDateButton.click();
+
+    await expect(page.getByRole('alert')
+      .filter({hasText: 'Date must be today or later'}))
+      .toBeVisible();
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveAccessibleDescription('Date must be today or later');
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveAttribute('aria-invalid', 'true');
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(0);
+    await expect(page)
+      .toBeAccessible();
   });
 
   test('after the 4-week window of a long-past match, a note replaces the add forms', async ({page}) => {

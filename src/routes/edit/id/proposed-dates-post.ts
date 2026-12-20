@@ -8,6 +8,7 @@ import type { Postponement, Venue, VenueOccupancyLimit } from '../../../lib/mode
 import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
 import {
   generateProposedDates,
+  isBeforeToday,
   planningWindowEnd,
   planningWindowEnded,
   MAX_TUPLES,
@@ -181,12 +182,18 @@ function buildSingleDateSchema(
   app: App,
   session: Postponement,
 ): v.BaseSchema<unknown, SingleDateOutput, v.BaseIssue<unknown>> {
-  const lastDay = planningWindowEnd(session.originalMatchDateTime, Temporal.PlainDate.from(nowPlainDateTimeIso()));
+  const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
+  const lastDay = planningWindowEnd(session.originalMatchDateTime, today);
   return v.object({
     proposedDateTime: v.pipe(
       v.string(),
       v.check((val: string): boolean => parseLocaleDateTime(val, app.locale) !==
         undefined, app.t('proposed_date_time_invalid')),
+      // Today or later, like the generator's From; an unparseable value already failed above.
+      v.check((val: string): boolean => {
+        const parsed = parseLocaleDateTime(val, app.locale);
+        return parsed === undefined || !isBeforeToday(parsed.toPlainDate(), today);
+      }, app.t('proposed_dates_generate_from_invalid')),
       // Capped like the generator's To; an unparseable value already failed above.
       v.check((val: string): boolean => {
         const parsed = parseLocaleDateTime(val, app.locale);
@@ -325,7 +332,7 @@ function handleTupleSubmit(
       const toDatePlain = Temporal.PlainDate.from(toDate);
 
       // Validate from >= today
-      if (Temporal.PlainDate.compare(fromDatePlain, todayDate) < 0) {
+      if (isBeforeToday(fromDatePlain, todayDate)) {
         return renderPartial(app, session, {
           times,
           venueOccupancyLimits: rawVenueOccupancyLimits,

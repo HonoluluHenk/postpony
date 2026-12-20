@@ -280,7 +280,7 @@ test.describe('Proposed Date Generator', () => {
   });
 
   test('hides both date-creation forms while Confirmed and restores them after reopening', async ({page}) => {
-    const {editPage, session} = await EditPage.createSession(page, ['2026-09-20T20:00']);
+    const {editPage, session} = await EditPage.createSession(page, ['2027-01-17T20:00']);
 
     // In Voting, both ways to propose dates are available behind "Add dates".
     await editPage.openAddDates();
