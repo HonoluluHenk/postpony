@@ -1,11 +1,6 @@
 import type { App } from '../../app';
 import { comparePassword } from '../../lib/crypto-utils';
-import type { Postponement, Team } from '../../lib/models';
-
-/** The opponent captain sits on the side opposite the organizer's `organizerTeam`. */
-export function opponentTeam(session: Postponement): Team {
-  return session.organizerTeam === 'home' ? 'away' : 'home';
-}
+import type { Postponement } from '../../lib/models';
 
 /** Appends the opponent-captain password to a request URL, preserving any existing query. */
 export function withOpponentPassword(url: string, password: string | undefined): string {

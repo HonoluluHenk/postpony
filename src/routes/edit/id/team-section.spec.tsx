@@ -36,8 +36,13 @@ describe('TeamSection component', () => {
 
     expect(html)
       .toContain('<div id="team-management">');
-    expect(html.indexOf('<h3>Home team</h3>'))
-      .toBeLessThan(html.indexOf('<h3>Away team</h3>'));
+    expect(html.indexOf('<h3 id="home-players-heading">Home team</h3>'))
+      .toBeLessThan(html.indexOf('<h3 id="away-players-heading">Away team</h3>'));
+    // Each add form is named by its team's heading, so it is found by role.
+    expect(html)
+      .toContain('aria-labelledby="home-players-heading"');
+    expect(html)
+      .toContain('aria-labelledby="away-players-heading"');
     expect(html)
       .toContain('<ul id="home-player-list" class="player-list" aria-label="Home team"><li>Home A</li><li>Home B</li></ul>');
     expect(html)
@@ -55,8 +60,8 @@ describe('TeamSection component', () => {
   it('names the rosters after the teams and puts the guest team first when it organizes', () => {
     const html = renderToString(TeamSection(baseProps({organizerTeam: 'away', homeTeam: 'Thun', guestTeam: 'Ostermundigen'})));
 
-    expect(html.indexOf('<h3>Ostermundigen</h3>'))
-      .toBeLessThan(html.indexOf('<h3>Thun</h3>'));
+    expect(html.indexOf('>Ostermundigen</h3>'))
+      .toBeLessThan(html.indexOf('>Thun</h3>'));
     expect(html)
       .toContain('aria-label="Ostermundigen"');
   });

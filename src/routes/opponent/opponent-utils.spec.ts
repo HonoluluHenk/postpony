@@ -3,21 +3,9 @@ import { aSession } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
 import { AppError } from '../../lib/errors';
-import { opponentPasswordFromRequest, opponentTeam, requireOpponentCaptain, withOpponentPassword } from './opponent-utils';
+import { opponentPasswordFromRequest, requireOpponentCaptain, withOpponentPassword } from './opponent-utils';
 
 const PASSWORD = 'opponent-captain-pw';
-
-describe('opponentTeam', () => {
-  test('is the away side when the organizer is home', () => {
-    expect(opponentTeam(aSession({organizerTeam: 'home'})))
-      .toBe('away');
-  });
-
-  test('is the home side when the organizer is away', () => {
-    expect(opponentTeam(aSession({organizerTeam: 'away'})))
-      .toBe('home');
-  });
-});
 
 describe('opponentPasswordFromRequest', () => {
   test('reads the password from the request query', () => {

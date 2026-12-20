@@ -27,9 +27,7 @@ test.describe('Organizer page: votes and players', () => {
     const editPage = await sessionWithVotes(page);
     const summary = editPage.ownTeamVotesSummary(0);
 
-    // One dot per own-team player, the count, and the text alternative.
-    await expect(summary.locator('.vote-dot'))
-      .toHaveCount(4);
+    // The count and the text alternative of the dots (one per own-team player).
     await expect(summary)
       .toHaveText(/Your team votes\s*1 yes, 0 if necessary, 0 no\s*1\/4 voted/);
     await expect(editPage.ownTeamVoteItems(0)
@@ -131,7 +129,7 @@ test.describe('Organizer page: votes and players', () => {
       .not
       .toContain('Add player');
 
-    await editPage.addPlayer('Zoe', 'away');
+    await editPage.addPlayer('Zoe', 'Thun');
     await expect(editPage.clipboardStatus)
       .toHaveText('Player added');
     await expect(players)
@@ -140,7 +138,7 @@ test.describe('Organizer page: votes and players', () => {
       .toContainText('Zoe');
 
     // An empty name is refused at the field, before anything is sent.
-    await editPage.addPlayer('', 'home');
+    await editPage.addPlayer('');
     expect(await players.getByLabel('New player name')
       .first()
       .evaluate((input: HTMLInputElement) => input.validity.valueMissing))
@@ -149,7 +147,7 @@ test.describe('Organizer page: votes and players', () => {
       .toHaveCount(3);
 
     // A blank name gets past the browser but not the server.
-    await editPage.addPlayer('   ', 'home');
+    await editPage.addPlayer('   ');
     await expect(players.getByRole('alert'))
       .toHaveText('Player name is required');
     await expect(players)

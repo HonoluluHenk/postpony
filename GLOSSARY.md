@@ -83,7 +83,7 @@ A candidate new date/time for the postponed Match, proposed by the organizer. Ca
 
 ## Opponent Votable
 
-A per-Proposed-Date switch (`opponentVotable`, on by default) held by the Opponent Captain: whether their own team may vote on that date. Turning it off removes the date from the opponent team's poll only — the organizer's symmetric `votable` switch is untouched — and it blocks confirmation. Only meaningful on a votable date. Displayed as "Votable", the same word as the organizer's switch but a distinct flag. _Avoid_: veto, vetoed, block, disabled
+A per-Proposed-Date switch (`opponentVotable`, on by default) held by the Opponent Captain: whether their own team may vote on that date. Turning it off removes the date from the opponent team's poll only — the organizer's symmetric `votable` switch is untouched — and it blocks confirmation. Only meaningful on a votable date. Displayed as "Votable" on the opponent page (the same word as the organizer's switch but a distinct flag); the organizer page shows a date with it off as "Opponent captain: hidden". _Avoid_: veto, vetoed, block, disabled
 
 ## Accepted
 
@@ -120,7 +120,7 @@ The range within which the Proposed Dates Generator can place dates: the Match's
 
 ## iCal Export
 
-The RFC 5545 calendar feed of a Postponement's votable Proposed Dates, with per-date one-click vote links. Exposed at the edit and join endpoints. _Avoid_: calendar download, .ics feed
+The RFC 5545 calendar feed of a Postponement's votable Proposed Dates, with per-date one-click vote links. Once Confirmed, the edit endpoint's feed holds only the confirmed date. Exposed at the edit and join endpoints. _Avoid_: calendar download, .ics feed
 
 ## Locale
 

@@ -646,16 +646,6 @@ describe('EditPage Voting sharing row and Add dates', () => {
       .toBeLessThan(html.indexOf('class="date-row'));
   });
 
-  it('has no Organizer actions entry point or dialog', () => {
-    const html = renderToString(EditPage(baseProps()));
-
-    for (const absent of ['Organizer actions', 'organizer-actions', 'data-organizer-action', 'sharing-links-heading']) {
-      expect(html)
-        .not
-        .toContain(absent);
-    }
-  });
-
   it('offers no Add dates once a date is confirmed', () => {
     const session = buildSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'});
     const html = renderToString(EditGrid(baseProps({session})));

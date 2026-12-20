@@ -164,7 +164,7 @@ test.describe('Clash checks', () => {
     ]);
 
     const editPage = new EditPage(page);
-    const tuesdayLimit = editPage.generateForm.getByLabel('Venue match limit (Tu)');
+    const tuesdayLimit = editPage.generateForm.getByLabel('Venue occupancy limit (Tu)');
     await expect(tuesdayLimit)
       .toHaveValue('');
     await expect(tuesdayLimit.getByRole('option'))
@@ -178,7 +178,7 @@ test.describe('Clash checks', () => {
     await tuesdayLimit.selectOption('1');
     await editPage.generateSubmitButton.click();
 
-    const occupancyChip = editPage.occupancyConflicts(0)
+    const occupancyChip = editPage.occupancyMatches(0)
       .locator('summary');
     await expect(occupancyChip)
       .toHaveText(/^Venue occupancy: 1 other home match at this venue/);

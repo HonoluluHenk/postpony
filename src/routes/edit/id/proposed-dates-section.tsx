@@ -155,7 +155,6 @@ export function VoteDots(props: {
     return null;
   }
   const count = (type: Vote['type']): string => String(result.votes.filter((cell) => cell.vote === type).length);
-  const notJoined = new Set(result.nonVoters.filter((nonVoter) => !nonVoter.joined).map((nonVoter) => nonVoter.playerId));
   return (
     <details class="vote-dots">
       <summary>
@@ -177,7 +176,7 @@ export function VoteDots(props: {
             {cell.playerName}{' '}
             <span class="vote-dots-vote">
               {voteText(cell.vote, t)}
-              {notJoined.has(cell.playerId) ? ` (${t('not_joined')})` : null}
+              {cell.joined ? null : ` (${t('not_joined')})`}
             </span>
           </li>
         ))}
@@ -254,14 +253,14 @@ function DateChips(props: {
     // Only at the limit; a busy venue below it (or without a limit) is no exception.
     // The chip opens to the stored snapshot's matches, like the vote dots (no JS).
     chips.push(
-      <details class="occupancy-conflicts">
+      <details class="occupancy-matches">
         <summary class="chip chip--error">
           {row.venueOccupancy.count === 1
            ? t('venue_occupancy_line_one')
            : t('venue_occupancy_line', {count: String(row.venueOccupancy.count)})}
           <i aria-hidden="true">expand_more</i>
         </summary>
-        <ul class="occupancy-conflicts-list" aria-label={t('venue_occupancy_conflicts_title')}>
+        <ul class="occupancy-matches-list" aria-label={t('venue_occupancy_matches_title')}>
           {row.venueOccupancy.matches.map((match) => (
             <li>
               {match.homeTeam === undefined
@@ -501,12 +500,7 @@ export function GenerateForm(props: GenerateFormProps): JSX.Element {
       </div>
       {props.error ? <p class="error-text mt-2" role="alert">{props.error}</p> : null}
       {typeof props.successCount === 'number' && props.successCount > 0 ? (
-        <div class="mt-2">
-          <i aria-hidden="true">check_circle</i>
-          <div class="max">
-            <p>{t('proposed_dates_generate_added', {count: String(props.successCount)})}</p>
-          </div>
-        </div>
+        <p class="mt-2">{t('proposed_dates_generate_added', {count: String(props.successCount)})}</p>
       ) : null}
     </form>
   );

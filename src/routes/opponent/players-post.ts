@@ -1,19 +1,20 @@
 import * as v from 'valibot';
 import type { App } from '../../app';
 import { mapValidationToErrors } from '../../lib/map-validation-to-errors';
-import { opponentPasswordFromRequest, opponentTeam } from './opponent-utils';
+import { opponentTeam } from '../../lib/postponement';
+import { opponentPasswordFromRequest } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
 import { runOpponentCommand } from './run-opponent-command';
 
-const PlayerSchema = v.object({
-  playerName: v.pipe(v.string(), v.trim(), v.minLength(1, 'Player name is required')),
-});
 
 export const handleOpponentPlayersPost = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
   const values = await app.body({all: true});
   const playerId = (values['playerId'] as string | undefined)?.trim() ?? '';
   const removing = playerId !== '';
+  const playerSchema = v.object({
+    playerName: v.pipe(v.string(), v.trim(), v.minLength(1, app.t('player_name_required'))),
+  });
 
   return runOpponentCommand(app, {
     apply: (rules, session) => {
@@ -26,7 +27,7 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
         return rules.removePlayer(session, playerId);
       }
 
-      const validation = v.safeParse(PlayerSchema, values);
+      const validation = v.safeParse(playerSchema, values);
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);
         if (app.isPartial) {

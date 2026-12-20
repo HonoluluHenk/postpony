@@ -2,11 +2,12 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement } from '../../lib/models';
-import { canChangeDatesAndPlayers } from '../../lib/postponement';
+import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
 import { type AppLocale, type TranslateFn, weekdayLabels } from '../../locales';
 import { StatusChip } from '../edit/id/status-chip';
 import { pageLayout } from '../layouts/main';
+import { AddPlayerForm } from '../partials/add-player-form';
 import {
   type AvailabilityBand,
   type DateSort,
@@ -19,7 +20,7 @@ import {
 } from '../partials/sort-control';
 import { StatusAnnouncement } from '../partials/status-announcement';
 import { WorkflowInstructions } from '../partials/workflow-instructions';
-import { opponentTeam, withOpponentPassword } from './opponent-utils';
+import { withOpponentPassword } from './opponent-utils';
 
 export interface OpponentDateItem {
   id: string;
@@ -181,7 +182,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
                  : groupByWeek(rows, props.locale, props.t);
 
   const team = opponentTeam(props.session);
-  const teamName = team === 'home' ? props.session.homeTeam : props.session.guestTeam;
+  const teamName = storedTeamName(props.session, team);
   const inviteHref = `${props.baseUrl}/join/${props.session.id}/${team}?token=${
     team === 'home' ? props.session.homePlayerPassword : props.session.awayPlayerPassword
   }`;
@@ -237,34 +238,14 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
           </span>
         </div>
         {changesOpen ? (
-          <form
-            hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
-            hx-target="#opponent-view"
-            class="mt-4"
-          >
-            <div class={`field label border${props.playerError ? ' invalid' : ''}`}>
-              {props.playerError ? (
-                <input
-                  type="text"
-                  id="playerName"
-                  name="playerName"
-                  value={props.playerName}
-                  autocomplete="off"
-                  aria-invalid="true"
-                  aria-describedby="playerName-error"
-                />
-              ) : (
-                 <input type="text" id="playerName" name="playerName" required autocomplete="off"/>
-               )}
-              <label for="playerName">{props.t('new_player_name')}</label>
-              {props.playerError
-               ? <span id="playerName-error" class="error" role="alert">{props.playerError}</span>
-               : null}
-            </div>
-            <div class="right-align">
-              <button type="submit">{props.t('add_player')}</button>
-            </div>
-          </form>
+          <AddPlayerForm
+            action={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
+            target="#opponent-view"
+            inputId="playerName"
+            value={props.playerName}
+            error={props.playerError}
+            t={props.t}
+          />
         ) : null}
       </section>
 

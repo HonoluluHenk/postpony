@@ -497,7 +497,7 @@
     /* The generator's narrow time fields: the icon needs less room than its
        button box, so the "hh:mm am" placeholder fits at 390 px. */
     &.small > input {
-      padding-inline-end: 2.5rem;
+      padding-inline-end: var(--picker-btn-size);
     }
   }
 
@@ -509,8 +509,8 @@
     margin: 0;
     padding: 0;
     min-width: auto;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--picker-btn-size);
+    height: var(--picker-btn-size);
     background: transparent;
     border: none;
     color: var(--ink);

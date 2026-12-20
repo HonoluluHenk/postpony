@@ -91,6 +91,25 @@ export function sortedProposedDates(dates: readonly ProposedDate[]): ProposedDat
   );
 }
 
+/** The Opponent Captain's side: the one opposite the organizer's `organizerTeam`. */
+export function opponentTeam(session: Pick<Postponement, 'organizerTeam'>): Team {
+  return session.organizerTeam === 'home' ? 'away' : 'home';
+}
+
+/** A side's stored club name; `undefined` when the Postponement has none for it. */
+export function storedTeamName(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>, team: Team): string | undefined {
+  return team === 'home' ? session.homeTeam : session.guestTeam;
+}
+
+/** A side's club name, its role ("Home team" / "Guest team") as the fallback. */
+export function teamName(
+  session: Pick<Postponement, 'homeTeam' | 'guestTeam'>,
+  team: Team,
+  t: (key: 'home_team' | 'away_team') => string,
+): string {
+  return storedTeamName(session, team) ?? t(team === 'home' ? 'home_team' : 'away_team');
+}
+
 /** Proposed Dates can be created only while a Postponement is Draft or Voting. */
 export function canCreateProposedDates(status: Postponement['status']): boolean {
   return status === 'Draft' || status === 'Voting';
@@ -618,13 +637,7 @@ export class PostponementRules {
     const teamPlayers = session.players.filter((p) => p.teamId === team);
     const playerIds = new Set(teamPlayers.map((p) => p.id));
 
-    // ponytail: "joined" is inferred from having cast any vote; there is no explicit
-    // joined flag yet, so a registered-but-never-voted player is indistinguishable from
-    // a never-joined roster player. Upgrade path: persist a joined marker on Player.
-    const joinedIds = new Set(
-      session.votes.filter((v) => playerIds.has(v.participantId))
-        .map((v) => v.participantId),
-    );
+    const joinedIds = joinedPlayerIds(session, playerIds);
 
     const result: Record<string, DateCompletion> = {};
     for (const pd of session.proposedDates) {
@@ -647,13 +660,14 @@ export class PostponementRules {
 
   /**
    * View data for the organizer's own-team completion table: per Proposed Date, the vote
-   * type (or `null` for "no vote") of every team player in roster order, plus the per-date
+   * type (or `null` for "no vote") and joined flag of every team player in roster order, plus the per-date
    * "N/M voted" count and the non-voter list with the never-joined marking. Reuses
    * `teamCompletion` for the count and the non-voter list.
    */
   ownTeamResults(session: Postponement, team: Team): OwnTeamDateResults[] {
     const teamPlayers = session.players.filter((p) => p.teamId === team);
     const teamPlayerIds = new Set(teamPlayers.map((p) => p.id));
+    const joinedIds = joinedPlayerIds(session, teamPlayerIds);
     const completion = this.teamCompletion(session, team);
 
     return sortedProposedDates(session.proposedDates)
@@ -674,6 +688,7 @@ export class PostponementRules {
             playerId: p.id,
             playerName: p.name,
             vote: voteByPlayerId.get(p.id) ?? null,
+            joined: joinedIds.has(p.id),
           })),
           voted: dateCompletion.voted,
           total: dateCompletion.total,
@@ -682,6 +697,17 @@ export class PostponementRules {
       });
   }
 
+}
+
+/**
+ * The given players who cast any Vote in the session.
+ * ponytail: "joined" is inferred from having cast any vote; there is no explicit
+ * joined flag yet, so a registered-but-never-voted player is indistinguishable from
+ * a never-joined roster player. Upgrade path: persist a joined marker on Player.
+ */
+function joinedPlayerIds(session: Postponement, playerIds: ReadonlySet<string>): Set<string> {
+  return new Set(session.votes.filter((v) => playerIds.has(v.participantId))
+    .map((v) => v.participantId));
 }
 
 export interface NonVoter {
@@ -700,6 +726,8 @@ export interface OwnTeamVoteCell {
   playerId: string;
   playerName: string;
   vote: Vote['type'] | null;
+  /** Whether the player voted on any date (see `joinedPlayerIds`). */
+  joined: boolean;
 }
 
 export interface OwnTeamDateResults {

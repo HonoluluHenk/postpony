@@ -148,19 +148,15 @@ test.describe('Postponement Editing', () => {
 
     // Roster: 3 scraped organizer-team players + Alice = 4. Alice votes on
     // both dates, so each reads 1 of 4 voted.
-    const firstRow = editPage.proposedDateRows.nth(0);
-    await expect(firstRow.locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(0))
       .toHaveText('1/4 voted');
-    await expect(firstRow.locator('.vote-dots-group .vote-dot--yes'))
-      .toHaveCount(1);
-    await expect(firstRow.locator('.vote-dots-group .vote-dot--none'))
-      .toHaveCount(3);
+    await expect(editPage.ownTeamVotesSummary(0))
+      .toContainText('1 yes, 0 if necessary, 0 no');
 
-    const secondRow = editPage.proposedDateRows.nth(1);
-    await expect(secondRow.locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(1))
       .toHaveText('1/4 voted');
-    await expect(secondRow.locator('.vote-dots-group .vote-dot--ifnecessary'))
-      .toHaveCount(1);
+    await expect(editPage.ownTeamVotesSummary(1))
+      .toContainText('0 yes, 1 if necessary, 0 no');
 
     await expect(page)
       .toBeAccessible();
@@ -177,14 +173,10 @@ test.describe('Postponement Editing', () => {
 
     // No player has voted: all dots are unvoted and the count is 0 of the
     // 3 scraped organizer-team players.
-    const row = editPage.proposedDateRows.nth(0);
-    await expect(row.locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(0))
       .toHaveText('0/3 voted');
-    await expect(row.locator('.vote-dots-group .vote-dot--none'))
-      .toHaveCount(3);
-    await expect(row.locator('.vote-dots-group')
-      .locator('.vote-dot--yes, .vote-dot--no, .vote-dot--ifnecessary'))
-      .toHaveCount(0);
+    await expect(editPage.ownTeamVotesSummary(0))
+      .toContainText('0 yes, 0 if necessary, 0 no');
 
     await expect(page)
       .toBeAccessible();
@@ -255,22 +247,21 @@ test.describe('Postponement Editing', () => {
 
     // Roster: 3 scraped players + John Doe + Jane Smith = 5. Only John Doe
     // votes, so every date reports 1 of 5 voted.
-    const firstRow = editPage.proposedDateRows.nth(0);
-    await expect(firstRow.locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(0))
       .toHaveText('1/5 voted');
-    // John Doe's Yes on date 1; the other four players' dots are unvoted.
-    await expect(firstRow.locator('.vote-dots-group .vote-dot--yes'))
-      .toHaveCount(1);
+    // John Doe's Yes on date 1; the other four players have no vote.
+    await expect(editPage.ownTeamVotesSummary(0))
+      .toContainText('1 yes, 0 if necessary, 0 no');
     await editPage.ownTeamVotesSummary(0)
       .click();
     await expect(editPage.ownTeamVoteItems(0)
       .filter({hasText: 'John Doe'}))
       .toHaveText('John Doe Yes');
-    await expect(firstRow.locator('.vote-dots-group .vote-dot--none'))
+    await expect(editPage.ownTeamVoteItems(0)
+      .filter({hasText: 'No vote'}))
       .toHaveCount(4);
 
-    const secondRow = editPage.proposedDateRows.nth(1);
-    await expect(secondRow.locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(1))
       .toHaveText('1/5 voted');
     await editPage.ownTeamVotesSummary(1)
       .click();
@@ -678,8 +669,7 @@ test.describe('Postponement Editing', () => {
     await joinPage.castVote(1, 'No');
 
     await editPage.goto(session.editUrl);
-    await expect(editPage.proposedDateRows.nth(0)
-      .locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(0))
       .toHaveText('1/4 voted');
 
     await editPage.deleteButton(0)
@@ -702,12 +692,10 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.clipboardStatus)
       .toContainText('Proposed date deleted');
     // The surviving date keeps Alice's No vote.
-    await expect(editPage.proposedDateRows.nth(0)
-      .locator('.vote-dot-count'))
+    await expect(editPage.voteDotCount(0))
       .toHaveText('1/4 voted');
-    await expect(editPage.proposedDateRows.nth(0)
-      .locator('.vote-dots-group .vote-dot--no'))
-      .toHaveCount(1);
+    await expect(editPage.ownTeamVotesSummary(0))
+      .toContainText('0 yes, 0 if necessary, 1 no');
 
     await expect(page)
       .toBeAccessible();

@@ -35,6 +35,9 @@ node_modules/
 /.playwright-mcp/
 /test-results/
 /coverage/
+# Vitest browser-mode failure screenshots (not baselines)
+/.vitest-attachments/
+**/__screenshots__/
 # generated on typscript incremental builds
 *.tsbuildinfo
 # Wrangler temp dir

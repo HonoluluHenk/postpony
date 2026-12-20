@@ -15,8 +15,10 @@ import {
   canChangeDatesAndPlayers,
   canCreateProposedDates,
   derivePostponementName,
+  opponentTeam,
   PostponementRules,
   sortedProposedDates,
+  teamName,
 } from './postponement';
 
 /**
@@ -98,6 +100,27 @@ describe('postponement', () => {
 
       expect(dates.map((pd) => pd.id))
         .toEqual(['pd-later', 'pd-earlier']);
+    });
+  });
+
+  describe('opponentTeam', () => {
+    test.each([['home', 'away'], ['away', 'home']] as const)('is %s → %s', (organizerTeam, expected) => {
+      expect(opponentTeam({organizerTeam}))
+        .toBe(expected);
+    });
+  });
+
+  describe('teamName', () => {
+    const t = (key: 'home_team' | 'away_team'): string => key;
+
+    test('is the stored club name', () => {
+      expect(teamName({homeTeam: 'Thun', guestTeam: 'Köniz'}, 'away', t))
+        .toBe('Köniz');
+    });
+
+    test('falls back to the role without a stored name', () => {
+      expect(teamName({}, 'home', t))
+        .toBe('home_team');
     });
   });
 
@@ -1127,6 +1150,20 @@ describe('postponement', () => {
         ]);
     });
 
+    // "Joined" is per player, not per date: a vote on any date counts.
+    test('marks a player joined on every date once they voted on any', () => {
+      const session = aSession({
+        players: teamPlayers,
+        proposedDates: [aProposedDate({id: 'pd-1'}), aProposedDate({id: 'pd-2'})],
+        votes: [aVote({proposedDateId: 'pd-1', participantId: 'p1', type: 'No'})],
+      });
+
+      const results = new FakePostponementRules().ownTeamResults(session, 'home');
+
+      expect(results.map((result) => result.votes.map((cell) => [cell.playerId, cell.joined])))
+        .toEqual([[['p1', true], ['p2', false]], [['p1', true], ['p2', false]]]);
+    });
+
     test('uses every team player as the denominator even when no one voted', () => {
       const session = aSession({
         players: teamPlayers,
@@ -1139,8 +1176,8 @@ describe('postponement', () => {
         .toEqual({
           dateId: 'pd-1',
           votes: [
-            {playerId: 'p1', playerName: 'Voter', vote: null},
-            {playerId: 'p2', playerName: 'SitsOut', vote: null},
+            {playerId: 'p1', playerName: 'Voter', vote: null, joined: false},
+            {playerId: 'p2', playerName: 'SitsOut', vote: null, joined: false},
           ],
           voted: 0,
           total: 2,
@@ -1166,7 +1203,7 @@ describe('postponement', () => {
       expect(result)
         .toEqual({
           dateId: 'pd-1',
-          votes: [{playerId: 'p1', playerName: 'Home', vote: 'Yes'}],
+          votes: [{playerId: 'p1', playerName: 'Home', vote: 'Yes', joined: true}],
           voted: 1,
           total: 1,
           nonVoters: [],

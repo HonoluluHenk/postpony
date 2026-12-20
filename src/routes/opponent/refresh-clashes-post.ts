@@ -1,7 +1,7 @@
 import type { App } from '../../app';
 import { computeOwnSideCheck } from '../../lib/clash-check';
 import { mergeOwnSideClashes } from '../../lib/clashes';
-import { opponentTeam } from './opponent-utils';
+import { opponentTeam } from '../../lib/postponement';
 import { runOpponentCommand } from './run-opponent-command';
 
 /**

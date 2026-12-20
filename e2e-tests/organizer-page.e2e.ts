@@ -5,6 +5,9 @@ import { expectNoSkippedHeadings } from './semantic-asserts';
 import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
+// Mirrors `PostponementStatus` in src/lib/models.ts (the e2e suite cannot import from src/).
+type PostponementStatus = 'Draft' | 'Voting' | 'Confirmed';
+
 const MATCHUP = 'Ostermundigen vs Thun';
 // Confirmed labels it, since the confirmed date above uses the same format.
 const ORIGINAL_DATE = /^(Originally )?Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
@@ -23,7 +26,7 @@ async function box(locator: Locator): Promise<{ x: number; y: number; height: nu
  * the only h1, date and status sit beneath it, the bookmark reminder follows,
  * the sections stack in one column, and nothing scrolls sideways.
  */
-async function expectSingleColumnPage(page: Page, editPage: EditPage, status: string): Promise<void> {
+async function expectSingleColumnPage(page: Page, editPage: EditPage, status: PostponementStatus): Promise<void> {
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   await expect(editPage.heading)
     .toHaveText(status === 'Confirmed' ? CONFIRMED_DATE : MATCHUP);
@@ -86,7 +89,12 @@ async function expectSingleColumnPage(page: Page, editPage: EditPage, status: st
   await expectNoSkippedHeadings(page);
 }
 
-async function expectAtBothWidths(page: Page, editPage: EditPage, status: string, baseline: string): Promise<void> {
+async function expectAtBothWidths(
+  page: Page,
+  editPage: EditPage,
+  status: PostponementStatus,
+  baseline: string,
+): Promise<void> {
   for (const width of ['phone', 'desktop'] as const) {
     await setViewport(page, width);
     // Reload so the page renders at this width as on a real visit.
@@ -94,7 +102,8 @@ async function expectAtBothWidths(page: Page, editPage: EditPage, status: string
     await expectSingleColumnPage(page, editPage, status);
     await waitForIdle(page);
     await expect(page)
-      .toHaveScreenshot(`${baseline}-${width}.png`, {fullPage: true});
+      // The server fills From (today) and To (from today or the original date): mask them so the baseline holds over time.
+      .toHaveScreenshot(`${baseline}-${width}.png`, {fullPage: true, mask: [editPage.fromDateInput, editPage.toDateInput]});
   }
   await expect(page)
     .toBeAccessible();

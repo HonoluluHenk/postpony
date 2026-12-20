@@ -1616,7 +1616,7 @@ describe('edit handlers', () => {
           // A single date carries no Venue Occupancy Limit, so a busy venue is no exception chip.
           expect(html)
             .not
-            .toContain('Venue occupancy');
+            .toContain('Venue occupancy:');
         });
 
         test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
@@ -1917,6 +1917,16 @@ describe('edit handlers', () => {
         .toContain('Player name is required');
       expect((await app.store.get(session.id))?.session.players)
         .toEqual(session.players);
+    });
+
+    // Spec review 8 (story 69): the message follows the UI language.
+    test('players: words the missing-name error in the UI language', async () => {
+      const session = seedSession({status: 'Voting'});
+      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: ' '}, locale: 'de-CH'});
+      await app.store.save(session, 0);
+
+      expect(await (await handleEditPlayersPost(app)).text())
+        .toContain('Spielername fehlt');
     });
 
     test('players: a missing player name is rendered as an empty field on a partial failure', async () => {
@@ -2762,7 +2772,7 @@ describe('edit handlers', () => {
   });
 
   describe('buildOwnTeamView', () => {
-    test('returns the organizer-team roster and per-date results with a localized display', () => {
+    test('returns the organizer team\'s per-date results with a localized display', () => {
       const session = seedSession({
         organizerTeam: 'home',
         players: [
@@ -2776,9 +2786,6 @@ describe('edit handlers', () => {
 
       const view = buildOwnTeamView(session, 'en-US');
 
-      expect(view.organizerPlayers
-        .map((p) => p.name))
-        .toEqual(['Voter', 'SitsOut']);
       expect(view.ownTeamResults)
         .toHaveLength(1);
       expect(view.ownTeamResults[0])
@@ -2808,9 +2815,6 @@ describe('edit handlers', () => {
 
       const view = buildOwnTeamView(session, 'en-US');
 
-      expect(view.organizerPlayers
-        .map((p) => p.name))
-        .toEqual(['AwayPlayer']);
       expect(view.ownTeamResults[0])
         .toMatchObject({
           voted: 1,
@@ -2827,8 +2831,6 @@ describe('edit handlers', () => {
 
       const view = buildOwnTeamView(session, 'en-US');
 
-      expect(view.organizerPlayers.map((p) => p.name))
-        .toEqual(['Voter']);
       expect(view.ownTeamResults)
         .toEqual([]);
     });

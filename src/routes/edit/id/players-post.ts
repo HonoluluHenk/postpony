@@ -6,18 +6,17 @@ import { organizerPasswordFromRequest } from './edit-auth';
 import { renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
 
-const PlayerSchema = v.object({
-  playerName: v.pipe(v.string(), v.trim(), v.minLength(1, 'Player name is required')),
-  teamId: v.optional(v.picklist(['home', 'away']), 'home'),
-});
-
 export const handleEditPlayersPost = (app: App): Promise<Response> => {
   const id = app.requireParam('id');
+  const playerSchema = v.object({
+    playerName: v.pipe(v.string(), v.trim(), v.minLength(1, app.t('player_name_required'))),
+    teamId: v.optional(v.picklist(['home', 'away']), 'home'),
+  });
 
   return runEditCommand(app, {
     apply: async (rules, session) => {
       const values = await app.body({all: true});
-      const validation = v.safeParse(PlayerSchema, values);
+      const validation = v.safeParse(playerSchema, values);
 
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);

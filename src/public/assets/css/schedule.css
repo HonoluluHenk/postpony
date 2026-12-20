@@ -359,11 +359,11 @@
   /* Venue Occupancy at its limit: the chip is the summary of a disclosure;
      open, it takes the full line and lists the conflicting matches under the
      chips (same pattern as the vote dots). */
-  .occupancy-conflicts[open] {
+  .occupancy-matches[open] {
     flex-basis: 100%;
   }
 
-  .occupancy-conflicts > summary {
+  .occupancy-matches > summary {
     flex: none;
     inline-size: fit-content;
     min-block-size: 1.5rem;
@@ -379,11 +379,11 @@
     }
   }
 
-  .occupancy-conflicts[open] > summary > i {
+  .occupancy-matches[open] > summary > i {
     transform: rotate(180deg);
   }
 
-  .occupancy-conflicts-list {
+  .occupancy-matches-list {
     display: grid;
     gap: var(--space-1);
     margin: var(--space-2) 0 0;
@@ -593,7 +593,7 @@
       margin-block-end: var(--space-5);
     }
 
-    /* ponytail: centres the 2.5rem button on the 3rem field by hand, so an error line below the field cannot shift it. */
+    /* ponytail: centres the --picker-btn-size button on the 3rem field by hand, so an error line below the field cannot shift it. */
     > .button {
       flex: 0 0 auto;
       margin: 0.25rem 0 0;
@@ -1243,7 +1243,7 @@
     .refresh-check-tooltip > .tooltip,
     .week-head-label > .tooltip,
     details.availability-band > summary::before,
-    .occupancy-conflicts > summary > i,
+    .occupancy-matches > summary > i,
     .vote-dots > summary > i {
       transition: none;
     }

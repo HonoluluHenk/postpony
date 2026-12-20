@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { Player } from '../../../lib/models';
 import { getTranslation, type TranslationKeys } from '../../../locales';
 import type { TeamDateResults } from './own-team-view';
 import { VotesByPlayer, type VotesByPlayerProps } from './votes-by-player';
@@ -7,20 +6,14 @@ import { VotesByPlayer, type VotesByPlayerProps } from './votes-by-player';
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
   getTranslation('en-US', key, params);
 
-const organizerPlayers: Player[] = [
-  {id: 'h1', name: 'Alice', teamId: 'home'},
-  {id: 'h2', name: 'Bob', teamId: 'home'},
-];
-const opponentPlayers: Player[] = [{id: 'a1', name: 'Olga', teamId: 'away'}];
-
 const ownTeamResults: TeamDateResults[] = [
   {
     dateId: 'pd-1',
     display: 'Tuesday, September 1, 2026 at 8:00 PM',
     start: '2026-09-01T20:00',
     votes: [
-      {playerId: 'h1', playerName: 'Alice', vote: 'Yes'},
-      {playerId: 'h2', playerName: 'Bob', vote: null},
+      {playerId: 'h1', playerName: 'Alice', vote: 'Yes', joined: true},
+      {playerId: 'h2', playerName: 'Bob', vote: null, joined: false},
     ],
     voted: 1,
     total: 2,
@@ -32,7 +25,7 @@ const opponentResults: TeamDateResults[] = [
     dateId: 'pd-1',
     display: 'Tuesday, September 1, 2026 at 8:00 PM',
     start: '2026-09-01T20:00',
-    votes: [{playerId: 'a1', playerName: 'Olga', vote: 'No'}],
+    votes: [{playerId: 'a1', playerName: 'Olga', vote: 'No', joined: true}],
     voted: 1,
     total: 1,
     nonVoters: [],
@@ -44,9 +37,7 @@ function baseProps(overrides: Partial<VotesByPlayerProps> = {}): VotesByPlayerPr
     organizerTeam: 'home',
     homeTeam: 'Ostermundigen',
     guestTeam: 'Thun',
-    organizerPlayers,
     ownTeamResults,
-    opponentPlayers,
     opponentResults,
     locale: 'en-US',
     t,
@@ -107,12 +98,20 @@ describe('VotesByPlayer', () => {
   });
 
   it('leaves out a team without players and renders nothing without dates', () => {
-    const html = renderToString(VotesByPlayer(baseProps({opponentPlayers: []})));
+    const html = renderToString(VotesByPlayer(baseProps({opponentResults: opponentResults.map((result) => ({...result, votes: []}))})));
 
     expect(html)
       .not
       .toContain('votes-by-player-opponent');
     expect(VotesByPlayer(baseProps({ownTeamResults: [], opponentResults: []})))
+      .toBeNull();
+  });
+
+  // Spec review 4: a legend alone is no section.
+  it('renders nothing when neither team has players', () => {
+    const noVoters = (results: TeamDateResults[]): TeamDateResults[] => results.map((result) => ({...result, votes: []}));
+
+    expect(VotesByPlayer(baseProps({ownTeamResults: noVoters(ownTeamResults), opponentResults: noVoters(opponentResults)})))
       .toBeNull();
   });
 });

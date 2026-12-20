@@ -310,6 +310,15 @@ describe('opponent handlers', () => {
         .toBe(`/opponent/${session.id}?opponentCaptainPassword=${OPPONENT_PASSWORD}`);
     });
 
+    test('words the missing-name error in the UI language', async () => {
+      const session = seedSession();
+      const app = opponentApp({params: {id: session.id}, body: {playerName: ' '}, headers: {'HX-Request': 'true'}, locale: 'de-CH'});
+      await app.store.save(session, 0);
+
+      expect(await (await handleOpponentPlayersPost(app)).text())
+        .toContain('Spielername fehlt');
+    });
+
     test('renders the inline error when partial', async () => {
       const session = seedSession();
       const app = opponentApp({params: {id: session.id}, body: {}, headers: {'HX-Request': 'true'}});

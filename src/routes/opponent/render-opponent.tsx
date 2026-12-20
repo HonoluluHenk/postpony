@@ -2,9 +2,9 @@ import type { App } from '../../app';
 import type { AppLocale } from '../../locales';
 import type { Clash } from '../../lib/clashes';
 import type { Postponement } from '../../lib/models';
-import { PostponementRules, type VoteTally } from '../../lib/postponement';
+import { opponentTeam, PostponementRules, storedTeamName, type VoteTally } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
-import { opponentPasswordFromRequest, opponentTeam } from './opponent-utils';
+import { opponentPasswordFromRequest } from './opponent-utils';
 import { OpponentPage, OpponentView, type OpponentPageProps, type OpponentViewData } from './opponent';
 import { ErrorContainer } from '../partials/error-container';
 import { StatusAnnouncement } from '../partials/status-announcement';
@@ -25,7 +25,7 @@ export function buildOpponentViewData(
   const rules = new PostponementRules();
   const team = opponentTeam(session);
   const tallies = rules.tally(session, team);
-  const opponentTeamName = team === 'home' ? (session.homeTeam ?? '') : (session.guestTeam ?? '');
+  const opponentTeamName = storedTeamName(session, team) ?? '';
 
   const dates = rules.votableDates(session)
     .map((pd) => {

@@ -127,7 +127,7 @@ export class EditPage {
   }
 
   get playerItems(): Locator {
-    return this.page.locator('#team-management li');
+    return this.playersDisclosure.getByRole('listitem');
   }
 
   // A team's roster list, named after the team ("Ostermundigen").
@@ -147,12 +147,10 @@ export class EditPage {
     return this.disclosure('Players');
   }
 
-  async addPlayer(name: string, team: 'home' | 'away' = 'home'): Promise<void> {
+  // Each add-player form is named after its team's heading ("Ostermundigen", the fixtures' organizer team).
+  async addPlayer(name: string, team = 'Ostermundigen'): Promise<void> {
     await this.openDisclosure(this.playersDisclosure);
-    const form = this.page.locator('form[hx-post*="/players"]')
-      .filter({
-        has: this.page.locator(`input[name="teamId"][value="${team}"]`),
-      });
+    const form = this.playersDisclosure.getByRole('form', {name: team});
     await form.getByLabel('New player name')
       .fill(name);
     await form.getByRole('button', {name: 'Add player'})
@@ -241,13 +239,13 @@ export class EditPage {
     }
   }
 
-  // One time and one venue-limit control per weekday row, named "Time (Mo)" / "Venue match limit (Mo)".
+  // One time and one venue-limit control per weekday row, named "Time (Mo)" / "Venue occupancy limit (Mo)".
   get generateTimeInputs(): Locator {
     return this.generateForm.getByRole('textbox', {name: /^(Time|Uhrzeit) \(/});
   }
 
   get generateVenueLimitSelects(): Locator {
-    return this.generateForm.getByRole('combobox', {name: /^(Venue match limit|Hallenlimit) \(/});
+    return this.generateForm.getByRole('combobox', {name: /^(Venue occupancy limit|Hallenbelegungslimit) \(/});
   }
 
   generateTimeInput(index: number): Locator {
@@ -348,7 +346,7 @@ export class EditPage {
   voteDotCount(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
-      .locator('.vote-dot-count');
+      .getByText(/^\d+\/\d+ voted$/);
   }
 
   // The dots line is the summary of a disclosure listing the own team's players and votes.
@@ -370,7 +368,7 @@ export class EditPage {
   }
 
   // Venue Occupancy at its limit: the chip is the summary of a disclosure listing the conflicting matches.
-  occupancyConflicts(dateIndex: number): Locator {
+  occupancyMatches(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
       .getByRole('group')
@@ -378,8 +376,8 @@ export class EditPage {
   }
 
   occupancyConflictItems(dateIndex: number): Locator {
-    return this.occupancyConflicts(dateIndex)
-      .getByRole('list', {name: 'Conflicting matches at this venue'})
+    return this.occupancyMatches(dateIndex)
+      .getByRole('list', {name: 'Matches at this venue'})
       .getByRole('listitem');
   }
 

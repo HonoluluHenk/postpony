@@ -1,5 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
-import type { Player, Team, Vote } from '../../../lib/models';
+import type { Team, Vote } from '../../../lib/models';
+import { opponentTeam, teamName } from '../../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../../locales';
 import type { OwnTeamView, TeamDateResults } from './own-team-view';
 import { dateParts, dotClass, voteText } from './proposed-dates-section';
@@ -12,21 +13,23 @@ export interface VotesByPlayerProps extends OwnTeamView {
   t: TranslateFn;
 }
 
+/** The team's players in roster order, read off the first date's cells (every date lists them all). */
+function rosterOf(results: readonly TeamDateResults[]): TeamDateResults['votes'] {
+  return results[0]?.votes ?? [];
+}
+
 function TeamVotesTable(props: {
   id: string;
   name: string;
-  players: readonly Player[];
   results: readonly TeamDateResults[];
   locale: AppLocale;
   t: TranslateFn;
 }): JSX.Element | null {
-  if (props.players.length === 0) {
+  const players = rosterOf(props.results);
+  if (players.length === 0) {
     return null;
   }
   const {t} = props;
-  // "Joined" is inferred from having voted on any date (see PostponementRules.teamCompletion).
-  const joined = (playerId: string): boolean =>
-    props.results.some((result) => result.votes.some((cell) => cell.playerId === playerId && cell.vote));
   return (
     <>
       <h3 id={props.id}>{props.name}</h3>
@@ -37,11 +40,11 @@ function TeamVotesTable(props: {
           <thead>
             <tr>
               <th scope="col"><span class="visually-hidden">{t('proposed_date_time_label')}</span></th>
-              {props.players.map((player) => (
-                <th scope="col" key={player.id}>
+              {players.map((player) => (
+                <th scope="col" key={player.playerId}>
                   <span class="votes-player">
-                    {player.name}
-                    {joined(player.id) ? null : <> <span class="votes-not-joined">({t('not_joined')})</span></>}
+                    {player.playerName}
+                    {player.joined ? null : <> <span class="votes-not-joined">({t('not_joined')})</span></>}
                   </span>
                 </th>
               ))}
@@ -81,15 +84,11 @@ function TeamVotesTable(props: {
  * place the Opponent's votes appear by name.
  */
 export function VotesByPlayer(props: VotesByPlayerProps): JSX.Element | null {
-  if (props.ownTeamResults.length === 0) {
+  // Without dates, or with no player on either team, there is nothing to tabulate (a legend alone is no section).
+  if (rosterOf(props.ownTeamResults).length === 0 && rosterOf(props.opponentResults).length === 0) {
     return null;
   }
   const {t} = props;
-  const names: Record<Team, string> = {
-    home: props.homeTeam ?? t('home_team'),
-    away: props.guestTeam ?? t('away_team'),
-  };
-  const opponentTeam: Team = props.organizerTeam === 'home' ? 'away' : 'home';
   const legend: (Vote['type'] | null)[] = ['Yes', 'IfNecessary', 'No', null];
   return (
     <details id="votes-by-player" class="edit-section">
@@ -100,9 +99,9 @@ export function VotesByPlayer(props: VotesByPlayerProps): JSX.Element | null {
           <span key={String(vote)}><span class={`vote-dot ${dotClass(vote)}`}/>{voteText(vote, t)}</span>
         ))}
       </p>
-      <TeamVotesTable id="votes-by-player-own" name={names[props.organizerTeam]} players={props.organizerPlayers}
+      <TeamVotesTable id="votes-by-player-own" name={teamName(props, props.organizerTeam, t)}
                       results={props.ownTeamResults} locale={props.locale} t={t}/>
-      <TeamVotesTable id="votes-by-player-opponent" name={names[opponentTeam]} players={props.opponentPlayers}
+      <TeamVotesTable id="votes-by-player-opponent" name={teamName(props, opponentTeam(props), t)}
                       results={props.opponentResults} locale={props.locale} t={t}/>
     </details>
   );

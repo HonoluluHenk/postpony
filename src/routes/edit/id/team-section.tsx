@@ -1,6 +1,8 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { Player, Team } from '../../../lib/models';
+import { opponentTeam, teamName } from '../../../lib/postponement';
 import type { TranslateFn } from '../../../locales';
+import { AddPlayerForm } from '../../partials/add-player-form';
 import { withOrganizerPassword } from './edit-auth';
 
 export interface TeamSectionProps {
@@ -21,49 +23,38 @@ const INPUT_IDS: Record<Team, string> = {home: 'playerName', away: 'playerNameAw
 function TeamPlayers(props: TeamSectionProps & { team: Team }): JSX.Element {
   const {t, team} = props;
   // Named like "Votes by player": the club name, the role only as a fallback.
-  const title = (team === 'home' ? props.homeTeam : props.guestTeam) ?? t(team === 'home' ? 'home_team' : 'away_team');
+  const title = teamName(props, team, t);
+  const headingId = `${team}-players-heading`;
   // A failed submit without a team is reported on the home form.
   const invalid = (props.teamId ?? 'home') === team && !!props.error;
-  const inputId = INPUT_IDS[team];
-  const errorId = `${inputId}-error`;
   return (
     <>
-      <h3>{title}</h3>
+      <h3 id={headingId}>{title}</h3>
       <ul id={`${team}-player-list`} class="player-list" aria-label={title}>
         {props.players.filter((player) => player.teamId === team).map((player) => (
           <li key={player.id}>{player.name}</li>
         ))}
       </ul>
-      <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)}
-            hx-target="#edit-grid" class="add-player-form">
-        <input type="hidden" name="teamId" value={team}/>
-        <div class={`field label border${invalid ? ' invalid' : ''}`}>
-          <input
-            type="text"
-            id={inputId}
-            name="playerName"
-            value={invalid ? props.playerName : undefined}
-            required={!invalid}
-            autocomplete="off"
-            aria-invalid={invalid ? 'true' : undefined}
-            aria-describedby={invalid ? errorId : undefined}
-          />
-          <label for={inputId}>{t('new_player_name')}</label>
-          {invalid ? <span id={errorId} class="error" role="alert">{props.error}</span> : null}
-        </div>
-        <button type="submit" class="button border">{t('add_player')}</button>
-      </form>
+      <AddPlayerForm
+        action={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)}
+        target="#edit-grid"
+        inputId={INPUT_IDS[team]}
+        teamId={team}
+        labelledBy={headingId}
+        value={props.playerName}
+        error={invalid ? props.error : undefined}
+        t={t}
+      />
     </>
   );
 }
 
 /** Both teams' rosters, the own team first, each with its add-player form; rendered inside the closed "Players" disclosure. */
 export function TeamSection(props: TeamSectionProps): JSX.Element {
-  const opponentTeam: Team = props.organizerTeam === 'home' ? 'away' : 'home';
   return (
     <div id="team-management">
       <TeamPlayers {...props} team={props.organizerTeam}/>
-      <TeamPlayers {...props} team={opponentTeam}/>
+      <TeamPlayers {...props} team={opponentTeam(props)}/>
     </div>
   );
 }

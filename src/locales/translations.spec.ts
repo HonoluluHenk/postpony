@@ -105,30 +105,22 @@ describe('translations registry', () => {
           .toEqual(expect.any(String));
       }
     });
-
-    it('drops the generate help text: an empty time already reads as "skip this day"', () => {
-      for (const locale of ['en-US', 'de-CH'] as const) {
-        expect(translations[locale])
-          .not
-          .toHaveProperty('proposed_dates_generate_help');
-      }
-    });
   });
 
   describe('generator venue occupancy limit labels', () => {
     it('includes weekday in each accessible dropdown label and localizes the default', () => {
       expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_label', {weekday: 'Tu'}))
-        .toBe('Venue match limit (Tu)');
+        .toBe('Venue occupancy limit (Tu)');
       expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_label', {weekday: 'Di'}))
-        .toBe('Hallenlimit (Di)');
+        .toBe('Hallenbelegungslimit (Di)');
       expect(getTranslation('en-US', 'proposed_dates_generate_time_row_label', {weekday: 'Tu'}))
         .toBe('Time (Tu)');
       expect(getTranslation('de-CH', 'proposed_dates_generate_time_row_label', {weekday: 'Di'}))
         .toBe('Uhrzeit (Di)');
       expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_header'))
-        .toBe('Venue match limit');
+        .toBe('Venue occupancy limit');
       expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_header'))
-        .toBe('Hallenlimit');
+        .toBe('Hallenbelegungslimit');
       expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_no_limit'))
         .toBe('No limit');
       expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_no_limit'))

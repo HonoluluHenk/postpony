@@ -231,12 +231,12 @@ test.describe('Proposed Date Generator', () => {
     // Every control is named with its weekday.
     await expect(editPage.generateForm.getByRole('textbox', {name: 'Time (Mo)', exact: true}))
       .toBeVisible();
-    await expect(editPage.generateForm.getByRole('combobox', {name: 'Venue match limit (Su)', exact: true}))
+    await expect(editPage.generateForm.getByRole('combobox', {name: 'Venue occupancy limit (Su)', exact: true}))
       .toBeVisible();
     // "Time" and the limit are named once, as column headers; no help sentence.
     await expect(editPage.generateForm.getByText('Time', {exact: true}))
       .toHaveCount(1);
-    await expect(editPage.generateForm.getByText('Venue match limit', {exact: true}))
+    await expect(editPage.generateForm.getByText('Venue occupancy limit', {exact: true}))
       .toHaveCount(1);
     await expect(page.getByText(/days without a time are skipped/))
       .toHaveCount(0);
@@ -266,7 +266,7 @@ test.describe('Proposed Date Generator', () => {
     // Generate through the grid, one row with a venue limit.
     await editPage.generateTimeInput(5)
       .fill('08:00 pm');
-    await editPage.generateForm.getByRole('combobox', {name: 'Venue match limit (Sa)', exact: true})
+    await editPage.generateForm.getByRole('combobox', {name: 'Venue occupancy limit (Sa)', exact: true})
       .selectOption('2');
     await editPage.generateSubmitButton.click();
     await expect(page.getByRole('status')

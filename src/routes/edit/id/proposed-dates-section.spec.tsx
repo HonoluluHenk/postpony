@@ -229,7 +229,7 @@ describe('ProposedDatesRail check chips', () => {
       .toContain('<span class="chip">Team schedule: not checked</span>');
     expect(html)
       .not
-      .toContain('Venue occupancy');
+      .toContain('Venue occupancy:');
   });
 
   it('renders a Clash and a Venue Occupancy at its limit as two distinct error chips', () => {
@@ -249,7 +249,7 @@ describe('ProposedDatesRail check chips', () => {
       .toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
     expect(html)
       .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>'
-                 + '<details class="occupancy-conflicts"><summary class="chip chip--error">'
+                 + '<details class="occupancy-matches"><summary class="chip chip--error">'
                  + 'Venue occupancy: 1 other home match at this venue');
   });
 
@@ -269,12 +269,12 @@ describe('ProposedDatesRail check chips', () => {
 
     // Closed: no `open`; the chip is the summary.
     expect(html)
-      .toContain('<details class="occupancy-conflicts"><summary class="chip chip--error">'
+      .toContain('<details class="occupancy-matches"><summary class="chip chip--error">'
                  + 'Venue occupancy: 2 other home matches at this venue<i aria-hidden="true">expand_more</i></summary>');
     // Open: the stored snapshot, one line per match with its local start time, home team and opponent;
     // a legacy line without the home team names only the opponent.
     expect(html)
-      .toContain('<ul class="occupancy-conflicts-list" aria-label="Conflicting matches at this venue">'
+      .toContain('<ul class="occupancy-matches-list" aria-label="Matches at this venue">'
                  + '<li>7:30 PM Thun II vs Köniz II</li><li>9:15 PM vs Port</li></ul></details>');
   });
 
@@ -290,7 +290,7 @@ describe('ProposedDatesRail check chips', () => {
     const html = renderToString(ProposedDatesRail(railProps(session, {t: de, locale: 'de-CH'})));
 
     expect(html)
-      .toContain('aria-label="Überschneidende Spiele am Austragungsort"><li>19:30 Thun II gegen Köniz II</li></ul>');
+      .toContain('aria-label="Spiele am Austragungsort"><li>19:30 Thun II gegen Köniz II</li></ul>');
   });
 
   it('renders no chip for a busy venue below its limit or without a limit', () => {
@@ -314,10 +314,10 @@ describe('ProposedDatesRail check chips', () => {
       .toContain('class="date-chips"');
     expect(html)
       .not
-      .toContain('Venue occupancy');
+      .toContain('Venue occupancy:');
     expect(html)
       .not
-      .toContain('occupancy-conflicts');
+      .toContain('occupancy-matches');
   });
 
   it('renders the plural occupancy line at the limit', () => {
@@ -1150,7 +1150,7 @@ describe('GenerateForm', () => {
     // Column headers name "Time" and the limit once each.
     expect(html.match(/>Time</g))
       .toHaveLength(1);
-    expect(html.match(/>Venue match limit</g))
+    expect(html.match(/>Venue occupancy limit</g))
       .toHaveLength(1);
     // Each row: visible weekday, then its time and its limit, named with the weekday.
     const rows = html.match(/<li[^>]*class="generate-time-row"[\s\S]*?<\/li>/g) ?? [];
@@ -1163,7 +1163,7 @@ describe('GenerateForm', () => {
       expect(row)
         .toMatch(new RegExp(`id="time-${String(index)}"[^>]*aria-label="Time \\(${weekday}\\)"`));
       expect(row)
-        .toMatch(new RegExp(`id="venueOccupancyLimit-${String(index)}"[^>]*aria-label="Venue match limit \\(${weekday}\\)"`));
+        .toMatch(new RegExp(`id="venueOccupancyLimit-${String(index)}"[^>]*aria-label="Venue occupancy limit \\(${weekday}\\)"`));
       // No visible per-row field label.
       expect(row)
         .not
