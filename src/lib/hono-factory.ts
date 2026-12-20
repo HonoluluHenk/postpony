@@ -14,8 +14,7 @@ export interface HonoEnv {
 export const factory = createFactory<HonoEnv>();
 
 export function handleAppRequest(handler: (app: App) => Response | Promise<Response>) {
-  return async (c: Context): Promise<Response> => {
-    const store = c.get('sessionStore') as SessionStore | undefined;
-    return handler(App.create(c, store));
+  return async (c: Context<HonoEnv>): Promise<Response> => {
+    return handler(App.create(c, c.get('sessionStore')));
   };
 }

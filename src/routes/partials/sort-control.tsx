@@ -125,7 +125,11 @@ export function availabilityGroupTooltip(
 
 /** Returns the band kind when the rail group key names one, undefined otherwise. */
 function availabilityKind(key: string): AvailabilityGroupKind | undefined {
-  return key in AVAILABILITY_TOOLTIP_KEYS ? (key as AvailabilityGroupKind) : undefined;
+  return isAvailabilityKind(key) ? key : undefined;
+}
+
+function isAvailabilityKind(key: string): key is AvailabilityGroupKind {
+  return Object.hasOwn(AVAILABILITY_TOOLTIP_KEYS, key);
 }
 
 /**

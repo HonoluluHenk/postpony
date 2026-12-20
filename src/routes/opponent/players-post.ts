@@ -10,7 +10,7 @@ import { runOpponentCommand } from './run-opponent-command';
 export const handleOpponentPlayersPost = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
   const values = await app.body({all: true});
-  const playerId = (values['playerId'] as string | undefined)?.trim() ?? '';
+  const playerId = typeof values['playerId'] === 'string' ? values['playerId'].trim() : '';
   const removing = playerId !== '';
   const playerSchema = v.object({
     playerName: v.pipe(v.string(), v.trim(), v.minLength(1, app.t('player_name_required'))),
@@ -32,7 +32,7 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
         const errors = mapValidationToErrors(validation);
         if (app.isPartial) {
           return app.html(renderOpponent(app, session, {
-            playerName: (values['playerName'] as string | undefined) ?? '',
+            playerName: typeof values['playerName'] === 'string' ? values['playerName'] : '',
             playerError: errors.fields['playerName'],
             globalError: errors.global,
           }), {status: 400});

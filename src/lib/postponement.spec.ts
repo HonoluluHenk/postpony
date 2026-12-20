@@ -1175,6 +1175,7 @@ describe('postponement', () => {
       expect(result)
         .toEqual({
           dateId: 'pd-1',
+          start: '2025-09-01T20:00:00',
           votes: [
             {playerId: 'p1', playerName: 'Voter', vote: null, joined: false},
             {playerId: 'p2', playerName: 'SitsOut', vote: null, joined: false},
@@ -1203,6 +1204,7 @@ describe('postponement', () => {
       expect(result)
         .toEqual({
           dateId: 'pd-1',
+          start: '2025-09-01T20:00:00',
           votes: [{playerId: 'p1', playerName: 'Home', vote: 'Yes', joined: true}],
           voted: 1,
           total: 1,

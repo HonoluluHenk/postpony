@@ -18,6 +18,7 @@ import { formatIsoToLocaleTokens } from './temporal-utils';
 // tsx resolves 'thenby' to its CJS build, whose named export (firstBy)
 // the ESM loader doesn't detect; the real function always hangs off the default,
 // so read it off there. Works under node-ESM, tsx, and vitest alike.
+// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the CJS default carries `firstBy` at runtime, but the typings declare no such property.
 const firstBy = (thenby as {
   firstBy?: typeof thenby
 }).firstBy ?? thenby;
@@ -27,6 +28,9 @@ export interface VoteTally {
   no: number;
   ifNecessary: number;
 }
+
+/** The tally of a Proposed Date nobody voted on. */
+export const NO_VOTES: Readonly<VoteTally> = {yes: 0, no: 0, ifNecessary: 0};
 
 /** The four cascading availability bands a date can rank into (ADR-0027). */
 export type AvailabilityGroupKind =
@@ -432,9 +436,8 @@ export class PostponementRules {
   availabilityRanking(session: Postponement, team: Team): AvailabilityGroup[] {
     const tallies = this.tally(session, team);
     const {minPlayers, maxPlayers} = session.matchFormat;
-    const empty: VoteTally = {yes: 0, no: 0, ifNecessary: 0};
 
-    const scoreOf = (pd: ProposedDate): VoteTally => tallies[pd.id] ?? empty;
+    const scoreOf = (pd: ProposedDate): VoteTally => tallies[pd.id] ?? NO_VOTES;
     const availabilityOf = (counts: VoteTally): number => counts.yes + counts.ifNecessary;
 
     const byRank = (fullStrength: boolean) => (a: ProposedDate, b: ProposedDate): number => {
@@ -684,6 +687,7 @@ export class PostponementRules {
         };
         return {
           dateId: pd.id,
+          start: pd.dateTimeRange.start,
           votes: teamPlayers.map((p) => ({
             playerId: p.id,
             playerName: p.name,
@@ -732,6 +736,8 @@ export interface OwnTeamVoteCell {
 
 export interface OwnTeamDateResults {
   dateId: string;
+  /** ISO start of the Proposed Date. */
+  start: string;
   votes: OwnTeamVoteCell[];
   voted: number;
   total: number;

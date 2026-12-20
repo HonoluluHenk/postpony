@@ -55,7 +55,9 @@ export function buildPinoLogger(pinoModule: { default: typeof Pino }): AppLogger
   });
 }
 
-const isWorkerd = (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent === 'Cloudflare-Workers';
+// The app tsconfig has no DOM lib; Workers and recent Node expose this global.
+declare const navigator: { readonly userAgent: string };
+const isWorkerd = 'navigator' in globalThis && navigator.userAgent === 'Cloudflare-Workers';
 const isNode = typeof process !== 'undefined' && !!process.versions.node && !isWorkerd;
 
 let current: AppLogger = consoleLogger;
@@ -72,6 +74,7 @@ export function installLogger(loggerImpl: AppLogger): void {
 if (isNode) {
   const pinoModule = 'pino';
   import(pinoModule).then((m) => {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a non-literal import() is typed `any`; the specifier above names the module.
     current = buildPinoLogger(m as { default: typeof Pino });
   }, () => undefined);
 }

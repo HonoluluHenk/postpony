@@ -1,6 +1,6 @@
 import { type HTMLElement, parse } from 'node-html-parser';
 import config from '../config';
-import { ClickTTError } from './errors';
+import { ClickTTError, InternalError } from './errors';
 import type { Venue } from './models';
 
 // ponytail: fixture loading is dev/E2E-only and uses `node:fs`. The import is
@@ -140,10 +140,12 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
     // ponytail: dynamic, non-literal import — keeps node:fs out of the Worker bundle.
     const fsMod = 'node:fs';
     const pathMod = 'node:path';
+    /* eslint-disable @typescript-eslint/consistent-type-assertions -- a non-literal import() is typed `any`; the specifiers above name the modules. */
     const [fsNs, pathNs] = await Promise.all([
       import(fsMod) as Promise<typeof import('node:fs')>,
       import(pathMod) as Promise<typeof import('node:path')>,
     ]);
+    /* eslint-enable @typescript-eslint/consistent-type-assertions */
     const html = fsNs.readFileSync(pathNs.join(fixturesDir, fixtureNameForUrl(url)), 'utf-8');
     return parse(html);
   }
@@ -230,10 +232,14 @@ function normalizeWhitespace(text: string): string {
 
 /**
  * Reads a row cell that the caller has already confirmed present with a
- * `cells.length` guard; a cast keeps an unreachable fallback branch out.
+ * `cells.length` guard, so a missing cell is a bug in that guard.
  */
 function cellAt(cells: HTMLElement[], index: number): HTMLElement {
-  return cells[index] as HTMLElement;
+  const cell = cells[index];
+  if (!cell) {
+    throw new InternalError(`click-tt row has no cell ${index}: the caller's guard let ${cells.length} cells through`);
+  }
+  return cell;
 }
 
 /**
@@ -470,7 +476,7 @@ function parseVenueAddress(line: string): {
   if (parts.length < 2) {
     return null;
   }
-  if (/^(?:Schweiz|Swiss|Suisse|Svizzera)$/i.test(parts[parts.length - 1] as string)) {
+  if (/^(?:Schweiz|Swiss|Suisse|Svizzera)$/i.test(parts.at(-1) ?? '')) {
     parts.pop();
   }
   if (parts.length < 2) {
@@ -515,7 +521,7 @@ export async function fetchVenues(clubId: string): Promise<Venue[]> {
     venues.push({
       venueNumber: Number(match[1]),
       name: lines[0],
-      shortName: lines[0].split(', ')[0] as string, ...parsed,
+      shortName: lines[0].split(', ')[0] ?? lines[0], ...parsed,
     });
   }
   venues.sort((a, b) => a.venueNumber - b.venueNumber);
