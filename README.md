@@ -125,6 +125,16 @@ IntelliJ's own formatter does not match the committed style, so let it run Prett
 
 `npm run lint:format` checks the same rules, so a file the IDE missed still fails the gate.
 
+### `git blame` past the reformat
+
+The one-time Prettier reformat is listed in `.git-blame-ignore-revs`. Run this once per clone, so `git blame` skips it and points at the commit that changed the logic:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+GitHub's blame view reads the file on its own.
+
 ## Documentation
 
 - [Architecture (arc42)](docs/arc42)
