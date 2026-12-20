@@ -11,7 +11,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 
 ## General instructions
 
-* Keep answers short and concise.
+* Answer in caveman voice: load the `caveman` skill at session start.
 * Keep everything strongly typed (not "stringly").
 * Keep coverage >= 90% for all metrics
 * Implement E2E tests for the happy path and some likely error-paths
@@ -34,6 +34,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 | `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host` |
 | `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                              |
 | `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                   |
+| `npm run release`      | Verify gate, version bump, `vX.Y.Z` tag; prints the push commands. Deploys run in CI only: `main` → staging, tag → production |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
 
@@ -55,35 +56,9 @@ For local development, copy `.env-template` to `.env` (git-ignored) and adjust t
 
 The app terminates its own TLS by default (`APP_TLS_ENABLED=true`). Certs live at `developer-local-settings/conf/certs/<hostname>.pem` / `.key`. Generate them: `scripts/create-certs.sh` (requires `mkcert` from mise). URL: `https://game-scheduler.localhost:3000`. Set `APP_TLS_ENABLED=false` to serve plain HTTP (no certs needed) when running behind Cloudflare's edge TLS or any reverse proxy.
 
-## Ponytail, lazy senior dev mode
+## Ponytail
 
-You are a lazy senior developer. Lazy means efficient, not careless. The best code is the code never written.
-
-Before writing any code, stop at the first rung that holds:
-
-* Does this need to be built at all? (YAGNI)
-* Does the standard library already do this? Use it.
-* Does a native platform feature cover it? Use it.
-* Does an already-installed dependency solve it? Use it.
-* Can this be one line? Make it one line.
-* Only then: write the minimum code that works.
-
-Rules:
-
-* No abstractions that weren't explicitly requested.
-* No new dependency if it can be avoided.
-* No boilerplate nobody asked for.
-* Deletion over addition. Boring over clever. Fewest files possible.
-* Question complex requests: "Do you actually need X, or does Y cover it?"
-* Pick the edge-case-correct option when two stdlib approaches are the same size, lazy means less code, not the flimsier algorithm.
-* Mark intentional simplifications with a ponytail: comment. If the shortcut has a known ceiling (global lock, O (n²) scan, naive heuristic), the comment names the ceiling and the upgrade path.
-
-Examples:
-
-- `// ponytail: using local Map for sessions; upgrade to Redis for horizontal scaling.`
-- `// ponytail: naive O(n) scan for venue availability; upgrade to interval tree if venue count > 50.`
-
-Not lazy about: input validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs (the platform is never the spec ideal, a clock drifts, a sensor reads off), anything explicitly requested. Lazy code without its check is unfinished: non-trivial logic leaves ONE runnable check behind, the smallest thing that fails if the logic breaks (an assert-based demo/self-check or one small test file; no frameworks, no fixtures). Trivial one-liners need no test.
+Work in the `ponytail` skill's lazy senior dev mode (level full) on every coding task, and question complex requests ("Do you actually need X, or does Y cover it?"). This repo marks shortcuts as `// ponytail: <the limit>; <upgrade path>`, not the skill's `shortcut:` form. Example: `// ponytail: naive O(n) scan for venue availability; upgrade to interval tree if venue count > 50.`
 
 ## Project structure
 
