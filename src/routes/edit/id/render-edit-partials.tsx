@@ -9,6 +9,7 @@ import {
   formatIsoToLocaleTokens,
   formatProposedDateDisplay,
   formatProposedDateDisplayShort,
+  isoHasTime,
   nowPlainDateTimeIso,
 } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
@@ -45,14 +46,16 @@ function defaultGeneratorDateRange(
 
 /**
  * The add forms' start values: the single date at the original match time and
- * the generator range, as in the initial render.
+ * the generator range, as in the initial render. An original match without a
+ * time (click-tt has none yet) leaves the single date empty, so its
+ * placeholder shows the input format and no made-up midnight is offered.
  */
 export function addFormDefaults(
   session: Postponement,
   locale: AppLocale,
 ): Pick<EditPageProps, 'proposedDateTime' | 'fromDate' | 'toDate'> {
   return {
-    proposedDateTime: session.originalMatchDateTime
+    proposedDateTime: session.originalMatchDateTime !== undefined && isoHasTime(session.originalMatchDateTime)
                       ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
                       : '',
     ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),

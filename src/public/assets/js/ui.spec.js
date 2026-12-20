@@ -1068,21 +1068,6 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     expect(fakeInstances).toHaveLength(0);
   });
 
-  it('opens a datetime picker on a date without a time but selects nothing, so no midnight is written back', () => {
-    const {input, button} = installPickerDom();
-    input.value = '01/14/2027';
-    initDatePicker(input, button, {showTime: true});
-    expect(fakeInstances[0].opts.selectedDates).toEqual([]);
-    expect(fakeInstances[0].opts.startDate).toEqual(new Date(2027, 0, 14));
-  });
-
-  it('keeps selecting a date-only value in a date picker', () => {
-    const {input, button} = installPickerDom();
-    input.value = '01/14/2027';
-    initDatePicker(input, button);
-    expect(fakeInstances[0].opts.selectedDates).toEqual([new Date(2027, 0, 14)]);
-  });
-
   it('wires datetime mode (showTime: true) with timepicker enabled', () => {
     const {input, button} = installPickerDom();
     initDatePicker(input, button, {showTime: true});

@@ -488,6 +488,12 @@
      not a span: beer's span vertical-align would make the line taller. */
   .match-picker__time--unset::before {
     content: "–" / "";
+
+    /* No dash on a phone: after the date it would read as an open range, and
+       the same dash separates the teams below. */
+    @media (max-width: 992px) {
+      content: none;
+    }
   }
 
   /* The note column must not squeeze the date, or the time and its

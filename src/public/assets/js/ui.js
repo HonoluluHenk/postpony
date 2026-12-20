@@ -173,11 +173,10 @@ function mountPicker(input, button, options) {
     },
   };
 
-  const build = (selectedDates, startDate) => new AirDatepicker(input, {
+  const build = (selectedDates) => new AirDatepicker(input, {
     ...options,
     onShow: () => patchTimeSliderLabels(picker),
     selectedDates,
-    ...(startDate ? {startDate} : {}),
   });
   try {
     // A date picker gets the value parsed in the locale's token order; handing
@@ -186,11 +185,7 @@ function mountPicker(input, button, options) {
     // A refused value outside the bounds would open the calendar on a month with nothing to pick.
     const outOfBounds = selected instanceof Date &&
       ((options.minDate && selected < options.minDate) || (options.maxDate && selected > options.maxDate));
-    // A datetime field prefilled with a date alone (the original match has no
-    // time yet) opens on that day but selects nothing: a selection would write
-    // back a made-up midnight.
-    const dateOnly = options.timepicker && selected instanceof Date && !/\s/.test(input.value.trim());
-    picker = dateOnly ? build([], selected) : build(selected && !outOfBounds ? [selected] : []);
+    picker = build(selected && !outOfBounds ? [selected] : []);
   } catch {
     // ponytail: an unparseable echoed value (validation error) must not kill
     // the picker; retry without a selection so it still opens for picking.

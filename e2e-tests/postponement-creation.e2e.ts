@@ -39,9 +39,9 @@ test.describe('Postponement Creation', () => {
     // click-tt has no time for it yet (00:00): the date alone, no made-up midnight.
     await expect(page.getByText('Th January 14 2027', {exact: true}))
       .toBeVisible();
-    // The single date starts at the match's day; the time is the organizer's to add.
+    // No time to prefill: the single date stays empty, its placeholder shows the format.
     await expect(editPage.proposedDateTimeInput)
-      .toHaveValue('01/14/2027');
+      .toHaveValue('');
 
     // 5. Verify the bookmark hint is displayed.
     await expect(editPage.bookmarkReminder)

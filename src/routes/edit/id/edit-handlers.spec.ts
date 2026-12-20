@@ -3337,9 +3337,9 @@ describe('edit handlers', () => {
     });
   });
 
-  test('addFormDefaults prefills the date alone when the original match has no time yet', () => {
+  test('addFormDefaults leaves the single date empty when the original match has no time yet, so the placeholder shows the format', () => {
     expect(addFormDefaults(aSession({originalMatchDateTime: '2027-01-14'}), 'de-CH').proposedDateTime)
-      .toBe('14.01.2027');
+      .toBe('');
   });
 
   describe('addFormDefaults generator range', () => {
