@@ -392,6 +392,75 @@ describe('OpponentPage head', () => {
       .toEqual(['Thun']);
   });
 
+  // Ticket 27: as on the Organizer page, the confirmed date leaves the list (it is the h1);
+  // the other dates are history in a closed disclosure, by date, with no sort control.
+  it('lists only the other dates, closed under "Other proposed dates", when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+      proposedDates: [
+        aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
+        aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
+      ],
+    }))));
+
+    expect(html)
+      .toMatch(/<details id="opponent-dates" class="[^"]*"><summary><h2>Other proposed dates<\/h2><\/summary>/);
+    expect(html)
+      .toContain('<span class="date-num">September 8</span>');
+    expect(html)
+      .not
+      .toContain('<span class="date-num">September 1</span>');
+    expect(html)
+      .not
+      .toContain('Sort by');
+  });
+
+  // ux-reviewer (ticket 27): the confirmed date's row left the list, so its tally moves to the head.
+  it('shows the own team\'s tally for the confirmed date under the match-up when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      votes: [aVote({id: 'v1', proposedDateId: 'pd-a', participantId: 'ap', type: 'Yes'})],
+    }))));
+
+    expect(html)
+      .toContain('<p class="edit-head-matchup">Ostermundigen vs Thun</p><span class="team-tally">Votes team Thun: 1 (1/0/0)</span>');
+  });
+
+  it('renders no date list when the confirmed date is the only one', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+
+    expect(html)
+      .not
+      .toContain('id="opponent-dates"');
+  });
+
+  // Ticket 27: the Organizer page's section headings, so the date h1 carries the same weight there.
+  it('gives the roster the Organizer page\'s section heading style when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+
+    expect(html)
+      .toContain('<section id="opponent-roster" class="edit-section"><h2>Your team roster</h2>');
+  });
+
+  it('keeps the roster section unstyled while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+
+    expect(html)
+      .toContain('<section id="opponent-roster"><h2>Your team roster</h2>');
+  });
+
+  it('keeps the full date list under "Proposed dates" while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+
+    expect(html)
+      .toContain('<section id="opponent-dates"><h2>Proposed dates</h2>');
+    expect(html)
+      .toContain('<span class="date-num">September 1</span>');
+  });
+
   it('falls back to the opponent team name when the confirmed date is missing', () => {
     const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'gone'}))));
 
@@ -709,6 +778,16 @@ describe('OpponentPage schedule re-check', () => {
   it('offers no re-check button when no dates exist', () => {
     const session = checkableSession();
     session.proposedDates = [];
+    const html = renderToString(OpponentPage(pageProps(session)));
+
+    expect(html)
+      .not
+      .toContain('refresh-clashes');
+  });
+
+  // Ticket 27: a Confirmed Postponement no longer changes, so a re-check has nothing to inform.
+  it('offers no re-check button when Confirmed', () => {
+    const session = {...checkableSession(), status: 'Confirmed' as const, confirmedProposedDateId: 'pd-1'};
     const html = renderToString(OpponentPage(pageProps(session)));
 
     expect(html)
