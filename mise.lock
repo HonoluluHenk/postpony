@@ -30,6 +30,20 @@ checksum = "sha256:5d46557214ed184381dafe835b7c94a474a1c3b307a08a250b1ea4779b44f
 url = "https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h45f7bd0_2.conda"
 checksum = "sha256:ccbf9d768e84148486f7145aafb4c2ded28c8ce507530b48df17a52a9167a9fb"
 
+[[tools.libsql-server]]
+version = "0.24.32"
+backend = "github:tursodatabase/libsql"
+specifiers = ["0.24.32"]
+
+[tools.libsql-server.options]
+version_prefix = "libsql-server-v"
+
+[tools.libsql-server."platforms.linux-x64"]
+checksum = "sha256:71720fc8648c19efef416efebd47145ef59b62e198770533530a858e1336879f"
+checksum_source = "mise-versions"
+url = "https://github.com/tursodatabase/libsql/releases/download/libsql-server-v0.24.32/libsql-server-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/tursodatabase/libsql/releases/assets/229138345"
+
 [[tools.mkcert]]
 version = "1.4.4"
 backend = "aqua:FiloSottile/mkcert"
@@ -54,6 +68,9 @@ version = "1.6.7"
 aube = { path = ".mise/locks/npm-colbymchenry-codegraph/1.6.7", digest = "sha256:417338d790245d3ea40e7446e2b851e355deb4dc0845e06acaf526722e73f148" }
 backend = "npm:@colbymchenry/codegraph"
 specifiers = ["1.6.7"]
+
+[tools."npm:@colbymchenry/codegraph".provenance]
+repository = "github.com/colbymchenry/codegraph"
 
 [[tools."npm:github:AdrianKrebs/design-slop-cop"]]
 version = "e2fab6ce71ac5aef06663205d245a5b7ed96da75"
