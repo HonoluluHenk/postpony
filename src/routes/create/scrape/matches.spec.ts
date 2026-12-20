@@ -19,6 +19,7 @@ function row(overrides: Partial<ScrapeMatchRow> = {}): ScrapeMatchRow {
     date: '29.08.2026',
     time: '16:00',
     postponed: false,
+    planningWindowEnded: false,
     homeTeam: 'Thun',
     guestTeam: 'Ostermundigen',
     opponentTeamtable: '1732195',
@@ -74,5 +75,28 @@ describe('ScrapeMatchesPage', () => {
   test('names each Select after its match, so a screen reader\'s button list tells them apart', () => {
     expect(render([row({date: '12.12.2026', homeTeam: 'Thun', guestTeam: 'Port'})]))
       .toContain('>Select<span class="visually-hidden"> Thun – Port, Sa 12.12.2026</span></button>');
+  });
+
+  test('warns on a match whose 4-week window has ended: a short label, the long text as its tooltip and as its Select\'s description', () => {
+    const html = render([row(), row({date: '05.09.2026', planningWindowEnded: true})]);
+
+    expect(html)
+      .toContain('<th scope="col"><span class="visually-hidden">Note</span></th>');
+    expect(html)
+      .toContain('<td class="match-picker__note"></td>');
+    expect(html)
+      .toContain('<td class="match-picker__note"><span class="chip match-picker__warning" tabindex="0" aria-describedby="match-note-1">Over<span class="tooltip" role="tooltip" id="match-note-1">4-week window ended</span></span></td>');
+    expect(html.match(/aria-describedby="match-note-1"/g))
+      .toHaveLength(2);
+    expect(html)
+      .not
+      .toContain('match-note-0');
+  });
+
+  test('words the ended window in German', () => {
+    const html = render([row({planningWindowEnded: true})], 'de-CH');
+
+    expect(html)
+      .toContain('>Vorbei<span class="tooltip" role="tooltip" id="match-note-0">4-Wochen-Fenster abgelaufen</span>');
   });
 });

@@ -398,7 +398,8 @@
 
   /* ------------------------------------------------------------------
      Match picker (scrape wizard). Below 993px each match takes two lines,
-     "date time [Postponed]" over "home – guest … Select", with no
+     "date time [Postponed]" over "home – guest … Select" (a third for the
+     ended-window warning), with no
      per-field labels; the header row is visually hidden but keeps the
      table semantics. Select shares the teams' line, not the date's: the
      date's line has to fit the Postponed chip at 360 px.
@@ -470,6 +471,17 @@
     .match-picker__guest {
       order: 2;
     }
+
+    /* The ended-window warning takes a third line; rows without one have
+       an empty note cell, which takes no space. */
+    .match-picker__note {
+      order: 3;
+      flex-basis: 100%;
+
+      &:empty {
+        display: none;
+      }
+    }
   }
 
   .match-picker__date,
@@ -477,8 +489,32 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The note column must not squeeze the date onto two lines. */
+  .match-picker__date {
+    white-space: nowrap;
+  }
+
+  /* The ended-window label: the vote tooltips' pattern. The chip is the
+     positioned trigger; beer reveals .tooltip on :hover of it, and
+     :focus-within reveals it for keyboard users who tab to it. */
+  .match-picker__warning {
+    position: relative;
+
+    > .tooltip {
+      white-space: normal;
+      inline-size: max-content;
+      max-inline-size: min(16rem, 80vw);
+    }
+
+    &:focus-within > .tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+    }
+  }
+
   /* Same compact chip as a date row's exception chips. */
-  .match-picker__time .chip {
+  .match-picker .chip {
     height: auto;
     margin: 0;
     padding: var(--space-0-5) var(--space-2);

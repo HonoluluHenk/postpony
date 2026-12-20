@@ -4,6 +4,8 @@ import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
+const clockDependent = new URL('hide-clock-dependent.css', import.meta.url).pathname;
+
 /**
  * Drives the full click-tt.ch scraping drilldown (leagues → groups → teams →
  * matches → create) end-to-end. The server is started with
@@ -325,8 +327,30 @@ test.describe('Scraping Flow', () => {
       .boundingBox();
     expect(select && thun && select.y < thun.y + thun.height && select.y + select.height > thun.y)
       .toBe(true);
-    // Every fixture match fits its two lines (a third one is ~110 px).
-    for (const height of await scrapePage.matchRows.evaluateAll(
+    // A long-past match warns that its 4-week window has ended; it stays
+    // selectable, and its Select is described by the warning.
+    // The short label "Over" carries the long text as a tooltip, which
+    // also describes the label and the row's Select for screen readers.
+    const over = row.getByRole('cell', {name: 'Over', exact: true})
+      .getByText('Over');
+    await expect(over)
+      .toHaveAccessibleDescription('4-week window ended');
+    await expect(scrapePage.selectButton('29.08.2026'))
+      .toHaveAccessibleDescription('4-week window ended');
+    await expect(page.getByRole('tooltip', {name: '4-week window ended'})
+      .first())
+      .toBeHidden();
+    await over.focus();
+    await expect(row.getByRole('tooltip', {name: '4-week window ended'}))
+      .toBeVisible();
+    // Focused, the tooltip joins the cell's name; leave focus off the page.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+
+    // Every fixture match without that warning fits its two lines (a third
+    // one is ~110 px).
+    for (const height of await scrapePage.matchRows.filter({hasNotText: 'Over'}).evaluateAll(
       (rows) => rows.slice(1)
         .map((element) => element.getBoundingClientRect().height),
     )) {
@@ -349,7 +373,7 @@ test.describe('Scraping Flow', () => {
     await expect(page)
       .toBeAccessible();
     await expect(page)
-      .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true});
+      .toHaveScreenshot('scrape-matches-phone.png', {fullPage: true, stylePath: clockDependent});
   });
 
   test('phone, German at 360 px: Select stays on the teams\' line', async ({page}) => {
@@ -367,7 +391,11 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.matchRow('22.02.2027')
       .getByRole('cell', {name: '00:00 Verschoben', exact: true}))
       .toBeVisible();
-    for (const height of await scrapePage.matchRows.evaluateAll(
+    await expect(scrapePage.matchRow('29.08.2026')
+      .getByRole('cell', {name: 'Vorbei', exact: true})
+      .getByText('Vorbei'))
+      .toHaveAccessibleDescription('4-Wochen-Fenster abgelaufen');
+    for (const height of await scrapePage.matchRows.filter({hasNotText: 'Vorbei'}).evaluateAll(
       (rows) => rows.slice(1)
         .map((element) => element.getBoundingClientRect().height),
     )) {
@@ -388,11 +416,14 @@ test.describe('Scraping Flow', () => {
       await expect(page.getByRole('columnheader', {name, exact: true}))
         .toBeVisible();
     }
+    await expect(scrapePage.matchRow('29.08.2026')
+      .getByRole('cell', {name: 'Over', exact: true}))
+      .toBeVisible();
     await expect(page)
       .toBeAccessible();
     await waitForIdle(page);
     await expect(page)
-      .toHaveScreenshot('scrape-matches-desktop.png', {fullPage: true});
+      .toHaveScreenshot('scrape-matches-desktop.png', {fullPage: true, stylePath: clockDependent});
   });
 
   test('should navigate back from groups to leagues', async ({page}) => {
