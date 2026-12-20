@@ -20,6 +20,11 @@ Historical: `.github/workflows` did not exist; coverage was machine-enforced (vi
 
 All creation depends on click-tt.ch HTML structure. The scraper already carries workarounds for live-DOM/fixture divergence. Risk: a click-tt markup change breaks creation silently (scrape failures degrade to clash-free dates, but creation has no fallback).
 
+**Occurred (2026-12-20): click-tt.ch blocks the production Worker.** click-tt.ch sits behind Akamai bot protection, which answers scripted requests with `403 Access Denied`. Creation on the deployed Worker fails at the first scrape step with `scrape_error_click_tt`; local dev with fixtures is unaffected.
+
+- **Evidence:** the start page (`/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/index.htm.de`) returned 403 to a Worker on Cloudflare's edge (colo FRA), and to `curl` from a developer machine with both the app's and a Chrome User-Agent. Akamai identifies clients by more than the User-Agent (TLS fingerprint, IP reputation), so spoofing one is no fix. Not yet re-tested since ADR-0032 placed the Worker in `aws:eu-west-1`.
+- **Options:** ask click-tt.ch / nuLiga to allowlist the app (clean); route through a proxy with a different egress IP (fragile, may breach their terms); drop live scraping in production. Undecided; record the choice as an ADR.
+
 ### R5 — Three shareable secrets stored in plaintext
 
 The three shareable secrets — opponent-captain, home-player, away-player — are persisted plaintext on the `Postponement` so the share links can render (the organizer team's link on the edit page, the opponent team's link on the opponent-captain page). Risk: any read of the session JSON exposes working credentials. Accepted trade-off; documented here for awareness. The organizer-captain plaintext is never persisted.
