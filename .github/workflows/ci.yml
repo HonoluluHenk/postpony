@@ -115,7 +115,7 @@ jobs:
       # Lazy migration lives in the worker (first request migrates the store),
       # so a deploy is just a deploy — no migration step in the pipeline.
       - name: Deploy staging Worker
-        run: npm run worker:deploy -- --env staging
+        run: npm run worker:deploy:staging
 
   deploy-prod:
     runs-on: ubuntu-latest
