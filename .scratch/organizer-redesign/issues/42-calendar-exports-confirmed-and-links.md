@@ -9,7 +9,7 @@ Decided with the risk named: the Organizer export route (`GET /edit/:id/calendar
 
 **Blocked by:** 40
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Players' export in Confirmed: one event, the confirmed date, no vote links. Outside Confirmed the file is unchanged apart from the link below.
 - [x] No export file contains a link to `/edit/<id>`, in the plain-text description or the HTML description.
