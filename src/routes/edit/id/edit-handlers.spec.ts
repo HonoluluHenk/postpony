@@ -926,9 +926,7 @@ describe('edit handlers', () => {
     });
 
     test('tuple branch zero-result path: no store write, renders the inline empty-result message', async () => {
-      const session = seedSession({
-        originalMatchDateTime: undefined,
-      });
+      const session = seedSession();
       const app = editApp({
         params: {id: session.id},
         headers: {'HX-Request': 'true'},
@@ -1812,7 +1810,7 @@ describe('edit handlers', () => {
     });
 
     test('toDate beyond the today-based cap without an anchor: redraws with the no-anchor to-field error', async () => {
-      const session = windowSession({originalMatchDateTime: undefined});
+      const {originalMatchDateTime: _anchor, ...session} = windowSession();
       const app = editApp({
         params: {id: session.id},
         headers: {'HX-Request': 'true'},
@@ -3224,7 +3222,10 @@ describe('edit handlers', () => {
       vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
         .mockReturnValue('2026-12-20T08:00');
 
-      const {fromDate, toDate} = addFormDefaults(aSession({originalMatchDateTime}), 'en-US');
+      const {fromDate, toDate} = addFormDefaults(
+        aSession(originalMatchDateTime === undefined ? {} : {originalMatchDateTime}),
+        'en-US',
+      );
 
       expect({fromDate, toDate})
         .toEqual({fromDate: '12/20/2026', toDate: expectedTo});

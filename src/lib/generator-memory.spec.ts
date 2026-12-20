@@ -32,7 +32,6 @@ describe('generatorMemoryKey', () => {
   it('returns undefined when the organizer identity is absent', () => {
     const session = aSession({
       organizerTeam: 'home',
-      homeTeamIdentity: undefined,
       guestTeamIdentity: away,
     });
 
@@ -44,7 +43,6 @@ describe('generatorMemoryKey', () => {
     const session = aSession({
       organizerTeam: 'away',
       homeTeamIdentity: home,
-      guestTeamIdentity: undefined,
     });
 
     expect(generatorMemoryKey(session))

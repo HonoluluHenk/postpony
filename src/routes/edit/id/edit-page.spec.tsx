@@ -119,7 +119,7 @@ describe('EditPage page head', () => {
   });
 
   it('renders a bare match-up when the session carries no team names', () => {
-    const session: Postponement = {...aSession(), homeTeam: undefined, guestTeam: undefined};
+    const session: Postponement = {...aSession(), homeTeam: '', guestTeam: ''};
     const html = renderToString(EditPage(baseProps({session})));
 
     expect(html)

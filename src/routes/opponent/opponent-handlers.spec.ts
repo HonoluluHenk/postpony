@@ -712,7 +712,7 @@ describe('opponent handlers', () => {
 
     test('without an opponent-side identity nothing is fetched and the session is untouched', async () => {
       const session = checkedSession();
-      session.guestTeamIdentity = undefined;
+      delete session.guestTeamIdentity;
       const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');

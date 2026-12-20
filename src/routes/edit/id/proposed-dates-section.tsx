@@ -65,8 +65,8 @@ export type EditPartialsData = TeamVotesView & {
   confirmedProposedDateId?: string | undefined;
   /** Which team the organizer belongs to; drives the "Available" sort. */
   organizerTeam: Team;
-  homeTeam?: string | undefined;
-  guestTeam?: string | undefined;
+  homeTeam: string;
+  guestTeam: string;
   /** Original match datetime in the page's one date format (`dateParts`, page head); empty when unknown. */
   originalMatchDateTimeDisplay: string;
   /** Rail ordering; `date` is week-grouped, `availability` renders the domain bands. */

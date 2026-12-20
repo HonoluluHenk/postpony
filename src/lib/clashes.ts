@@ -151,11 +151,15 @@ export function applyClashCheckResult(
   const autoDeselect = new Set(autoDeselectIds);
   const attached: Postponement = {
     ...session,
-    proposedDates: session.proposedDates.map((pd) => ({
-      ...pd,
-      clashes: result.clashes[pd.id],
-      venueOccupancy: result.venueOccupancy?.[pd.id],
-    })),
+    proposedDates: session.proposedDates.map(({clashes: _oldClashes, venueOccupancy: _oldOccupancy, ...pd}) => {
+      const clashes = result.clashes[pd.id];
+      const venueOccupancy = result.venueOccupancy?.[pd.id];
+      return {
+        ...pd,
+        ...(clashes === undefined ? {} : {clashes}),
+        ...(venueOccupancy === undefined ? {} : {venueOccupancy}),
+      };
+    }),
   };
 
   if (!canChangeDatesAndPlayers(session.status)) {

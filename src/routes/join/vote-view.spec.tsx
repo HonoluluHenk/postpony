@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import { aPlayer, aProposedDate, aSession, aVote, withoutVenueNumber } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { getTranslation, languageOptions } from '../../locales';
@@ -575,7 +575,7 @@ describe('renderVoteStep', () => {
       proposedDates: [
         aProposedDate({id: 'date-1', venueNumber: 2, votable: true}),
         // legacy date without a stored venue number defaults to the (1) badge
-        {...aProposedDate({id: 'date-2', votable: true}), venueNumber: undefined},
+        withoutVenueNumber(aProposedDate({id: 'date-2', votable: true})),
       ],
     });
     const app = createApp();
@@ -1582,7 +1582,7 @@ describe('renderVoteStep week grouping', () => {
       venues: [orange],
       dates: [
         {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        {...aProposedDate({id: 'date-b', dateTimeRange: {start: '2026-09-02T20:00'}}), venueNumber: undefined},
+        withoutVenueNumber(aProposedDate({id: 'date-b', dateTimeRange: {start: '2026-09-02T20:00'}})),
       ],
     }));
 

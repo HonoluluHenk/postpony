@@ -35,10 +35,10 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
       }
       return {
         ...merged,
-        proposedDates: merged.proposedDates.map((pd) => ({
-          ...pd,
-          venueOccupancy: occupancy[pd.id] ?? pd.venueOccupancy,
-        })),
+        proposedDates: merged.proposedDates.map((pd) => {
+          const fresh = occupancy[pd.id];
+          return fresh === undefined ? pd : {...pd, venueOccupancy: fresh};
+        }),
       };
     },
     message: () => refreshed ? app.t('clash_check_refreshed') : undefined,

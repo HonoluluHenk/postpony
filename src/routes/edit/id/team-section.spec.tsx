@@ -17,6 +17,8 @@ function baseProps(overrides: Partial<TeamSectionProps> = {}): TeamSectionProps 
   return {
     sessionId: 'session-1',
     organizerTeam: 'home',
+    homeTeam: '',
+    guestTeam: '',
     players,
     t,
     ...overrides,

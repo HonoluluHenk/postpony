@@ -217,7 +217,9 @@ async function withClashCheck(
 ): Promise<Postponement> {
   const outcome = await computeClashesForSession(session);
   if (outcome.state === 'ok') {
-    return {...applyClashCheckResult(session, outcome.result, addedIds), clashDataStale: undefined};
+    // A good check clears the stale flag.
+    const {clashDataStale: _stale, ...checked} = applyClashCheckResult(session, outcome.result, addedIds);
+    return checked;
   }
   if (outcome.state === 'transient-failure') {
     return {...session, clashDataStale: true};

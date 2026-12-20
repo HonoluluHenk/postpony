@@ -84,7 +84,7 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * re-render it out of band (`statusChanged`).
  */
 export function EditHead(props: EditPageProps & { isOob?: boolean }): JSX.Element {
-  const matchUp = matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '');
+  const matchUp = matchUpLine(props.session.homeTeam, props.session.guestTeam);
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   const confirmedDate = confirmedRow(props);
   return (

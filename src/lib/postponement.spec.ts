@@ -119,7 +119,7 @@ describe('postponement', () => {
     });
 
     test('falls back to the role without a stored name', () => {
-      expect(teamName({}, 'home', t))
+      expect(teamName({homeTeam: '', guestTeam: ''}, 'home', t))
         .toBe('home_team');
     });
   });

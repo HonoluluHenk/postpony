@@ -12,6 +12,8 @@ import {
   type Team,
   type Venue,
   type Vote,
+  VOTE_TYPES,
+  type VoteType,
 } from './models';
 import { formatIsoToLocaleTokens } from './temporal-utils';
 
@@ -45,9 +47,9 @@ export interface AvailabilityGroup {
   dates: ProposedDate[];
 }
 
-/** The accepted Vote values; the single source of truth for the value whitelist. */
-export function isVoteType(value: unknown): value is Vote['type'] {
-  return value === 'Yes' || value === 'No' || value === 'IfNecessary';
+/** Narrows an unvalidated value to one of the `VOTE_TYPES`. */
+export function isVoteType(value: unknown): value is VoteType {
+  return VOTE_TYPES.some((type) => type === value);
 }
 
 /** One submitted Vote intent: a Proposed Date id and its unvalidated value. */
@@ -100,9 +102,10 @@ export function opponentTeam(session: Pick<Postponement, 'organizerTeam'>): Team
   return session.organizerTeam === 'home' ? 'away' : 'home';
 }
 
-/** A side's stored club name; `undefined` when the Postponement has none for it. */
+/** A side's stored club name; `undefined` for the '' a row stored before team names existed carries. */
 export function storedTeamName(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>, team: Team): string | undefined {
-  return team === 'home' ? session.homeTeam : session.guestTeam;
+  const name = team === 'home' ? session.homeTeam : session.guestTeam;
+  return name === '' ? undefined : name;
 }
 
 /** A side's club name, its role ("Home team" / "Guest team") as the fallback. */
@@ -204,14 +207,14 @@ export class PostponementRules {
       awayPlayerPassword: input.awayPlayerPassword,
       status: 'Draft',
       organizerTeam: input.organizerTeam,
-      homeTeamIdentity: input.homeTeamIdentity,
-      guestTeamIdentity: input.guestTeamIdentity,
+      ...(input.homeTeamIdentity === undefined ? {} : {homeTeamIdentity: input.homeTeamIdentity}),
+      ...(input.guestTeamIdentity === undefined ? {} : {guestTeamIdentity: input.guestTeamIdentity}),
       reopenCount: 0,
       players: [...input.players],
       venues: [...input.venues],
       proposedDates: [],
       votes: [],
-      originalMatchDateTime: input.originalMatchDateTime,
+      ...(input.originalMatchDateTime === undefined ? {} : {originalMatchDateTime: input.originalMatchDateTime}),
       createdAt: this.now(),
     };
   }
@@ -618,15 +621,15 @@ export class PostponementRules {
       return session;
     }
     const proposedDates = session.proposedDates.filter((pd) => pd.id !== proposedDateId);
+    const {confirmedProposedDateId, ...rest} = session;
     return {
-      ...session,
+      ...rest,
       status: session.status === 'Voting' && proposedDates.length === 0 ? 'Draft' : session.status,
       proposedDates,
       votes: session.votes.filter((v) => v.proposedDateId !== proposedDateId),
-      confirmedProposedDateId:
-        session.confirmedProposedDateId === proposedDateId
-        ? undefined
-        : session.confirmedProposedDateId,
+      ...(confirmedProposedDateId === undefined || confirmedProposedDateId === proposedDateId
+          ? {}
+          : {confirmedProposedDateId}),
     };
   }
 

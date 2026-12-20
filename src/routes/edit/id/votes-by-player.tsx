@@ -7,8 +7,8 @@ import { dateParts, dotClass, voteText } from './proposed-dates-section';
 
 export interface VotesByPlayerProps extends TeamVotesView {
   organizerTeam: Team;
-  homeTeam?: string | undefined;
-  guestTeam?: string | undefined;
+  homeTeam: string;
+  guestTeam: string;
   locale: AppLocale;
   t: TranslateFn;
 }

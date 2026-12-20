@@ -17,7 +17,9 @@ export const handleRefreshClashesPost = (app: App): Promise<Response> => {
       // actually exists; a first check that fails renders the plain nothing state.
       hadSnapshot = session.proposedDates.some((pd) => pd.clashes !== undefined);
       if (outcome.state === 'ok') {
-        return {...applyClashCheckResult(session, outcome.result), clashDataStale: undefined};
+        // A good check clears the stale flag.
+        const {clashDataStale: _stale, ...checked} = applyClashCheckResult(session, outcome.result);
+        return checked;
       }
       if (outcome.state === 'transient-failure') {
         return {...session, clashDataStale: true};

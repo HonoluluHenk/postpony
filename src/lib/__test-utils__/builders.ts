@@ -38,6 +38,12 @@ export function aProposedDate(overrides: DeepPartial<ProposedDate> = {}): Propos
   }, overrides) as ProposedDate;
 }
 
+/** A Proposed Date stored before venues existed: it carries no `venueNumber`. */
+export function withoutVenueNumber(date: ProposedDate): ProposedDate {
+  const {venueNumber: _venueNumber, ...legacy} = date;
+  return legacy;
+}
+
 export function aVote(overrides: DeepPartial<Vote> = {}): Vote {
   return merge({
     id: 'vote-1',

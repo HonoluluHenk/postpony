@@ -127,9 +127,7 @@ function eventLines(
 }
 
 function summary(session: Postponement): string {
-  const home = session.homeTeam ?? '';
-  const guest = session.guestTeam ?? '';
-  return `Verschiebung: ${session.name} (${home} vs ${guest})`;
+  return `Verschiebung: ${session.name} (${session.homeTeam} vs ${session.guestTeam})`;
 }
 
 function description(

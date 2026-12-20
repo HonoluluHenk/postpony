@@ -475,8 +475,8 @@ describe('OpponentPage team invitation link', () => {
 
   it('renders the plain label when the opponent side has no team name', () => {
     const session = aSession({organizerTeam: 'home'});
-    session.homeTeam = undefined;
-    session.guestTeam = undefined;
+    session.homeTeam = '';
+    session.guestTeam = '';
     const html = renderToString(OpponentPage(pageProps(session)));
 
     expect(html)
@@ -695,7 +695,7 @@ describe('OpponentPage schedule re-check', () => {
 
   it('offers no re-check button when the opponent side has no team identity', () => {
     const session = checkableSession();
-    session.guestTeamIdentity = undefined;
+    delete session.guestTeamIdentity;
     const html = renderToString(OpponentPage(pageProps(session)));
 
     expect(html)

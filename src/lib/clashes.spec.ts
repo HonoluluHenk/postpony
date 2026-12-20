@@ -14,11 +14,11 @@ import type { Match } from './click-tt-scraper';
 const HOME = 'Thun';
 const AWAY = 'Ostermundigen';
 
-const originalMatch: OriginalMatchIdentity = {
+const originalMatch = {
   start: '2026-08-29T16:00',
   homeTeam: HOME,
   guestTeam: AWAY,
-};
+} satisfies OriginalMatchIdentity;
 
 function match(date: string, time: string, homeTeam: string, guestTeam: string): Match {
   return {day: 'Sa.', date, time, homeTeam, guestTeam};

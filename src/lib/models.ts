@@ -19,9 +19,19 @@ export const DEFAULT_MATCH_FORMAT: MatchFormat = {
   maxPlayers: 3,
 };
 
-export type Team = 'home' | 'away';
+// Closed sets: each array is the single source of its union and of the stored-row
+// schema's picklist (`session-store.ts`), so a new member reaches both.
+export const TEAMS = ['home', 'away'] as const;
+export type Team = typeof TEAMS[number];
 
-export type PostponementStatus = 'Draft' | 'Voting' | 'Confirmed';
+export const POSTPONEMENT_STATUSES = ['Draft', 'Voting', 'Confirmed'] as const;
+export type PostponementStatus = typeof POSTPONEMENT_STATUSES[number];
+
+export const VOTE_TYPES = ['Yes', 'No', 'IfNecessary'] as const;
+export type VoteType = typeof VOTE_TYPES[number];
+
+export const VENUE_OCCUPANCY_LIMITS = [1, 2, 3, 4] as const;
+export type VenueOccupancyLimit = typeof VENUE_OCCUPANCY_LIMITS[number];
 
 /** click-tt identity of a team; the scraper addresses teams by this triple (ADR-0022). */
 export interface ClickTtTeamIdentity {
@@ -52,10 +62,12 @@ export interface Postponement {
   clubId: string;
   name: string;
   matchFormat: MatchFormat;
-  homeTeam?: string | undefined;
-  guestTeam?: string | undefined;
-  homeTeamIdentity?: ClickTtTeamIdentity | undefined;
-  guestTeamIdentity?: ClickTtTeamIdentity | undefined;
+  /** Club name of the home side; '' only on rows stored before the field existed. */
+  homeTeam: string;
+  /** Club name of the guest side; '' only on rows stored before the field existed. */
+  guestTeam: string;
+  homeTeamIdentity?: ClickTtTeamIdentity;
+  guestTeamIdentity?: ClickTtTeamIdentity;
   organizerCaptainPasswordHash: string;
   opponentCaptainPasswordHash: string;
   homePlayerPasswordHash: string;
@@ -66,14 +78,14 @@ export interface Postponement {
   status: PostponementStatus;
   organizerTeam: Team;
   reopenCount: number;
-  confirmedProposedDateId?: string | undefined;
+  confirmedProposedDateId?: string;
   /** True when the last schedule check failed transiently, so dates saved around then may lack fresh clash data. Cleared by the next successful check. */
-  clashDataStale?: boolean | undefined;
+  clashDataStale?: boolean;
   players: Player[];
   venues: Venue[];
   proposedDates: ProposedDate[];
   votes: Vote[];
-  originalMatchDateTime?: string | undefined; // format YYYY-MM-DDTHH:mm, ISO storage form
+  originalMatchDateTime?: string; // format YYYY-MM-DDTHH:mm, ISO storage form
   createdAt: string;
 }
 
@@ -86,7 +98,7 @@ export interface ProposedDate {
   };
   proposerId: string;
   /** venue number this date applies to; absent means venue 1 (legacy dates predate venues). */
-  venueNumber?: number | undefined;
+  venueNumber?: number;
   /** Maximum other home Matches at this venue in the buffered window; absent means unlimited (legacy and manually added dates). */
   venueOccupancyLimit?: VenueOccupancyLimit;
   /** whether either team may vote on this date; closed dates are hidden from all polls and cannot be confirmed. */
@@ -96,18 +108,16 @@ export interface ProposedDate {
   /** whether the opponent captain accepted this date; a date must be accepted to be confirmed. */
   accepted: boolean;
   /** per-team schedule Clashes from the last check that ran on this date; absent when never checked or the scrape failed. */
-  clashes?: DateClashes | undefined;
+  clashes?: DateClashes;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the occupancy scrape failed, or the session has no club id. */
-  venueOccupancy?: VenueOccupancy | undefined;
+  venueOccupancy?: VenueOccupancy;
 }
-
-export type VenueOccupancyLimit = 1 | 2 | 3 | 4;
 
 export interface Vote {
   id: string;
   proposedDateId: string;
   participantId: string;
-  type: 'Yes' | 'No' | 'IfNecessary';
+  type: VoteType;
 }
 
 export interface VoteTallyItem {

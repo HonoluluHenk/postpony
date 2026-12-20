@@ -13,8 +13,91 @@ import { type SessionStore, MemorySessionStore, SqliteSessionStore } from './ses
  */
 interface Harness {
   store: SessionStore;
-  seedStale(id: string, raw: Record<string, unknown>): Promise<void>;
+  /** Seeds a raw row as an older release wrote it; `schemaVersion` defaults to 0 (pre-migration). */
+  seedStale(id: string, raw: Record<string, unknown>, schemaVersion?: number): Promise<void>;
 }
+
+/**
+ * Rows an older release wrote, as they can still sit in production. Each must keep
+ * loading; the comment names the release history that produced the shape.
+ */
+const LEGACY_ROW_SHAPES: {
+  name: string;
+  raw: (base: Record<string, unknown>) => Record<string, unknown>;
+  check: (session: Postponement) => void;
+}[] = [
+  {
+    // b1adfde renamed the vote type without migrating stored votes.
+    name: 'a Maybe vote reads as IfNecessary',
+    raw: (base) => ({...base, votes: [{id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Maybe'}]}),
+    check: (session): void => {
+      expect(session.votes)
+        .toEqual([{id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'IfNecessary'}]);
+    },
+  },
+  {
+    // The old read path counted no vote of an unknown type.
+    name: 'a vote of an unknown type is dropped',
+    raw: (base) => ({...base, votes: [{id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Perhaps'}]}),
+    check: (session): void => {
+      expect(session.votes)
+        .toEqual([]);
+    },
+  },
+  {
+    // Before a915c4a, players were added with the free-string team 'home-team'.
+    name: "a 'home-team' player reads as a home player",
+    raw: (base) => ({...base, players: [{id: 'p-1', name: 'Ann', teamId: 'home-team'}]}),
+    check: (session): void => {
+      expect(session.players)
+        .toEqual([{id: 'p-1', name: 'Ann', teamId: 'home'}]);
+    },
+  },
+  {
+    // A player on no known team showed in neither team's list.
+    name: 'a player on an unknown team is dropped',
+    raw: (base) => ({...base, players: [{id: 'p-1', name: 'Ann', teamId: 'guests'}]}),
+    check: (session): void => {
+      expect(session.players)
+        .toEqual([]);
+    },
+  },
+  {
+    name: 'missing name, createdAt, players and votes read as empty',
+    raw: ({name: _name, createdAt: _createdAt, players: _players, votes: _votes, ...base}) => base,
+    check: (session): void => {
+      expect(session)
+        .toMatchObject({name: '', createdAt: '', players: [], votes: []});
+    },
+  },
+  {
+    name: 'missing home and guest team names read as empty',
+    raw: ({homeTeam: _homeTeam, guestTeam: _guestTeam, ...base}) => base,
+    check: (session): void => {
+      expect(session)
+        .toMatchObject({homeTeam: '', guestTeam: ''});
+    },
+  },
+  {
+    name: 'a Proposed Date without an end reads as ending at its start',
+    raw: (base) => ({
+      ...base,
+      proposedDates: [{
+        id: 'pd-1',
+        sessionId: 'legacy-1',
+        dateTimeRange: {start: '2026-09-01T20:00:00'},
+        proposerId: 'p-1',
+        votable: true,
+        opponentVotable: true,
+        accepted: false,
+      }],
+    }),
+    check: (session): void => {
+      expect(session.proposedDates[0]?.dateTimeRange)
+        .toEqual({start: '2026-09-01T20:00:00', end: '2026-09-01T20:00:00'});
+    },
+  },
+];
 
 function tempDbUrl(): string {
   const dir = mkdtempSync(path.join(tmpdir(), 'postpony-'));
@@ -27,6 +110,8 @@ function currentSession(id = 'current-1'): Postponement {
     clubId: 'test-club',
     name: 'Current Session',
     matchFormat: DEFAULT_MATCH_FORMAT,
+    homeTeam: 'Thun',
+    guestTeam: 'Bern',
     organizerCaptainPasswordHash: 'h-org-captain',
     opponentCaptainPasswordHash: 'h-opp-captain',
     homePlayerPasswordHash: 'h-home-player',
@@ -135,6 +220,42 @@ function runStoreContract(name: string, makeHarness: () => Promise<Harness>): vo
         });
     });
 
+    for (const shape of LEGACY_ROW_SHAPES) {
+      test(`loads a legacy v0 row: ${shape.name}`, async () => {
+        const harness = await makeHarness();
+        await harness.seedStale('legacy-1', shape.raw(staleSession()));
+
+        const stored = await harness.store.get('legacy-1');
+        if (!stored) {
+          throw new Error('expected the seeded row to be readable');
+        }
+        shape.check(stored.session);
+      });
+
+      test(`loads a legacy v1 row: ${shape.name}`, async () => {
+        const harness = await makeHarness();
+        await harness.seedStale('legacy-1', shape.raw({...currentSession('legacy-1')}), 1);
+
+        const stored = await harness.store.get('legacy-1');
+        if (!stored) {
+          throw new Error('expected the seeded row to be readable');
+        }
+        shape.check(stored.session);
+        // The repaired row is persisted: the next read gets the same session.
+        expect((await harness.store.get('legacy-1'))?.session)
+          .toEqual(stored.session);
+      });
+    }
+
+    test('a row without an id or clubId reads as undefined', async () => {
+      const harness = await makeHarness();
+      await harness.seedStale('no-club', {id: 'no-club', name: 'no clubId'});
+
+      await expect(harness.store.get('no-club'))
+        .resolves
+        .toBeUndefined();
+    });
+
     test('a missing id reads as undefined', async () => {
       const {store} = await makeHarness();
       await expect(store.get('missing'))
@@ -150,10 +271,10 @@ runStoreContract('SqliteSessionStore', async (): Promise<Harness> => {
   await store.migrate();
   return {
     store,
-    seedStale: async (id, raw): Promise<void> => {
+    seedStale: async (id, raw, schemaVersion = 0): Promise<void> => {
       await createClient({url}).execute({
         sql: 'INSERT INTO sessions (id, club_id, version, schema_version, data) VALUES (?, ?, ?, ?, ?)',
-        args: [id, String(raw['clubId']), 0, 0, JSON.stringify(raw)],
+        args: [id, String(raw['clubId']), 0, schemaVersion, JSON.stringify(raw)],
       });
     },
   };
@@ -163,8 +284,8 @@ runStoreContract('MemorySessionStore', (): Promise<Harness> => {
   const store = new MemorySessionStore();
   return Promise.resolve({
     store,
-    seedStale: (id, raw): Promise<void> => {
-      store.seedStaleRow(id, raw);
+    seedStale: (id, raw, schemaVersion = 0): Promise<void> => {
+      store.seedStaleRow(id, raw, schemaVersion);
       return Promise.resolve();
     },
   });

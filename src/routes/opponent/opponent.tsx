@@ -168,7 +168,7 @@ export function OpponentHead(props: { session: Postponement; locale: AppLocale; 
   return date ? (
     <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
       <h1>{datePartsLine(date.dateTimeRange.start, props.locale)}</h1>
-      <p class="edit-head-matchup">{matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '')}</p>
+      <p class="edit-head-matchup">{matchUpLine(props.session.homeTeam, props.session.guestTeam)}</p>
     </header>
   ) : <span id="opponent-head" hidden hx-swap-oob={oob}/>;
 }

@@ -87,8 +87,8 @@ describe('VotesByPlayer', () => {
   it('names the teams by role when the team names are unknown, the guest team first when it organizes', () => {
     const html = renderToString(VotesByPlayer(baseProps({
       organizerTeam: 'away',
-      homeTeam: undefined,
-      guestTeam: undefined,
+      homeTeam: '',
+      guestTeam: '',
     })));
 
     expect(html)

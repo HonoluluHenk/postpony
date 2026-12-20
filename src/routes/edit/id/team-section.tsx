@@ -8,8 +8,8 @@ import { withOrganizerPassword } from './edit-auth';
 export interface TeamSectionProps {
   sessionId: string;
   organizerTeam: Team;
-  homeTeam?: string | undefined;
-  guestTeam?: string | undefined;
+  homeTeam: string;
+  guestTeam: string;
   players: Player[];
   t: TranslateFn;
   playerName?: string | undefined;

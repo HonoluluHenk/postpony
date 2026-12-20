@@ -32,8 +32,8 @@ describe('inviteLinkLabels', () => {
   it('renders the plain label without parentheses when a side has no team name', () => {
     const session: Postponement = aSession();
 
-    session.homeTeam = undefined;
-    session.guestTeam = undefined;
+    session.homeTeam = '';
+    session.guestTeam = '';
 
     expect(inviteLinkLabels(session, t))
       .toEqual({
@@ -45,7 +45,7 @@ describe('inviteLinkLabels', () => {
   it('renders each side independently when only one name is missing', () => {
     const session: Postponement = aSession();
 
-    session.homeTeam = undefined;
+    session.homeTeam = '';
 
     expect(inviteLinkLabels(session, t))
       .toEqual({
