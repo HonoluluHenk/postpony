@@ -41,6 +41,13 @@ const randomSyntax = [
     message: RANDOM_MESSAGE,
   },
 ];
+// `browser.newContext()` skips the external-request guard; e2e tests take the `newContext` fixture.
+const newContextSyntax = [
+  {
+    selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='newContext']",
+    message: 'Open extra contexts with the newContext fixture from e2e-tests/fixtures.ts: it keeps the external-request guard.',
+  },
+];
 const randomImports = ['crypto', 'node:crypto'].map((name) => ({
   name,
   importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
@@ -176,6 +183,8 @@ export default tseslint.config(
     rules: {
       // Partial fixtures and DOM lookups are cast on purpose in tests.
       '@typescript-eslint/consistent-type-assertions': 'off',
+      // Repeats the base list: a later rule entry replaces it, it does not merge.
+      'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax, ...newContextSyntax],
     },
   },
   {

@@ -41,6 +41,7 @@ export const test = base.extend<Fixtures>({
   newContext: async ({browser, baseURL}, use) => {
     const opened: { readonly context: BrowserContext; readonly blocked: readonly string[] }[] = [];
     await use(async (options) => {
+      // eslint-disable-next-line no-restricted-syntax -- the one place that opens contexts, guarded below
       const context = await browser.newContext(options);
       opened.push({context, blocked: await blockExternalRequests(context, new URL(baseURL ?? '').origin)});
       return context;
