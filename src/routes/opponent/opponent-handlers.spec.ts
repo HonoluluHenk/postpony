@@ -228,6 +228,43 @@ describe('opponent handlers', () => {
     });
   });
 
+  // Ticket 19: a partial swap after the Organizer confirmed or reopened must not leave a stale head.
+  describe('partial page head', () => {
+    function headSession(overrides: Parameters<typeof aSession>[0]): Postponement {
+      return seedSession({
+        organizerTeam: 'home',
+        homeTeam: 'Home Team',
+        guestTeam: 'Guest Team',
+        proposedDates: [aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}})],
+        ...overrides,
+      });
+    }
+
+    async function partialHtml(session: Postponement): Promise<string> {
+      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      await app.store.save(session, 0);
+      return (await handleOpponentGet(app)).text();
+    }
+
+    test('swaps in the confirmed date as the h1 and empties the header title when Confirmed', async () => {
+      const html = await partialHtml(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}));
+
+      expect(html)
+        .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(html)
+        .toContain('<header id="opponent-head" class="edit-head opponent-head" hx-swap-oob="true"><h1>Tu September 1 8:00 PM 2026</h1>');
+    });
+
+    test('swaps the team name back into the header title while voting', async () => {
+      const html = await partialHtml(headSession({status: 'Voting'}));
+
+      expect(html)
+        .toContain('<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Guest Team</h1>');
+      expect(html)
+        .toContain('<span id="opponent-head" hidden="" hx-swap-oob="true"></span>');
+    });
+  });
+
   describe('handleOpponentPlayersPost', () => {
     test('adds a player to the opponent team, not the organizer team', async () => {
       const session = seedSession();

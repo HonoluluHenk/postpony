@@ -94,7 +94,7 @@ export function Layout(props: LayoutProps): JSX.Element {
  * leaves an empty slot with the same id, so an out-of-band swap can replace
  * the title in either direction.
  */
-function SiteTitle(props: { headingTitle: Child | typeof HEADING_IN_CONTENT; isOob?: boolean }): JSX.Element {
+export function SiteTitle(props: { headingTitle: Child | typeof HEADING_IN_CONTENT; isOob?: boolean }): JSX.Element {
   const oob = props.isOob ? 'true' : undefined;
   // The accessible name is the visible text itself (no aria-label override):
   // the heading may render Intl reading-format dates.
