@@ -194,6 +194,32 @@ test.describe('Proposed date row full visibility', () => {
   }
 });
 
+// The Opponent page's clash chip carries the Organizer page's long prefix;
+// in German it must still fit its row on a phone.
+test('the Opponent page\'s German clash chip fits its row at the phone viewport', async ({page}) => {
+  await setViewport(page, 'phone');
+  // 30.01.2027 clashes with Thun vs Bern (13:00) on the Opponent Captain's side.
+  const {session, editPage} = await EditPage.createSession(page, ['2027-01-30T12:00']);
+  // A clashing date arrives auto-deselected; re-enable it so it reaches the opponent poll.
+  await editPage.toggleVotable(0);
+  await expect(editPage.hideButton(0))
+    .toBeVisible();
+
+  const germanUrl = new URL(session.opponentCaptainHref, page.url());
+  germanUrl.searchParams.set('lang', 'de-CH');
+  const opponentPage = await new OpponentPage(page)
+    .goto(germanUrl.toString());
+  const clashRow = page.getByRole('group', {name: 'Überschneidung'});
+  const chip = clashRow.getByText('Überschneidung im Team-Spielplan (Gast): 13:00 gegen Bern', {exact: true});
+  await expect(chip)
+    .toBeVisible();
+  await expectFullyWithin(opponentPage.dateRows.nth(0), chip);
+  await expectNoHorizontalOverflow(page);
+
+  await expect(page)
+    .toBeAccessible();
+});
+
 // The invitation link row must not push the copy-to-clipboard button (or the
 // page) past the phone viewport edge. The redesign lets the link text wrap and
 // the copy icon drop onto its own line, so the invariant is reachability + no

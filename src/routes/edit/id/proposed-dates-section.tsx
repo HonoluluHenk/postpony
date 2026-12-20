@@ -1,13 +1,14 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { type Clash, type DateClashes, isDateClashing } from '../../../lib/clashes';
-import type {
-  MatchFormat,
-  PostponementStatus,
-  Team,
-  Venue,
-  VenueOccupancyLimit,
-  Vote,
-  VoteTallyItem,
+import {
+  type MatchFormat,
+  type PostponementStatus,
+  type Team,
+  TEAMS,
+  type Venue,
+  type VenueOccupancyLimit,
+  type Vote,
+  type VoteTallyItem,
 } from '../../../lib/models';
 import { formatLocalizedDateTime, isoHasTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
@@ -231,6 +232,22 @@ export function gameLine(game: Clash, locale: AppLocale, t: TranslateFn): string
          : t('game_line_untimed', {opponent: game.opponent});
 }
 
+const CLASH_LINE_KEYS = {home: 'clash_line_home', away: 'clash_line_away'} as const satisfies Record<Team, TranslationKeys>;
+
+/** A red Clash chip naming the side whose schedule clashes, e.g. "Team schedule clash (home): 8:00 PM vs Port"; shared by the Organizer and Opponent pages. */
+export function ClashChip(props: {
+  team: Team;
+  clash: Clash;
+  t: TranslateFn;
+  locale: AppLocale
+}): JSX.Element {
+  return (
+    <span class="chip chip--error">
+      {props.t(CLASH_LINE_KEYS[props.team], {game: gameLine(props.clash, props.locale, props.t)})}
+    </span>
+  );
+}
+
 /** A Venue Occupancy match line, naming the club team that plays it when the snapshot recorded it. */
 function venueMatchLine(match: VenueMatch, locale: AppLocale, t: TranslateFn): string {
   if (match.homeTeam === undefined) {
@@ -283,15 +300,8 @@ function DateChips(props: {
   if (row.clashes === undefined) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
   } else {
-    for (const clash of row.clashes.home) {
-      chips.push(<span class="chip chip--error">
-        {t('clash_line_home', {game: gameLine(clash, locale, t)})}
-      </span>);
-    }
-    for (const clash of row.clashes.away) {
-      chips.push(<span class="chip chip--error">
-        {t('clash_line_away', {game: gameLine(clash, locale, t)})}
-      </span>);
+    for (const team of TEAMS) {
+      chips.push(...row.clashes[team].map((clash) => <ClashChip team={team} clash={clash} t={t} locale={locale}/>));
     }
   }
   if (row.venueOccupancy === undefined) {

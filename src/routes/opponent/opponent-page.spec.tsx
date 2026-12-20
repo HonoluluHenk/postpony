@@ -58,33 +58,32 @@ function clashingSession(): Postponement {
 }
 
 describe('OpponentPage clash chips', () => {
-  it('renders the own-side clash line without a home/away side prefix', () => {
+  it('says the own-side chip is a Clash of the Opponent Captain\'s side, as the Organizer page does', () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession())));
 
     expect(html)
-      .toContain('<span class="chip chip--error">7:00 PM vs Own Opp</span>');
-    expect(html)
-      .not
-      .toContain('Home:');
-    expect(html)
-      .not
-      .toContain('Away:');
+      .toContain('<span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Own Opp</span>');
     expect(html)
       .not
       .toContain('Organizer Opp');
   });
 
-  it('words the clash line in German for de-CH', () => {
+  it('names the home side when the Opponent Captain plays at home', () => {
+    const session = {...clashingSession(), organizerTeam: 'away' as const};
+    const html = renderToString(OpponentPage(pageProps(session)));
+
+    expect(html)
+      .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Organizer Opp</span>');
+    expect(html)
+      .not
+      .toContain('Own Opp');
+  });
+
+  it('words the clash chip in German for de-CH', () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH')));
 
     expect(html)
-      .toContain('gegen Own Opp');
-    expect(html)
-      .not
-      .toContain('Heim:');
-    expect(html)
-      .not
-      .toContain('Gast:');
+      .toContain('>Überschneidung im Team-Spielplan (Gast): 19:00 gegen Own Opp</span>');
   });
 
   it('renders the clean chip for a checked-clean date', () => {
@@ -268,9 +267,9 @@ describe('OpponentPage row-level labels', () => {
     const htmlDe = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH', {dates})));
 
     expect(html)
-      .toContain('>vs Own Opp, time not set</span>');
+      .toContain('>Team schedule clash (away): vs Own Opp, time not set</span>');
     expect(htmlDe)
-      .toContain('>gegen Own Opp, Zeit noch offen</span>');
+      .toContain('>Überschneidung im Team-Spielplan (Gast): gegen Own Opp, Zeit noch offen</span>');
   });
 
   it('judges the row on the opponent side only when both sides clash', () => {

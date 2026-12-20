@@ -1,10 +1,10 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
-import type { Player, Postponement } from '../../lib/models';
+import type { Player, Postponement, Team } from '../../lib/models';
 import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { dateParts, gameLine } from '../edit/id/proposed-dates-section';
+import { ClashChip, dateParts } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
@@ -72,17 +72,18 @@ export interface OpponentPageProps extends ViewContext, OpponentViewData {
 }
 
 /**
- * The opponent page's per-date chip row: the opponent side's own clash lines,
- * or the clean chip when that side is checked and clean. A date with no clash
+ * The opponent page's per-date chip row: the opponent side's own Clash chips
+ * (the Organizer page's, naming that side), or the clean chip when that side is checked and clean. A date with no clash
  * data renders no clash UI at all — deliberately no venue, accepted/opponent-votable,
  * not-checked, or occupancy chips, and never the organizer side's lines.
  */
 function OpponentDateChips(props: {
   date: OpponentDateItem;
+  team: Team;
   t: TranslateFn;
   locale: AppLocale
 }): JSX.Element | null {
-  const {date, t, locale} = props;
+  const {date, team, t, locale} = props;
   if (date.ownClashes === undefined) {
     return null;
   }
@@ -96,9 +97,7 @@ function OpponentDateChips(props: {
   return (
     <div class="date-chips">
       {date.ownClashes.map((clash) => (
-        <span class="chip chip--error" key={`${clash.start}-${clash.opponent}`}>
-          {gameLine(clash, locale, t)}
-        </span>
+        <ClashChip key={`${clash.start}-${clash.opponent}`} team={team} clash={clash} t={t} locale={locale}/>
       ))}
     </div>
   );
@@ -381,7 +380,7 @@ function OpponentDateGroups(props: OpponentPageProps & {
                   <span class="date-year">{parts.year}</span>
                 </div>
                 <div class="date-main">
-                  <OpponentDateChips date={date} t={props.t} locale={props.locale}/>
+                  <OpponentDateChips date={date} team={opponentTeam(props.session)} t={props.t} locale={props.locale}/>
                   <TeamTally date={date} teamName={props.opponentTeamName} t={props.t}/>
                   {props.changesOpen ? (
                     <DateActions

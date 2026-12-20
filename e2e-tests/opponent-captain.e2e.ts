@@ -433,11 +433,11 @@ test.describe('Opponent Captain', () => {
       .locator('.date-year'))
       .toContainText('2027');
 
-    // Opponent-only clash: the neutral line without a home/away prefix.
-    await expect(opponentPage.clashChips(2))
-      .toContainText('1:00 PM vs Bern');
-    await expect(page.getByText('Away: 1:00 PM vs Bern'))
-      .toHaveCount(0);
+    // Opponent-only clash: the Organizer page's chip, naming the Opponent
+    // Captain's own (away) side, inside the row the screen reader calls a clash.
+    const clashGroups = page.getByRole('group', {name: 'Schedule clash'});
+    await expect(clashGroups.getByText('Team schedule clash (away): 1:00 PM vs Bern', {exact: true}))
+      .toBeVisible();
 
     // Clean date: the clean chip.
     await expect(opponentPage.dateChips(0))
@@ -446,8 +446,8 @@ test.describe('Opponent Captain', () => {
     // Both-sides date: exactly the opponent side's line.
     await expect(opponentPage.clashChips(3))
       .toHaveCount(1);
-    await expect(opponentPage.clashChips(3))
-      .toContainText('vs Solothurn, time not set');
+    await expect(clashGroups.getByText('Team schedule clash (away): vs Solothurn, time not set', {exact: true}))
+      .toBeVisible();
     await expect(page.getByText('vs Burgdorf'))
       .toHaveCount(0);
 
@@ -458,12 +458,10 @@ test.describe('Opponent Captain', () => {
     await expect(page.getByText('vs Port'))
       .toHaveCount(0);
 
-    // No organizer-side info anywhere: no team name, no side prefixes.
+    // No organizer-side info anywhere: no team name, no home-side chip.
     await expect(page.getByText('Ostermundigen', {exact: false}))
       .toHaveCount(0);
-    await expect(page.getByText('Home:', {exact: false}))
-      .toHaveCount(0);
-    await expect(page.getByText('Away:', {exact: false}))
+    await expect(page.getByText('(home)', {exact: false}))
       .toHaveCount(0);
 
     // Screen-reader groups: two clash groups, two clean groups.
@@ -516,11 +514,11 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.clashChips(3))
       .toHaveCount(1);
     await expect(opponentPage.clashChips(3))
-      .toContainText('vs Solothurn, time not set');
+      .toHaveText('Team schedule clash (away): vs Solothurn, time not set');
     await expect(opponentPage.dateChips(0))
       .toContainText('No other games');
     await expect(opponentPage.clashChips(2))
-      .toContainText('1:00 PM vs Bern');
+      .toHaveText('Team schedule clash (away): 1:00 PM vs Bern');
     await expect(page.getByText('showing the previous results'))
       .toHaveCount(0);
 
