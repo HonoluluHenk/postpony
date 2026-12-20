@@ -10,11 +10,7 @@ export interface ScrapeLeaguesPageProps extends ViewContext {
 
 export function ScrapeLeaguesPage(props: ScrapeLeaguesPageProps): JSX.Element {
   const content = (
-    <section id="create-section" class="padding small-round surface-variant">
-      <header>
-        <h2>{props.t('scrape_choose_league')}</h2>
-      </header>
-
+    <div id="create-section" class="padding small-round surface-variant">
       {props.leagues.length === 0 ? (
         <p>{props.t('scrape_no_leagues')}</p>
       ) : (
@@ -36,8 +32,8 @@ export function ScrapeLeaguesPage(props: ScrapeLeaguesPageProps): JSX.Element {
           {props.t('scrape_back')}
         </a>
       </div>
-    </section>
+    </div>
   );
 
-  return pageLayout(props, content, props.title ?? props.t('scrape_start_wizard'));
+  return pageLayout(props, content, props.title ?? props.t('scrape_choose_league'));
 }

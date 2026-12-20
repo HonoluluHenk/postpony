@@ -591,7 +591,8 @@ export function initFocusManagement() {
     initGeneratorDatePickers();
 
     if (el.matches('#main-content')) {
-      var h = el.querySelector('h2, h3, h4');
+      // A new page: land on its title (the header h1, else the content's own h1).
+      var h = document.querySelector('h1#site-title') || el.querySelector('h1, h2, h3, h4');
       if (h) {
         h.setAttribute('tabindex', '-1');
         h.focus();

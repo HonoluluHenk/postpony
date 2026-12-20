@@ -16,19 +16,19 @@ export class ScrapePage {
   }
 
   get heading(): Locator {
-    return this.page.getByRole('heading', {name: 'Choose your league', level: 2});
+    return this.page.getByRole('heading', {name: 'Choose your league', level: 1});
   }
 
   get groupsHeading(): Locator {
-    return this.page.getByRole('heading', {name: 'Choose your group', level: 2});
+    return this.page.getByRole('heading', {name: 'Choose your group', level: 1});
   }
 
   get teamsHeading(): Locator {
-    return this.page.getByRole('heading', {name: 'Choose your team', level: 2});
+    return this.page.getByRole('heading', {name: 'Choose your team', level: 1});
   }
 
   get matchesHeading(): Locator {
-    return this.page.getByRole('heading', {name: 'Choose the match to reschedule', level: 2});
+    return this.page.getByRole('heading', {name: 'Choose the match to reschedule', level: 1});
   }
 
   get backLink(): Locator {

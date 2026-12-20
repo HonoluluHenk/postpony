@@ -1467,7 +1467,10 @@ describe('renderConfirmedInfo', () => {
       .toString();
 
     expect(html)
-      .toContain('<h2>Postponement confirmed</h2>');
+      .toContain('class="site-header__title">Postponement confirmed</h1>');
+    expect(html)
+      .not
+      .toContain('<h2');
   });
 });
 

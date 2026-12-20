@@ -21,23 +21,19 @@ export interface ScrapeMatchesPageProps extends ViewContext {
 
 export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
   const content = (
-    <section id="create-section" class="padding small-round surface-variant">
-      <header>
-        <h2>{props.t('scrape_choose_match')}</h2>
-        <p>
-          <strong>{props.teamName}</strong>
-          {' — '}
-          {props.groupName}
-          {' — '}
-          {props.leagueName}
-        </p>
-      </header>
+    <div id="create-section" class="padding small-round surface-variant">
+      <p>
+        <strong>{props.teamName}</strong>
+        {' — '}
+        {props.groupName}
+        {' — '}
+        {props.leagueName}
+      </p>
 
       {props.matches.length === 0 ? (
         <p>{props.t('scrape_no_matches')}</p>
       ) : (
         <table class="border">
-          <caption>{props.t('scrape_choose_match')}</caption>
           <thead>
             <tr>
               <th scope="col">{props.t('scrape_match_date')}</th>
@@ -87,7 +83,7 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
           {props.t('scrape_back')}
         </a>
       </div>
-    </section>
+    </div>
   );
 
   return pageLayout(props, content, props.title ?? props.t('scrape_choose_match'));

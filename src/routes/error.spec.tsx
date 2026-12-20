@@ -28,5 +28,11 @@ describe('ErrorPage', () => {
       .toContain('<title>Error</title>');
     expect(html)
       .toContain('Something broke');
+    // One page title: the header h1, not repeated in the content.
+    expect(html)
+      .toContain('class="site-header__title">Error</h1>');
+    expect(html)
+      .not
+      .toContain('<h2');
   });
 });

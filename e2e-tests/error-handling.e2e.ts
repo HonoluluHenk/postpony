@@ -7,7 +7,7 @@ test.describe('Error Handling', () => {
     expect(response?.status())
       .toBe(404);
 
-    await expect(page.getByRole('heading', {name: 'Error', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
       .toBeVisible();
     await expect(page.getByRole('alert'))
       .toContainText('Session not found');
@@ -38,7 +38,7 @@ test.describe('Error Handling', () => {
 
   test('should show a retryable inline error when a wizard scrape fails (boosted flow)', async ({page}) => {
     await page.goto('/create/scrape');
-    await expect(page.getByRole('heading', {name: 'Choose your league', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Choose your league', level: 1}))
       .toBeVisible();
 
     // Rewrite the boosted groups request so the server-side fixture read hits the
@@ -58,7 +58,7 @@ test.describe('Error Handling', () => {
       .click();
 
     // The boosted swap replaces the wizard step in place with the error shell.
-    await expect(page.getByRole('heading', {name: 'Find your match (click-tt.ch)', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Find your match (click-tt.ch)', level: 1}))
       .toBeVisible();
     await expect(page.getByRole('alert'))
       .toContainText('click-tt.ch is currently reporting an error.');

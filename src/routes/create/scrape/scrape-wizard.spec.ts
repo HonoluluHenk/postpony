@@ -73,7 +73,11 @@ describe('scrape wizard GET handlers', () => {
       const html = await response.text();
 
       expect(html)
-        .toContain('<h2>Choose your league</h2>');
+        .toContain('class="site-header__title">Choose your league</h1>');
+      // One page title: the header h1, not repeated in the content.
+      expect(html)
+        .not
+        .toMatch(/<h2|<caption/);
       expect(html)
         .toContain('MTTV 2026/27');
       expect(html)
@@ -110,7 +114,11 @@ describe('scrape wizard GET handlers', () => {
       const html = await response.text();
 
       expect(html)
-        .toContain('<h2>Choose your group</h2>');
+        .toContain('class="site-header__title">Choose your group</h1>');
+      // One page title: the header h1, not repeated in the content.
+      expect(html)
+        .not
+        .toMatch(/<h2|<caption/);
       expect(html)
         .toContain('<strong>MTTV 2026/27</strong>');
       expect(html)
@@ -174,7 +182,11 @@ describe('scrape wizard GET handlers', () => {
       const html = await response.text();
 
       expect(html)
-        .toContain('<h2>Choose your team</h2>');
+        .toContain('class="site-header__title">Choose your team</h1>');
+      // One page title: the header h1, not repeated in the content.
+      expect(html)
+        .not
+        .toMatch(/<h2|<caption/);
       expect(html)
         .toContain('Ostermundigen');
       expect(html)
@@ -245,7 +257,11 @@ describe('scrape wizard GET handlers', () => {
       const html = await response.text();
 
       expect(html)
-        .toContain('<h2>Choose the match to reschedule</h2>');
+        .toContain('class="site-header__title">Choose the match to reschedule</h1>');
+      // One page title: the header h1, not repeated in the content.
+      expect(html)
+        .not
+        .toMatch(/<h2|<caption/);
       expect(html)
         .toContain('29.08.2026');
       expect(html)
@@ -381,6 +397,11 @@ describe('scrape wizard GET handlers', () => {
         .toContain('Try again');
       expect(html)
         .toContain(`href="${WIZARD_URL}"`);
+      expect(html)
+        .toContain('class="site-header__title">Find your match (click-tt.ch)</h1>');
+      expect(html)
+        .not
+        .toContain('<h2');
     });
 
     test('groups step: a transport failure renders the unreachable message and the wizard back link', async () => {

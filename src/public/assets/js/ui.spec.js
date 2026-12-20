@@ -272,6 +272,23 @@ describe('initFocusManagement', () => {
 
   afterEach(() => cleanup());
 
+  it('focuses the header page title after a #main-content swap', () => {
+    const title = document.createElement('h1');
+    title.id = 'site-title';
+    const main = document.createElement('div');
+    main.id = 'main-content';
+    main.appendChild(document.createElement('h2'));
+    document.body.append(title, main);
+    cleanup = () => {
+      title.remove();
+      main.remove();
+    };
+
+    main.dispatchEvent(new CustomEvent('htmx:afterSettle', {bubbles: true, detail: {target: main}}));
+
+    expect(document.activeElement).toBe(title);
+  });
+
   it('focuses the first heading in #main-content after settle', () => {
     const main = document.createElement('div');
     main.id = 'main-content';

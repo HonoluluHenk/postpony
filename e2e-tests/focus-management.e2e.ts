@@ -26,13 +26,13 @@ test.describe('Focus management after HTMX swaps', () => {
       .toBeAccessible();
   });
 
-  test('should move focus to heading after boosted navigation', async ({page}) => {
+  test('should move focus to the page title after boosted navigation', async ({page}) => {
     // The start page's button loads the wizard in full; wizard steps after it are boosted.
     await page.goto('/create/scrape');
     await page.getByRole('link', {name: 'MTTV 2026/27'})
       .click();
 
-    await expect(page.getByRole('heading', {name: 'Choose your group', level: 2}))
+    await expect(page.getByRole('heading', {name: 'Choose your group', level: 1}))
       .toBeFocused();
     await expect(page)
       .toBeAccessible();

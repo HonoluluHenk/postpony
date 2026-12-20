@@ -13,15 +13,12 @@ export interface ScrapeTeamsPageProps extends ViewContext {
 
 export function ScrapeTeamsPage(props: ScrapeTeamsPageProps): JSX.Element {
   const content = (
-    <section id="create-section" class="padding small-round surface-variant">
-      <header>
-        <h2>{props.t('scrape_choose_team')}</h2>
-        <p>
-          <strong>{props.groupName}</strong>
-          {' — '}
-          {props.leagueName}
-        </p>
-      </header>
+    <div id="create-section" class="padding small-round surface-variant">
+      <p>
+        <strong>{props.groupName}</strong>
+        {' — '}
+        {props.leagueName}
+      </p>
 
       {props.teams.length === 0 ? (
         <p>{props.t('scrape_no_teams')}</p>
@@ -44,7 +41,7 @@ export function ScrapeTeamsPage(props: ScrapeTeamsPageProps): JSX.Element {
           {props.t('scrape_back')}
         </a>
       </div>
-    </section>
+    </div>
   );
 
   return pageLayout(props, content, props.title ?? props.t('scrape_choose_team'));

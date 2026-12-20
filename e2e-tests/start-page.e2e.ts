@@ -46,9 +46,9 @@ test.describe('Start Page', () => {
     await startPage.scrapeLink.click();
 
     await expect(startPage.heading)
-      .toHaveText('Find your match (click-tt.ch)');
+      .toHaveText('Choose your league');
     await expect(page)
-      .toHaveTitle('Find your match (click-tt.ch)');
+      .toHaveTitle('Choose your league');
 
     await page.getByRole('link', {name: 'MTTV 2026/27'})
       .click();

@@ -11,16 +11,12 @@ export interface ScrapeStepErrorProps extends ViewContext {
 
 /**
  * Replaces a scrape wizard step when its scrape failed transiently: the wizard
- * heading, an inline alert with the reason, and a retry plus a back control.
+ * title, an inline alert with the reason, and a retry plus a back control.
  * Rendered instead of the generic error page so the user can retry in place.
  */
 export function ScrapeStepError(props: ScrapeStepErrorProps): JSX.Element {
   const content = (
-    <section id="create-section" class="padding small-round surface-variant">
-      <header>
-        <h2>{props.t('scrape_start_wizard')}</h2>
-      </header>
-
+    <div id="create-section" class="padding small-round surface-variant">
       <div class="error padding white-text" role="alert">
         <div class="max">
           <p>{props.message}</p>
@@ -35,7 +31,7 @@ export function ScrapeStepError(props: ScrapeStepErrorProps): JSX.Element {
           {props.t('scrape_back')}
         </a>
       </div>
-    </section>
+    </div>
   );
 
   return pageLayout(props, content, props.t('scrape_start_wizard'));

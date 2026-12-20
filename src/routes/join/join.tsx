@@ -26,10 +26,6 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
 
   const content = (
     <>
-      <header>
-        <h2>{title}</h2>
-      </header>
-
       {props.error ? (
         <div id="join-error" class="error padding white-text" role="alert">
           <i aria-hidden="true">error</i>

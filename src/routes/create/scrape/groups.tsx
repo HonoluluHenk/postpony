@@ -11,11 +11,8 @@ export interface ScrapeGroupsPageProps extends ViewContext {
 
 export function ScrapeGroupsPage(props: ScrapeGroupsPageProps): JSX.Element {
   const content = (
-    <section id="create-section" class="padding small-round surface-variant">
-      <header>
-        <h2>{props.t('scrape_choose_group')}</h2>
-        <p><strong>{props.leagueName}</strong></p>
-      </header>
+    <div id="create-section" class="padding small-round surface-variant">
+      <p><strong>{props.leagueName}</strong></p>
 
       {props.groups.length === 0 ? (
         <p>{props.t('scrape_no_groups')}</p>
@@ -38,7 +35,7 @@ export function ScrapeGroupsPage(props: ScrapeGroupsPageProps): JSX.Element {
           {props.t('scrape_back')}
         </a>
       </div>
-    </section>
+    </div>
   );
 
   return pageLayout(props, content, props.title ?? props.t('scrape_choose_group'));

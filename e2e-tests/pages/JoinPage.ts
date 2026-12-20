@@ -27,7 +27,7 @@ export class JoinPage {
   }
 
   get heading(): Locator {
-    return this.page.getByRole('heading', {name: 'Join the postponement', level: 2});
+    return this.page.getByRole('heading', {name: 'Join the postponement', level: 1});
   }
 
   get voteHeading(): Locator {
@@ -35,7 +35,7 @@ export class JoinPage {
   }
 
   get confirmedHeading(): Locator {
-    return this.page.getByRole('heading', {name: 'Postponement confirmed', level: 2});
+    return this.page.getByRole('heading', {name: 'Postponement confirmed', level: 1});
   }
 
   get playerNameInput(): Locator {

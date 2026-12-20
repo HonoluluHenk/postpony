@@ -22,10 +22,6 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
 
   const content = (
     <>
-      <header>
-        <h2>{title}</h2>
-      </header>
-
       <p>{props.t('confirmed_view_info')}</p>
 
       <div class="row wrap">

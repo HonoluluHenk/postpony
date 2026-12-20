@@ -925,7 +925,10 @@ describe('join handlers', () => {
         .toString();
 
       expect(html)
-        .toContain('<h2>Join the postponement</h2>');
+        .toContain('class="site-header__title">Join the postponement</h1>');
+      expect(html)
+        .not
+        .toContain('<h2');
     });
 
     test('defaults pending votes to empty, leaving the register action unpolluted', () => {
