@@ -19,7 +19,7 @@ const dbPath = dbUrl.startsWith('file:') ? dbUrl.slice(5) : null;
 if (dbPath) {
   const dbDir = path.dirname(dbPath);
   if (!existsSync(dbDir)) {
-    mkdirSync(dbDir, {recursive: true});
+    mkdirSync(dbDir, { recursive: true });
   }
 }
 const sessionStore = new SqliteSessionStore(dbUrl, dbAuthToken || undefined);
@@ -31,7 +31,7 @@ const app = buildApp(sessionStore);
 const publicDir = path.resolve(process.cwd(), 'src/public');
 
 // Node-only: Workers Assets serves static files on Cloudflare. Kept out of buildApp.
-app.use('/assets/*', serveStatic({root: publicDir}));
+app.use('/assets/*', serveStatic({ root: publicDir }));
 
 const port = config.get('port');
 const hostname = config.get('hostname');
@@ -46,7 +46,9 @@ if (tlsEnabled) {
 
   if (!(existsSync(certPath) && existsSync(keyPath))) {
     const missingFile = !existsSync(certPath) ? certPath : keyPath;
-    throw new Error(`TLS certificate or key file is missing: ${missingFile}. Expected both files in ${certDir}.`);
+    throw new Error(
+      `TLS certificate or key file is missing: ${missingFile}. Expected both files in ${certDir}.`,
+    );
   }
 
   server = serve({
@@ -60,11 +62,11 @@ if (tlsEnabled) {
     },
   });
 } else {
-  server = serve({hostname, port, fetch: app.fetch});
+  server = serve({ hostname, port, fetch: app.fetch });
 }
 
 console.log(`Server is running on ${scheme}://${hostname}:${port}`);
-logger.info({hostname, port, tls: tlsEnabled}, 'Server started');
+logger.info({ hostname, port, tls: tlsEnabled }, 'Server started');
 
 process.on('SIGTERM', () => {
   server.close(() => {
@@ -77,4 +79,3 @@ process.on('SIGINT', () => {
     process.exit(0);
   });
 });
-

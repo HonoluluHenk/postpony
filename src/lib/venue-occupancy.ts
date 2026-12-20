@@ -38,9 +38,9 @@ export function computeVenueOccupancy(
     const venue = defaultVenueNumber(proposedDate.venueNumber);
 
     const matches: VenueMatch[] = gamesAroundProposedDate(proposedDate.dateTimeRange, games)
-      .filter(({match}) => match.venueNumber === venue)
-      .map(({match, start}) => ({homeTeam: match.homeTeam, opponent: match.guestTeam, start}));
-    result[proposedDate.id] = {count: matches.length, matches};
+      .filter(({ match }) => match.venueNumber === venue)
+      .map(({ match, start }) => ({ homeTeam: match.homeTeam, opponent: match.guestTeam, start }));
+    result[proposedDate.id] = { count: matches.length, matches };
   }
   return result;
 }

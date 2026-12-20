@@ -80,19 +80,23 @@
     /* ------------------------------------------------------------------
        Typography — family
        ------------------------------------------------------------------ */
-    --font: 'IBM Plex Sans', 'Inter', 'Roboto', 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', 'Noto Sans', 'Arial', sans-serif;
+    --font:
+      'IBM Plex Sans', 'Inter', 'Roboto', 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans',
+      'Noto Sans', 'Arial', sans-serif;
     --font-sans: var(--font);
     --font-condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --font-mono:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+      monospace;
 
     /* ------------------------------------------------------------------
        Typography — scale
        ------------------------------------------------------------------ */
-    --font-size-xs: 0.75rem;   /* 12px — captions, chips, micro labels */
-    --font-size-sm: 0.875rem;  /* 14px — secondary text */
-    --font-size-md: 1rem;      /* 16px — body */
-    --font-size-lg: 1.15rem;   /* ~18px — sub-headings */
-    --font-size-xl: 1.4rem;    /* ~22px — prominent numbers */
+    --font-size-xs: 0.75rem; /* 12px — captions, chips, micro labels */
+    --font-size-sm: 0.875rem; /* 14px — secondary text */
+    --font-size-md: 1rem; /* 16px — body */
+    --font-size-lg: 1.15rem; /* ~18px — sub-headings */
+    --font-size-xl: 1.4rem; /* ~22px — prominent numbers */
     --font-size-2xl: 1.6rem;
 
     /* Headings: pinned to a modest clamp (BeerCSS's 3.56rem default is
@@ -109,17 +113,17 @@
        Spacing — 4px-based scale.
        ------------------------------------------------------------------ */
     --space-0-5: 0.125rem; /*  2px */
-    --space-1: 0.25rem;    /*  4px */
+    --space-1: 0.25rem; /*  4px */
     --space-1-5: 0.375rem; /*  6px */
-    --space-2: 0.5rem;     /*  8px */
+    --space-2: 0.5rem; /*  8px */
     --space-2-5: 0.625rem; /* 10px */
-    --space-3: 0.75rem;    /* 12px */
+    --space-3: 0.75rem; /* 12px */
     --space-3-5: 0.875rem; /* 14px */
-    --space-4: 1rem;       /* 16px */
-    --space-4-5: 1.25rem;  /* 20px */
-    --space-5: 1.5rem;     /* 24px */
-    --space-6: 2rem;       /* 32px */
-    --space-7: 4rem;       /* 64px */
+    --space-4: 1rem; /* 16px */
+    --space-4-5: 1.25rem; /* 20px */
+    --space-5: 1.5rem; /* 24px */
+    --space-6: 2rem; /* 32px */
+    --space-7: 4rem; /* 64px */
 
     /* ------------------------------------------------------------------
        Radius
@@ -203,8 +207,8 @@
        queries, so these are documentation + the values used literally
        in the media/container queries below. Keep them in sync.
        ------------------------------------------------------------------ */
-    --bp-phone: 599px;   /* @media (max-width: 599px)  — stack to one column */
-    --bp-tablet: 992px;  /* @media (max-width: 992px)  — date cell wraps, year hidden */
+    --bp-phone: 599px; /* @media (max-width: 599px)  — stack to one column */
+    --bp-tablet: 992px; /* @media (max-width: 992px)  — date cell wraps, year hidden */
     --bp-desktop: 993px; /* @media (min-width: 993px)  — date cell stacks in its own column */
   }
 }

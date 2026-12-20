@@ -10,7 +10,9 @@ function createMockContext(locale = 'en-US', isPartial = false): any {
     req: {
       param: vi.fn(),
       query: vi.fn(),
-      header: vi.fn().mockImplementation((h: string) => (h === 'HX-Request' && isPartial ? 'true' : undefined)),
+      header: vi
+        .fn()
+        .mockImplementation((h: string) => (h === 'HX-Request' && isPartial ? 'true' : undefined)),
       url: 'http://localhost:3000/test',
     },
   };
@@ -51,7 +53,9 @@ describe('App.prototype.render JSX seam', () => {
 
     expect(output).toContain('data-partial="true"');
     expect(output).toContain('data-locale="de-CH"');
-    expect(output).toContain('<h1>Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.</h1>');
+    expect(output).toContain(
+      '<h1>Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.</h1>',
+    );
     expect(output).toContain('<span>http://localhost:3000</span>');
     expect(output).toContain('<span>custom-extra</span>');
     expect(output).toContain('<option value="de-CH">Deutsch</option>');
@@ -68,7 +72,9 @@ describe('App.prototype.render JSX seam', () => {
     const maliciousName = '<script>alert("xss")</script> & <b>bold</b>';
     const output = app.render(<UserGreeting name={maliciousName} />);
 
-    expect(output).toBe('<p>Hello, &lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;!</p>');
+    expect(output).toBe(
+      '<p>Hello, &lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;!</p>',
+    );
     expect(output).not.toContain('<script>');
     expect(output).not.toContain('<b>');
   });
@@ -79,16 +85,14 @@ describe('App.prototype.render JSX seam', () => {
 
     const app = App.create(context);
 
-    expect(app.locale)
-      .toBe(defaultLocale);
+    expect(app.locale).toBe(defaultLocale);
   });
 
   it('prefers the configured base URL over the request origin', () => {
     config.set('base-url', 'https://app.example.test');
     try {
       const app = App.create(createMockContext());
-      expect(app.view.baseUrl)
-        .toBe('https://app.example.test');
+      expect(app.view.baseUrl).toBe('https://app.example.test');
     } finally {
       config.set('base-url', '');
     }

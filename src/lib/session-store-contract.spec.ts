@@ -30,53 +30,56 @@ const LEGACY_ROW_SHAPES: {
   {
     // b1adfde renamed the vote type without migrating stored votes.
     name: 'a Maybe vote reads as IfNecessary',
-    raw: (base) => ({...base, votes: [{id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Maybe'}]}),
+    raw: (base) => ({
+      ...base,
+      votes: [{ id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Maybe' }],
+    }),
     check: (session): void => {
-      expect(session.votes)
-        .toEqual([{id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'IfNecessary'}]);
+      expect(session.votes).toEqual([
+        { id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'IfNecessary' },
+      ]);
     },
   },
   {
     // The old read path counted no vote of an unknown type.
     name: 'a vote of an unknown type is dropped',
-    raw: (base) => ({...base, votes: [{id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Perhaps'}]}),
+    raw: (base) => ({
+      ...base,
+      votes: [{ id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Perhaps' }],
+    }),
     check: (session): void => {
-      expect(session.votes)
-        .toEqual([]);
+      expect(session.votes).toEqual([]);
     },
   },
   {
     // Before a915c4a, players were added with the free-string team 'home-team'.
-    name: 'a \'home-team\' player reads as a home player',
-    raw: (base) => ({...base, players: [{id: 'p-1', name: 'Ann', teamId: 'home-team'}]}),
+    name: "a 'home-team' player reads as a home player",
+    raw: (base) => ({ ...base, players: [{ id: 'p-1', name: 'Ann', teamId: 'home-team' }] }),
     check: (session): void => {
-      expect(session.players)
-        .toEqual([{id: 'p-1', name: 'Ann', teamId: 'home'}]);
+      expect(session.players).toEqual([{ id: 'p-1', name: 'Ann', teamId: 'home' }]);
     },
   },
   {
     // A player on no known team showed in neither team's list.
     name: 'a player on an unknown team is dropped',
-    raw: (base) => ({...base, players: [{id: 'p-1', name: 'Ann', teamId: 'guests'}]}),
+    raw: (base) => ({ ...base, players: [{ id: 'p-1', name: 'Ann', teamId: 'guests' }] }),
     check: (session): void => {
-      expect(session.players)
-        .toEqual([]);
+      expect(session.players).toEqual([]);
     },
   },
   {
     name: 'missing name, createdAt, players and votes read as empty',
-    raw: ({name: _name, createdAt: _createdAt, players: _players, votes: _votes, ...base}) => base,
+    raw: ({ name: _name, createdAt: _createdAt, players: _players, votes: _votes, ...base }) =>
+      base,
     check: (session): void => {
-      expect(session)
-        .toMatchObject({name: '', createdAt: '', players: [], votes: []});
+      expect(session).toMatchObject({ name: '', createdAt: '', players: [], votes: [] });
     },
   },
   {
     name: 'missing home and guest team names read as empty',
-    raw: ({homeTeam: _homeTeam, guestTeam: _guestTeam, ...base}) => base,
+    raw: ({ homeTeam: _homeTeam, guestTeam: _guestTeam, ...base }) => base,
     check: (session): void => {
-      expect(session)
-        .toMatchObject({homeTeam: '', guestTeam: ''});
+      expect(session).toMatchObject({ homeTeam: '', guestTeam: '' });
     },
   },
   {
@@ -87,7 +90,7 @@ const LEGACY_ROW_SHAPES: {
         {
           id: 'pd-1',
           sessionId: 'legacy-1',
-          dateTimeRange: {start: '2026-09-01T20:00:00'},
+          dateTimeRange: { start: '2026-09-01T20:00:00' },
           proposerId: 'p-1',
           votable: true,
           opponentVotable: true,
@@ -96,8 +99,10 @@ const LEGACY_ROW_SHAPES: {
       ],
     }),
     check: (session): void => {
-      expect(session.proposedDates[0]?.dateTimeRange)
-        .toEqual({start: '2026-09-01T20:00:00', end: '2026-09-01T20:00:00'});
+      expect(session.proposedDates[0]?.dateTimeRange).toEqual({
+        start: '2026-09-01T20:00:00',
+        end: '2026-09-01T20:00:00',
+      });
     },
   },
 ];
@@ -153,34 +158,31 @@ function staleSession(id = 'legacy-1'): Record<string, unknown> {
 function runStoreContract(name: string, makeHarness: () => Promise<Harness>): void {
   describe(`SessionStore contract: ${name}`, () => {
     test('rejects a guarded save that lost a version race', async () => {
-      const {store} = await makeHarness();
+      const { store } = await makeHarness();
       const session = currentSession();
 
       await store.save(session, 0);
-      await store.save({...session, name: 'second writer'}, 0);
+      await store.save({ ...session, name: 'second writer' }, 0);
 
-      await expect(store.save({...session, name: 'stale writer'}, 0))
-        .rejects
-        .toMatchObject({name: 'ConflictError', status: 409});
+      await expect(store.save({ ...session, name: 'stale writer' }, 0)).rejects.toMatchObject({
+        name: 'ConflictError',
+        status: 409,
+      });
     });
 
     test('increments version on real writes only', async () => {
-      const {store} = await makeHarness();
+      const { store } = await makeHarness();
       const session = currentSession();
 
       await store.save(session, 0);
-      expect((await store.get(session.id))?.version)
-        .toBe(0);
+      expect((await store.get(session.id))?.version).toBe(0);
 
-      await store.save({...session, name: 'real write 1'}, 0);
-      expect((await store.get(session.id))?.session.name)
-        .toBe('real write 1');
-      expect((await store.get(session.id))?.version)
-        .toBe(1);
+      await store.save({ ...session, name: 'real write 1' }, 0);
+      expect((await store.get(session.id))?.session.name).toBe('real write 1');
+      expect((await store.get(session.id))?.version).toBe(1);
 
-      await store.save({...session, name: 'real write 2'}, 1);
-      expect((await store.get(session.id))?.version)
-        .toBe(2);
+      await store.save({ ...session, name: 'real write 2' }, 1);
+      expect((await store.get(session.id))?.version).toBe(2);
     });
 
     test('migrates a stale row once and never touches its version', async () => {
@@ -188,39 +190,31 @@ function runStoreContract(name: string, makeHarness: () => Promise<Harness>): vo
       await harness.seedStale('legacy-1', staleSession());
 
       const first = await harness.store.get('legacy-1');
-      expect(first?.session.status)
-        .toBe('Voting');
-      expect(first?.session.proposedDates)
-        .toEqual([]);
-      expect(first?.version)
-        .toBe(0);
+      expect(first?.session.status).toBe('Voting');
+      expect(first?.session.proposedDates).toEqual([]);
+      expect(first?.version).toBe(0);
 
       // Second read parses the migrated shape straight (idempotent).
       const second = await harness.store.get('legacy-1');
-      expect(second?.session.status)
-        .toBe('Voting');
-      expect(second?.version)
-        .toBe(0);
+      expect(second?.session.status).toBe('Voting');
+      expect(second?.version).toBe(0);
       if (!second) {
         throw new Error('expected the seeded row to be readable');
       }
 
       // The migration consumed no version: a save at 0 still wins the race.
       await harness.store.save(second.session, 0);
-      expect((await harness.store.get('legacy-1'))?.version)
-        .toBe(1);
+      expect((await harness.store.get('legacy-1'))?.version).toBe(1);
     });
 
     test('rejects a stored row that does not have the Postponement shape, naming the session and field', async () => {
       const harness = await makeHarness();
-      await harness.seedStale('broken-1', {...staleSession('broken-1'), players: 'not a list'});
+      await harness.seedStale('broken-1', { ...staleSession('broken-1'), players: 'not a list' });
 
-      await expect(harness.store.get('broken-1'))
-        .rejects
-        .toMatchObject({
-          name: 'InternalError',
-          message: expect.stringMatching(/broken-1.*players/),
-        });
+      await expect(harness.store.get('broken-1')).rejects.toMatchObject({
+        name: 'InternalError',
+        message: expect.stringMatching(/broken-1.*players/),
+      });
     });
 
     for (const shape of LEGACY_ROW_SHAPES) {
@@ -237,7 +231,7 @@ function runStoreContract(name: string, makeHarness: () => Promise<Harness>): vo
 
       test(`loads a legacy v1 row: ${shape.name}`, async () => {
         const harness = await makeHarness();
-        await harness.seedStale('legacy-1', shape.raw({...currentSession('legacy-1')}), 1);
+        await harness.seedStale('legacy-1', shape.raw({ ...currentSession('legacy-1') }), 1);
 
         const stored = await harness.store.get('legacy-1');
         if (!stored) {
@@ -245,25 +239,20 @@ function runStoreContract(name: string, makeHarness: () => Promise<Harness>): vo
         }
         shape.check(stored.session);
         // The repaired row is persisted: the next read gets the same session.
-        expect((await harness.store.get('legacy-1'))?.session)
-          .toEqual(stored.session);
+        expect((await harness.store.get('legacy-1'))?.session).toEqual(stored.session);
       });
     }
 
     test('a row without an id or clubId reads as undefined', async () => {
       const harness = await makeHarness();
-      await harness.seedStale('no-club', {id: 'no-club', name: 'no clubId'});
+      await harness.seedStale('no-club', { id: 'no-club', name: 'no clubId' });
 
-      await expect(harness.store.get('no-club'))
-        .resolves
-        .toBeUndefined();
+      await expect(harness.store.get('no-club')).resolves.toBeUndefined();
     });
 
     test('a missing id reads as undefined', async () => {
-      const {store} = await makeHarness();
-      await expect(store.get('missing'))
-        .resolves
-        .toBeUndefined();
+      const { store } = await makeHarness();
+      await expect(store.get('missing')).resolves.toBeUndefined();
     });
   });
 }
@@ -275,11 +264,10 @@ runStoreContract('SqliteSessionStore', async (): Promise<Harness> => {
   return {
     store,
     seedStale: async (id, raw, schemaVersion = 0): Promise<void> => {
-      await createClient({url})
-        .execute({
-          sql: 'INSERT INTO sessions (id, club_id, version, schema_version, data) VALUES (?, ?, ?, ?, ?)',
-          args: [id, String(raw['clubId']), 0, schemaVersion, JSON.stringify(raw)],
-        });
+      await createClient({ url }).execute({
+        sql: 'INSERT INTO sessions (id, club_id, version, schema_version, data) VALUES (?, ?, ?, ?, ?)',
+        args: [id, String(raw['clubId']), 0, schemaVersion, JSON.stringify(raw)],
+      });
     },
   };
 });

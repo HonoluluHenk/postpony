@@ -12,7 +12,7 @@ export function mapValidationToErrors(
   let global: string | undefined;
 
   if (!result.issues) {
-    return {fields};
+    return { fields };
   }
 
   for (const issue of result.issues) {
@@ -24,5 +24,5 @@ export function mapValidationToErrors(
     }
   }
 
-  return {fields, global};
+  return { fields, global };
 }

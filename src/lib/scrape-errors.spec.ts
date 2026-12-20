@@ -5,18 +5,17 @@ import { logScrapeFailure, transientScrapeErrorKey } from './scrape-errors';
 
 describe('transientScrapeErrorKey', () => {
   test('maps an upstream click-tt failure to the click-tt error message', () => {
-    expect(transientScrapeErrorKey(new ClickTTError('click-tt.ch returned 503')))
-      .toBe('scrape_error_click_tt');
+    expect(transientScrapeErrorKey(new ClickTTError('click-tt.ch returned 503'))).toBe(
+      'scrape_error_click_tt',
+    );
   });
 
   test('maps a transport failure (TypeError) to the unreachable message', () => {
-    expect(transientScrapeErrorKey(new TypeError('fetch failed')))
-      .toBe('scrape_error_unreachable');
+    expect(transientScrapeErrorKey(new TypeError('fetch failed'))).toBe('scrape_error_unreachable');
   });
 
   test('returns undefined for a non-transient error', () => {
-    expect(transientScrapeErrorKey(new Error('boom')))
-      .toBeUndefined();
+    expect(transientScrapeErrorKey(new Error('boom'))).toBeUndefined();
   });
 });
 
@@ -27,12 +26,18 @@ describe('logScrapeFailure', () => {
 
   test('warns a transient failure with its inputs and cause', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
-    const err = new TypeError('fetch failed', {cause: new Error('getaddrinfo ENOTFOUND www.click-tt.ch')});
+    const err = new TypeError('fetch failed', {
+      cause: new Error('getaddrinfo ENOTFOUND www.click-tt.ch'),
+    });
 
-    logScrapeFailure(err, 'Clash check', {sessionId: 's1'});
+    logScrapeFailure(err, 'Clash check', { sessionId: 's1' });
 
     expect(warn).toHaveBeenCalledWith(
-      {sessionId: 's1', error: 'fetch failed', cause: 'Error: getaddrinfo ENOTFOUND www.click-tt.ch'},
+      {
+        sessionId: 's1',
+        error: 'fetch failed',
+        cause: 'Error: getaddrinfo ENOTFOUND www.click-tt.ch',
+      },
       'Clash check failed',
     );
   });
@@ -41,10 +46,10 @@ describe('logScrapeFailure', () => {
     const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     const err = new RangeError('bad index');
 
-    logScrapeFailure(err, 'Own-side re-check', {side: 'home'});
+    logScrapeFailure(err, 'Own-side re-check', { side: 'home' });
 
     expect(error).toHaveBeenCalledWith(
-      {side: 'home', error: 'bad index', cause: undefined, stack: err.stack},
+      { side: 'home', error: 'bad index', cause: undefined, stack: err.stack },
       'Own-side re-check failed',
     );
   });
@@ -54,6 +59,9 @@ describe('logScrapeFailure', () => {
 
     logScrapeFailure('boom', 'Scrape step', {});
 
-    expect(error).toHaveBeenCalledWith(expect.objectContaining({error: 'boom'}), 'Scrape step failed');
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'boom' }),
+      'Scrape step failed',
+    );
   });
 });

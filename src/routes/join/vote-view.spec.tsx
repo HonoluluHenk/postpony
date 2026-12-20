@@ -1,105 +1,107 @@
 import { describe, expect, test } from 'vitest';
-import { aPlayer, aProposedDate, aSession, aVote, withoutVenueNumber } from '../../lib/__test-utils__/builders';
+import {
+  aPlayer,
+  aProposedDate,
+  aSession,
+  aVote,
+  withoutVenueNumber,
+} from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { renderConfirmedInfo, renderVoteStep } from './vote-view';
 
 describe('renderVoteStep date visibility', () => {
-  test.each(['home', 'away'] as const)('%s team sees every date when all are votable', async (team) => {
-    const player = aPlayer({teamId: team});
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [
-        aProposedDate({id: 'date-1', votable: true}),
-        aProposedDate({id: 'date-2', votable: true}),
-      ],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
+  test.each(['home', 'away'] as const)(
+    '%s team sees every date when all are votable',
+    async (team) => {
+      const player = aPlayer({ teamId: team });
+      const session = aSession({
+        status: 'Voting',
+        players: [player],
+        proposedDates: [
+          aProposedDate({ id: 'date-1', votable: true }),
+          aProposedDate({ id: 'date-2', votable: true }),
+        ],
+      });
+      const app = createApp();
+      await app.store.save(session, 0);
 
-    const response = renderVoteStep(app, {
-      session,
-      team,
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
+      const response = renderVoteStep(app, {
+        session,
+        team,
+        token: 'token',
+        player,
+      });
+      const body = await response.text();
 
-    expect(body)
-      .toContain('name="vote-date-1"');
-    expect(body)
-      .toContain('name="vote-date-2"');
-  });
+      expect(body).toContain('name="vote-date-1"');
+      expect(body).toContain('name="vote-date-2"');
+    },
+  );
 
-  test.each(['home', 'away'] as const)('hides a closed date from the %s team poll', async (team) => {
-    const player = aPlayer({teamId: team});
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [
-        aProposedDate({id: 'date-1', votable: true}),
-        aProposedDate({id: 'date-2', votable: false}),
-      ],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
+  test.each(['home', 'away'] as const)(
+    'hides a closed date from the %s team poll',
+    async (team) => {
+      const player = aPlayer({ teamId: team });
+      const session = aSession({
+        status: 'Voting',
+        players: [player],
+        proposedDates: [
+          aProposedDate({ id: 'date-1', votable: true }),
+          aProposedDate({ id: 'date-2', votable: false }),
+        ],
+      });
+      const app = createApp();
+      await app.store.save(session, 0);
 
-    const response = renderVoteStep(app, {
-      session,
-      team,
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
+      const response = renderVoteStep(app, {
+        session,
+        team,
+        token: 'token',
+        player,
+      });
+      const body = await response.text();
 
-    expect(body)
-      .toContain('name="vote-date-1"');
-    expect(body)
-      .not
-      .toContain('name="vote-date-2"');
-  });
+      expect(body).toContain('name="vote-date-1"');
+      expect(body).not.toContain('name="vote-date-2"');
+    },
+  );
 
-  test.each([
-    'home',
-    'away',
-  ] as const)('renders the empty-state hint for the %s team when no dates are votable', async (team) => {
-    const player = aPlayer({teamId: team});
-    const session = aSession({
-      status: 'Draft',
-      players: [player],
-      proposedDates: [aProposedDate({votable: false})],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
+  test.each(['home', 'away'] as const)(
+    'renders the empty-state hint for the %s team when no dates are votable',
+    async (team) => {
+      const player = aPlayer({ teamId: team });
+      const session = aSession({
+        status: 'Draft',
+        players: [player],
+        proposedDates: [aProposedDate({ votable: false })],
+      });
+      const app = createApp();
+      await app.store.save(session, 0);
 
-    const response = renderVoteStep(app, {
-      session,
-      team,
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
+      const response = renderVoteStep(app, {
+        session,
+        team,
+        token: 'token',
+        player,
+      });
+      const body = await response.text();
 
-    expect(body)
-      .toContain('No dates have been proposed yet');
-    expect(body)
-      .not
-      .toContain('name="vote-');
-    expect(body)
-      .not
-      .toContain('Vote summary');
-  });
+      expect(body).toContain('No dates have been proposed yet');
+      expect(body).not.toContain('name="vote-');
+      expect(body).not.toContain('Vote summary');
+    },
+  );
 });
 
 describe('renderVoteStep', () => {
   test('renders the vote form with the current vote checked and the shared tally at its heading levels', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
-      votes: [aVote({participantId: 'player-1', proposedDateId: 'proposed-date-1', type: 'Yes'})],
+      proposedDates: [aProposedDate({ votable: true })],
+      votes: [aVote({ participantId: 'player-1', proposedDateId: 'proposed-date-1', type: 'Yes' })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -113,24 +115,19 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('<div role="status"');
-    expect(body)
-      .toContain('Votes saved');
-    expect(body)
-      .toContain('name="vote-proposed-date-1"');
-    expect(body)
-      .toContain('value="Yes" checked=""');
-    expect(body)
-      .toContain('<h3 id="vote-summary-title">Vote summary</h3>');
+    expect(body).toContain('<div role="status"');
+    expect(body).toContain('Votes saved');
+    expect(body).toContain('name="vote-proposed-date-1"');
+    expect(body).toContain('value="Yes" checked=""');
+    expect(body).toContain('<h3 id="vote-summary-title">Vote summary</h3>');
   });
 
   test('names the match in the page heading and leads the section with "Your availability"', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -144,21 +141,19 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     // the join head's <h1> names the match…
-    expect(body)
-      .toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
+    expect(body).toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
     // …and the in-article heading is a distinct informant, not a duplicate.
-    expect(body)
-      .toContain('<h2>Your availability</h2>');
+    expect(body).toContain('<h2>Your availability</h2>');
   });
 
   test('leads the German vote section with "Deine Verfügbarkeit" under the match title', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
-    const app = createApp({locale: 'de-CH'});
+    const app = createApp({ locale: 'de-CH' });
     await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
@@ -169,20 +164,18 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
-    expect(body)
-      .toContain('<h2>Deine Verfügbarkeit</h2>');
+    expect(body).toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
+    expect(body).toContain('<h2>Deine Verfügbarkeit</h2>');
   });
 
   test('renders the set-all button group above the date fieldsets', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
       proposedDates: [
-        aProposedDate({id: 'date-1', votable: true}),
-        aProposedDate({id: 'date-2', votable: true}),
+        aProposedDate({ id: 'date-1', votable: true }),
+        aProposedDate({ id: 'date-2', votable: true }),
       ],
     });
     const app = createApp();
@@ -196,26 +189,17 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('<legend>Set all</legend>');
-    expect(body)
-      .toContain('data-set-all="Yes"');
-    expect(body)
-      .toContain('data-set-all="IfNecessary"');
-    expect(body)
-      .toContain('data-set-all="No"');
+    expect(body).toContain('<legend>Set all</legend>');
+    expect(body).toContain('data-set-all="Yes"');
+    expect(body).toContain('data-set-all="IfNecessary"');
+    expect(body).toContain('data-set-all="No"');
     // The accessible name says what the button does; the visible text stays short.
-    expect(body)
-      .toContain('aria-label="Set all: Yes"');
-    expect(body)
-      .toContain('aria-label="Set all: If necessary"');
-    expect(body)
-      .toContain('aria-label="Set all: No"');
-    expect(body.indexOf('data-set-all="Yes"'))
-      .toBeLessThan(body.indexOf('name="vote-date-1"'));
+    expect(body).toContain('aria-label="Set all: Yes"');
+    expect(body).toContain('aria-label="Set all: If necessary"');
+    expect(body).toContain('aria-label="Set all: No"');
+    expect(body.indexOf('data-set-all="Yes"')).toBeLessThan(body.indexOf('name="vote-date-1"'));
     // Secondary actions: bordered, never a filled button (one filled button per view).
-    expect(body.match(/class="button border" data-set-all=/g))
-      .toHaveLength(3);
+    expect(body.match(/class="button border" data-set-all=/g)).toHaveLength(3);
   });
 
   test.each([
@@ -224,40 +208,38 @@ describe('renderVoteStep', () => {
   ] as const)(
     'title-cases the middle choice between the yes and no radio labels for %s',
     async (locale, yes, ifNecessary, no) => {
-      const player = aPlayer({id: 'player-1', name: 'Alice'});
+      const player = aPlayer({ id: 'player-1', name: 'Alice' });
       const session = aSession({
         status: 'Voting',
         players: [player],
-        proposedDates: [aProposedDate({id: 'date-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'date-1', votable: true })],
       });
-      const app = createApp({locale});
+      const app = createApp({ locale });
       await app.store.save(session, 0);
 
-      const response = renderVoteStep(app, {session, team: 'home', token: 'token', player});
+      const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
       const body = await response.text();
 
       // Only the label copy is title-cased; the stored/sent value stays PascalCase.
-      expect(body)
-        .toContain('value="IfNecessary"');
-      expect(body)
-        .toContain(`<span>${yes}</span>`);
-      expect(body)
-        .toContain(`<span>${ifNecessary}</span>`);
-      expect(body)
-        .toContain(`<span>${no}</span>`);
-      expect(body.indexOf(`<span>${ifNecessary}</span>`))
-        .toBeGreaterThan(body.indexOf(`<span>${yes}</span>`));
-      expect(body.indexOf(`<span>${ifNecessary}</span>`))
-        .toBeLessThan(body.indexOf(`<span>${no}</span>`));
+      expect(body).toContain('value="IfNecessary"');
+      expect(body).toContain(`<span>${yes}</span>`);
+      expect(body).toContain(`<span>${ifNecessary}</span>`);
+      expect(body).toContain(`<span>${no}</span>`);
+      expect(body.indexOf(`<span>${ifNecessary}</span>`)).toBeGreaterThan(
+        body.indexOf(`<span>${yes}</span>`),
+      );
+      expect(body.indexOf(`<span>${ifNecessary}</span>`)).toBeLessThan(
+        body.indexOf(`<span>${no}</span>`),
+      );
     },
   );
 
   test('omits the set-all group when no date is votable', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: false})],
+      proposedDates: [aProposedDate({ votable: false })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -270,17 +252,15 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('data-set-all');
+    expect(body).not.toContain('data-set-all');
   });
 
   test('explains each yes/no/if-necessary choice in a tooltip on both the set-all buttons and the radios', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({id: 'date-1', votable: true})],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -293,28 +273,26 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    for (const text of ['Yes, I have time', 'I don&#39;t have time', 'I&#39;ll make it work if needed']) {
-      expect(body)
-        .toContain(text);
+    for (const text of [
+      'Yes, I have time',
+      'I don&#39;t have time',
+      'I&#39;ll make it work if needed',
+    ]) {
+      expect(body).toContain(text);
     }
-    expect(body)
-      .toContain('aria-describedby="set-all-yes-tooltip"');
-    expect(body)
-      .toContain('id="set-all-ifnecessary-tooltip"');
-    expect(body)
-      .toContain('role="tooltip"');
-    expect(body)
-      .toContain('aria-describedby="vote-yes-date-1-tooltip"');
-    expect(body)
-      .toContain('id="vote-no-date-1-tooltip"');
+    expect(body).toContain('aria-describedby="set-all-yes-tooltip"');
+    expect(body).toContain('id="set-all-ifnecessary-tooltip"');
+    expect(body).toContain('role="tooltip"');
+    expect(body).toContain('aria-describedby="vote-yes-date-1-tooltip"');
+    expect(body).toContain('id="vote-no-date-1-tooltip"');
   });
 
   test('posts the vote as an HTMX swap of #vote-region', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({id: 'date-1', votable: true})],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -327,20 +305,19 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('<div id="vote-region">');
-    expect(body)
-      .toContain('hx-post="/join/test-session/home/vote?playerId=player-1&amp;token=token"');
-    expect(body)
-      .toContain('hx-target="#vote-region"');
+    expect(body).toContain('<div id="vote-region">');
+    expect(body).toContain(
+      'hx-post="/join/test-session/home/vote?playerId=player-1&amp;token=token"',
+    );
+    expect(body).toContain('hx-target="#vote-region"');
   });
 
   test('offers a no-JS submit control that posts the raw radio form', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({id: 'date-1', votable: true})],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -355,32 +332,30 @@ describe('renderVoteStep', () => {
 
     // The form already posts natively; the <noscript> control gives a scriptless
     // browser a submit device without ever existing for JS users.
-    expect(body)
-      .toContain('method="post"');
-    expect(body)
-      .toContain('action="/join/test-session/home/vote?playerId=player-1&amp;token=token"');
-    expect(body)
-      .toContain('<noscript>');
-    expect(body)
-      .toContain('<button type="submit" class="button">Save votes</button>');
+    expect(body).toContain('method="post"');
+    expect(body).toContain(
+      'action="/join/test-session/home/vote?playerId=player-1&amp;token=token"',
+    );
+    expect(body).toContain('<noscript>');
+    expect(body).toContain('<button type="submit" class="button">Save votes</button>');
     // The control sits inside the vote form, after the htmx wiring and before </form>.
-    expect(body.indexOf('<noscript>'))
-      .toBeGreaterThan(body.indexOf('hx-post="/join/test-session/home/vote'));
-    expect(body.indexOf('<button type="submit"'))
-      .toBeLessThan(body.lastIndexOf('</form>'));
+    expect(body.indexOf('<noscript>')).toBeGreaterThan(
+      body.indexOf('hx-post="/join/test-session/home/vote'),
+    );
+    expect(body.indexOf('<button type="submit"')).toBeLessThan(body.lastIndexOf('</form>'));
   });
 
   test.each([
     ['en-US', 'Save votes'],
     ['de-CH', 'Stimmen speichern'],
   ] as const)('labels the no-JS save control in %s', async (locale, label) => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
-    const app = createApp({locale});
+    const app = createApp({ locale });
     await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
@@ -391,18 +366,17 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain(`>${label}</button>`);
+    expect(body).toContain(`>${label}</button>`);
   });
 
   test('renders just the vote region for an HTMX request', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({id: 'date-1', votable: true})],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true })],
     });
-    const app = createApp({headers: {'HX-Request': 'true'}});
+    const app = createApp({ headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
@@ -413,16 +387,10 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('<div id="vote-region">');
-    expect(body)
-      .toContain('name="vote-date-1"');
-    expect(body)
-      .not
-      .toContain('<!DOCTYPE html>');
-    expect(body)
-      .not
-      .toContain('id="main-content"');
+    expect(body).toContain('<div id="vote-region">');
+    expect(body).toContain('name="vote-date-1"');
+    expect(body).not.toContain('<!DOCTYPE html>');
+    expect(body).not.toContain('id="main-content"');
   });
 
   test('asks HTMX to refresh the page when a partial save finds the session confirmed', async () => {
@@ -433,7 +401,7 @@ describe('renderVoteStep', () => {
       players: [player],
       proposedDates: [aProposedDate()],
     });
-    const app = createApp({headers: {'HX-Request': 'true'}});
+    const app = createApp({ headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
@@ -443,24 +411,22 @@ describe('renderVoteStep', () => {
       player,
     });
 
-    expect(response.headers.get('HX-Refresh'))
-      .toBe('true');
-    expect(await response.text())
-      .toContain('Voting is closed');
+    expect(response.headers.get('HX-Refresh')).toBe('true');
+    expect(await response.text()).toContain('Voting is closed');
   });
 
   test('renders the votable dates chronologically and keeps the results table aligned', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
       proposedDates: [
-        aProposedDate({id: 'date-later', dateTimeRange: {start: '2026-09-12T18:00'}}),
-        aProposedDate({id: 'date-earlier', dateTimeRange: {start: '2026-09-05T18:00'}}),
+        aProposedDate({ id: 'date-later', dateTimeRange: { start: '2026-09-12T18:00' } }),
+        aProposedDate({ id: 'date-earlier', dateTimeRange: { start: '2026-09-05T18:00' } }),
       ],
       votes: [
-        aVote({proposedDateId: 'date-earlier', participantId: 'player-1', type: 'Yes'}),
-        aVote({proposedDateId: 'date-later', participantId: 'player-1', type: 'IfNecessary'}),
+        aVote({ proposedDateId: 'date-earlier', participantId: 'player-1', type: 'Yes' }),
+        aVote({ proposedDateId: 'date-later', participantId: 'player-1', type: 'IfNecessary' }),
       ],
     });
     const app = createApp();
@@ -479,13 +445,10 @@ describe('renderVoteStep', () => {
 
     const earlierRadio = body.indexOf('name="vote-date-earlier"');
     const laterRadio = body.indexOf('name="vote-date-later"');
-    expect(earlierRadio)
-      .toBeGreaterThan(0);
-    expect(laterRadio)
-      .toBeGreaterThan(earlierRadio);
+    expect(earlierRadio).toBeGreaterThan(0);
+    expect(laterRadio).toBeGreaterThan(earlierRadio);
 
-    expect(body.indexOf(`>${earlier}</td>`))
-      .toBeLessThan(body.indexOf(`>${later}</td>`));
+    expect(body.indexOf(`>${earlier}</td>`)).toBeLessThan(body.indexOf(`>${later}</td>`));
   });
 
   test('renders the confirmed-info view when the session is Confirmed', async () => {
@@ -508,41 +471,43 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1><p class="edit-head-matchup">Home Team vs Guest Team<\/p>/);
-    expect(body)
-      .toContain('Voting is closed');
-    expect(body)
-      .not
-      .toContain('name="vote-');
+    expect(body).toMatch(
+      /<h1>Mo September 1 8:00\sPM 2025<\/h1><p class="edit-head-matchup">Home Team vs Guest Team<\/p>/,
+    );
+    expect(body).toContain('Voting is closed');
+    expect(body).not.toContain('name="vote-');
   });
 
   test.each([
     ['en-US', /Mo September 1 8:00\sPM 2025/],
     ['de-CH', /Mo 1\. September 20:00 2025/],
-  ] as const)('%s: rows and summary use the Organizer date-row format, like the head', async (locale, format) => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      originalMatchDateTime: '2025-08-25T20:00',
-      proposedDates: [aProposedDate({dateTimeRange: {start: '2025-09-01T20:00'}})],
-    });
-    const app = createApp({locale});
-    await app.store.save(session, 0);
+  ] as const)(
+    '%s: rows and summary use the Organizer date-row format, like the head',
+    async (locale, format) => {
+      const player = aPlayer();
+      const session = aSession({
+        status: 'Voting',
+        players: [player],
+        originalMatchDateTime: '2025-08-25T20:00',
+        proposedDates: [aProposedDate({ dateTimeRange: { start: '2025-09-01T20:00' } })],
+      });
+      const app = createApp({ locale });
+      await app.store.save(session, 0);
 
-    const body = await renderVoteStep(app, {session, team: 'home', token: 'token', player}).text();
+      const body = await renderVoteStep(app, {
+        session,
+        team: 'home',
+        token: 'token',
+        player,
+      }).text();
 
-    expect(body)
-      .toMatch(new RegExp(`<legend>${format.source}`));
-    expect(body)
-      .toMatch(new RegExp(`<td>${format.source}</td>`));
-    expect(body)
-      .not
-      .toMatch(/01\.09\.2025|Sep 1, 2025/);
-  });
+      expect(body).toMatch(new RegExp(`<legend>${format.source}`));
+      expect(body).toMatch(new RegExp(`<td>${format.source}</td>`));
+      expect(body).not.toMatch(/01\.09\.2025|Sep 1, 2025/);
+    },
+  );
 
-  test('renders the venue number and short name inside the vote page\'s venue pill', async () => {
+  test("renders the venue number and short name inside the vote page's venue pill", async () => {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
@@ -566,9 +531,9 @@ describe('renderVoteStep', () => {
       ],
       players: [player],
       proposedDates: [
-        aProposedDate({id: 'date-1', venueNumber: 2, votable: true}),
+        aProposedDate({ id: 'date-1', venueNumber: 2, votable: true }),
         // legacy date without a stored venue number defaults to the (1) badge
-        withoutVenueNumber(aProposedDate({id: 'date-2', votable: true})),
+        withoutVenueNumber(aProposedDate({ id: 'date-2', votable: true })),
       ],
     });
     const app = createApp();
@@ -582,10 +547,12 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span>');
-    expect(body)
-      .toContain('>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>');
+    expect(body).toContain(
+      '>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span>',
+    );
+    expect(body).toContain(
+      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>',
+    );
   });
 
   test('renders just the venue number in the pill in the group heading when no venue name is known', async () => {
@@ -593,9 +560,7 @@ describe('renderVoteStep', () => {
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [
-        aProposedDate({id: 'date-1', votable: true, venueNumber: 4}),
-      ],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true, venueNumber: 4 })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -608,11 +573,8 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(4)</span></h3>');
-    expect(body)
-      .not
-      .toContain('>(4)</span></legend>');
+    expect(body).toContain('>(4)</span></h3>');
+    expect(body).not.toContain('>(4)</span></legend>');
   });
 
   test('appends the occupancy count to the number-only pill in the group heading when the venue is unknown', async () => {
@@ -625,7 +587,7 @@ describe('renderVoteStep', () => {
           id: 'date-1',
           votable: true,
           venueNumber: 4,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2025-09-01T20:15'}]},
+          venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }] },
         }),
       ],
     });
@@ -640,11 +602,8 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(4), 2 other matches</span></h3>');
-    expect(body)
-      .not
-      .toContain('other matches</span></legend>');
+    expect(body).toContain('>(4), 2 other matches</span></h3>');
+    expect(body).not.toContain('other matches</span></legend>');
   });
 
   test('truncates a multi-line venue name at the first comma in the vote pill', async () => {
@@ -662,9 +621,7 @@ describe('renderVoteStep', () => {
         },
       ],
       players: [player],
-      proposedDates: [
-        aProposedDate({id: 'date-1', votable: true, venueNumber: 1}),
-      ],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true, venueNumber: 1 })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -679,11 +636,10 @@ describe('renderVoteStep', () => {
 
     // Visible pill text is the first comma-segment; the full name is exposed to
     // assistive tech as visually-hidden text instead of an unreachable title.
-    expect(body)
-      .toContain('>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange, UG, Schule Dennigkofen</span>');
-    expect(body)
-      .not
-      .toContain('title="1 – Turnhalle orange');
+    expect(body).toContain(
+      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange, UG, Schule Dennigkofen</span>',
+    );
+    expect(body).not.toContain('title="1 – Turnhalle orange');
   });
 
   test('falls back to the full venue name when the venue predates shortName', async () => {
@@ -700,9 +656,7 @@ describe('renderVoteStep', () => {
         },
       ],
       players: [player],
-      proposedDates: [
-        aProposedDate({id: 'date-1', votable: true, venueNumber: 1}),
-      ],
+      proposedDates: [aProposedDate({ id: 'date-1', votable: true, venueNumber: 1 })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -715,16 +669,15 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(1) Turnhalle orange, UG, Schule Dennigkofen<span');
+    expect(body).toContain('>(1) Turnhalle orange, UG, Schule Dennigkofen<span');
   });
 
   test('renders the export-calendar link when votable dates exist', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -737,18 +690,18 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token&amp;playerId=player-1"');
-    expect(body)
-      .toContain('Export as calendar (.ics)');
+    expect(body).toContain(
+      'href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token&amp;playerId=player-1"',
+    );
+    expect(body).toContain('Export as calendar (.ics)');
   });
 
   test('hides the export-calendar link when no date is votable', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: false})],
+      proposedDates: [aProposedDate({ votable: false })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -761,17 +714,15 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('/join/test-session/home/calendar.ics');
+    expect(body).not.toContain('/join/test-session/home/calendar.ics');
   });
 
   test('renders the switch-participant link below the vote region on a full page', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -784,25 +735,21 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('Not you? Vote as someone else');
-    expect(body)
-      .toContain('href="/join/test-session/home?token=token"');
-    expect(body)
-      .toContain('removeItem(\'postpony-player-test-session-home\')');
+    expect(body).toContain('Not you? Vote as someone else');
+    expect(body).toContain('href="/join/test-session/home?token=token"');
+    expect(body).toContain("removeItem('postpony-player-test-session-home')");
     // The link sits outside #vote-region, so an HTMX vote save never replaces it.
-    expect(body.indexOf('id="vote-region"'))
-      .toBeLessThan(body.indexOf('id="switch-participant"'));
+    expect(body.indexOf('id="vote-region"')).toBeLessThan(body.indexOf('id="switch-participant"'));
   });
 
   test('omits the switch-participant link from the HTMX vote-region partial', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
-    const app = createApp({headers: {'HX-Request': 'true'}});
+    const app = createApp({ headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
@@ -813,13 +760,11 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('Not you? Vote as someone else');
+    expect(body).not.toContain('Not you? Vote as someone else');
   });
 
   test('renders no switch-participant link once the session is Confirmed', async () => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'proposed-date-1',
@@ -837,39 +782,61 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('Voting is closed');
-    expect(body)
-      .not
-      .toContain('Not you? Vote as someone else');
+    expect(body).toContain('Voting is closed');
+    expect(body).not.toContain('Not you? Vote as someone else');
   });
 });
 
 describe('renderVoteStep removal test', () => {
   test.each([
-    ['en-US', ['Here you can state', 'means you are available', 'You can change your answers', 'Hint:', 'calendar file (.ics) and import', '<legend>Set all:']],
-    ['de-CH', ['Hier kannst du', 'bedeutet, dass du verfügbar bist', 'Du kannst deine Antworten', 'Tipp:', 'Lade die Kalenderdatei', 'umstellen:</legend>']],
-  ] as const)('%s: no intro, glossary or hint text, and the set-all legend ends without a colon', async (locale, gone) => {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [aProposedDate({votable: true})],
-    });
-    const app = createApp({locale});
-    await app.store.save(session, 0);
+    [
+      'en-US',
+      [
+        'Here you can state',
+        'means you are available',
+        'You can change your answers',
+        'Hint:',
+        'calendar file (.ics) and import',
+        '<legend>Set all:',
+      ],
+    ],
+    [
+      'de-CH',
+      [
+        'Hier kannst du',
+        'bedeutet, dass du verfügbar bist',
+        'Du kannst deine Antworten',
+        'Tipp:',
+        'Lade die Kalenderdatei',
+        'umstellen:</legend>',
+      ],
+    ],
+  ] as const)(
+    '%s: no intro, glossary or hint text, and the set-all legend ends without a colon',
+    async (locale, gone) => {
+      const player = aPlayer({ id: 'player-1', name: 'Alice' });
+      const session = aSession({
+        status: 'Voting',
+        players: [player],
+        proposedDates: [aProposedDate({ votable: true })],
+      });
+      const app = createApp({ locale });
+      await app.store.save(session, 0);
 
-    const body = await renderVoteStep(app, {session, team: 'home', token: 'token', player}).text();
+      const body = await renderVoteStep(app, {
+        session,
+        team: 'home',
+        token: 'token',
+        player,
+      }).text();
 
-    for (const text of gone) {
-      expect(body)
-        .not
-        .toContain(text);
-    }
-    // The vote form follows the section heading directly.
-    expect(body)
-      .toMatch(/<\/h2><\/header><div id="vote-region">/);
-  });
+      for (const text of gone) {
+        expect(body).not.toContain(text);
+      }
+      // The vote form follows the section heading directly.
+      expect(body).toMatch(/<\/h2><\/header><div id="vote-region">/);
+    },
+  );
 });
 
 describe('renderVoteStep hides clash info', () => {
@@ -877,15 +844,15 @@ describe('renderVoteStep hides clash info', () => {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
-      homeTeamIdentity: {championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't1'},
-      guestTeamIdentity: {championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't2'},
+      homeTeamIdentity: { championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't1' },
+      guestTeamIdentity: { championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't2' },
       players: [player],
       proposedDates: [
         aProposedDate({
           votable: true,
           clashes: {
-            home: [{opponent: 'Thun', start: '2025-09-01T17:00'}],
-            away: [{opponent: 'Burgdorf', start: '2025-09-01T21:30'}],
+            home: [{ opponent: 'Thun', start: '2025-09-01T17:00' }],
+            away: [{ opponent: 'Burgdorf', start: '2025-09-01T21:30' }],
           },
         }),
       ],
@@ -901,29 +868,23 @@ describe('renderVoteStep hides clash info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('Home: 5:00 PM vs Thun');
-    expect(body)
-      .not
-      .toContain('Away: 9:30 PM vs Burgdorf');
+    expect(body).not.toContain('Home: 5:00 PM vs Thun');
+    expect(body).not.toContain('Away: 9:30 PM vs Burgdorf');
     // The head's h1 names the match ("Home Team vs Guest Team"); no clash line in the vote region.
-    expect(body.slice(body.indexOf('<div id="vote-region"')))
-      .not
-      .toContain('vs ');
+    expect(body.slice(body.indexOf('<div id="vote-region"'))).not.toContain('vs ');
   });
 
   test('renders no clean-check chip when a check ran clean', async () => {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
-      homeTeamIdentity: {championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't1'},
-      guestTeamIdentity: {championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't2'},
+      homeTeamIdentity: { championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't1' },
+      guestTeamIdentity: { championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't2' },
       players: [player],
       proposedDates: [
         aProposedDate({
           votable: true,
-          clashes: {home: [], away: []},
+          clashes: { home: [], away: [] },
         }),
       ],
     });
@@ -938,9 +899,7 @@ describe('renderVoteStep hides clash info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('No other games');
+    expect(body).not.toContain('No other games');
   });
 
   test('renders no "not checked" chip for a hand-entered match without team identities', async () => {
@@ -948,7 +907,7 @@ describe('renderVoteStep hides clash info', () => {
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -961,22 +920,20 @@ describe('renderVoteStep hides clash info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('Not checked');
+    expect(body).not.toContain('Not checked');
   });
 
   test('a clashing date the organizer re-enabled still renders its vote radios', async () => {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
-      homeTeamIdentity: {championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't1'},
-      guestTeamIdentity: {championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't2'},
+      homeTeamIdentity: { championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't1' },
+      guestTeamIdentity: { championship: 'MTTV 2026/27', group: '1. Liga', teamtable: 't2' },
       players: [player],
       proposedDates: [
         aProposedDate({
           votable: true,
-          clashes: {home: [{opponent: 'Thun', start: '2025-09-01T17:00'}], away: []},
+          clashes: { home: [{ opponent: 'Thun', start: '2025-09-01T17:00' }], away: [] },
         }),
       ],
     });
@@ -991,14 +948,10 @@ describe('renderVoteStep hides clash info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('name="vote-proposed-date-1"');
-    expect(body)
-      .toContain('value="Yes"');
-    expect(body)
-      .toContain('value="IfNecessary"');
-    expect(body)
-      .toContain('value="No"');
+    expect(body).toContain('name="vote-proposed-date-1"');
+    expect(body).toContain('value="Yes"');
+    expect(body).toContain('value="IfNecessary"');
+    expect(body).toContain('value="No"');
   });
 });
 
@@ -1024,8 +977,8 @@ describe('renderVoteStep venue occupancy info', () => {
           venueOccupancy: {
             count: 2,
             matches: [
-              {opponent: 'Port', start: '2025-09-01T20:15'},
-              {opponent: 'Bern', start: '2025-09-01T19:30'},
+              { opponent: 'Port', start: '2025-09-01T20:15' },
+              { opponent: 'Bern', start: '2025-09-01T19:30' },
             ],
           },
         }),
@@ -1042,14 +995,11 @@ describe('renderVoteStep venue occupancy info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>');
-    expect(body)
-      .not
-      .toContain('2 other matches</span></legend>');
-    expect(body)
-      .not
-      .toContain('2 other matches at this venue');
+    expect(body).toContain(
+      '>(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>',
+    );
+    expect(body).not.toContain('2 other matches</span></legend>');
+    expect(body).not.toContain('2 other matches at this venue');
   });
 
   test('renders the singular occupancy text in the hoisted group-heading chip for a count of one', async () => {
@@ -1072,7 +1022,7 @@ describe('renderVoteStep venue occupancy info', () => {
           votable: true,
           venueOccupancy: {
             count: 1,
-            matches: [{opponent: 'Port', start: '2025-09-01T20:15'}],
+            matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }],
           },
         }),
       ],
@@ -1088,11 +1038,10 @@ describe('renderVoteStep venue occupancy info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(1) Turnhalle orange, 1 other match<span class="visually-hidden">1 – Turnhalle orange</span>');
-    expect(body)
-      .not
-      .toContain('1 other matches');
+    expect(body).toContain(
+      '>(1) Turnhalle orange, 1 other match<span class="visually-hidden">1 – Turnhalle orange</span>',
+    );
+    expect(body).not.toContain('1 other matches');
   });
 
   test('renders no venue-occupancy trigger on the vote page', async () => {
@@ -1103,7 +1052,7 @@ describe('renderVoteStep venue occupancy info', () => {
       proposedDates: [
         aProposedDate({
           votable: true,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2025-09-01T20:15'}]},
+          venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }] },
         }),
       ],
     });
@@ -1120,9 +1069,7 @@ describe('renderVoteStep venue occupancy info', () => {
 
     // The occupancy count may surface inside a chip, never as a clickable
     // trigger (vote-choice tooltips carry role="tooltip"/aria-describedby legitimately).
-    expect(body)
-      .not
-      .toContain('data-occupancy-trigger');
+    expect(body).not.toContain('data-occupancy-trigger');
   });
 
   test('omits the count clause from the hoisted chip when the occupancy check ran clean', async () => {
@@ -1143,7 +1090,7 @@ describe('renderVoteStep venue occupancy info', () => {
       proposedDates: [
         aProposedDate({
           votable: true,
-          venueOccupancy: {count: 0, matches: []},
+          venueOccupancy: { count: 0, matches: [] },
         }),
       ],
     });
@@ -1158,14 +1105,11 @@ describe('renderVoteStep venue occupancy info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>');
-    expect(body)
-      .not
-      .toContain('other matches');
-    expect(body)
-      .not
-      .toContain('Venue empty');
+    expect(body).toContain(
+      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>',
+    );
+    expect(body).not.toContain('other matches');
+    expect(body).not.toContain('Venue empty');
   });
 
   test('omits the count clause when occupancy data is absent (hand-entered match or failed scrape)', async () => {
@@ -1173,7 +1117,7 @@ describe('renderVoteStep venue occupancy info', () => {
     const session = aSession({
       status: 'Voting',
       players: [player],
-      proposedDates: [aProposedDate({votable: true})],
+      proposedDates: [aProposedDate({ votable: true })],
     });
     const app = createApp();
     await app.store.save(session, 0);
@@ -1186,12 +1130,8 @@ describe('renderVoteStep venue occupancy info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('other matches');
-    expect(body)
-      .not
-      .toContain('Venue empty');
+    expect(body).not.toContain('other matches');
+    expect(body).not.toContain('Venue empty');
   });
 
   test('renders the localized de-CH occupancy count in the per-date venue chip when the group is not venue-uniform', async () => {
@@ -1218,11 +1158,16 @@ describe('renderVoteStep venue occupancy info', () => {
       ],
       players: [player],
       proposedDates: [
-        aProposedDate({id: 'date-1', votable: true, venueOccupancy: {count: 2, matches: []}}),
-        aProposedDate({id: 'date-2', votable: true, venueNumber: 2, venueOccupancy: {count: 0, matches: []}}),
+        aProposedDate({ id: 'date-1', votable: true, venueOccupancy: { count: 2, matches: [] } }),
+        aProposedDate({
+          id: 'date-2',
+          votable: true,
+          venueNumber: 2,
+          venueOccupancy: { count: 0, matches: [] },
+        }),
       ],
     });
-    const app = createApp({locale: 'de-CH'});
+    const app = createApp({ locale: 'de-CH' });
     await app.store.save(session, 0);
 
     const response = renderVoteStep(app, {
@@ -1233,14 +1178,11 @@ describe('renderVoteStep venue occupancy info', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('2 weitere Spiele<span class="visually-hidden">1 – Turnhalle orange</span></span></legend>');
-    expect(body)
-      .not
-      .toContain('2 weitere Spiele</span></h3>');
-    expect(body)
-      .not
-      .toContain('Halle leer');
+    expect(body).toContain(
+      '2 weitere Spiele<span class="visually-hidden">1 – Turnhalle orange</span></span></legend>',
+    );
+    expect(body).not.toContain('2 weitere Spiele</span></h3>');
+    expect(body).not.toContain('Halle leer');
   });
 });
 
@@ -1253,14 +1195,11 @@ describe('renderConfirmedInfo', () => {
     });
     const app = createApp();
 
-    const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
+    const response = renderConfirmedInfo(app, session, { team: 'home', token: 'token' });
     const body = await response.text();
 
-    expect(body)
-      .toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1>/);
-    expect(body)
-      .not
-      .toContain('Times reopened');
+    expect(body).toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1>/);
+    expect(body).not.toContain('Times reopened');
   });
 
   test('renders the export-calendar link when votable dates remain', async () => {
@@ -1271,14 +1210,14 @@ describe('renderConfirmedInfo', () => {
     });
     const app = createApp();
 
-    const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
+    const response = renderConfirmedInfo(app, session, { team: 'home', token: 'token' });
     const body = await response.text();
 
     // The view's one action: filled, on the content's left edge.
-    expect(body)
-      .toContain('<a class="button no-margin" href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token"');
-    expect(body)
-      .toContain('Export as calendar (.ics)');
+    expect(body).toContain(
+      '<a class="button no-margin" href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token"',
+    );
+    expect(body).toContain('Export as calendar (.ics)');
   });
 
   test('appends the identified playerId to the export-calendar link', async () => {
@@ -1289,15 +1228,20 @@ describe('renderConfirmedInfo', () => {
     });
     const app = createApp();
 
-    const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token', playerId: 'player-1'});
+    const response = renderConfirmedInfo(app, session, {
+      team: 'home',
+      token: 'token',
+      playerId: 'player-1',
+    });
     const body = await response.text();
 
-    expect(body)
-      .toContain('href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token&amp;playerId=player-1"');
+    expect(body).toContain(
+      'href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token&amp;playerId=player-1"',
+    );
   });
 
   test('renderVoteStep echoes the identified playerId on the confirmed-info export link', async () => {
-    const player = aPlayer({id: 'player-1'});
+    const player = aPlayer({ id: 'player-1' });
     const session = aSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'proposed-date-1',
@@ -1315,43 +1259,42 @@ describe('renderConfirmedInfo', () => {
     });
     const body = await response.text();
 
-    expect(body)
-      .toContain('Voting is closed');
-    expect(body)
-      .toContain('href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token&amp;playerId=player-1"');
+    expect(body).toContain('Voting is closed');
+    expect(body).toContain(
+      'href="https://game-scheduler.localhost:3000/join/test-session/home/calendar.ics?token=token&amp;playerId=player-1"',
+    );
   });
 
   test('hides the export-calendar link when no date is votable', async () => {
     const session = aSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'proposed-date-1',
-      proposedDates: [aProposedDate({votable: false})],
+      proposedDates: [aProposedDate({ votable: false })],
     });
     const app = createApp();
 
-    const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
+    const response = renderConfirmedInfo(app, session, { team: 'home', token: 'token' });
     const body = await response.text();
 
-    expect(body)
-      .not
-      .toContain('/join/test-session/home/calendar.ics');
+    expect(body).not.toContain('/join/test-session/home/calendar.ics');
   });
 
   test('hides the export-calendar link when the confirmed date is hidden, other dates still votable', async () => {
     const session = aSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'date-confirmed',
-      proposedDates: [aProposedDate({id: 'date-confirmed', votable: false}), aProposedDate({id: 'date-other'})],
+      proposedDates: [
+        aProposedDate({ id: 'date-confirmed', votable: false }),
+        aProposedDate({ id: 'date-other' }),
+      ],
     });
     const app = createApp();
 
-    const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
+    const response = renderConfirmedInfo(app, session, { team: 'home', token: 'token' });
     const body = await response.text();
 
     // The file would hold the confirmed date only, so it would be empty.
-    expect(body)
-      .not
-      .toContain('/join/test-session/home/calendar.ics');
+    expect(body).not.toContain('/join/test-session/home/calendar.ics');
   });
 });
 
@@ -1375,14 +1318,16 @@ describe('renderVoteStep week grouping', () => {
 
   function weekSession(options: {
     dates: Parameters<typeof aProposedDate>[0][];
-    venues?: typeof orange[];
+    venues?: (typeof orange)[];
   }): ReturnType<typeof aSession> {
-    const player = aPlayer({id: 'player-1', name: 'Alice'});
+    const player = aPlayer({ id: 'player-1', name: 'Alice' });
     return aSession({
       status: 'Voting',
       players: [player],
       venues: options.venues ?? [],
-      proposedDates: options.dates.map((overrides) => aProposedDate({votable: true, ...overrides})),
+      proposedDates: options.dates.map((overrides) =>
+        aProposedDate({ votable: true, ...overrides }),
+      ),
     });
   }
 
@@ -1393,200 +1338,212 @@ describe('renderVoteStep week grouping', () => {
     if (!player) {
       throw new Error('expected a player');
     }
-    const response = renderVoteStep(app, {session, team: 'home', token: 'token', player});
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
     return response.text();
   }
 
   test('groups two same-week dates under one week head with the ISO week label and range', async () => {
-    const body = await voteBody(weekSession({
-      dates: [
-        {id: 'date-a', dateTimeRange: {start: '2026-09-01T20:00'}},
-        {id: 'date-b', dateTimeRange: {start: '2026-09-02T20:00'}},
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        dates: [
+          { id: 'date-a', dateTimeRange: { start: '2026-09-01T20:00' } },
+          { id: 'date-b', dateTimeRange: { start: '2026-09-02T20:00' } },
+        ],
+      }),
+    );
 
-    expect(body.split('class="week-head"').length - 1)
-      .toBe(1);
-    expect(body)
-      .toContain('Week 36');
-    expect(body)
-      .toContain('<span class="week-range">Aug 31 – Sep 6</span>');
-    expect(body)
-      .toContain('name="vote-date-a"');
-    expect(body)
-      .toContain('name="vote-date-b"');
+    expect(body.split('class="week-head"').length - 1).toBe(1);
+    expect(body).toContain('Week 36');
+    expect(body).toContain('<span class="week-range">Aug 31 – Sep 6</span>');
+    expect(body).toContain('name="vote-date-a"');
+    expect(body).toContain('name="vote-date-b"');
   });
 
   test('splits dates across week boundaries into separate week heads', async () => {
-    const body = await voteBody(weekSession({
-      dates: [
-        {id: 'date-a', dateTimeRange: {start: '2026-09-01T20:00'}},
-        {id: 'date-c', dateTimeRange: {start: '2026-09-08T20:00'}},
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        dates: [
+          { id: 'date-a', dateTimeRange: { start: '2026-09-01T20:00' } },
+          { id: 'date-c', dateTimeRange: { start: '2026-09-08T20:00' } },
+        ],
+      }),
+    );
 
-    expect(body.split('class="week-head"').length - 1)
-      .toBe(2);
-    expect(body)
-      .toContain('Week 36');
-    expect(body)
-      .toContain('Week 37');
-    expect(body)
-      .toContain('<span class="week-range">Aug 31 – Sep 6</span>');
-    expect(body)
-      .toContain('<span class="week-range">Sep 7 – Sep 13</span>');
+    expect(body.split('class="week-head"').length - 1).toBe(2);
+    expect(body).toContain('Week 36');
+    expect(body).toContain('Week 37');
+    expect(body).toContain('<span class="week-range">Aug 31 – Sep 6</span>');
+    expect(body).toContain('<span class="week-range">Sep 7 – Sep 13</span>');
   });
 
   test('hoists the venue chip into the group heading once when every date shares the venue', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange],
-      dates: [
-        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        {id: 'date-b', venueNumber: 1, dateTimeRange: {start: '2026-09-02T20:00'}},
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
+          { id: 'date-b', venueNumber: 1, dateTimeRange: { start: '2026-09-02T20:00' } },
+        ],
+      }),
+    );
 
-    expect(body.split('(1) Turnhalle orange').length - 1)
-      .toBe(1);
-    expect(body)
-      .toContain('<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange');
-    expect(body)
-      .not
-      .toContain('Turnhalle orange</span></legend>');
+    expect(body.split('(1) Turnhalle orange').length - 1).toBe(1);
+    expect(body).toContain(
+      '<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange',
+    );
+    expect(body).not.toContain('Turnhalle orange</span></legend>');
   });
 
   test('shows the shared venue chip once across weeks, again only where a week differs', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange, green],
-      dates: [
-        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        {id: 'date-b', venueNumber: 1, dateTimeRange: {start: '2026-09-08T20:00'}},
-        {id: 'date-c', venueNumber: 2, dateTimeRange: {start: '2026-09-15T20:00'}},
-        {id: 'date-d', venueNumber: 1, dateTimeRange: {start: '2026-09-22T20:00'}},
-        {id: 'date-e', venueNumber: 1, dateTimeRange: {start: '2026-09-29T20:00'}},
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange, green],
+        dates: [
+          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
+          { id: 'date-b', venueNumber: 1, dateTimeRange: { start: '2026-09-08T20:00' } },
+          { id: 'date-c', venueNumber: 2, dateTimeRange: { start: '2026-09-15T20:00' } },
+          { id: 'date-d', venueNumber: 1, dateTimeRange: { start: '2026-09-22T20:00' } },
+          { id: 'date-e', venueNumber: 1, dateTimeRange: { start: '2026-09-29T20:00' } },
+        ],
+      }),
+    );
 
-    const chips = [...body.matchAll(/<span class="week-range">([^<]+)<\/span>(<span class="chip venue-chip">\(\d\))?/g)]
-      .map((match) => match[2] ?? 'none');
-    expect(chips)
-      .toEqual([
-        '<span class="chip venue-chip">(1)',
-        'none',
-        '<span class="chip venue-chip">(2)',
-        '<span class="chip venue-chip">(1)',
-        'none',
-      ]);
+    const chips = [
+      ...body.matchAll(
+        /<span class="week-range">([^<]+)<\/span>(<span class="chip venue-chip">\(\d\))?/g,
+      ),
+    ].map((match) => match[2] ?? 'none');
+    expect(chips).toEqual([
+      '<span class="chip venue-chip">(1)',
+      'none',
+      '<span class="chip venue-chip">(2)',
+      '<span class="chip venue-chip">(1)',
+      'none',
+    ]);
   });
 
   test('repeats the chip on a same-venue week when its occupancy clause differs', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange],
-      dates: [
-        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        {
-          id: 'date-b',
-          venueNumber: 1,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2026-09-08T20:15'}]},
-          dateTimeRange: {start: '2026-09-08T20:00'},
-        },
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
+          {
+            id: 'date-b',
+            venueNumber: 1,
+            venueOccupancy: {
+              count: 2,
+              matches: [{ opponent: 'Port', start: '2026-09-08T20:15' }],
+            },
+            dateTimeRange: { start: '2026-09-08T20:00' },
+          },
+        ],
+      }),
+    );
 
-    expect(body.split('class="chip venue-chip"').length - 1)
-      .toBe(2);
-    expect(body)
-      .toContain('(1) Turnhalle orange, 2 other matches');
+    expect(body.split('class="chip venue-chip"').length - 1).toBe(2);
+    expect(body).toContain('(1) Turnhalle orange, 2 other matches');
   });
 
   test('treats a legacy date without a venue number as venue 1 for the hoist', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange],
-      dates: [
-        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        withoutVenueNumber(aProposedDate({id: 'date-b', dateTimeRange: {start: '2026-09-02T20:00'}})),
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
+          withoutVenueNumber(
+            aProposedDate({ id: 'date-b', dateTimeRange: { start: '2026-09-02T20:00' } }),
+          ),
+        ],
+      }),
+    );
 
-    expect(body.split('(1) Turnhalle orange').length - 1)
-      .toBe(1);
-    expect(body)
-      .not
-      .toContain('Turnhalle orange</span></legend>');
+    expect(body.split('(1) Turnhalle orange').length - 1).toBe(1);
+    expect(body).not.toContain('Turnhalle orange</span></legend>');
   });
 
   test('keeps the venue chip in each legend when venues differ within a group', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange, green],
-      dates: [
-        {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        {id: 'date-b', venueNumber: 2, dateTimeRange: {start: '2026-09-02T20:00'}},
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange, green],
+        dates: [
+          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
+          { id: 'date-b', venueNumber: 2, dateTimeRange: { start: '2026-09-02T20:00' } },
+        ],
+      }),
+    );
 
-    expect(body.split('class="chip venue-chip"').length - 1)
-      .toBe(2);
-    expect(body)
-      .toContain('>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span></legend>');
-    expect(body)
-      .toContain('>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span></span></legend>');
-    expect(body)
-      .not
-      .toContain('<span class="chip venue-chip">(1) Turnhalle orange</h3>');
+    expect(body.split('class="chip venue-chip"').length - 1).toBe(2);
+    expect(body).toContain(
+      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span></legend>',
+    );
+    expect(body).toContain(
+      '>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span></span></legend>',
+    );
+    expect(body).not.toContain('<span class="chip venue-chip">(1) Turnhalle orange</h3>');
   });
 
   test('hoists the shared venue-occupancy claim with the chip when every date agrees', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange],
-      dates: [
-        {
-          id: 'date-a',
-          venueNumber: 1,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2025-09-01T20:15'}]},
-          dateTimeRange: {start: '2026-09-01T20:00'},
-        },
-        {
-          id: 'date-b',
-          venueNumber: 1,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Bern', start: '2025-09-01T19:30'}]},
-          dateTimeRange: {start: '2026-09-02T20:00'},
-        },
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          {
+            id: 'date-a',
+            venueNumber: 1,
+            venueOccupancy: {
+              count: 2,
+              matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }],
+            },
+            dateTimeRange: { start: '2026-09-01T20:00' },
+          },
+          {
+            id: 'date-b',
+            venueNumber: 1,
+            venueOccupancy: {
+              count: 2,
+              matches: [{ opponent: 'Bern', start: '2025-09-01T19:30' }],
+            },
+            dateTimeRange: { start: '2026-09-02T20:00' },
+          },
+        ],
+      }),
+    );
 
-    expect(body)
-      .toContain('(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>');
-    expect(body)
-      .not
-      .toContain('other matches</span></legend>');
+    expect(body).toContain(
+      '(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>',
+    );
+    expect(body).not.toContain('other matches</span></legend>');
   });
 
   test('drops the per-date occupancy claim when dates in the hoisted group disagree', async () => {
-    const body = await voteBody(weekSession({
-      venues: [orange],
-      dates: [
-        {
-          id: 'date-a',
-          venueNumber: 1,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2025-09-01T20:15'}]},
-          dateTimeRange: {start: '2026-09-01T20:00'},
-        },
-        {
-          id: 'date-b',
-          venueNumber: 1,
-          venueOccupancy: {count: 0, matches: []},
-          dateTimeRange: {start: '2026-09-02T20:00'},
-        },
-      ],
-    }));
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          {
+            id: 'date-a',
+            venueNumber: 1,
+            venueOccupancy: {
+              count: 2,
+              matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }],
+            },
+            dateTimeRange: { start: '2026-09-01T20:00' },
+          },
+          {
+            id: 'date-b',
+            venueNumber: 1,
+            venueOccupancy: { count: 0, matches: [] },
+            dateTimeRange: { start: '2026-09-02T20:00' },
+          },
+        ],
+      }),
+    );
 
-    expect(body)
-      .toContain('<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
-    expect(body)
-      .not
-      .toContain('other matches');
-    expect(body)
-      .not
-      .toContain('Turnhalle orange</span></legend>');
+    expect(body).toContain(
+      '<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>',
+    );
+    expect(body).not.toContain('other matches');
+    expect(body).not.toContain('Turnhalle orange</span></legend>');
   });
 });

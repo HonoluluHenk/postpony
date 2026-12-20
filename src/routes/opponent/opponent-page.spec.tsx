@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { aConfirmedSession, aPlayer, aProposedDate, aSession, aVenue, aVote } from '../../lib/__test-utils__/builders';
+import {
+  aConfirmedSession,
+  aPlayer,
+  aProposedDate,
+  aSession,
+  aVenue,
+  aVote,
+} from '../../lib/__test-utils__/builders';
 import type { Postponement } from '../../lib/models';
-import { type AppLocale, getTranslation, languageOptions, type TranslationKeys } from '../../locales';
+import {
+  type AppLocale,
+  getTranslation,
+  languageOptions,
+  type TranslationKeys,
+} from '../../locales';
 import { type OpponentDateItem, OpponentPage, type OpponentPageProps } from './opponent';
 import { buildOpponentViewData } from './render-opponent';
 
@@ -32,9 +44,11 @@ function pageProps(
 }
 
 function renderToString(node: unknown): string {
-  return (node as {
-    toString(): string
-  }).toString();
+  return (
+    node as {
+      toString(): string;
+    }
+  ).toString();
 }
 
 function clashingSession(): Postponement {
@@ -42,15 +56,15 @@ function clashingSession(): Postponement {
     organizerTeam: 'home',
     homeTeam: 'Ostermundigen',
     guestTeam: 'Thun',
-    players: [aPlayer({id: 'ap', name: 'Opponent', teamId: 'away'})],
+    players: [aPlayer({ id: 'ap', name: 'Opponent', teamId: 'away' })],
     proposedDates: [
       aProposedDate({
         id: 'pd-clash',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
         votable: true,
         clashes: {
-          home: [{opponent: 'Organizer Opp', start: '2026-09-01T19:00'}],
-          away: [{opponent: 'Own Opp', start: '2026-09-01T19:00'}],
+          home: [{ opponent: 'Organizer Opp', start: '2026-09-01T19:00' }],
+          away: [{ opponent: 'Own Opp', start: '2026-09-01T19:00' }],
         },
       }),
     ],
@@ -58,79 +72,67 @@ function clashingSession(): Postponement {
 }
 
 describe('OpponentPage clash chips', () => {
-  it('says the own-side chip is a Clash of the Opponent Captain\'s side, as the Organizer page does', () => {
+  it("says the own-side chip is a Clash of the Opponent Captain's side, as the Organizer page does", () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession())));
 
-    expect(html)
-      .toContain('<span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Own Opp</span>');
-    expect(html)
-      .not
-      .toContain('Organizer Opp');
+    expect(html).toContain(
+      '<span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Own Opp</span>',
+    );
+    expect(html).not.toContain('Organizer Opp');
   });
 
   it('names the home side when the Opponent Captain plays at home', () => {
-    const session = {...clashingSession(), organizerTeam: 'away' as const};
+    const session = { ...clashingSession(), organizerTeam: 'away' as const };
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Organizer Opp</span>');
-    expect(html)
-      .not
-      .toContain('Own Opp');
+    expect(html).toContain(
+      '<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Organizer Opp</span>',
+    );
+    expect(html).not.toContain('Own Opp');
   });
 
   it('words the clash chip in German for de-CH', () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH')));
 
-    expect(html)
-      .toContain('>Überschneidung im Team-Spielplan (Gast): 19:00 gegen Own Opp</span>');
+    expect(html).toContain('>Überschneidung im Team-Spielplan (Gast): 19:00 gegen Own Opp</span>');
   });
 
   it('renders the clean chip for a checked-clean date', () => {
     const session = aSession({
       organizerTeam: 'home',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
         aProposedDate({
           id: 'pd-clean',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
-          clashes: {home: [], away: []},
+          clashes: { home: [], away: [] },
         }),
       ],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain('<span class="chip chip--clean">No other games</span>');
+    expect(html).toContain('<span class="chip chip--clean">No other games</span>');
   });
 
   it('renders no clash UI at all for a date with no clash data', () => {
     const session = aSession({
       organizerTeam: 'home',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
         aProposedDate({
           id: 'pd-unchecked',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
         }),
       ],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .not
-      .toContain('date-chips');
-    expect(html)
-      .not
-      .toContain('No other games');
-    expect(html)
-      .not
-      .toContain('Not checked');
-    expect(html)
-      .not
-      .toContain('Venue empty');
+    expect(html).not.toContain('date-chips');
+    expect(html).not.toContain('No other games');
+    expect(html).not.toContain('Not checked');
+    expect(html).not.toContain('Venue empty');
   });
 
   it('never renders venue, occupancy, or organizer-schedule text', () => {
@@ -138,38 +140,28 @@ describe('OpponentPage clash chips', () => {
       organizerTeam: 'home',
       homeTeam: 'Ostermundigen',
       guestTeam: 'Thun',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
         aProposedDate({
           id: 'pd-clash',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
           venueNumber: 2,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Port', start: '2026-09-01T19:30'}]},
+          venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2026-09-01T19:30' }] },
           clashes: {
-            home: [{opponent: 'Organizer Opp', start: '2026-09-01T19:00'}],
-            away: [{opponent: 'Own Opp', start: '2026-09-01T19:00'}],
+            home: [{ opponent: 'Organizer Opp', start: '2026-09-01T19:00' }],
+            away: [{ opponent: 'Own Opp', start: '2026-09-01T19:00' }],
           },
         }),
       ],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .not
-      .toContain('Ostermundigen');
-    expect(html)
-      .not
-      .toContain('Organizer Opp');
-    expect(html)
-      .not
-      .toContain('(2)');
-    expect(html)
-      .not
-      .toContain('other matches at this venue');
-    expect(html)
-      .not
-      .toContain('Venue empty');
+    expect(html).not.toContain('Ostermundigen');
+    expect(html).not.toContain('Organizer Opp');
+    expect(html).not.toContain('(2)');
+    expect(html).not.toContain('other matches at this venue');
+    expect(html).not.toContain('Venue empty');
   });
 });
 
@@ -177,14 +169,10 @@ describe('OpponentPage date cell', () => {
   it('renders the four-part date (weekday, month and day, time, year)', () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession())));
 
-    expect(html)
-      .toContain('<span class="date-day">Tu</span>');
-    expect(html)
-      .toContain('<span class="date-num">September 1</span>');
-    expect(html)
-      .toContain('<span class="date-time">8:00 PM</span>');
-    expect(html)
-      .toContain('<span class="date-year">2026</span>');
+    expect(html).toContain('<span class="date-day">Tu</span>');
+    expect(html).toContain('<span class="date-num">September 1</span>');
+    expect(html).toContain('<span class="date-time">8:00 PM</span>');
+    expect(html).toContain('<span class="date-year">2026</span>');
   });
 });
 
@@ -192,61 +180,48 @@ describe('OpponentPage row-level labels', () => {
   it('marks a clashing row with the clash-row class, group role, and clash label', () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession())));
 
-    expect(html)
-      .toContain('class="date-row clash-row"');
-    expect(html)
-      .toContain('role="group"');
-    expect(html)
-      .toContain('aria-label="Schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('class="date-row clash-row"');
+    expect(html).toContain('role="group"');
+    expect(html).toContain('aria-label="Schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
   });
 
   it('announces a clean row as a clean group without the clash-row marker', () => {
     const session = aSession({
       organizerTeam: 'home',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
         aProposedDate({
           id: 'pd-clean',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
-          clashes: {home: [], away: []},
+          clashes: { home: [], away: [] },
         }),
       ],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain('aria-label="No other games: Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .not
-      .toContain('clash-row');
+    expect(html).toContain('aria-label="No other games: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).not.toContain('clash-row');
   });
 
   it('leaves an unchecked row unmarked with no group role', () => {
     const session = aSession({
       organizerTeam: 'home',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
         aProposedDate({
           id: 'pd-unchecked',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
         }),
       ],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain('class="date-row"');
-    expect(html)
-      .not
-      .toContain('role="group"');
-    expect(html)
-      .not
-      .toContain('aria-label="Schedule clash:');
-    expect(html)
-      .not
-      .toContain('aria-label="No other games:');
+    expect(html).toContain('class="date-row"');
+    expect(html).not.toContain('role="group"');
+    expect(html).not.toContain('aria-label="Schedule clash:');
+    expect(html).not.toContain('aria-label="No other games:');
   });
 
   it('ends an own clash without a time with "time not set", not midnight (en and de)', () => {
@@ -254,8 +229,8 @@ describe('OpponentPage row-level labels', () => {
       {
         id: 'pd-untimed',
         display: 'Tu, Sep 1, 2026, 8:00 PM',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-        ownClashes: [{opponent: 'Own Opp', start: '2026-09-01'}],
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        ownClashes: [{ opponent: 'Own Opp', start: '2026-09-01' }],
         opponentVotable: true,
         accepted: false,
         yes: 0,
@@ -263,13 +238,13 @@ describe('OpponentPage row-level labels', () => {
         ifNecessary: 0,
       },
     ];
-    const html = renderToString(OpponentPage(pageProps(clashingSession(), 'en-US', {dates})));
-    const htmlDe = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH', {dates})));
+    const html = renderToString(OpponentPage(pageProps(clashingSession(), 'en-US', { dates })));
+    const htmlDe = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH', { dates })));
 
-    expect(html)
-      .toContain('>Team schedule clash (away): vs Own Opp, time not set</span>');
-    expect(htmlDe)
-      .toContain('>Überschneidung im Team-Spielplan (Gast): gegen Own Opp, Zeit noch offen</span>');
+    expect(html).toContain('>Team schedule clash (away): vs Own Opp, time not set</span>');
+    expect(htmlDe).toContain(
+      '>Überschneidung im Team-Spielplan (Gast): gegen Own Opp, Zeit noch offen</span>',
+    );
   });
 
   it('judges the row on the opponent side only when both sides clash', () => {
@@ -277,8 +252,8 @@ describe('OpponentPage row-level labels', () => {
       {
         id: 'pd-both',
         display: 'Tu, Sep 1, 2026, 8:00 PM',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-        ownClashes: [{opponent: 'Own Opp', start: '2026-09-01T19:00'}],
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        ownClashes: [{ opponent: 'Own Opp', start: '2026-09-01T19:00' }],
         opponentVotable: true,
         accepted: false,
         yes: 0,
@@ -287,12 +262,10 @@ describe('OpponentPage row-level labels', () => {
       },
     ];
     const session = clashingSession();
-    const html = renderToString(OpponentPage(pageProps(session, 'en-US', {dates})));
+    const html = renderToString(OpponentPage(pageProps(session, 'en-US', { dates })));
 
-    expect(html.match(/chip--error/g) ?? [])
-      .toHaveLength(1);
-    expect(html)
-      .toContain('7:00 PM vs Own Opp');
+    expect(html.match(/chip--error/g) ?? []).toHaveLength(1);
+    expect(html).toContain('7:00 PM vs Own Opp');
   });
 });
 
@@ -302,38 +275,42 @@ describe('OpponentPage team tally label', () => {
       organizerTeam: 'home',
       homeTeam: 'Ostermundigen',
       guestTeam: 'Thun',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
-      proposedDates: [aProposedDate({id: 'pd-1'})],
-      votes: [aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'ap', type: 'No'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
+      proposedDates: [aProposedDate({ id: 'pd-1' })],
+      votes: [aVote({ id: 'v1', proposedDateId: 'pd-1', participantId: 'ap', type: 'No' })],
     });
 
-    expect(renderToString(OpponentPage(pageProps(session))))
-      .toContain('Votes team Thun: 0 (0/0/1)');
-    expect(renderToString(OpponentPage(pageProps(session, 'de-CH'))))
-      .toContain('Stimmen der Mannschaft Thun: 0 (0/0/1)');
+    expect(renderToString(OpponentPage(pageProps(session)))).toContain(
+      'Votes team Thun: 0 (0/0/1)',
+    );
+    expect(renderToString(OpponentPage(pageProps(session, 'de-CH')))).toContain(
+      'Stimmen der Mannschaft Thun: 0 (0/0/1)',
+    );
   });
 });
 
 describe('OpponentPage toggle accessible names', () => {
-  it('includes each row\'s date so repeated switches are distinguishable', () => {
+  it("includes each row's date so repeated switches are distinguishable", () => {
     const session = aSession({
       organizerTeam: 'home',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
-        aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
-        aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
+        aProposedDate({
+          id: 'pd-a',
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        }),
+        aProposedDate({
+          id: 'pd-b',
+          dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
+        }),
       ],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain('aria-label="Your team may vote on Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Your team may vote on Tu, Sep 8, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Accepted: Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Accepted: Tu, Sep 8, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Your team may vote on Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Your team may vote on Tu, Sep 8, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Accepted: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Accepted: Tu, Sep 8, 2026, 8:00 PM"');
   });
 });
 
@@ -343,43 +320,43 @@ describe('OpponentPage Confirmed lock', () => {
     return aSession({
       status,
       organizerTeam: 'home',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
-      proposedDates: [aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
+      proposedDates: [
+        aProposedDate({
+          id: 'pd-a',
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        }),
+      ],
     });
   }
 
   it('offers the Votable and Accepted toggles while voting', () => {
     const html = renderToString(OpponentPage(pageProps(datedSession('Voting'))));
 
-    expect(html)
-      .toContain('aria-label="Accepted: Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Your team may vote on Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Accepted: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Your team may vote on Tu, Sep 1, 2026, 8:00 PM"');
   });
 
   it('renders no Votable or Accepted toggle when Confirmed', () => {
     const html = renderToString(OpponentPage(pageProps(datedSession('Confirmed'))));
 
-    expect(html)
-      .not
-      .toContain('type="checkbox"');
+    expect(html).not.toContain('type="checkbox"');
   });
 
   // User decision: "How it works" is open while voting, closed once Confirmed.
   it('opens "How it works" while voting', () => {
     const html = renderToString(OpponentPage(pageProps(datedSession('Voting'))));
 
-    expect(html)
-      .toMatch(/<details id="opponent-workflow"[^>]* open=""/);
+    expect(html).toMatch(/<details id="opponent-workflow"[^>]* open=""/);
   });
 
   it('closes "How it works" and shows the confirmed note when Confirmed', () => {
     const html = renderToString(OpponentPage(pageProps(datedSession('Confirmed'))));
 
-    expect(html)
-      .toMatch(/<details id="opponent-workflow"[^>]*data-persist-details="postpony-workflow-opponent">/);
-    expect(html)
-      .toContain('Voting and the roster are closed.');
+    expect(html).toMatch(
+      /<details id="opponent-workflow"[^>]*data-persist-details="postpony-workflow-opponent">/,
+    );
+    expect(html).toContain('Voting and the roster are closed.');
   });
 });
 
@@ -390,7 +367,12 @@ describe('OpponentPage head', () => {
       organizerTeam: 'home',
       homeTeam: 'Ostermundigen',
       guestTeam: 'Thun',
-      proposedDates: [aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}})],
+      proposedDates: [
+        aProposedDate({
+          id: 'pd-a',
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        }),
+      ],
       ...overrides,
     });
   }
@@ -400,72 +382,96 @@ describe('OpponentPage head', () => {
   }
 
   it('makes the confirmed date the only h1, with the match-up beneath, when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({
-      status: 'Confirmed',
-      confirmedProposedDateId: 'pd-a',
-    }))));
+    const html = renderToString(
+      OpponentPage(
+        pageProps(
+          headSession({
+            status: 'Confirmed',
+            confirmedProposedDateId: 'pd-a',
+          }),
+        ),
+      ),
+    );
 
-    expect(h1s(html))
-      .toEqual(['Tu September 1 8:00 PM 2026']);
-    expect(html)
-      .toContain('<h1>Tu September 1 8:00 PM 2026</h1><p class="edit-head-matchup">Ostermundigen vs Thun</p>');
+    expect(h1s(html)).toEqual(['Tu September 1 8:00 PM 2026']);
+    expect(html).toContain(
+      '<h1>Tu September 1 8:00 PM 2026</h1><p class="edit-head-matchup">Ostermundigen vs Thun</p>',
+    );
   });
 
   it('keeps the opponent team name as the h1 while voting', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({ status: 'Voting' }))));
 
-    expect(h1s(html))
-      .toEqual(['Thun']);
+    expect(h1s(html)).toEqual(['Thun']);
   });
 
   // Ticket 27: as on the Organizer page, the confirmed date leaves the list (it is the h1);
   // the other dates are history in a closed disclosure, by date, with no sort control.
   it('lists only the other dates, closed under "Other proposed dates", when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({
-      status: 'Confirmed',
-      confirmedProposedDateId: 'pd-a',
-      proposedDates: [
-        aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
-        aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
-      ],
-    }))));
+    const html = renderToString(
+      OpponentPage(
+        pageProps(
+          headSession({
+            status: 'Confirmed',
+            confirmedProposedDateId: 'pd-a',
+            proposedDates: [
+              aProposedDate({
+                id: 'pd-a',
+                dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+              }),
+              aProposedDate({
+                id: 'pd-b',
+                dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
+              }),
+            ],
+          }),
+        ),
+      ),
+    );
 
-    expect(html)
-      .toMatch(/<details id="opponent-dates" class="[^"]*"><summary><h2>Other proposed dates<\/h2><\/summary>/);
-    expect(html)
-      .toContain('<span class="date-num">September 8</span>');
-    expect(html)
-      .not
-      .toContain('<span class="date-num">September 1</span>');
-    expect(html)
-      .not
-      .toContain('Sort by');
+    expect(html).toMatch(
+      /<details id="opponent-dates" class="[^"]*"><summary><h2>Other proposed dates<\/h2><\/summary>/,
+    );
+    expect(html).toContain('<span class="date-num">September 8</span>');
+    expect(html).not.toContain('<span class="date-num">September 1</span>');
+    expect(html).not.toContain('Sort by');
   });
 
   describe('Confirmed, as on the Organizer page (ticket 30)', () => {
     function confirmedHead(overrides: Partial<Postponement> = {}): string {
-      const html = renderToString(OpponentPage(pageProps(headSession({
-        status: 'Confirmed',
-        confirmedProposedDateId: 'pd-a',
-        venues: [aVenue()],
-        originalMatchDateTime: '2026-08-25T19:30',
-        players: [
-          aPlayer({id: 'hp', name: 'Organizer Olga', teamId: 'home'}),
-          aPlayer({id: 'ap', name: 'Alice', teamId: 'away'}),
-          aPlayer({id: 'bp', name: 'Bob', teamId: 'away'}),
-        ],
-        votes: [
-          aVote({id: 'v0', proposedDateId: 'pd-a', participantId: 'hp', type: 'No'}),
-          aVote({id: 'v1', proposedDateId: 'pd-a', participantId: 'ap', type: 'IfNecessary'}),
-        ],
-        ...overrides,
-      }))));
+      const html = renderToString(
+        OpponentPage(
+          pageProps(
+            headSession({
+              status: 'Confirmed',
+              confirmedProposedDateId: 'pd-a',
+              venues: [aVenue()],
+              originalMatchDateTime: '2026-08-25T19:30',
+              players: [
+                aPlayer({ id: 'hp', name: 'Organizer Olga', teamId: 'home' }),
+                aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' }),
+                aPlayer({ id: 'bp', name: 'Bob', teamId: 'away' }),
+              ],
+              votes: [
+                aVote({ id: 'v0', proposedDateId: 'pd-a', participantId: 'hp', type: 'No' }),
+                aVote({
+                  id: 'v1',
+                  proposedDateId: 'pd-a',
+                  participantId: 'ap',
+                  type: 'IfNecessary',
+                }),
+              ],
+              ...overrides,
+            }),
+          ),
+        ),
+      );
       return /<header id="opponent-head"[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
     }
 
-    it('orders the head: confirmed date, match-up, venue, the team\'s votes by name, meta line', () => {
-      expect(confirmedHead())
-        .toBe('<header id="opponent-head" class="edit-head opponent-head">'
+    it("orders the head: confirmed date, match-up, venue, the team's votes by name, meta line", () => {
+      expect(confirmedHead()).toBe(
+        '<header id="opponent-head" class="edit-head opponent-head">'
           + '<h1>Tu September 1 8:00 PM 2026</h1><p class="edit-head-matchup">Ostermundigen vs Thun</p>'
           + '<p class="edit-head-venue"><i aria-hidden="true">location_on</i>'
           + '<span>Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen</span></p>'
@@ -475,128 +481,154 @@ describe('OpponentPage head', () => {
           + '</ul>'
           + '<div class="edit-head-meta"><span>Originally Tu August 25 7:30 PM 2026</span>'
           + '<p class="chip" id="status-chip">Status: Confirmed</p></div>'
-          + '</header>');
+          + '</header>',
+      );
     });
 
     it('renders no venue line when the venue does not resolve', () => {
-      expect(confirmedHead({venues: []}))
-        .not
-        .toContain('edit-head-venue');
+      expect(confirmedHead({ venues: [] })).not.toContain('edit-head-venue');
     });
 
     it('renders no votes list for a team without players', () => {
-      expect(confirmedHead({players: []}))
-        .not
-        .toContain('vote-dots-list');
+      expect(confirmedHead({ players: [] })).not.toContain('vote-dots-list');
     });
 
     it('renders no votes list when the view data carries no votes for the confirmed date', () => {
-      const session = headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'});
+      const session = headSession({ status: 'Confirmed', confirmedProposedDateId: 'pd-a' });
 
-      const html = renderToString(OpponentPage(pageProps(session, 'en-US', {confirmedDateVotes: undefined})));
+      const html = renderToString(
+        OpponentPage(pageProps(session, 'en-US', { confirmedDateVotes: undefined })),
+      );
 
-      expect(html)
-        .not
-        .toContain('vote-dots-list');
+      expect(html).not.toContain('vote-dots-list');
     });
 
     it('shows the reopen count in the meta line once the postponement was reopened', () => {
-      expect(confirmedHead({reopenCount: 2}))
-        .toContain('<p class="chip" id="status-chip">Status: Confirmed</p><span class="muted">Times reopened: 2</span></div>');
+      expect(confirmedHead({ reopenCount: 2 })).toContain(
+        '<p class="chip" id="status-chip">Status: Confirmed</p><span class="muted">Times reopened: 2</span></div>',
+      );
     });
 
     it('replaces the text tally in the head; the history rows keep theirs', () => {
-      const html = renderToString(OpponentPage(pageProps(headSession({
-        status: 'Confirmed',
-        confirmedProposedDateId: 'pd-a',
-        proposedDates: [
-          aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
-          aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
-        ],
-      }))));
+      const html = renderToString(
+        OpponentPage(
+          pageProps(
+            headSession({
+              status: 'Confirmed',
+              confirmedProposedDateId: 'pd-a',
+              proposedDates: [
+                aProposedDate({
+                  id: 'pd-a',
+                  dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+                }),
+                aProposedDate({
+                  id: 'pd-b',
+                  dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
+                }),
+              ],
+            }),
+          ),
+        ),
+      );
 
-      expect(html.match(/class="team-tally"/g))
-        .toHaveLength(1);
-      expect(html.indexOf('class="team-tally"'))
-        .toBeGreaterThan(html.indexOf('id="opponent-dates"'));
+      expect(html.match(/class="team-tally"/g)).toHaveLength(1);
+      expect(html.indexOf('class="team-tally"')).toBeGreaterThan(
+        html.indexOf('id="opponent-dates"'),
+      );
     });
 
     it('shows the status once, in the head: no separate status card', () => {
-      const html = renderToString(OpponentPage(pageProps(headSession({
-        status: 'Confirmed',
-        confirmedProposedDateId: 'pd-a',
-      }))));
+      const html = renderToString(
+        OpponentPage(
+          pageProps(
+            headSession({
+              status: 'Confirmed',
+              confirmedProposedDateId: 'pd-a',
+            }),
+          ),
+        ),
+      );
 
-      expect(html.match(/id="status-chip"/g))
-        .toHaveLength(1);
-      expect(html)
-        .not
-        .toContain('<div class="side-block">');
+      expect(html.match(/id="status-chip"/g)).toHaveLength(1);
+      expect(html).not.toContain('<div class="side-block">');
     });
   });
 
   it('keeps the status card under "How it works" while voting', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({ status: 'Voting' }))));
 
-    expect(html)
-      .toContain('<div class="side-block"><p class="chip" id="status-chip">Status: Voting</p></div>');
+    expect(html).toContain(
+      '<div class="side-block"><p class="chip" id="status-chip">Status: Voting</p></div>',
+    );
   });
 
   it('renders no date list when the confirmed date is the only one', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({
-      status: 'Confirmed',
-      confirmedProposedDateId: 'pd-a',
-    }))));
+    const html = renderToString(
+      OpponentPage(
+        pageProps(
+          headSession({
+            status: 'Confirmed',
+            confirmedProposedDateId: 'pd-a',
+          }),
+        ),
+      ),
+    );
 
-    expect(html)
-      .not
-      .toContain('id="opponent-dates"');
+    expect(html).not.toContain('id="opponent-dates"');
   });
 
   // User decision (ticket 30): the Organizer page's surface and section styles, in Voting and Confirmed.
-  it.each(['Voting', 'Confirmed'] as const)('sits on the Organizer page\'s surface and column in %s', (status) => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status, confirmedProposedDateId: 'pd-a'}))));
+  it.each(['Voting', 'Confirmed'] as const)(
+    "sits on the Organizer page's surface and column in %s",
+    (status) => {
+      const html = renderToString(
+        OpponentPage(pageProps(headSession({ status, confirmedProposedDateId: 'pd-a' }))),
+      );
 
-    expect(html)
-      .toMatch(/<div class="organizer-page">(<header|<span) id="opponent-head"/);
-    expect(html)
-      .toContain('<div id="opponent-view" class="edit-grid opponent-grid">');
-  });
+      expect(html).toMatch(/<div class="organizer-page">(<header|<span) id="opponent-head"/);
+      expect(html).toContain('<div id="opponent-view" class="edit-grid opponent-grid">');
+    },
+  );
 
-  it('gives the roster the Organizer page\'s section heading style while voting', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+  it("gives the roster the Organizer page's section heading style while voting", () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({ status: 'Voting' }))));
 
-    expect(html)
-      .toContain('<section id="opponent-roster" class="edit-section"><h2>Your team roster</h2>');
+    expect(html).toContain(
+      '<section id="opponent-roster" class="edit-section"><h2>Your team roster</h2>',
+    );
   });
 
   it('keeps the full date list under "Proposed dates" while voting, with the Organizer page\'s section style', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({ status: 'Voting' }))));
 
-    expect(html)
-      .toContain('<section id="opponent-dates" class="edit-section dates-list"><h2>Proposed dates</h2>');
-    expect(html)
-      .toContain('<span class="date-num">September 1</span>');
+    expect(html).toContain(
+      '<section id="opponent-dates" class="edit-section dates-list"><h2>Proposed dates</h2>',
+    );
+    expect(html).toContain('<span class="date-num">September 1</span>');
   });
 
   it('titles the document "Opponent captain" when no title is given', () => {
-    const props = pageProps(headSession({status: 'Voting'}));
+    const props = pageProps(headSession({ status: 'Voting' }));
     delete props.title;
 
     const html = renderToString(OpponentPage(props));
 
-    expect(html)
-      .toContain('<title>Opponent captain');
+    expect(html).toContain('<title>Opponent captain');
   });
 
   it('falls back to the opponent team name when the confirmed date is missing', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({
-      status: 'Confirmed',
-      confirmedProposedDateId: 'gone',
-    }))));
+    const html = renderToString(
+      OpponentPage(
+        pageProps(
+          headSession({
+            status: 'Confirmed',
+            confirmedProposedDateId: 'gone',
+          }),
+        ),
+      ),
+    );
 
-    expect(h1s(html))
-      .toEqual(['Thun']);
+    expect(h1s(html)).toEqual(['Thun']);
   });
 });
 
@@ -606,19 +638,16 @@ describe('OpponentPage roster', () => {
       status,
       organizerTeam: 'home',
       guestTeam: 'Thun',
-      players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' })],
     });
   }
 
   it('offers Remove per player and the add-player form while the roster is open', () => {
     const html = renderToString(OpponentPage(pageProps(rosterSession('Voting'))));
 
-    expect(html)
-      .toContain('aria-label="Remove Alice"');
-    expect(html)
-      .toContain('<label for="playerName">New player name</label>');
+    expect(html).toContain('aria-label="Remove Alice"');
+    expect(html).toContain('<label for="playerName">New player name</label>');
   });
-
 });
 
 // User decision (ticket 30): the confirmed head names the team's votes, so Confirmed has no roster section.
@@ -628,110 +657,105 @@ describe('OpponentPage Confirmed view', () => {
       confirmedProposedDateId: 'pd-a',
       organizerTeam: 'home',
       guestTeam: 'Thun',
-      players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' })],
       proposedDates: [
-        aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}}),
-        aProposedDate({id: 'pd-b', dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'}}),
+        aProposedDate({
+          id: 'pd-a',
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        }),
+        aProposedDate({
+          id: 'pd-b',
+          dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
+        }),
       ],
       ...overrides,
     });
   }
 
   function viewOf(session: Postponement): string {
-    const html = renderToString(OpponentPage(pageProps(session, 'en-US', {opponentCaptainPassword: 'captain-pw'})));
+    const html = renderToString(
+      OpponentPage(pageProps(session, 'en-US', { opponentCaptainPassword: 'captain-pw' })),
+    );
     return html.slice(html.indexOf('<div id="opponent-view"'));
   }
 
   it('renders no roster section and no player controls', () => {
     const view = viewOf(confirmedSession());
 
-    expect(view)
-      .not
-      .toContain('opponent-roster');
-    expect(view)
-      .not
-      .toContain('Your team roster');
-    expect(view)
-      .not
-      .toContain('Remove');
-    expect(view)
-      .not
-      .toContain('name="playerName"');
+    expect(view).not.toContain('opponent-roster');
+    expect(view).not.toContain('Your team roster');
+    expect(view).not.toContain('Remove');
+    expect(view).not.toContain('name="playerName"');
   });
 
   it('keeps the team\'s invite link, with its copy button, under "Sharing links" in the Organizer page\'s markup', () => {
     const href = `${BASE_URL}/join/test-session/away?token=away-player-pw`;
 
-    expect(viewOf(confirmedSession()))
-      .toContain('<section class="edit-section"><h2>Sharing links</h2><div class="invite" hx-boost="false">'
+    expect(viewOf(confirmedSession())).toContain(
+      '<section class="edit-section"><h2>Sharing links</h2><div class="invite" hx-boost="false">'
         + `<span><a href="${href}">My team invitation link (Thun)</a>`
         + `<button class="copy-btn" data-copy="${href}" data-copied-label="Copied to clipboard" `
         + 'aria-label="Copy to clipboard · My team invitation link (Thun)" type="button">'
-        + '<i aria-hidden="true">content_copy</i></button></span></div></section>');
+        + '<i aria-hidden="true">content_copy</i></button></span></div></section>',
+    );
   });
 
-  it('leads the view with the calendar export, the page\'s only filled button', () => {
-    const html = renderToString(OpponentPage(pageProps(confirmedSession(), 'en-US', {opponentCaptainPassword: 'captain-pw'})));
+  it("leads the view with the calendar export, the page's only filled button", () => {
+    const html = renderToString(
+      OpponentPage(
+        pageProps(confirmedSession(), 'en-US', { opponentCaptainPassword: 'captain-pw' }),
+      ),
+    );
 
-    expect(html)
-      .toContain('<div id="opponent-view" class="edit-grid opponent-grid"><div class="row wrap confirmed-actions">'
+    expect(html).toContain(
+      '<div id="opponent-view" class="edit-grid opponent-grid"><div class="row wrap confirmed-actions">'
         + `<a class="button" href="${BASE_URL}/opponent/test-session/calendar.ics?opponentCaptainPassword=captain-pw" `
         + 'hx-boost="false" data-no-spinner="true">Export as calendar (.ics)</a></div>'
-        + '<section class="edit-section"><h2>Sharing links</h2>');
-    expect(html.match(/class="button"/g))
-      .toHaveLength(1);
+        + '<section class="edit-section"><h2>Sharing links</h2>',
+    );
+    expect(html.match(/class="button"/g)).toHaveLength(1);
     // Under "How it works".
-    expect(html.indexOf('calendar.ics'))
-      .toBeGreaterThan(html.indexOf('id="opponent-workflow"'));
+    expect(html.indexOf('calendar.ics')).toBeGreaterThan(html.indexOf('id="opponent-workflow"'));
   });
 
   // As on the Organizer page: a file without its event is not offered.
   it('offers no calendar export when the confirmed date is hidden', () => {
-    const view = viewOf(confirmedSession({
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-a',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-          votable: false,
-        }),
-      ],
-    }));
+    const view = viewOf(
+      confirmedSession({
+        proposedDates: [
+          aProposedDate({
+            id: 'pd-a',
+            dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+            votable: false,
+          }),
+        ],
+      }),
+    );
 
-    expect(view)
-      .not
-      .toContain('calendar.ics');
-    expect(view)
-      .toContain('Sharing links');
+    expect(view).not.toContain('calendar.ics');
+    expect(view).toContain('Sharing links');
   });
 
   it('links no calendar export while voting', () => {
-    expect(viewOf(confirmedSession({status: 'Voting'})))
-      .not
-      .toContain('calendar.ics');
+    expect(viewOf(confirmedSession({ status: 'Voting' }))).not.toContain('calendar.ics');
   });
 });
 
 describe('OpponentPage team invitation link', () => {
-  it('renders the opponent team\'s join link with its player token and own-team label', () => {
+  it("renders the opponent team's join link with its player token and own-team label", () => {
     const session = aSession({
       organizerTeam: 'home',
       homeTeam: 'Ostermundigen',
       guestTeam: 'Thun',
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain(`href="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
-    expect(html)
-      .toContain('My team invitation link (Thun)');
-    expect(html)
-      .toContain(`data-copy="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
-    expect(html)
-      .toContain('aria-label="Copy to clipboard"');
-    expect(html)
-      .not
-      .toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
+    expect(html).toContain(`href="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
+    expect(html).toContain('My team invitation link (Thun)');
+    expect(html).toContain(`data-copy="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
+    expect(html).toContain('aria-label="Copy to clipboard"');
+    expect(html).not.toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
   });
 
   it('points at the home side when the organizer sits on the away side', () => {
@@ -742,22 +766,18 @@ describe('OpponentPage team invitation link', () => {
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
-    expect(html)
-      .toContain('My team invitation link (Ostermundigen)');
+    expect(html).toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
+    expect(html).toContain('My team invitation link (Ostermundigen)');
   });
 
   it('renders the plain label when the opponent side has no team name', () => {
-    const session = aSession({organizerTeam: 'home'});
+    const session = aSession({ organizerTeam: 'home' });
     session.homeTeam = '';
     session.guestTeam = '';
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain(`href="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
-    expect(html)
-      .toContain('>My team invitation link</a>');
+    expect(html).toContain(`href="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
+    expect(html).toContain('>My team invitation link</a>');
   });
 });
 
@@ -765,36 +785,36 @@ describe('OpponentPage sort control', () => {
   const sortDates = [
     aProposedDate({
       id: 'pd-a',
-      dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+      dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
       votable: true,
     }),
     aProposedDate({
       id: 'pd-b',
-      dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+      dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
       votable: true,
     }),
     aProposedDate({
       id: 'pd-c',
-      dateTimeRange: {start: '2026-09-15T20:00', end: '2026-09-15T22:00'},
+      dateTimeRange: { start: '2026-09-15T20:00', end: '2026-09-15T22:00' },
       votable: true,
     }),
     aProposedDate({
       id: 'pd-d',
-      dateTimeRange: {start: '2026-09-22T20:00', end: '2026-09-22T22:00'},
+      dateTimeRange: { start: '2026-09-22T20:00', end: '2026-09-22T22:00' },
       votable: true,
     }),
   ];
   // Opponent-side availability: pd-a=1, pd-b=2, pd-c=2 (yes + if-necessary), pd-d=0.
   const sortVotes = [
-    aVote({proposedDateId: 'pd-a', participantId: 'ap1', type: 'Yes'}),
-    aVote({proposedDateId: 'pd-b', participantId: 'ap1', type: 'Yes'}),
-    aVote({proposedDateId: 'pd-b', participantId: 'ap2', type: 'Yes'}),
-    aVote({proposedDateId: 'pd-c', participantId: 'ap1', type: 'Yes'}),
-    aVote({proposedDateId: 'pd-c', participantId: 'ap2', type: 'IfNecessary'}),
+    aVote({ proposedDateId: 'pd-a', participantId: 'ap1', type: 'Yes' }),
+    aVote({ proposedDateId: 'pd-b', participantId: 'ap1', type: 'Yes' }),
+    aVote({ proposedDateId: 'pd-b', participantId: 'ap2', type: 'Yes' }),
+    aVote({ proposedDateId: 'pd-c', participantId: 'ap1', type: 'Yes' }),
+    aVote({ proposedDateId: 'pd-c', participantId: 'ap2', type: 'IfNecessary' }),
   ];
   const session = aSession({
     organizerTeam: 'home',
-    players: [aPlayer({id: 'ap1', teamId: 'away'}), aPlayer({id: 'ap2', teamId: 'away'})],
+    players: [aPlayer({ id: 'ap1', teamId: 'away' }), aPlayer({ id: 'ap2', teamId: 'away' })],
     proposedDates: sortDates,
     votes: sortVotes,
   });
@@ -802,138 +822,104 @@ describe('OpponentPage sort control', () => {
   it('renders the Date/Availability radiogroup that requests the opponent view', () => {
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .toContain('class="sort-control" role="radiogroup" aria-label="Sort by"');
-    expect(html)
-      .toContain('name="sort" value="date" checked');
-    expect(html)
-      .toContain('name="sort" value="availability"');
-    expect(html)
-      .toContain('hx-get="/opponent/test-session"');
-    expect(html)
-      .toContain('hx-target="#opponent-view"');
-    expect(html)
-      .toContain('hx-push-url="true"');
+    expect(html).toContain('class="sort-control" role="radiogroup" aria-label="Sort by"');
+    expect(html).toContain('name="sort" value="date" checked');
+    expect(html).toContain('name="sort" value="availability"');
+    expect(html).toContain('hx-get="/opponent/test-session"');
+    expect(html).toContain('hx-target="#opponent-view"');
+    expect(html).toContain('hx-push-url="true"');
   });
 
   it('groups by the opponent team availability bands when sorted by availability', () => {
-    const html = renderToString(OpponentPage(pageProps(session, 'en-US', {sort: 'availability'})));
+    const html = renderToString(
+      OpponentPage(pageProps(session, 'en-US', { sort: 'availability' })),
+    );
 
-    expect(html)
-      .toContain('<span>Reduced strength (2)</span>');
-    expect(html)
-      .toContain('<span>Not playable (2)</span>');
+    expect(html).toContain('<span>Reduced strength (2)</span>');
+    expect(html).toContain('<span>Not playable (2)</span>');
     // The rendered bands explain themselves in tooltips on the shared heading.
     for (const [kind, tooltip] of [
       ['reducedStrength', 'Below full strength, but enough to play short-handed (2 players).'],
       ['notPlayable', 'Not enough available players, or a date you closed.'],
-    ] as const)
-    {
-      expect(html)
-        .toContain(`id="rail-group-${kind}-tooltip"`);
-      expect(html)
-        .toContain(`aria-describedby="rail-group-${kind}-tooltip"`);
-      expect(html)
-        .toContain(tooltip);
+    ] as const) {
+      expect(html).toContain(`id="rail-group-${kind}-tooltip"`);
+      expect(html).toContain(`aria-describedby="rail-group-${kind}-tooltip"`);
+      expect(html).toContain(tooltip);
     }
     // No band without dates is rendered; the availability sort never shows ISO weeks.
-    expect(html)
-      .not
-      .toContain('Full strength (');
-    expect(html)
-      .not
-      .toContain('>Week ');
+    expect(html).not.toContain('Full strength (');
+    expect(html).not.toContain('>Week ');
 
     // Within "Reduced strength" Sep 8 precedes Sep 15; not playable follows.
     const sep8 = html.indexOf('>September 8<');
     const sep15 = html.indexOf('>September 15<');
     const sep1 = html.indexOf('>September 1<');
     const sep22 = html.indexOf('>September 22<');
-    expect(sep8)
-      .toBeGreaterThan(-1);
-    expect(sep8)
-      .toBeLessThan(sep15);
-    expect(sep15)
-      .toBeLessThan(sep1);
-    expect(sep1)
-      .toBeLessThan(sep22);
+    expect(sep8).toBeGreaterThan(-1);
+    expect(sep8).toBeLessThan(sep15);
+    expect(sep15).toBeLessThan(sep1);
+    expect(sep1).toBeLessThan(sep22);
   });
 
   it('shows the match-format range in both reduced-strength help texts', () => {
     const customSession: Postponement = {
       ...session,
-      matchFormat: {name: 'Custom', minPlayers: 2, maxPlayers: 5},
+      matchFormat: { name: 'Custom', minPlayers: 2, maxPlayers: 5 },
     };
-    const html = renderToString(OpponentPage(pageProps(customSession, 'en-US', {sort: 'availability'})));
+    const html = renderToString(
+      OpponentPage(pageProps(customSession, 'en-US', { sort: 'availability' })),
+    );
 
-    expect(html)
-      .toContain('reduced strength (2-4 players)');
-    expect(html)
-      .toContain('short-handed (2-4 players).');
+    expect(html).toContain('reduced strength (2-4 players)');
+    expect(html).toContain('short-handed (2-4 players).');
   });
 
   it('restores ISO-week grouping when sorted by date', () => {
-    const html = renderToString(OpponentPage(pageProps(session, 'en-US', {sort: 'date'})));
+    const html = renderToString(OpponentPage(pageProps(session, 'en-US', { sort: 'date' })));
 
-    expect(html)
-      .toContain('Week 36');
-    expect(html)
-      .toContain('Week 37');
-    expect(html)
-      .toContain('Week 38');
-    expect(html)
-      .toContain('Week 39');
-    expect(html)
-      .not
-      .toContain('Not playable (');
+    expect(html).toContain('Week 36');
+    expect(html).toContain('Week 37');
+    expect(html).toContain('Week 38');
+    expect(html).toContain('Week 39');
+    expect(html).not.toContain('Not playable (');
     // Week heads are plain headings: no band tooltip, nothing keyboard-focusable.
-    expect(html)
-      .not
-      .toContain('rail-group-');
-    expect(html)
-      .not
-      .toContain('tabindex');
+    expect(html).not.toContain('rail-group-');
+    expect(html).not.toContain('tabindex');
   });
 
   it('drives the availability bands from the opponent team when the organizer is away', () => {
     const awaySession = aSession({
       organizerTeam: 'away',
-      players: [aPlayer({id: 'hp1', teamId: 'home'}), aPlayer({id: 'hp2', teamId: 'home'})],
+      players: [aPlayer({ id: 'hp1', teamId: 'home' }), aPlayer({ id: 'hp2', teamId: 'home' })],
       proposedDates: sortDates,
-      votes: [aVote({proposedDateId: 'pd-a', participantId: 'hp1', type: 'Yes'})],
+      votes: [aVote({ proposedDateId: 'pd-a', participantId: 'hp1', type: 'Yes' })],
     });
-    const html = renderToString(OpponentPage(pageProps(awaySession, 'en-US', {sort: 'availability'})));
+    const html = renderToString(
+      OpponentPage(pageProps(awaySession, 'en-US', { sort: 'availability' })),
+    );
 
-    expect(html)
-      .toContain('<span>Not playable (4)</span>');
-    expect(html)
-      .not
-      .toContain('<span>Reduced strength (');
+    expect(html).toContain('<span>Not playable (4)</span>');
+    expect(html).not.toContain('<span>Reduced strength (');
     // Only pd-a has home availability, so it leads the list.
-    expect(html.indexOf('>September 1<'))
-      .toBeLessThan(html.indexOf('>September 8<'));
+    expect(html.indexOf('>September 1<')).toBeLessThan(html.indexOf('>September 8<'));
   });
 
   it('hides the sort control when only one date exists', () => {
     const single = aSession({
       organizerTeam: 'home',
-      proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+      proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
     });
     const html = renderToString(OpponentPage(pageProps(single)));
 
-    expect(html)
-      .not
-      .toContain('sort-control');
-    expect(html)
-      .not
-      .toContain('role="radiogroup"');
+    expect(html).not.toContain('sort-control');
+    expect(html).not.toContain('role="radiogroup"');
   });
 });
 
 describe('OpponentPage schedule re-check', () => {
   const identities = {
-    home: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732195'},
-    away: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193'},
+    home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+    away: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
   };
 
   function checkableSession(): Postponement {
@@ -941,13 +927,13 @@ describe('OpponentPage schedule re-check', () => {
       organizerTeam: 'home',
       homeTeamIdentity: identities.home,
       guestTeamIdentity: identities.away,
-      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      players: [aPlayer({ id: 'ap', teamId: 'away' })],
       proposedDates: [
         aProposedDate({
           id: 'pd-1',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
-          clashes: {home: [], away: []},
+          clashes: { home: [], away: [] },
         }),
       ],
     });
@@ -956,16 +942,13 @@ describe('OpponentPage schedule re-check', () => {
   it('renders the re-check button when the opponent side has a team identity', () => {
     const html = renderToString(OpponentPage(pageProps(checkableSession())));
 
-    expect(html)
-      .toContain('/opponent/test-session/refresh-clashes');
-    expect(html)
-      .toContain('Refresh schedule check');
-    expect(html)
-      .toContain('aria-describedby="opponent-refresh-clash-tooltip"');
-    expect(html)
-      .toContain('<span class="tooltip" role="tooltip" id="opponent-refresh-clash-tooltip">');
-    expect(html)
-      .toContain('click-tt.ch schedules for clashes with these dates.');
+    expect(html).toContain('/opponent/test-session/refresh-clashes');
+    expect(html).toContain('Refresh schedule check');
+    expect(html).toContain('aria-describedby="opponent-refresh-clash-tooltip"');
+    expect(html).toContain(
+      '<span class="tooltip" role="tooltip" id="opponent-refresh-clash-tooltip">',
+    );
+    expect(html).toContain('click-tt.ch schedules for clashes with these dates.');
   });
 
   it('offers no re-check button when the opponent side has no team identity', () => {
@@ -973,12 +956,8 @@ describe('OpponentPage schedule re-check', () => {
     delete session.guestTeamIdentity;
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .not
-      .toContain('refresh-clashes');
-    expect(html)
-      .not
-      .toContain('Refresh schedule check');
+    expect(html).not.toContain('refresh-clashes');
+    expect(html).not.toContain('Refresh schedule check');
   });
 
   it('offers no re-check button when no dates exist', () => {
@@ -986,27 +965,27 @@ describe('OpponentPage schedule re-check', () => {
     session.proposedDates = [];
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .not
-      .toContain('refresh-clashes');
+    expect(html).not.toContain('refresh-clashes');
   });
 
   // Ticket 27: a Confirmed Postponement no longer changes, so a re-check has nothing to inform.
   it('offers no re-check button when Confirmed', () => {
-    const session = {...checkableSession(), status: 'Confirmed' as const, confirmedProposedDateId: 'pd-1'};
+    const session = {
+      ...checkableSession(),
+      status: 'Confirmed' as const,
+      confirmedProposedDateId: 'pd-1',
+    };
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html)
-      .not
-      .toContain('refresh-clashes');
+    expect(html).not.toContain('refresh-clashes');
   });
 
   it('renders the refresh-failed warning when the re-check failed on a previous snapshot', () => {
-    const html = renderToString(OpponentPage(pageProps(checkableSession(), 'en-US', {refreshError: true})));
+    const html = renderToString(
+      OpponentPage(pageProps(checkableSession(), 'en-US', { refreshError: true })),
+    );
 
-    expect(html)
-      .toContain('role="alert"');
-    expect(html)
-      .toContain('showing the previous results');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('showing the previous results');
   });
 });

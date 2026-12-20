@@ -3,142 +3,114 @@ import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
 import { waitForIdle } from './wait-for-idle';
 
-const confirmEligibilityMessage = 'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
+const confirmEligibilityMessage =
+  'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
 
 test.describe('Postponement Editing', () => {
   // A fresh Draft per test; tests read the sharing links (`readSession`) once they have added a date.
-  test.beforeEach(async ({page}) => {
+  test.beforeEach(async ({ page }) => {
     await EditPage.createSession(page);
   });
 
-  test('refuses a bare edit URL without the organizer password', async ({page}) => {
+  test('refuses a bare edit URL without the organizer password', async ({ page }) => {
     const id = new URL(page.url()).pathname.split('/')[2] ?? '';
     const response = await page.goto(`/edit/${id}`);
 
-    expect(response?.status())
-      .toBe(403);
-    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
-      .toBeVisible();
-    await expect(page.getByRole('alert'))
-      .toContainText('Invalid organizer password');
+    expect(response?.status()).toBe(403);
+    await expect(page.getByRole('heading', { name: 'Error', level: 1 })).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Invalid organizer password');
   });
 
-  test('should add players to the home team', async ({page}) => {
+  test('should add players to the home team', async ({ page }) => {
     const editPage = new EditPage(page);
     // Players are listed once a Proposed Date exists.
     await editPage.addProposedDate('2027-01-14T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
     await editPage.addPlayer('John Doe');
 
     // The shared visually-hidden status element announces the short outcome.
-    await expect(editPage.clipboardStatus)
-      .toHaveText('Player added');
+    await expect(editPage.clipboardStatus).toHaveText('Player added');
 
     // Verify player is in the list
-    await expect(editPage.playerItem('John Doe'))
-      .toBeVisible();
+    await expect(editPage.playerItem('John Doe')).toBeVisible();
 
     // Add another player
     await editPage.addPlayer('Jane Smith');
-    await expect(editPage.playerItem('Jane Smith'))
-      .toBeVisible();
+    await expect(editPage.playerItem('Jane Smith')).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should add proposed postponement dates', async ({page}) => {
+  test('should add proposed postponement dates', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-14T20:00');
 
     // The shared visually-hidden status element announces the short outcome.
-    await expect(editPage.clipboardStatus)
-      .toHaveText('Proposed date added');
+    await expect(editPage.clipboardStatus).toHaveText('Proposed date added');
 
     // Verify the proposed date is in the rail
-    await expect(editPage.proposedDateList)
-      .toContainText('2027');
+    await expect(editPage.proposedDateList).toContainText('2027');
 
     // Add another proposed date
     await editPage.addProposedDate('2027-01-21T18:30');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(2);
+    await expect(editPage.proposedDateRows).toHaveCount(2);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('should render proposed dates chronologically on the edit and vote pages regardless of the order they were added', async ({
-                                                                                                                                   page,
-
-                                                                                                                                 }) => {
-    const {session} = await EditPage.createSession(page, [
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, [
       '2027-01-21T18:30',
       '2027-01-14T20:00',
     ]);
     const editPage = new EditPage(page);
 
-    await expect(editPage.proposedDateDisplays())
-      .resolves
-      .toEqual([
-        expect.stringContaining('January 14 2027'),
-        expect.stringContaining('January 21 2027'),
-      ]);
+    await expect(editPage.proposedDateDisplays()).resolves.toEqual([
+      expect.stringContaining('January 14 2027'),
+      expect.stringContaining('January 21 2027'),
+    ]);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
-    await expect(joinPage.voteForm.locator('.vote-radio-group')
-      .nth(0))
-      .toContainText('January 14');
-    await expect(joinPage.voteForm.locator('.vote-radio-group')
-      .nth(1))
-      .toContainText('January 21');
+    await expect(joinPage.voteForm.locator('.vote-radio-group').nth(0)).toContainText('January 14');
+    await expect(joinPage.voteForm.locator('.vote-radio-group').nth(1)).toContainText('January 21');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should group proposed dates into one week header per ISO week', async ({page}) => {
+  test('should group proposed dates into one week header per ISO week', async ({ page }) => {
     // 2027-01-14 (ISO week 2) and 2027-01-21 (ISO week 3) fall in two weeks.
-    await EditPage.createSession(page, [
-      '2027-01-14T20:00',
-      '2027-01-21T18:30',
-    ]);
+    await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
     const editPage = new EditPage(page);
 
-    await expect(editPage.weekHeads)
-      .toHaveCount(2);
-    await expect(editPage.weekHeads.nth(0))
-      .toContainText('Week 2');
-    await expect(editPage.weekHeads.nth(1))
-      .toContainText('Week 3');
+    await expect(editPage.weekHeads).toHaveCount(2);
+    await expect(editPage.weekHeads.nth(0)).toContainText('Week 2');
+    await expect(editPage.weekHeads.nth(1)).toContainText('Week 3');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should show vote dots on the edit page', async ({page}) => {
+  test('should show vote dots on the edit page', async ({ page }) => {
     const editPage = new EditPage(page);
     // Add proposed dates
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added'}))
-      .toBeVisible();
+    await expect(
+      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
+    ).toBeVisible();
 
     await editPage.addProposedDate('2027-01-26T18:30');
-    await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added'}))
-      .toBeVisible();
+    await expect(
+      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
+    ).toBeVisible();
 
     const editUrl = page.url();
 
     // Join as Alice and vote
     const session = await editPage.readSession();
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
     await joinPage.castVote(0, 'Yes');
     await joinPage.castVote(1, 'IfNecessary');
@@ -148,97 +120,75 @@ test.describe('Postponement Editing', () => {
 
     // Roster: 3 scraped organizer-team players + Alice = 4. Alice votes on
     // both dates, so each reads 1 of 4 voted.
-    await expect(editPage.voteDotCount(0))
-      .toHaveText('1/4 voted');
-    await expect(editPage.ownTeamVotesSummary(0))
-      .toContainText('1 yes, 0 if necessary, 0 no');
+    await expect(editPage.voteDotCount(0)).toHaveText('1/4 voted');
+    await expect(editPage.ownTeamVotesSummary(0)).toContainText('1 yes, 0 if necessary, 0 no');
 
-    await expect(editPage.voteDotCount(1))
-      .toHaveText('1/4 voted');
-    await expect(editPage.ownTeamVotesSummary(1))
-      .toContainText('0 yes, 1 if necessary, 0 no');
+    await expect(editPage.voteDotCount(1)).toHaveText('1/4 voted');
+    await expect(editPage.ownTeamVotesSummary(1)).toContainText('0 yes, 1 if necessary, 0 no');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
     await waitForIdle(page);
-    await expect(page)
-      .toHaveScreenshot('edit-with-votes.png', {fullPage: true});
+    await expect(page).toHaveScreenshot('edit-with-votes.png', { fullPage: true });
   });
 
-  test('should show an empty vote as unvoted dots and a 0/M count', async ({page}) => {
+  test('should show an empty vote as unvoted dots and a 0/M count', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
     // No player has voted: all dots are unvoted and the count is 0 of the
     // 3 scraped organizer-team players.
-    await expect(editPage.voteDotCount(0))
-      .toHaveText('0/3 voted');
-    await expect(editPage.ownTeamVotesSummary(0))
-      .toContainText('0 yes, 0 if necessary, 0 no');
+    await expect(editPage.voteDotCount(0)).toHaveText('0/3 voted');
+    await expect(editPage.ownTeamVotesSummary(0)).toContainText('0 yes, 0 if necessary, 0 no');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should toggle voting visibility on proposed dates', async ({page}) => {
+  test('should toggle voting visibility on proposed dates', async ({ page }) => {
     const editPage = new EditPage(page);
     // Add a proposed date
     await editPage.addProposedDate('2027-01-14T20:00');
-    await expect(page.locator('#proposed-dates-management .date-row'))
-      .toHaveCount(1);
+    await expect(page.locator('#proposed-dates-management .date-row')).toHaveCount(1);
 
     // Dates are votable by both teams out of the box.
-    await expect(editPage.hideButton(0))
-      .toBeVisible();
+    await expect(editPage.hideButton(0)).toBeVisible();
 
     // Hide it. Waiting on the status announcement guarantees the HTMX
     // re-render has landed before the next toggle.
     await editPage.toggleVotable(0);
-    await expect(editPage.clipboardStatus)
-      .toHaveText('Date hidden');
-    await expect(editPage.showButton(0))
-      .toBeVisible();
+    await expect(editPage.clipboardStatus).toHaveText('Date hidden');
+    await expect(editPage.showButton(0)).toBeVisible();
 
     // Show it again.
     await editPage.toggleVotable(0);
-    await expect(editPage.clipboardStatus)
-      .toHaveText('Date shown');
-    await expect(editPage.hideButton(0))
-      .toBeVisible();
+    await expect(editPage.clipboardStatus).toHaveText('Date shown');
+    await expect(editPage.hideButton(0)).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should show own-team per-player votes and the N/M voted count in the edit view', async ({page}) => {
+  test('should show own-team per-player votes and the N/M voted count in the edit view', async ({
+    page,
+  }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
     await editPage.addProposedDate('2027-01-26T18:30');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(2);
+    await expect(editPage.proposedDateRows).toHaveCount(2);
 
     // Roster: two home players; Jane Smith never joins.
     await editPage.addPlayer('John Doe');
-    await expect(editPage.clipboardStatus)
-      .toHaveText('Player added');
-    await expect(editPage.playerItem('John Doe'))
-      .toBeVisible();
+    await expect(editPage.clipboardStatus).toHaveText('Player added');
+    await expect(editPage.playerItem('John Doe')).toBeVisible();
     await editPage.addPlayer('Jane Smith');
-    await expect(editPage.clipboardStatus)
-      .toHaveText('Player added');
-    await expect(editPage.playerItem('Jane Smith'))
-      .toBeVisible();
+    await expect(editPage.clipboardStatus).toHaveText('Player added');
+    await expect(editPage.playerItem('Jane Smith')).toBeVisible();
 
     const editUrl = page.url();
 
     // An organizer-team member votes via the own-team link.
     const session = await editPage.readSession();
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('John Doe');
     await joinPage.castVote(0, 'Yes');
     await joinPage.castVote(1, 'No');
@@ -247,41 +197,32 @@ test.describe('Postponement Editing', () => {
 
     // Roster: 3 scraped players + John Doe + Jane Smith = 5. Only John Doe
     // votes, so every date reports 1 of 5 voted.
-    await expect(editPage.voteDotCount(0))
-      .toHaveText('1/5 voted');
+    await expect(editPage.voteDotCount(0)).toHaveText('1/5 voted');
     // John Doe's Yes on date 1; the other four players have no vote.
-    await expect(editPage.ownTeamVotesSummary(0))
-      .toContainText('1 yes, 0 if necessary, 0 no');
-    await editPage.ownTeamVotesSummary(0)
-      .click();
-    await expect(editPage.ownTeamVoteItems(0)
-      .filter({hasText: 'John Doe'}))
-      .toHaveText('John Doe Yes');
-    await expect(editPage.ownTeamVoteItems(0)
-      .filter({hasText: 'No vote'}))
-      .toHaveCount(4);
+    await expect(editPage.ownTeamVotesSummary(0)).toContainText('1 yes, 0 if necessary, 0 no');
+    await editPage.ownTeamVotesSummary(0).click();
+    await expect(editPage.ownTeamVoteItems(0).filter({ hasText: 'John Doe' })).toHaveText(
+      'John Doe Yes',
+    );
+    await expect(editPage.ownTeamVoteItems(0).filter({ hasText: 'No vote' })).toHaveCount(4);
 
-    await expect(editPage.voteDotCount(1))
-      .toHaveText('1/5 voted');
-    await editPage.ownTeamVotesSummary(1)
-      .click();
-    await expect(editPage.ownTeamVoteItems(1)
-      .filter({hasText: 'John Doe'}))
-      .toHaveText('John Doe No');
+    await expect(editPage.voteDotCount(1)).toHaveText('1/5 voted');
+    await editPage.ownTeamVotesSummary(1).click();
+    await expect(editPage.ownTeamVoteItems(1).filter({ hasText: 'John Doe' })).toHaveText(
+      'John Doe No',
+    );
     // Jane Smith never voted anywhere.
-    await expect(editPage.ownTeamVoteItems(1)
-      .filter({hasText: 'Jane Smith'}))
-      .toHaveText('Jane Smith No vote (not joined)');
+    await expect(editPage.ownTeamVoteItems(1).filter({ hasText: 'Jane Smith' })).toHaveText(
+      'Jane Smith No vote (not joined)',
+    );
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('should rank dates into the four match-format groups and keep the sort across a mutation', async ({
-                                                                                                           page,
-
-                                                                                                         }) => {
-    const {session} = await EditPage.createSession(page, [
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, [
       '2027-01-11T20:00',
       '2027-01-18T20:00',
       '2027-01-26T20:00',
@@ -294,12 +235,9 @@ test.describe('Postponement Editing', () => {
     // if-necessary still ranks below it, and one available player is not playable.
     const joinPage = new JoinPage(page);
     const voteAs = async (name: string, votes: VoteType[]): Promise<void> => {
-      await page.evaluate(
-        (sid) => {
-          localStorage.removeItem(`postpony-player-${sid}-home`);
-        },
-        session.id,
-      );
+      await page.evaluate((sid) => {
+        localStorage.removeItem(`postpony-player-${sid}-home`);
+      }, session.id);
       await joinPage.goto(session.homeHref);
       await joinPage.join(name);
       for (const [i, vote] of votes.entries()) {
@@ -313,212 +251,159 @@ test.describe('Postponement Editing', () => {
     await editPage.goto(session.editUrl);
 
     // Default Date sort: one ISO-week group per date.
-    await expect(editPage.sortRadio('Date'))
-      .toBeChecked();
-    await expect(editPage.groupHeads)
-      .toHaveCount(4);
-    await expect(editPage.groupHeads.nth(0))
-      .toContainText('Week 2');
-    await expect(editPage.groupHeads.nth(3))
-      .toContainText('Week 5');
+    await expect(editPage.sortRadio('Date')).toBeChecked();
+    await expect(editPage.groupHeads).toHaveCount(4);
+    await expect(editPage.groupHeads.nth(0)).toContainText('Week 2');
+    await expect(editPage.groupHeads.nth(3)).toContainText('Week 5');
 
     // Availability sort: the four domain bands, strongest first.
     await editPage.sortBy('Availability');
-    await expect(editPage.sortRadio('Availability'))
-      .toBeChecked();
-    await expect(page)
-      .toHaveURL(/sort=availability/);
-    await expect(editPage.groupHeads)
-      .toHaveCount(4);
-    await expect(editPage.groupHeads.nth(0))
-      .toHaveAccessibleName('Full strength (1)');
-    await expect(editPage.groupHeads.nth(1))
-      .toHaveAccessibleName('With if-necessary (1)');
-    await expect(editPage.groupHeads.nth(2))
-      .toHaveAccessibleName('Reduced strength (1)');
-    await expect(editPage.groupHeads.nth(3))
-      .toHaveAccessibleName('Not playable (1)');
-    const notPlayableDate = editPage.proposedDateRows.filter({hasText: 'January 26'});
-    await expect(notPlayableDate)
-      .toHaveCount(1);
-    await expect(notPlayableDate)
-      .toBeHidden();
-    await editPage.groupHeads.nth(3)
-      .click();
-    await expect(notPlayableDate)
-      .toBeVisible();
+    await expect(editPage.sortRadio('Availability')).toBeChecked();
+    await expect(page).toHaveURL(/sort=availability/);
+    await expect(editPage.groupHeads).toHaveCount(4);
+    await expect(editPage.groupHeads.nth(0)).toHaveAccessibleName('Full strength (1)');
+    await expect(editPage.groupHeads.nth(1)).toHaveAccessibleName('With if-necessary (1)');
+    await expect(editPage.groupHeads.nth(2)).toHaveAccessibleName('Reduced strength (1)');
+    await expect(editPage.groupHeads.nth(3)).toHaveAccessibleName('Not playable (1)');
+    const notPlayableDate = editPage.proposedDateRows.filter({ hasText: 'January 26' });
+    await expect(notPlayableDate).toHaveCount(1);
+    await expect(notPlayableDate).toBeHidden();
+    await editPage.groupHeads.nth(3).click();
+    await expect(notPlayableDate).toBeVisible();
     // January 18 (three firm Yes) leads, then January 11 (two Yes + one if-necessary),
     // February 1 (two available) and January 26 (one available).
-    await expect(editPage.proposedDateDisplays())
-      .resolves
-      .toEqual([
-        expect.stringContaining('January 18 2027'),
-        expect.stringContaining('January 11 2027'),
-        expect.stringContaining('February 1 2027'),
-        expect.stringContaining('January 26 2027'),
-      ]);
+    await expect(editPage.proposedDateDisplays()).resolves.toEqual([
+      expect.stringContaining('January 18 2027'),
+      expect.stringContaining('January 11 2027'),
+      expect.stringContaining('February 1 2027'),
+      expect.stringContaining('January 26 2027'),
+    ]);
 
     // A mutation (adding a date) recovers the sort from the current URL, and the
     // new unvoted date joins Not playable.
     await editPage.addProposedDate('2027-02-09T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(5);
-    await expect(editPage.sortRadio('Availability'))
-      .toBeChecked();
-    await expect(page)
-      .toHaveURL(/sort=availability/);
-    await expect(editPage.groupHeads)
-      .toHaveCount(4);
-    await expect(editPage.groupHeads.nth(0))
-      .toHaveAccessibleName('Full strength (1)');
-    await expect(editPage.groupHeads.nth(1))
-      .toHaveAccessibleName('With if-necessary (1)');
-    await expect(editPage.groupHeads.nth(2))
-      .toHaveAccessibleName('Reduced strength (1)');
-    await expect(editPage.groupHeads.nth(3))
-      .toHaveAccessibleName('Not playable (2)');
-    await expect(notPlayableDate)
-      .toBeHidden();
+    await expect(editPage.proposedDateRows).toHaveCount(5);
+    await expect(editPage.sortRadio('Availability')).toBeChecked();
+    await expect(page).toHaveURL(/sort=availability/);
+    await expect(editPage.groupHeads).toHaveCount(4);
+    await expect(editPage.groupHeads.nth(0)).toHaveAccessibleName('Full strength (1)');
+    await expect(editPage.groupHeads.nth(1)).toHaveAccessibleName('With if-necessary (1)');
+    await expect(editPage.groupHeads.nth(2)).toHaveAccessibleName('Reduced strength (1)');
+    await expect(editPage.groupHeads.nth(3)).toHaveAccessibleName('Not playable (2)');
+    await expect(notPlayableDate).toBeHidden();
 
     // Switching back restores the ISO-week grouping.
     await editPage.sortBy('Date');
-    await expect(editPage.groupHeads)
-      .toHaveCount(5);
-    await expect(editPage.groupHeads.nth(4))
-      .toContainText('Week 6');
+    await expect(editPage.groupHeads).toHaveCount(5);
+    await expect(editPage.groupHeads.nth(4)).toContainText('Week 6');
 
     // The URL keeps the organizer password and carries exactly one sort param,
     // so a reload keeps the Date radio checked.
-    await expect(page)
-      .toHaveURL(/\/edit\/[^?]+\?organizerPassword=[^&]+&sort=date$/);
+    await expect(page).toHaveURL(/\/edit\/[^?]+\?organizerPassword=[^&]+&sort=date$/);
     await page.reload();
-    await expect(editPage.sortRadio('Date'))
-      .toBeChecked();
-    await expect(editPage.groupHeads)
-      .toHaveCount(5);
+    await expect(editPage.sortRadio('Date')).toBeChecked();
+    await expect(editPage.groupHeads).toHaveCount(5);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('opens the players disclosure with Enter and Space on its summary', async ({page}) => {
+  test('opens the players disclosure with Enter and Space on its summary', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added'}))
-      .toBeVisible();
+    await expect(
+      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
+    ).toBeVisible();
 
     // The players disclosure is closed by default; toggle it via keyboard on its summary.
     const playersDetails = editPage.playersDisclosure;
     const playersSummary = playersDetails.locator('summary');
-    await expect(playersDetails)
-      .not
-      .toHaveAttribute('open');
+    await expect(playersDetails).not.toHaveAttribute('open');
 
     // Enter opens it.
     await playersSummary.focus();
     await page.keyboard.press('Enter');
-    await expect(playersDetails)
-      .toHaveAttribute('open');
+    await expect(playersDetails).toHaveAttribute('open');
 
     // Space toggles it closed again.
     await page.keyboard.press(' ');
-    await expect(playersDetails)
-      .not
-      .toHaveAttribute('open');
+    await expect(playersDetails).not.toHaveAttribute('open');
 
     // Space opens it again.
     await page.keyboard.press(' ');
-    await expect(playersDetails)
-      .toHaveAttribute('open');
+    await expect(playersDetails).toHaveAttribute('open');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('"How it works" is open in Draft, closed in Voting, and remembers the organizer\'s own choice', async ({page}) => {
+  test('"How it works" is open in Draft, closed in Voting, and remembers the organizer\'s own choice', async ({
+    page,
+  }) => {
     const editPage = new EditPage(page);
 
     // Draft: open with the five steps and nothing after them.
     const instructions = editPage.workflowInstructions;
-    await expect(instructions)
-      .toHaveAttribute('open', '');
-    await expect(instructions.locator('summary'))
-      .toHaveText('How it works');
-    await expect(instructions.getByRole('listitem'))
-      .toHaveCount(5);
-    await expect(instructions)
-      .not
-      .toContainText('Tip:');
+    await expect(instructions).toHaveAttribute('open', '');
+    await expect(instructions.locator('summary')).toHaveText('How it works');
+    await expect(instructions.getByRole('listitem')).toHaveCount(5);
+    await expect(instructions).not.toContainText('Tip:');
 
     // The first date switches to Voting without a reload: closed by default.
     await editPage.addProposedDate('2027-01-14T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
-    await expect(editPage.workflowInstructions)
-      .not
-      .toHaveAttribute('open');
+    await expect(editPage.proposedDateRows).toHaveCount(1);
+    await expect(editPage.workflowInstructions).not.toHaveAttribute('open');
     await page.reload();
-    await expect(editPage.workflowInstructions)
-      .not
-      .toHaveAttribute('open');
+    await expect(editPage.workflowInstructions).not.toHaveAttribute('open');
 
     // The organizer opens it: the choice wins over the Voting default after a reload.
-    await editPage.workflowInstructions.locator('summary')
-      .click();
-    await expect(editPage.workflowInstructions)
-      .toHaveAttribute('open', '');
+    await editPage.workflowInstructions.locator('summary').click();
+    await expect(editPage.workflowInstructions).toHaveAttribute('open', '');
     await page.reload();
-    await expect(editPage.workflowInstructions)
-      .toHaveAttribute('open', '');
+    await expect(editPage.workflowInstructions).toHaveAttribute('open', '');
   });
 
-  test('should maintain accessibility on the editing interface', async ({page}) => {
-    await expect(page)
-      .toBeAccessible();
+  test('should maintain accessibility on the editing interface', async ({ page }) => {
+    await expect(page).toBeAccessible();
     // Language selector is a ≥24px tap target (WCAG 2.5.8).
-    const languageSelect = await page.getByRole('combobox', {name: 'Language selection'})
+    const languageSelect = await page
+      .getByRole('combobox', { name: 'Language selection' })
       .boundingBox();
-    expect(languageSelect?.height)
-      .toBeGreaterThanOrEqual(24);
+    expect(languageSelect?.height).toBeGreaterThanOrEqual(24);
   });
 
-  test('maintains accessibility on the edit page with votes visible', async ({page}) => {
+  test('maintains accessibility on the edit page with votes visible', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added'}))
-      .toBeVisible();
+    await expect(
+      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
+    ).toBeVisible();
 
     await editPage.addProposedDate('2027-01-26T18:30');
-    await expect(page.getByRole('paragraph')
-        .filter({hasText: 'Proposed date added'}))
-      .toBeVisible();
+    await expect(
+      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
+    ).toBeVisible();
 
     const editUrl = page.url();
 
     const session = await editPage.readSession();
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
     await joinPage.castVote(0, 'Yes');
     await joinPage.castVote(1, 'No');
 
     await page.goto(editUrl);
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should confirm a proposed date, lock the session, and show the reopen control', async ({page}) => {
+  test('should confirm a proposed date, lock the session, and show the reopen control', async ({
+    page,
+  }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
     // A votable date still needs the Opponent Captain's acceptance before the
     // organizer can confirm it.
-    await expect(editPage.confirmButton(0))
-      .toBeDisabled();
+    await expect(editPage.confirmButton(0)).toBeDisabled();
 
     // The opponent captain accepts the date before the organizer
     // confirms it.
@@ -528,56 +413,40 @@ test.describe('Postponement Editing', () => {
     await opponentPage.toggleAccepted(0);
 
     await editPage.goto(session.editUrl);
-    await expect(editPage.confirmButton(0))
-      .toBeEnabled();
+    await expect(editPage.confirmButton(0)).toBeEnabled();
     await editPage.confirmDate(0);
 
-    await expect(editPage.status)
-      .toContainText('Confirmed');
-    await expect(editPage.reopenButton())
-      .toBeVisible();
+    await expect(editPage.status).toContainText('Confirmed');
+    await expect(editPage.reopenButton()).toBeVisible();
     // The add-date form and per-date confirm controls are gone once locked.
-    await expect(editPage.proposedDateTimeInput)
-      .toHaveCount(0);
-    await expect(editPage.confirmButton(0))
-      .toHaveCount(0);
+    await expect(editPage.proposedDateTimeInput).toHaveCount(0);
+    await expect(editPage.confirmButton(0)).toHaveCount(0);
 
     // "How it works" keeps its steps, closed by default once voting has started.
-    await expect(editPage.workflowInstructions)
-      .not
-      .toHaveAttribute('open');
-    await expect(editPage.workflowInstructions.locator('li'))
-      .toHaveCount(5);
+    await expect(editPage.workflowInstructions).not.toHaveAttribute('open');
+    await expect(editPage.workflowInstructions.locator('li')).toHaveCount(5);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('explains why an unaccepted date cannot be confirmed', async ({page}) => {
+  test('explains why an unaccepted date cannot be confirmed', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
-    await expect(editPage.confirmButton(0))
-      .toBeDisabled();
-    await expect(page.getByText(confirmEligibilityMessage, {exact: true}))
-      .toBeVisible();
-    await expect(editPage.status)
-      .toContainText('Voting');
+    await expect(editPage.confirmButton(0)).toBeDisabled();
+    await expect(page.getByText(confirmEligibilityMessage, { exact: true })).toBeVisible();
+    await expect(editPage.status).toContainText('Voting');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('confirming a date the opponent made non-votable is refused until it is turned back on', async ({
-                                                                                                         page,
-
-                                                                                                       }) => {
+    page,
+  }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
     // The opponent captain accepts the date but takes it out of their own poll.
     const session = await editPage.readSession();
@@ -589,32 +458,25 @@ test.describe('Postponement Editing', () => {
     // The unavailable control explains that the Opponent Captain must leave
     // the date open for voting.
     await editPage.goto(session.editUrl);
-    await expect(editPage.confirmButton(0))
-      .toBeDisabled();
-    await expect(page.getByText(confirmEligibilityMessage, {exact: true}))
-      .toBeVisible();
-    await expect(editPage.status)
-      .toContainText('Voting');
+    await expect(editPage.confirmButton(0)).toBeDisabled();
+    await expect(page.getByText(confirmEligibilityMessage, { exact: true })).toBeVisible();
+    await expect(editPage.status).toContainText('Voting');
 
     // Turning the opponent's Votable back on unblocks confirmation.
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleOpponentVotable(0);
     await editPage.goto(session.editUrl);
-    await expect(editPage.confirmButton(0))
-      .toBeEnabled();
+    await expect(editPage.confirmButton(0)).toBeEnabled();
     await editPage.confirmDate(0);
-    await expect(editPage.status)
-      .toContainText('Confirmed');
+    await expect(editPage.status).toContainText('Confirmed');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should reopen a confirmed postponement; new dates stay votable', async ({page}) => {
+  test('should reopen a confirmed postponement; new dates stay votable', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
     // The opponent captain accepts the date before the organizer
     // confirms it.
@@ -625,39 +487,32 @@ test.describe('Postponement Editing', () => {
 
     await editPage.goto(session.editUrl);
     await editPage.confirmDate(0);
-    await expect(editPage.status)
-      .toContainText('Confirmed');
+    await expect(editPage.status).toContainText('Confirmed');
 
     await editPage.reopen();
 
-    await expect(editPage.status)
-      .toContainText('Voting');
-    await expect(editPage.reopenedCountNote())
-      .toContainText('Times reopened: 1');
+    await expect(editPage.status).toContainText('Voting');
+    await expect(editPage.reopenedCountNote()).toContainText('Times reopened: 1');
     // The previously proposed date keeps its votable flag.
-    await expect(editPage.hideButton(0))
-      .toBeVisible();
+    await expect(editPage.hideButton(0)).toBeVisible();
 
     // A new date added after the reopen is votable too — dates start votable
     // for both teams and the organizer may close specific ones.
     await editPage.addProposedDate('2027-01-26T18:30');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(2);
-    await expect(editPage.hideButton(1))
-      .toBeVisible();
+    await expect(editPage.proposedDateRows).toHaveCount(2);
+    await expect(editPage.hideButton(1)).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should delete a proposed date after confirming in a dialog, removing its votes', async ({page}) => {
+  test('should delete a proposed date after confirming in a dialog, removing its votes', async ({
+    page,
+  }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
     await editPage.addProposedDate('2027-01-26T18:30');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(2);
+    await expect(editPage.proposedDateRows).toHaveCount(2);
 
     // A home-team voter casts a Yes on the first date and a No on the second;
     // each radio change posts the form (votes save incrementally).
@@ -669,118 +524,91 @@ test.describe('Postponement Editing', () => {
     await joinPage.castVote(1, 'No');
 
     await editPage.goto(session.editUrl);
-    await expect(editPage.voteDotCount(0))
-      .toHaveText('1/4 voted');
+    await expect(editPage.voteDotCount(0)).toHaveText('1/4 voted');
 
-    await editPage.deleteButton(0)
-      .click();
+    await editPage.deleteButton(0).click();
 
     // The confirmation dialog appears before anything is deleted.
-    await expect(editPage.deleteDialog(0))
-      .toBeVisible();
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(2);
+    await expect(editPage.deleteDialog(0)).toBeVisible();
+    await expect(editPage.proposedDateRows).toHaveCount(2);
 
-    await editPage.deleteConfirmButton(0)
-      .click();
+    await editPage.deleteConfirmButton(0).click();
 
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
-    await expect(editPage.deleteDialog(0))
-      .toHaveCount(0);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
+    await expect(editPage.deleteDialog(0)).toHaveCount(0);
     // One polite status announcement names the deleted date.
-    await expect(editPage.clipboardStatus)
-      .toContainText('Proposed date deleted');
+    await expect(editPage.clipboardStatus).toContainText('Proposed date deleted');
     // The surviving date keeps Alice's No vote.
-    await expect(editPage.voteDotCount(0))
-      .toHaveText('1/4 voted');
-    await expect(editPage.ownTeamVotesSummary(0))
-      .toContainText('0 yes, 0 if necessary, 1 no');
+    await expect(editPage.voteDotCount(0)).toHaveText('1/4 voted');
+    await expect(editPage.ownTeamVotesSummary(0)).toContainText('0 yes, 0 if necessary, 1 no');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('should cancel deleting a proposed date, leaving the list untouched', async ({page}) => {
+  test('should cancel deleting a proposed date, leaving the list untouched', async ({ page }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
-    await editPage.deleteButton(0)
-      .click();
-    await expect(editPage.deleteDialog(0))
-      .toBeVisible();
-    await editPage.deleteCancelButton(0)
-      .click();
+    await editPage.deleteButton(0).click();
+    await expect(editPage.deleteDialog(0)).toBeVisible();
+    await editPage.deleteCancelButton(0).click();
 
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
-    await expect(editPage.deleteDialog(0))
-      .toHaveCount(0);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
+    await expect(editPage.deleteDialog(0)).toHaveCount(0);
   });
 
-  test('cancelling a proposed-date delete must not leave the global spinner stuck', async ({page}) => {
+  test('cancelling a proposed-date delete must not leave the global spinner stuck', async ({
+    page,
+  }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
     // Opening and cancelling the delete dialog is a pure client-side action;
     // it must not trigger a misleading "loading a page" overlay.
-    await editPage.deleteButton(0)
-      .click();
-    await expect(editPage.deleteDialog(0))
-      .toBeVisible();
-    await editPage.deleteCancelButton(0)
-      .click();
+    await editPage.deleteButton(0).click();
+    await expect(editPage.deleteDialog(0)).toBeVisible();
+    await editPage.deleteCancelButton(0).click();
 
-    await expect(editPage.deleteDialog(0))
-      .toHaveCount(0);
-    await expect(editPage.spinner)
-      .toBeHidden();
+    await expect(editPage.deleteDialog(0)).toHaveCount(0);
+    await expect(editPage.spinner).toBeHidden();
 
     // The list is still intact and interactive.
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('deleting a proposed date clears the spinner once the htmx swap completes', async ({page}) => {
+  test('deleting a proposed date clears the spinner once the htmx swap completes', async ({
+    page,
+  }) => {
     const editPage = new EditPage(page);
     await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
 
     await editPage.deleteProposedDate(0);
 
     // The date is removed and the overlay is not left hanging.
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(0);
-    await expect(editPage.spinner)
-      .toBeHidden();
+    await expect(editPage.proposedDateRows).toHaveCount(0);
+    await expect(editPage.spinner).toBeHidden();
   });
 
-  test('edit page shows the referenced Match read-only with no change action', async ({page}) => {
+  test('edit page shows the referenced Match read-only with no change action', async ({ page }) => {
     const editPage = new EditPage(page);
 
     // The scraped match (Ostermundigen vs Thun, 14.01.2027) is the page
     // heading, its original date on the line beneath.
-    await expect(editPage.heading)
-      .toHaveText('Ostermundigen vs Thun');
-    await expect(page.getByText(/^Th January 14 2027$/))
-      .toBeVisible();
+    await expect(editPage.heading).toHaveText('Ostermundigen vs Thun');
+    await expect(page.getByText(/^Th January 14 2027$/)).toBeVisible();
 
     // No change-match affordance remains: no "change match details" link and
     // no path back into the wizard from the edit page.
-    await expect(editPage.changeMatchDetailsLink)
-      .toHaveCount(0);
-    await expect(page.getByRole('link', {name: 'Find the match on click-tt.ch instead'}))
-      .toHaveCount(0);
+    await expect(editPage.changeMatchDetailsLink).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: 'Find the match on click-tt.ch instead' }),
+    ).toHaveCount(0);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 });

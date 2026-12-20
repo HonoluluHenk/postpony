@@ -20,10 +20,10 @@ export function renderConfirmedInfo(
   context: {
     team: Team;
     token: string;
-    playerId?: string
+    playerId?: string;
   },
 ): Response {
-  const {team, token} = context;
+  const { team, token } = context;
   // The export holds the confirmed date only, so it is offered only while that date is votable (the Organizer page's condition).
   const canExportCalendar = confirmedDate(session)?.votable === true;
   const html = app.render(
@@ -42,7 +42,7 @@ export function renderConfirmedInfo(
 }
 
 export function renderVoteStep(app: App, options: VoteViewOptions): Response {
-  const {session, team, token, player, updated = false} = options;
+  const { session, team, token, player, updated = false } = options;
   const locale = app.locale;
 
   if (session.status === 'Confirmed') {
@@ -51,20 +51,22 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
     if (app.isPartial) {
       app.setHeader('HX-Refresh', 'true');
     }
-    return renderConfirmedInfo(app, session, {team, token, playerId: player.id});
+    return renderConfirmedInfo(app, session, { team, token, playerId: player.id });
   }
 
   const rules = new PostponementRules();
   const visibleDates = rules.pollDates(session, team);
 
   const proposedDates: VotePageDate[] = visibleDates.map((pd) => {
-    const current = session.votes.find((vt) => vt.proposedDateId === pd.id && vt.participantId === player.id);
+    const current = session.votes.find(
+      (vt) => vt.proposedDateId === pd.id && vt.participantId === player.id,
+    );
     const counts = rules.tallyFor(session, pd, team);
     return {
       id: pd.id,
       // The Organizer page's date-row format, so the rows read like the head.
       display: datePartsLine(pd.dateTimeRange.start, locale),
-      dateTimeRange: {start: pd.dateTimeRange.start},
+      dateTimeRange: { start: pd.dateTimeRange.start },
       currentVote: current?.type ?? '',
       yes: counts.yes,
       ifNecessary: counts.ifNecessary,
@@ -91,7 +93,7 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
   // whole page with the same region inside.
   return app.html(
     app.isPartial
-    ? app.render(<VoteRegion {...pageProps}/>)
-    : app.render(<VotePage {...pageProps}/>),
+      ? app.render(<VoteRegion {...pageProps} />)
+      : app.render(<VotePage {...pageProps} />),
   );
 }

@@ -1,8 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export class StartPage {
-  constructor(private readonly page: Page) {
-  }
+  constructor(private readonly page: Page) {}
 
   async goto(): Promise<StartPage> {
     await this.page.goto('/');
@@ -10,11 +9,11 @@ export class StartPage {
   }
 
   get heading(): Locator {
-    return this.page.getByRole('heading', {level: 1});
+    return this.page.getByRole('heading', { level: 1 });
   }
 
   get scrapeLink(): Locator {
-    return this.page.getByRole('link', {name: 'Find your match (click-tt.ch)'});
+    return this.page.getByRole('link', { name: 'Find your match (click-tt.ch)' });
   }
 
   get spinner(): Locator {
@@ -26,8 +25,7 @@ export class StartPage {
   }
 
   get logoLink(): Locator {
-    return this.page.getByRole('banner')
-      .getByRole('link', {name: 'PostPony home'});
+    return this.page.getByRole('banner').getByRole('link', { name: 'PostPony home' });
   }
 
   get logoImage(): Locator {
@@ -47,14 +45,12 @@ export class StartPage {
   }
 
   languageNav(name: string): Locator {
-    return this.page.getByRole('navigation', {name});
+    return this.page.getByRole('navigation', { name });
   }
 
   async switchLanguage(locale: string): Promise<void> {
-    await this.page.locator('#language-select')
-      .selectOption(locale);
+    await this.page.locator('#language-select').selectOption(locale);
     // The lang query is stripped by a server redirect, so wait on the settled <html lang>.
-    await expect(this.page.locator('html'))
-      .toHaveAttribute('lang', locale);
+    await expect(this.page.locator('html')).toHaveAttribute('lang', locale);
   }
 }

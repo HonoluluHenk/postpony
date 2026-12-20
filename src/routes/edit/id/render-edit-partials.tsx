@@ -33,14 +33,15 @@ function defaultGeneratorDateRange(
   originalMatchDateTime: string | undefined,
 ): {
   fromDate: string;
-  toDate: string
-}
-{
+  toDate: string;
+} {
   const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
   return {
     fromDate: formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale),
-    toDate: formatIsoToDateOnlyLocaleTokens(planningWindowEnd(originalMatchDateTime, todayDate)
-      .toString(), locale),
+    toDate: formatIsoToDateOnlyLocaleTokens(
+      planningWindowEnd(originalMatchDateTime, todayDate).toString(),
+      locale,
+    ),
   };
 }
 
@@ -55,9 +56,10 @@ export function addFormDefaults(
   locale: AppLocale,
 ): Pick<EditPageProps, 'proposedDateTime' | 'fromDate' | 'toDate'> {
   return {
-    proposedDateTime: session.originalMatchDateTime !== undefined && isoHasTime(session.originalMatchDateTime)
-                      ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
-                      : '',
+    proposedDateTime:
+      session.originalMatchDateTime !== undefined && isoHasTime(session.originalMatchDateTime)
+        ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
+        : '',
     ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
   };
 }
@@ -107,19 +109,20 @@ export function buildEditPartialsData(
     guestTeam: session.guestTeam,
     confirmedProposedDateId: session.confirmedProposedDateId,
     originalMatchDateTimeDisplay: session.originalMatchDateTime
-                                  ? datePartsLine(session.originalMatchDateTime, locale)
-                                  : '',
+      ? datePartsLine(session.originalMatchDateTime, locale)
+      : '',
     sort,
-    availabilityBands: rules.availabilityRanking(session, session.organizerTeam)
-      .map((group) => ({kind: group.kind, ids: group.dates.map((date) => date.id)})),
+    availabilityBands: rules
+      .availabilityRanking(session, session.organizerTeam)
+      .map((group) => ({ kind: group.kind, ids: group.dates.map((date) => date.id) })),
     proposedDates,
-    clashCheckable: session.homeTeamIdentity !== undefined && session.guestTeamIdentity !== undefined,
+    clashCheckable:
+      session.homeTeamIdentity !== undefined && session.guestTeamIdentity !== undefined,
     clashDataStale: session.clashDataStale === true,
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindowEnded(session.originalMatchDateTime, today),
-    planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today)
-      .toString(),
+    planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today).toString(),
     today: today.toString(),
     ...buildTeamVotesView(session, locale),
   };
@@ -134,10 +137,11 @@ export function buildEditPartialsData(
 export type EditPartialExtras = Pick<
   EditGridProps,
   Exclude<keyof EditGridProps, keyof ViewContext | keyof EditPartialsData>
-> & Pick<EditPageProps, 'globalError'> & {
-  /** Status-changing mutations re-render the OOB page head and workflow instructions. */
-  statusChanged?: boolean;
-};
+>
+  & Pick<EditPageProps, 'globalError'> & {
+    /** Status-changing mutations re-render the OOB page head and workflow instructions. */
+    statusChanged?: boolean;
+  };
 
 /**
  * The `#edit-grid` swap target as a standalone HTMX fragment, plus the
@@ -151,9 +155,9 @@ export function renderEditGridPartial(
 ): string {
   return app.render(
     <>
-      <ErrorContainer globalError={props.globalError} isOob={true}/>
-      <StatusAnnouncement message={props.statusMessage} isOob={true}/>
-      {props.statusChanged ? <EditHead {...props} isOob={true}/> : null}
+      <ErrorContainer globalError={props.globalError} isOob={true} />
+      <StatusAnnouncement message={props.statusMessage} isOob={true} />
+      {props.statusChanged ? <EditHead {...props} isOob={true} /> : null}
       {props.statusChanged ? (
         <OrganizerWorkflowInstructions
           t={props.t}
@@ -162,7 +166,7 @@ export function renderEditGridPartial(
           isOob={true}
         />
       ) : null}
-      <EditGrid {...props}/>
+      <EditGrid {...props} />
     </>,
   );
 }
@@ -183,7 +187,7 @@ export function renderEditPartials(
     ...data,
     ...extra,
     session,
-    title: app.t('edit_postponement_title', {name: session.name}),
+    title: app.t('edit_postponement_title', { name: session.name }),
     organizerPassword: organizerPasswordFromRequest(app),
     currentUrl: app.currentUrl(),
   };

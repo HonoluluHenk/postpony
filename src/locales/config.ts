@@ -8,7 +8,7 @@
 
 export const AppLocales = ['de-CH', 'fr-CH', 'it-CH', 'en-US'] as const;
 
-export type AppLocale = typeof AppLocales[number];
+export type AppLocale = (typeof AppLocales)[number];
 
 export interface LocaleConfig {
   /** BCP-47 tag, identical to the AppLocale code itself. */
@@ -84,7 +84,7 @@ export function localeConfig(locale: AppLocale): LocaleConfig {
 
 /** The date-time placeholder hint, e.g. `TT.MM.JJJJ HH:mm` (fr-CH/it-CH spell it in English, ADR-0016). */
 export function inputHint(locale: AppLocale): string {
-  const {dateHint, timeHint} = localeConfigs[locale];
+  const { dateHint, timeHint } = localeConfigs[locale];
   return `${dateHint} ${timeHint}`;
 }
 
@@ -98,5 +98,9 @@ export interface LanguageOption {
  * The options for the header language dropdown.
  */
 export function languageOptions(): LanguageOption[] {
-  return AppLocales.map((code) => ({code, label: localeConfigs[code].label, flag: localeConfigs[code].flag}));
+  return AppLocales.map((code) => ({
+    code,
+    label: localeConfigs[code].label,
+    flag: localeConfigs[code].flag,
+  }));
 }

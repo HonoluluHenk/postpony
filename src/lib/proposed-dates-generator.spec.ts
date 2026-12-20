@@ -1,6 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
-import { generateProposedDates, planningWindowEnded, type ProposedDateTuple } from './proposed-dates-generator';
+import {
+  generateProposedDates,
+  planningWindowEnded,
+  type ProposedDateTuple,
+} from './proposed-dates-generator';
 
 /**
  * Pure-module spec: assert every branch of the planning-window walker covered
@@ -17,7 +21,6 @@ const FROM_TODAY = TODAY_TUE_25_AUG; // anchor - 8w = Jul 8, but today > that
 const TO_WED_30_SEP = '2026-09-30T16:00'; // anchor + 4w
 
 describe('generateProposedDates', () => {
-
   describe('window computation', () => {
     test('walks from max(today, fromIso) to toIso in 7-day strides', () => {
       // Tue 8/25 → first Mon ≥ today is Mon 8/31.
@@ -27,20 +30,18 @@ describe('generateProposedDates', () => {
         fromIso: FROM_TODAY,
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result.skipped)
-        .toBe(0);
-      expect(result.added)
-        .toEqual([
-          '2026-08-31T20:00',
-          '2026-09-07T20:00',
-          '2026-09-14T20:00',
-          '2026-09-21T20:00',
-          '2026-09-28T20:00',
-        ]);
+      expect(result.skipped).toBe(0);
+      expect(result.added).toEqual([
+        '2026-08-31T20:00',
+        '2026-09-07T20:00',
+        '2026-09-14T20:00',
+        '2026-09-21T20:00',
+        '2026-09-28T20:00',
+      ]);
     });
 
     test('uses fromIso when it is later than today', () => {
@@ -51,30 +52,27 @@ describe('generateProposedDates', () => {
         fromIso: '2026-11-02T20:00',
         toIso: '2027-01-25T16:00',
         todayIso: '2026-08-24T08:00',
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result.added[0])
-        .toBe('2026-11-02T20:00');
+      expect(result.added[0]).toBe('2026-11-02T20:00');
       // upper = Mon 2027-01-25T16:00; last candidate ≤ upper is Mon 1/18T20:00 (Mon 1/25T20:00 > upper).
-      expect(result.added.at(-1))
-        .toBe('2027-01-18T20:00');
-      expect(result.added)
-        .toEqual([
-          '2026-11-02T20:00',
-          '2026-11-09T20:00',
-          '2026-11-16T20:00',
-          '2026-11-23T20:00',
-          '2026-11-30T20:00',
-          '2026-12-07T20:00',
-          '2026-12-14T20:00',
-          '2026-12-21T20:00',
-          '2026-12-28T20:00',
-          '2027-01-04T20:00',
-          '2027-01-11T20:00',
-          '2027-01-18T20:00',
-        ]);
+      expect(result.added.at(-1)).toBe('2027-01-18T20:00');
+      expect(result.added).toEqual([
+        '2026-11-02T20:00',
+        '2026-11-09T20:00',
+        '2026-11-16T20:00',
+        '2026-11-23T20:00',
+        '2026-11-30T20:00',
+        '2026-12-07T20:00',
+        '2026-12-14T20:00',
+        '2026-12-21T20:00',
+        '2026-12-28T20:00',
+        '2027-01-04T20:00',
+        '2027-01-11T20:00',
+        '2027-01-18T20:00',
+      ]);
     });
 
     test('inclusive: a candidate exactly at the upper bound is included', () => {
@@ -84,12 +82,11 @@ describe('generateProposedDates', () => {
         fromIso: '2026-12-28T20:00',
         toIso: '2027-01-25T20:00',
         todayIso: '2026-08-24T08:00',
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result.added)
-        .toContain('2027-01-25T20:00');
+      expect(result.added).toContain('2027-01-25T20:00');
     });
   });
 
@@ -102,23 +99,19 @@ describe('generateProposedDates', () => {
         fromIso: '2026-09-14T16:00',
         toIso: '2026-10-12T16:00',
         todayIso: '2026-08-24T22:00',
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result.added)
-        .not
-        .toContain('2026-08-24T20:00');
-      expect(result.added)
-        .toEqual([
-          '2026-09-14T20:00',
-          '2026-09-21T20:00',
-          '2026-09-28T20:00',
-          '2026-10-05T20:00',
-        ]);
+      expect(result.added).not.toContain('2026-08-24T20:00');
+      expect(result.added).toEqual([
+        '2026-09-14T20:00',
+        '2026-09-21T20:00',
+        '2026-09-28T20:00',
+        '2026-10-05T20:00',
+      ]);
       // Past candidates don't count toward `skipped` — only dedupe does.
-      expect(result.skipped)
-        .toBe(0);
+      expect(result.skipped).toBe(0);
     });
 
     test('drops a candidate that falls exactly on today', () => {
@@ -127,12 +120,11 @@ describe('generateProposedDates', () => {
         fromIso: '2026-08-18T00:00',
         toIso: '2026-09-01T23:00',
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 2, hour: 8, minute: 0}],
+        tuples: [{ weekday: 2, hour: 8, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result)
-        .toEqual({added: ['2026-09-01T08:00'], skipped: 0});
+      expect(result).toEqual({ added: ['2026-09-01T08:00'], skipped: 0 });
     });
 
     test('drops all candidates when the upper bound has already elapsed', () => {
@@ -140,14 +132,12 @@ describe('generateProposedDates', () => {
         fromIso: '2020-01-15T16:00',
         toIso: '2020-02-12T16:00',
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result.added)
-        .toEqual([]);
-      expect(result.skipped)
-        .toBe(0);
+      expect(result.added).toEqual([]);
+      expect(result.skipped).toBe(0);
     });
   });
 
@@ -159,25 +149,24 @@ describe('generateProposedDates', () => {
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
         tuples: [
-          {weekday: 1, hour: 20, minute: 0},
-          {weekday: 1, hour: 14, minute: 0},
+          { weekday: 1, hour: 20, minute: 0 },
+          { weekday: 1, hour: 14, minute: 0 },
         ],
         existingStarts: [],
       });
 
-      expect(result.added)
-        .toEqual([
-          '2026-08-31T20:00',
-          '2026-09-07T20:00',
-          '2026-09-14T20:00',
-          '2026-09-21T20:00',
-          '2026-09-28T20:00',
-          '2026-08-31T14:00',
-          '2026-09-07T14:00',
-          '2026-09-14T14:00',
-          '2026-09-21T14:00',
-          '2026-09-28T14:00',
-        ]);
+      expect(result.added).toEqual([
+        '2026-08-31T20:00',
+        '2026-09-07T20:00',
+        '2026-09-14T20:00',
+        '2026-09-21T20:00',
+        '2026-09-28T20:00',
+        '2026-08-31T14:00',
+        '2026-09-07T14:00',
+        '2026-09-14T14:00',
+        '2026-09-21T14:00',
+        '2026-09-28T14:00',
+      ]);
     });
 
     test('different weekdays each contribute their own dates', () => {
@@ -187,25 +176,24 @@ describe('generateProposedDates', () => {
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
         tuples: [
-          {weekday: 1, hour: 20, minute: 0},
-          {weekday: 3, hour: 20, minute: 0},
+          { weekday: 1, hour: 20, minute: 0 },
+          { weekday: 3, hour: 20, minute: 0 },
         ],
         existingStarts: [],
       });
 
-      expect(result.added)
-        .toEqual([
-          '2026-08-31T20:00',
-          '2026-09-07T20:00',
-          '2026-09-14T20:00',
-          '2026-09-21T20:00',
-          '2026-09-28T20:00',
-          '2026-08-26T20:00',
-          '2026-09-02T20:00',
-          '2026-09-09T20:00',
-          '2026-09-16T20:00',
-          '2026-09-23T20:00',
-        ]);
+      expect(result.added).toEqual([
+        '2026-08-31T20:00',
+        '2026-09-07T20:00',
+        '2026-09-14T20:00',
+        '2026-09-21T20:00',
+        '2026-09-28T20:00',
+        '2026-08-26T20:00',
+        '2026-09-02T20:00',
+        '2026-09-09T20:00',
+        '2026-09-16T20:00',
+        '2026-09-23T20:00',
+      ]);
     });
   });
 
@@ -215,22 +203,18 @@ describe('generateProposedDates', () => {
         fromIso: FROM_TODAY,
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: ['2026-09-07T20:00:00'],
       });
 
-      expect(result.added)
-        .not
-        .toContain('2026-09-07T20:00');
-      expect(result.added)
-        .toEqual([
-          '2026-08-31T20:00',
-          '2026-09-14T20:00',
-          '2026-09-21T20:00',
-          '2026-09-28T20:00',
-        ]);
-      expect(result.skipped)
-        .toBe(1);
+      expect(result.added).not.toContain('2026-09-07T20:00');
+      expect(result.added).toEqual([
+        '2026-08-31T20:00',
+        '2026-09-14T20:00',
+        '2026-09-21T20:00',
+        '2026-09-28T20:00',
+      ]);
+      expect(result.skipped).toBe(1);
     });
 
     test('matches existingStarts at minute precision regardless of seconds in input format', () => {
@@ -239,23 +223,20 @@ describe('generateProposedDates', () => {
         fromIso: FROM_TODAY,
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: ['2026-09-07T20:00', '2026-09-07T20:00:00'],
       });
 
-      expect(result.skipped)
-        .toBe(1);
-      expect(result.added)
-        .not
-        .toContain('2026-09-07T20:00');
+      expect(result.skipped).toBe(1);
+      expect(result.added).not.toContain('2026-09-07T20:00');
     });
   });
 
   describe('cap = 14', () => {
     test('only the first 14 tuples are processed when more are submitted', () => {
       const fourteen: ProposedDateTuple[] = Array.from(
-        {length: 14},
-        (_, i): ProposedDateTuple => ({weekday: 1, hour: i, minute: 0}),
+        { length: 14 },
+        (_, i): ProposedDateTuple => ({ weekday: 1, hour: i, minute: 0 }),
       );
 
       const expected = generateProposedDates({
@@ -272,14 +253,12 @@ describe('generateProposedDates', () => {
         fromIso: FROM_TODAY,
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [...fourteen, {weekday: 1, hour: 14, minute: 0}],
+        tuples: [...fourteen, { weekday: 1, hour: 14, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(truncated.added)
-        .toEqual(expected.added);
-      expect(truncated.added.every((iso) => Number(iso.slice(11, 13)) < 14))
-        .toBe(true);
+      expect(truncated.added).toEqual(expected.added);
+      expect(truncated.added.every((iso) => Number(iso.slice(11, 13)) < 14)).toBe(true);
     });
   });
 
@@ -292,19 +271,17 @@ describe('generateProposedDates', () => {
         fromIso: TODAY_TUE_25_AUG,
         toIso: '2026-09-22T08:00',
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
 
-      expect(result.skipped)
-        .toBe(0);
-      expect(result.added)
-        .toEqual([
-          '2026-08-31T20:00',
-          '2026-09-07T20:00',
-          '2026-09-14T20:00',
-          '2026-09-21T20:00',
-        ]);
+      expect(result.skipped).toBe(0);
+      expect(result.added).toEqual([
+        '2026-08-31T20:00',
+        '2026-09-07T20:00',
+        '2026-09-14T20:00',
+        '2026-09-21T20:00',
+      ]);
     });
   });
 
@@ -317,23 +294,21 @@ describe('generateProposedDates', () => {
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
         tuples: [
-          {weekday: 1, hour: 25, minute: 0},
-          {weekday: 3, hour: 20, minute: 0},
+          { weekday: 1, hour: 25, minute: 0 },
+          { weekday: 3, hour: 20, minute: 0 },
         ],
         existingStarts: [],
       });
 
       // 5 Wednesdays (8/26, 9/2, 9/9, 9/16, 9/23) — Wed 9/30T20:00 > upper.
-      expect(result.added)
-        .toEqual([
-          '2026-08-26T20:00',
-          '2026-09-02T20:00',
-          '2026-09-09T20:00',
-          '2026-09-16T20:00',
-          '2026-09-23T20:00',
-        ]);
-      expect(result.added.every((iso) => iso.endsWith('T20:00')))
-        .toBe(true);
+      expect(result.added).toEqual([
+        '2026-08-26T20:00',
+        '2026-09-02T20:00',
+        '2026-09-09T20:00',
+        '2026-09-16T20:00',
+        '2026-09-23T20:00',
+      ]);
+      expect(result.added.every((iso) => iso.endsWith('T20:00'))).toBe(true);
     });
 
     test('out-of-range minute is silently filtered and does not crash the loop', () => {
@@ -341,29 +316,27 @@ describe('generateProposedDates', () => {
         fromIso: FROM_TODAY,
         toIso: TO_WED_30_SEP,
         todayIso: TODAY_TUE_25_AUG,
-        tuples: [{weekday: 1, hour: 20, minute: 70}],
+        tuples: [{ weekday: 1, hour: 20, minute: 70 }],
         existingStarts: [],
       });
 
-      expect(result.added)
-        .toEqual([]);
-      expect(result.skipped)
-        .toBe(0);
+      expect(result.added).toEqual([]);
+      expect(result.skipped).toBe(0);
     });
 
     test('does not throw on a Sun 02:30 candidate (PlainDateTime is timezone-naive)', () => {
       // ponytail: PlainDateTime lacks timezone awareness, so DST-impossible
       // wall-times still round-trip. The strict-ISO pattern catches calendar
       // impossibilities; DST narrowing happens at the handler boundary.
-      expect(() => generateProposedDates({
-        fromIso: FROM_TODAY,
-        toIso: TO_WED_30_SEP,
-        todayIso: '2026-03-29T10:00',
-        tuples: [{weekday: 7, hour: 2, minute: 30}],
-        existingStarts: [],
-      }))
-        .not
-        .toThrow();
+      expect(() =>
+        generateProposedDates({
+          fromIso: FROM_TODAY,
+          toIso: TO_WED_30_SEP,
+          todayIso: '2026-03-29T10:00',
+          tuples: [{ weekday: 7, hour: 2, minute: 30 }],
+          existingStarts: [],
+        }),
+      ).not.toThrow();
     });
   });
 
@@ -377,11 +350,9 @@ describe('generateProposedDates', () => {
         existingStarts: [],
       });
 
-      expect(result)
-        .toEqual({added: [], skipped: 0});
+      expect(result).toEqual({ added: [], skipped: 0 });
     });
   });
-
 });
 
 describe('planningWindowEnded', () => {
@@ -396,7 +367,6 @@ describe('planningWindowEnded', () => {
     ['ended: original match long past', '2026-08-29T19:00', true],
     ['open: no original match', undefined, false],
   ])('%s', (_case, originalMatchDateTime, ended) => {
-    expect(planningWindowEnded(originalMatchDateTime, today))
-      .toBe(ended);
+    expect(planningWindowEnded(originalMatchDateTime, today)).toBe(ended);
   });
 });

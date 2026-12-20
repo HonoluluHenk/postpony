@@ -1,4 +1,4 @@
-import {beforeAll, describe, expect, it} from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import beerCss from '../vendor/css/beer.min.css?raw';
 import tokensCss from '../css/design-tokens.css?raw';
 import styleCss from '../css/style.css?raw';

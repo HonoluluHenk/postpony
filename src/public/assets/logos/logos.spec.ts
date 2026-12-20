@@ -13,14 +13,10 @@ describe('PostPony logo variants', () => {
     const root = parse(svg);
 
     const el = root.querySelector('svg');
-    expect(el, 'root <svg> element')
-      .not
-      .toBeNull();
-    expect(el?.getAttribute('role'))
-      .toBe('img');
+    expect(el, 'root <svg> element').not.toBeNull();
+    expect(el?.getAttribute('role')).toBe('img');
 
     const title = root.querySelector('title');
-    expect(title?.text)
-      .toBe('PostPony');
+    expect(title?.text).toBe('PostPony');
   });
 });

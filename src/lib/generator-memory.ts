@@ -15,7 +15,8 @@ export const GENERATOR_MEMORY_PREFIX = 'postpony-generator-';
  * the home or guest identity, so the key is deterministic across both sides.
  */
 export function generatorMemoryKey(session: Postponement): string | undefined {
-  const identity = session.organizerTeam === 'home' ? session.homeTeamIdentity : session.guestTeamIdentity;
+  const identity =
+    session.organizerTeam === 'home' ? session.homeTeamIdentity : session.guestTeamIdentity;
   if (identity === undefined) {
     return undefined;
   }

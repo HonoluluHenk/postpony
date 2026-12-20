@@ -18,8 +18,7 @@ const SET_ALL_ARIA_LABELS: Record<VoteType, string> = {
 };
 
 export class JoinPage {
-  constructor(private readonly page: Page) {
-  }
+  constructor(private readonly page: Page) {}
 
   async goto(href: string): Promise<JoinPage> {
     await this.page.goto(href);
@@ -28,11 +27,11 @@ export class JoinPage {
 
   // The page h1: the match ("Home vs Guest"); in the Confirmed view the confirmed date.
   get heading(): Locator {
-    return this.page.getByRole('heading', {level: 1});
+    return this.page.getByRole('heading', { level: 1 });
   }
 
   get voteHeading(): Locator {
-    return this.page.getByRole('heading', {name: 'Your availability', level: 2});
+    return this.page.getByRole('heading', { name: 'Your availability', level: 2 });
   }
 
   get confirmedInfo(): Locator {
@@ -41,19 +40,19 @@ export class JoinPage {
 
   // Under a name list the label says "Or enter your name"; with no names listed, "Your name".
   get playerNameInput(): Locator {
-    return this.page.getByRole('textbox', {name: /^(Or enter your name|Your name)$/});
+    return this.page.getByRole('textbox', { name: /^(Or enter your name|Your name)$/ });
   }
 
   get continueButton(): Locator {
-    return this.page.getByRole('button', {name: 'Continue'});
+    return this.page.getByRole('button', { name: 'Continue' });
   }
 
   get voteForm(): Locator {
-    return this.page.getByRole('form', {name: 'Vote on proposed dates'});
+    return this.page.getByRole('form', { name: 'Vote on proposed dates' });
   }
 
   get setAllControls(): Locator {
-    return this.voteForm.getByRole('group', {name: 'Set all', exact: true});
+    return this.voteForm.getByRole('group', { name: 'Set all', exact: true });
   }
 
   get noDatesMessage(): Locator {
@@ -61,29 +60,27 @@ export class JoinPage {
   }
 
   get exportCalendarLink(): Locator {
-    return this.page.getByRole('link', {name: 'Export as calendar (.ics)'});
+    return this.page.getByRole('link', { name: 'Export as calendar (.ics)' });
   }
 
   get switchPlayerLink(): Locator {
-    return this.page.getByRole('link', {name: 'Not you? Vote as someone else'});
+    return this.page.getByRole('link', { name: 'Not you? Vote as someone else' });
   }
 
   voteRadio(vote: VoteType): Locator {
-    return this.page.getByRole('radio', {name: VOTE_LABELS[vote]});
+    return this.page.getByRole('radio', { name: VOTE_LABELS[vote] });
   }
 
   voteGroup(dateIndex: number): Locator {
-    return this.voteForm.locator('.vote-radio-group')
-      .nth(dateIndex);
+    return this.voteForm.locator('.vote-radio-group').nth(dateIndex);
   }
 
   voteSummarySection(): Locator {
-    return this.page.getByRole('region', {name: 'Vote summary'});
+    return this.page.getByRole('region', { name: 'Vote summary' });
   }
 
   voteSummaryTable(): Locator {
-    return this.voteSummarySection()
-      .getByRole('table');
+    return this.voteSummarySection().getByRole('table');
   }
 
   async identify(name: string): Promise<void> {
@@ -92,17 +89,14 @@ export class JoinPage {
   }
 
   async switchLanguage(locale: string): Promise<void> {
-    await this.page.locator('#language-select')
-      .selectOption(locale);
+    await this.page.locator('#language-select').selectOption(locale);
     // The lang query is stripped by a server redirect, so wait on the settled <html lang>.
-    await expect(this.page.locator('html'))
-      .toHaveAttribute('lang', locale);
+    await expect(this.page.locator('html')).toHaveAttribute('lang', locale);
   }
 
   async join(name: string): Promise<void> {
     await this.identify(name);
-    await expect(this.voteHeading)
-      .toBeVisible();
+    await expect(this.voteHeading).toBeVisible();
   }
 
   /**
@@ -112,12 +106,13 @@ export class JoinPage {
   async storedPlayerId(sessionId: string, team: 'home' | 'away'): Promise<string> {
     const key = `postpony-player-${sessionId}-${team}`;
     let playerId = '';
-    await expect.poll(async () => {
-      playerId = await this.page.evaluate((storageKey) => localStorage.getItem(storageKey), key) ?? '';
-      return playerId;
-    })
-      .not
-      .toBe('');
+    await expect
+      .poll(async () => {
+        playerId =
+          (await this.page.evaluate((storageKey) => localStorage.getItem(storageKey), key)) ?? '';
+        return playerId;
+      })
+      .not.toBe('');
     return playerId;
   }
 
@@ -127,17 +122,13 @@ export class JoinPage {
     // The client debounces a radio change by ~400ms before posting, so the swap
     // lands after Playwright's click wait window: await it here.
     await this.page.waitForLoadState('load');
-    const group = this.voteForm.locator('.vote-radio-group')
-      .nth(dateIndex);
+    const group = this.voteForm.locator('.vote-radio-group').nth(dateIndex);
     // Re-selecting the current choice fires no change event, hence no save.
-    if (await group.getByRole('radio', {name: VOTE_LABELS[vote]})
-      .isChecked())
-    {
+    if (await group.getByRole('radio', { name: VOTE_LABELS[vote] }).isChecked()) {
       return;
     }
     const saved = this.waitForVoteSave();
-    await group.getByText(VOTE_LABELS[vote], {exact: true})
-      .click();
+    await group.getByText(VOTE_LABELS[vote], { exact: true }).click();
     await saved;
   }
 
@@ -145,7 +136,7 @@ export class JoinPage {
     await this.page.waitForLoadState('load');
     const saved = this.waitForVoteSave();
     await this.setAllControls
-      .getByRole('button', {name: SET_ALL_ARIA_LABELS[vote], exact: true})
+      .getByRole('button', { name: SET_ALL_ARIA_LABELS[vote], exact: true })
       .click();
     await saved;
   }
@@ -154,9 +145,10 @@ export class JoinPage {
   // navigation to wait on: wait for the vote POST response, then for htmx to
   // drop its request class, which it only does once the swap is applied.
   async waitForVoteSave(): Promise<void> {
-    const response = this.page.waitForResponse((resp) =>
-      resp.request()
-        .method() === 'POST' && new URL(resp.url()).pathname.endsWith('/vote'));
+    const response = this.page.waitForResponse(
+      (resp) =>
+        resp.request().method() === 'POST' && new URL(resp.url()).pathname.endsWith('/vote'),
+    );
     await response;
     await this.page.waitForFunction(() => !document.querySelector('.htmx-request'));
   }

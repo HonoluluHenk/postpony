@@ -14,7 +14,7 @@ import type { Team } from './join-utils';
 
 export interface VotePageDate extends VoteTallyItem {
   dateTimeRange: {
-    start: string
+    start: string;
   };
   currentVote: string;
   /** venue number the date applies to; absent means venue 1 (legacy dates predate venues). */
@@ -39,10 +39,10 @@ export interface VotePageProps extends ViewContext {
 /** The occupancy clause appended to a date's venue chip; absent on no/empty data. */
 function occupancyClause(date: VotePageDate, t: TranslateFn): string | undefined {
   return date.venueOccupancy !== undefined && date.venueOccupancy.count > 0
-         ? date.venueOccupancy.count === 1
-           ? t('venue_legend_occupancy_one')
-           : t('venue_legend_occupancy', {count: String(date.venueOccupancy.count)})
-         : undefined;
+    ? date.venueOccupancy.count === 1
+      ? t('venue_legend_occupancy_one')
+      : t('venue_legend_occupancy', { count: String(date.venueOccupancy.count) })
+    : undefined;
 }
 
 interface WeekVenue {
@@ -53,7 +53,12 @@ interface WeekVenue {
 /** A week's shared venue and occupancy clause; undefined when its dates mix venues. */
 function weekVenue(rows: readonly VotePageDate[], t: TranslateFn): WeekVenue | undefined {
   const first = rows[0];
-  if (first === undefined || rows.some((row) => defaultVenueNumber(row.venueNumber) !== defaultVenueNumber(first.venueNumber))) {
+  if (
+    first === undefined
+    || rows.some(
+      (row) => defaultVenueNumber(row.venueNumber) !== defaultVenueNumber(first.venueNumber),
+    )
+  ) {
     return undefined;
   }
   const clause = occupancyClause(first, t);
@@ -69,7 +74,9 @@ function weekVenue(rows: readonly VotePageDate[], t: TranslateFn): WeekVenue | u
  * isn't repeated on every week. An occupancy clause is an exception and always shows.
  */
 function showsWeekChip(venue: WeekVenue, previous: WeekVenue | undefined | 'none'): boolean {
-  return venue.clause !== undefined || previous === 'none' || previous?.venueNumber !== venue.venueNumber;
+  return (
+    venue.clause !== undefined || previous === 'none' || previous?.venueNumber !== venue.venueNumber
+  );
 }
 
 /**
@@ -105,154 +112,177 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
       {props.proposedDates.length === 0 ? (
         <p>{props.t('vote_no_dates')}</p>
       ) : (
-         <>
-           <form
-             method="post"
-             action={action}
-             hx-post={action}
-             hx-target="#vote-region"
-             hx-swap="outerHTML"
-             aria-label={props.t('vote_title')}
-           >
-             <fieldset class="vote-set-all">
-               <legend>{props.t('vote_set_all')}</legend>
-               <div class="row wrap">
-                 <div class="vote-option">
-                   <button
-                     type="button"
-                     class="button border"
-                     data-set-all="Yes"
-                     aria-label={props.t('vote_set_all_aria_label', {vote: props.t('vote_yes')})}
-                     aria-describedby="set-all-yes-tooltip"
-                   >
-                     {props.t('vote_yes')}
-                   </button>
-                   <span class="tooltip" role="tooltip" id="set-all-yes-tooltip">{props.t('vote_yes_tooltip')}</span>
-                 </div>
-                 <div class="vote-option">
-                   <button
-                     type="button"
-                     class="button border"
-                     data-set-all="IfNecessary"
-                     aria-label={props.t('vote_set_all_aria_label', {vote: props.t('vote_if_necessary')})}
-                     aria-describedby="set-all-ifnecessary-tooltip"
-                   >
-                     {props.t('vote_if_necessary')}
-                   </button>
-                   <span class="tooltip" role="tooltip"
-                         id="set-all-ifnecessary-tooltip">{props.t('vote_if_necessary_tooltip')}</span>
-                 </div>
-                 <div class="vote-option">
-                   <button
-                     type="button"
-                     class="button border"
-                     data-set-all="No"
-                     aria-label={props.t('vote_set_all_aria_label', {vote: props.t('vote_no')})}
-                     aria-describedby="set-all-no-tooltip"
-                   >
-                     {props.t('vote_no')}
-                   </button>
-                   <span class="tooltip" role="tooltip" id="set-all-no-tooltip">{props.t('vote_no_tooltip')}</span>
-                 </div>
-               </div>
-             </fieldset>
+        <>
+          <form
+            method="post"
+            action={action}
+            hx-post={action}
+            hx-target="#vote-region"
+            hx-swap="outerHTML"
+            aria-label={props.t('vote_title')}
+          >
+            <fieldset class="vote-set-all">
+              <legend>{props.t('vote_set_all')}</legend>
+              <div class="row wrap">
+                <div class="vote-option">
+                  <button
+                    type="button"
+                    class="button border"
+                    data-set-all="Yes"
+                    aria-label={props.t('vote_set_all_aria_label', { vote: props.t('vote_yes') })}
+                    aria-describedby="set-all-yes-tooltip"
+                  >
+                    {props.t('vote_yes')}
+                  </button>
+                  <span class="tooltip" role="tooltip" id="set-all-yes-tooltip">
+                    {props.t('vote_yes_tooltip')}
+                  </span>
+                </div>
+                <div class="vote-option">
+                  <button
+                    type="button"
+                    class="button border"
+                    data-set-all="IfNecessary"
+                    aria-label={props.t('vote_set_all_aria_label', {
+                      vote: props.t('vote_if_necessary'),
+                    })}
+                    aria-describedby="set-all-ifnecessary-tooltip"
+                  >
+                    {props.t('vote_if_necessary')}
+                  </button>
+                  <span class="tooltip" role="tooltip" id="set-all-ifnecessary-tooltip">
+                    {props.t('vote_if_necessary_tooltip')}
+                  </span>
+                </div>
+                <div class="vote-option">
+                  <button
+                    type="button"
+                    class="button border"
+                    data-set-all="No"
+                    aria-label={props.t('vote_set_all_aria_label', { vote: props.t('vote_no') })}
+                    aria-describedby="set-all-no-tooltip"
+                  >
+                    {props.t('vote_no')}
+                  </button>
+                  <span class="tooltip" role="tooltip" id="set-all-no-tooltip">
+                    {props.t('vote_no_tooltip')}
+                  </span>
+                </div>
+              </div>
+            </fieldset>
 
-             {groups.map((group, index) => {
-               const venue = weekVenue(group.rows, props.t);
-               const previous = index === 0 ? 'none' : weekVenue(groups[index - 1]?.rows ?? [], props.t);
-               return (
-                 <section class="vote-week" key={group.key}>
-                   <RailGroupHeading
-                     group={group}
-                     t={props.t}
-                     trailing={venue && showsWeekChip(venue, previous) ? (
-                       <VenueChip venueNumber={venue.venueNumber} venues={props.venues} extra={venue.clause}/>
-                     ) : undefined}
-                   />
-                   {group.rows.map((pd) => (
-                     <fieldset class="field border radio-group vote-radio-group" key={pd.id}>
-                       <legend>
-                         {pd.display}
-                         {venue ? null : (
-                           <>
-                             {' '}
-                             <VenueChip
-                               venueNumber={pd.venueNumber}
-                               venues={props.venues}
-                               extra={occupancyClause(pd, props.t)}
-                             />
-                           </>
-                         )}
-                       </legend>
-                       <div class="vote-option">
-                         <label class="radio">
-                           <input
-                             type="radio"
-                             name={`vote-${pd.id}`}
-                             value="Yes"
-                             checked={pd.currentVote === 'Yes'}
-                             aria-describedby={`vote-yes-${pd.id}-tooltip`}
-                           />
-                           <span>{props.t('vote_yes')}</span>
-                         </label>
-                         <span class="tooltip" role="tooltip"
-                               id={`vote-yes-${pd.id}-tooltip`}>{props.t('vote_yes_tooltip')}</span>
-                       </div>
-                       <div class="vote-option">
-                         <label class="radio">
-                           <input
-                             type="radio"
-                             name={`vote-${pd.id}`}
-                             value="IfNecessary"
-                             checked={pd.currentVote === 'IfNecessary'}
-                             aria-describedby={`vote-ifnecessary-${pd.id}-tooltip`}
-                           />
-                           <span>{props.t('vote_if_necessary')}</span>
-                         </label>
-                         <span class="tooltip" role="tooltip"
-                               id={`vote-ifnecessary-${pd.id}-tooltip`}>{props.t('vote_if_necessary_tooltip')}</span>
-                       </div>
-                       <div class="vote-option">
-                         <label class="radio">
-                           <input
-                             type="radio"
-                             name={`vote-${pd.id}`}
-                             value="No"
-                             checked={pd.currentVote === 'No'}
-                             aria-describedby={`vote-no-${pd.id}-tooltip`}
-                           />
-                           <span>{props.t('vote_no')}</span>
-                         </label>
-                         <span class="tooltip" role="tooltip"
-                               id={`vote-no-${pd.id}-tooltip`}>{props.t('vote_no_tooltip')}</span>
-                       </div>
-                     </fieldset>
-                   ))}
-                 </section>
-               );
-             })}
+            {groups.map((group, index) => {
+              const venue = weekVenue(group.rows, props.t);
+              const previous =
+                index === 0 ? 'none' : weekVenue(groups[index - 1]?.rows ?? [], props.t);
+              return (
+                <section class="vote-week" key={group.key}>
+                  <RailGroupHeading
+                    group={group}
+                    t={props.t}
+                    trailing={
+                      venue && showsWeekChip(venue, previous) ? (
+                        <VenueChip
+                          venueNumber={venue.venueNumber}
+                          venues={props.venues}
+                          extra={venue.clause}
+                        />
+                      ) : undefined
+                    }
+                  />
+                  {group.rows.map((pd) => (
+                    <fieldset class="field border radio-group vote-radio-group" key={pd.id}>
+                      <legend>
+                        {pd.display}
+                        {venue ? null : (
+                          <>
+                            {' '}
+                            <VenueChip
+                              venueNumber={pd.venueNumber}
+                              venues={props.venues}
+                              extra={occupancyClause(pd, props.t)}
+                            />
+                          </>
+                        )}
+                      </legend>
+                      <div class="vote-option">
+                        <label class="radio">
+                          <input
+                            type="radio"
+                            name={`vote-${pd.id}`}
+                            value="Yes"
+                            checked={pd.currentVote === 'Yes'}
+                            aria-describedby={`vote-yes-${pd.id}-tooltip`}
+                          />
+                          <span>{props.t('vote_yes')}</span>
+                        </label>
+                        <span class="tooltip" role="tooltip" id={`vote-yes-${pd.id}-tooltip`}>
+                          {props.t('vote_yes_tooltip')}
+                        </span>
+                      </div>
+                      <div class="vote-option">
+                        <label class="radio">
+                          <input
+                            type="radio"
+                            name={`vote-${pd.id}`}
+                            value="IfNecessary"
+                            checked={pd.currentVote === 'IfNecessary'}
+                            aria-describedby={`vote-ifnecessary-${pd.id}-tooltip`}
+                          />
+                          <span>{props.t('vote_if_necessary')}</span>
+                        </label>
+                        <span
+                          class="tooltip"
+                          role="tooltip"
+                          id={`vote-ifnecessary-${pd.id}-tooltip`}
+                        >
+                          {props.t('vote_if_necessary_tooltip')}
+                        </span>
+                      </div>
+                      <div class="vote-option">
+                        <label class="radio">
+                          <input
+                            type="radio"
+                            name={`vote-${pd.id}`}
+                            value="No"
+                            checked={pd.currentVote === 'No'}
+                            aria-describedby={`vote-no-${pd.id}-tooltip`}
+                          />
+                          <span>{props.t('vote_no')}</span>
+                        </label>
+                        <span class="tooltip" role="tooltip" id={`vote-no-${pd.id}-tooltip`}>
+                          {props.t('vote_no_tooltip')}
+                        </span>
+                      </div>
+                    </fieldset>
+                  ))}
+                </section>
+              );
+            })}
 
-             {/* ponytail: the fallback submit device lives only inside
+            {/* ponytail: the fallback submit device lives only inside
               <noscript>, so a scriptless page gets a native POST path while
               a JS page has no submit control and the htmx auto-save can never
               race a fallback request. */}
-             <noscript>
-               <div class="vote-save-actions">
-                 <button type="submit" class="button">{props.t('vote_save')}</button>
-               </div>
-             </noscript>
-           </form>
+            <noscript>
+              <div class="vote-save-actions">
+                <button type="submit" class="button">
+                  {props.t('vote_save')}
+                </button>
+              </div>
+            </noscript>
+          </form>
 
-           <section aria-labelledby="vote-summary-title" class="vote-summary">
-             <VoteTally
-               proposedDates={props.proposedDates}
-               t={props.t}
-               headingLevel={3}
-               titleId="vote-summary-title"
-             />
-           </section>
-         </>
-       )}
+          <section aria-labelledby="vote-summary-title" class="vote-summary">
+            <VoteTally
+              proposedDates={props.proposedDates}
+              t={props.t}
+              headingLevel={3}
+              titleId="vote-summary-title"
+            />
+          </section>
+        </>
+      )}
     </div>
   );
 }
@@ -264,9 +294,14 @@ export function VotePage(props: VotePageProps): JSX.Element {
         <h2>{props.t('vote_availability_heading')}</h2>
       </header>
 
-      <VoteRegion {...props}/>
+      <VoteRegion {...props} />
 
-      <SwitchParticipantLink sessionId={props.sessionId} team={props.team} token={props.token} t={props.t}/>
+      <SwitchParticipantLink
+        sessionId={props.sessionId}
+        team={props.team}
+        token={props.token}
+        t={props.t}
+      />
 
       {/* ponytail: sessionId/team/playerId are generated or validated server-side, so
        raw() interpolation cannot carry user-typed markup; upgrade to a data

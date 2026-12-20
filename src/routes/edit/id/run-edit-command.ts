@@ -56,7 +56,7 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const {session, version} = stored;
+  const { session, version } = stored;
   await requireOrganizerCaptain(app, session);
 
   const updated = await applyCommand(app, command, session);
@@ -70,13 +70,15 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   if (app.isPartial || command.alwaysRender === true) {
     const message = resolveDerived(command.message, updated);
     const extras = resolveDerived(command.extras, updated) ?? {};
-    return app.html(renderEditPartials(app, updated, {
-      ...extras,
-      ...(message === undefined ? {} : {statusMessage: message}),
-      // Only status changes alter the page head and the workflow instructions;
-      // shipping the instructions on every swap would pop a collapsed block open again.
-      statusChanged: session.status !== updated.status,
-    }));
+    return app.html(
+      renderEditPartials(app, updated, {
+        ...extras,
+        ...(message === undefined ? {} : { statusMessage: message }),
+        // Only status changes alter the page head and the workflow instructions;
+        // shipping the instructions on every swap would pop a collapsed block open again.
+        statusChanged: session.status !== updated.status,
+      }),
+    );
   }
 
   return app.redirect(
@@ -85,7 +87,11 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
 }
 
 /** Runs the command's rule operation, rewording the domain's Confirmed lock for the Organizer page. */
-async function applyCommand(app: App, command: EditCommand, session: Postponement): Promise<Postponement | Response> {
+async function applyCommand(
+  app: App,
+  command: EditCommand,
+  session: Postponement,
+): Promise<Postponement | Response> {
   try {
     return await command.apply(new PostponementRules(), session);
   } catch (err) {

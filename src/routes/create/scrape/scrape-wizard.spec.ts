@@ -36,25 +36,33 @@ function fixtureForUrl(url: string): string {
 }
 
 function stubClickTtFetch(): void {
-  vi.stubGlobal('fetch', vi.fn((input: string | URL) => {
-    const url = typeof input === 'string' ? input : input.toString();
-    return Promise.resolve({
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      text: () => Promise.resolve(fixtureForUrl(url)),
-    } as Response);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        text: () => Promise.resolve(fixtureForUrl(url)),
+      } as Response);
+    }),
+  );
 }
 
 /** Serves an empty page so every scraper returns an empty collection. */
 function stubEmptyClickTt(): void {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
-    ok: true,
-    status: 200,
-    statusText: 'OK',
-    text: () => Promise.resolve('<html><body></body></html>'),
-  } as Response)));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        text: () => Promise.resolve('<html><body></body></html>'),
+      } as Response),
+    ),
+  );
 }
 
 beforeEach(() => {
@@ -74,23 +82,15 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeLeaguesGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('class="site-header__title">Choose your league</h1>');
+      expect(html).toContain('class="site-header__title">Choose your league</h1>');
       // One page title: the header h1, not repeated in the content.
-      expect(html)
-        .not
-        .toMatch(/<h2|<caption/);
-      expect(html)
-        .toContain('MTTV 2026/27');
-      expect(html)
-        .toContain('Nationalliga 2026/27');
-      expect(html)
-        .toContain('href="/create/scrape/groups?championship=MTTV%2026%2F27');
-      expect((html.match(/href="\/create\/scrape\/groups\?/g) ?? []).length)
-        .toBe(12);
+      expect(html).not.toMatch(/<h2|<caption/);
+      expect(html).toContain('MTTV 2026/27');
+      expect(html).toContain('Nationalliga 2026/27');
+      expect(html).toContain('href="/create/scrape/groups?championship=MTTV%2026%2F27');
+      expect((html.match(/href="\/create\/scrape\/groups\?/g) ?? []).length).toBe(12);
       // Mint mode: back goes to the wizard start.
-      expect(html)
-        .toContain('href="/create/scrape"');
+      expect(html).toContain('href="/create/scrape"');
     });
 
     test('shows the empty message when no leagues are loadable', async () => {
@@ -100,39 +100,31 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeLeaguesGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('No leagues could be loaded.');
-      expect(html)
-        .not
-        .toContain('<ul class="list border">');
+      expect(html).toContain('No leagues could be loaded.');
+      expect(html).not.toContain('<ul class="list border">');
     });
   });
 
   describe('handleScrapeGroupsGet', () => {
     test('lists the league groups with team drill-down links', async () => {
-      const app = createApp({queries: {championship: 'MTTV 26/27', leagueName: 'MTTV 2026/27'}});
+      const app = createApp({
+        queries: { championship: 'MTTV 26/27', leagueName: 'MTTV 2026/27' },
+      });
 
       const response = await handleScrapeGroupsGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('class="site-header__title">Choose your group</h1>');
+      expect(html).toContain('class="site-header__title">Choose your group</h1>');
       // One page title: the header h1, not repeated in the content.
-      expect(html)
-        .not
-        .toMatch(/<h2|<caption/);
-      expect(html)
-        .toContain('<strong>MTTV 2026/27</strong>');
-      expect(html)
-        .toContain('O40 1. Liga');
-      expect(html)
-        .toContain('HE 1. Liga');
-      expect(html)
-        .toContain('HE 2. Liga Gr. 1');
-      expect(html)
-        .toContain('href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397');
-      expect(html)
-        .toContain('href="/create/scrape"');
+      expect(html).not.toMatch(/<h2|<caption/);
+      expect(html).toContain('<strong>MTTV 2026/27</strong>');
+      expect(html).toContain('O40 1. Liga');
+      expect(html).toContain('HE 1. Liga');
+      expect(html).toContain('HE 2. Liga Gr. 1');
+      expect(html).toContain(
+        'href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397',
+      );
+      expect(html).toContain('href="/create/scrape"');
     });
 
     test('shows the empty message and ignores leftover change parameters (mint back link)', async () => {
@@ -148,24 +140,18 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeGroupsGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('No groups found for this league.');
-      expect(html)
-        .not
-        .toContain('<ul class="list border">');
-      expect(html)
-        .not
-        .toContain('href="/edit/sess-1?organizerPassword=organizer-secret"');
-      expect(html)
-        .toContain('href="/create/scrape"');
+      expect(html).toContain('No groups found for this league.');
+      expect(html).not.toContain('<ul class="list border">');
+      expect(html).not.toContain('href="/edit/sess-1?organizerPassword=organizer-secret"');
+      expect(html).toContain('href="/create/scrape"');
     });
 
     test('throws when the championship query parameter is missing', async () => {
       const app = createApp();
 
-      await expect(handleScrapeGroupsGet(app))
-        .rejects
-        .toThrow('Missing required parameter: championship');
+      await expect(handleScrapeGroupsGet(app)).rejects.toThrow(
+        'Missing required parameter: championship',
+      );
     });
   });
 
@@ -183,20 +169,17 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeTeamsGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('class="site-header__title">Choose your team</h1>');
+      expect(html).toContain('class="site-header__title">Choose your team</h1>');
       // One page title: the header h1, not repeated in the content.
-      expect(html)
-        .not
-        .toMatch(/<h2|<caption/);
-      expect(html)
-        .toContain('Ostermundigen');
-      expect(html)
-        .toContain('Thun');
-      expect(html)
-        .toContain('href="/create/scrape/matches?championship=MTTV%2026%2F27&amp;group=219397&amp;teamtable=1732193&amp;teamName=Ostermundigen');
-      expect(html)
-        .toContain('href="/create/scrape/groups?championship=MTTV%2026%2F27&amp;leagueName=MTTV%202026%2F27"');
+      expect(html).not.toMatch(/<h2|<caption/);
+      expect(html).toContain('Ostermundigen');
+      expect(html).toContain('Thun');
+      expect(html).toContain(
+        'href="/create/scrape/matches?championship=MTTV%2026%2F27&amp;group=219397&amp;teamtable=1732193&amp;teamName=Ostermundigen',
+      );
+      expect(html).toContain(
+        'href="/create/scrape/groups?championship=MTTV%2026%2F27&amp;leagueName=MTTV%202026%2F27"',
+      );
     });
 
     test('shows the empty message and ignores leftover change parameters (mint back link)', async () => {
@@ -213,32 +196,24 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeTeamsGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('No teams found for this group.');
-      expect(html)
-        .not
-        .toContain('<ul class="list border">');
-      expect(html)
-        .not
-        .toContain('href="/edit/sess-1?organizerPassword=organizer-secret"');
-      expect(html)
-        .toContain('href="/create/scrape/groups');
+      expect(html).toContain('No teams found for this group.');
+      expect(html).not.toContain('<ul class="list border">');
+      expect(html).not.toContain('href="/edit/sess-1?organizerPassword=organizer-secret"');
+      expect(html).toContain('href="/create/scrape/groups');
     });
 
     test('throws when the group query parameter is missing', async () => {
-      const app = createApp({queries: {championship: 'MTTV 26/27'}});
+      const app = createApp({ queries: { championship: 'MTTV 26/27' } });
 
-      await expect(handleScrapeTeamsGet(app))
-        .rejects
-        .toThrow('Missing required parameter: group');
+      await expect(handleScrapeTeamsGet(app)).rejects.toThrow('Missing required parameter: group');
     });
 
     test('throws when the championship query parameter is missing', async () => {
-      const app = createApp({queries: {group: '219397'}});
+      const app = createApp({ queries: { group: '219397' } });
 
-      await expect(handleScrapeTeamsGet(app))
-        .rejects
-        .toThrow('Missing required parameter: championship');
+      await expect(handleScrapeTeamsGet(app)).rejects.toThrow(
+        'Missing required parameter: championship',
+      );
     });
   });
 
@@ -246,42 +221,49 @@ describe('scrape wizard GET handlers', () => {
     test('shows German weekday labels in the German UI', async () => {
       const app = createApp({
         locale: 'de-CH',
-        queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+        queries: {
+          championship: 'MTTV 26/27',
+          group: '219397',
+          teamtable: '1732193',
+          teamName: 'Ostermundigen',
+        },
       });
 
       const html = await (await handleScrapeMatchesGet(app)).text();
 
-      expect(html)
-        .toContain('>Do 14.01.2027</td>');
-      expect(html)
-        .toContain('>Di 30.03.2027</td>');
-      expect(html)
-        .not
-        .toMatch(/Thu\.|Tue\./);
+      expect(html).toContain('>Do 14.01.2027</td>');
+      expect(html).toContain('>Di 30.03.2027</td>');
+      expect(html).not.toMatch(/Thu\.|Tue\./);
     });
 
     test('warns on the matches whose 4-week window has ended; they stay selectable', async () => {
       // 23.11.2026 + 4 weeks = 21.12.2026: the window ends on its last day.
       async function rowsWithNote(today: string): Promise<string[]> {
-        vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
-          .mockReturnValue(today);
+        vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(today);
         const app = createApp({
-          queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+          queries: {
+            championship: 'MTTV 26/27',
+            group: '219397',
+            teamtable: '1732193',
+            teamName: 'Ostermundigen',
+          },
         });
         const html = await (await handleScrapeMatchesGet(app)).text();
-        const rows = html.split('<tr>')
-          .filter((row) => row.includes('role="tooltip"'));
+        const rows = html.split('<tr>').filter((row) => row.includes('role="tooltip"'));
         for (const row of rows) {
-          expect(row)
-            .toContain('<button type="submit"');
+          expect(row).toContain('<button type="submit"');
         }
         return rows.map((row) => /\d{2}\.\d{2}\.\d{4}/.exec(row)?.[0] ?? '');
       }
 
-      expect(await rowsWithNote('2026-12-20T23:59:00'))
-        .toEqual(['29.08.2026', '07.09.2026', '28.09.2026', '26.10.2026', '09.11.2026']);
-      expect(await rowsWithNote('2026-12-21T00:00:00'))
-        .toContain('23.11.2026');
+      expect(await rowsWithNote('2026-12-20T23:59:00')).toEqual([
+        '29.08.2026',
+        '07.09.2026',
+        '28.09.2026',
+        '26.10.2026',
+        '09.11.2026',
+      ]);
+      expect(await rowsWithNote('2026-12-21T00:00:00')).toContain('23.11.2026');
     });
 
     test('lists the team matches with one select form per match and opponent teamtables', async () => {
@@ -299,50 +281,34 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeMatchesGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('class="site-header__title">Choose the match to reschedule</h1>');
+      expect(html).toContain('class="site-header__title">Choose the match to reschedule</h1>');
       // One page title: the header h1, not repeated in the content.
-      expect(html)
-        .not
-        .toMatch(/<h2|<caption/);
+      expect(html).not.toMatch(/<h2|<caption/);
       // The weekday comes from the date in the UI's own labels, not click-tt's "Sat.".
-      expect(html)
-        .toContain('>Sa 29.08.2026</td>');
-      expect(html)
-        .toContain('16:00');
-      expect(html)
-        .toContain('Thun');
-      expect(html)
-        .toContain('Ostermundigen');
+      expect(html).toContain('>Sa 29.08.2026</td>');
+      expect(html).toContain('16:00');
+      expect(html).toContain('Thun');
+      expect(html).toContain('Ostermundigen');
       // 14 match rows + 1 header row in the schedule table.
-      expect((html.match(/<tr>/g) ?? []).length)
-        .toBe(15);
+      expect((html.match(/<tr>/g) ?? []).length).toBe(15);
       // Exactly one submit button per match row (14 rows → 14 buttons),
       // none carrying the team as a button value.
-      expect((html.match(/<button type="submit"/g) ?? []).length)
-        .toBe(14);
-      expect(html)
-        .not
-        .toContain('<button type="submit" name="teamName"');
+      expect((html.match(/<button type="submit"/g) ?? []).length).toBe(14);
+      expect(html).not.toContain('<button type="submit" name="teamName"');
       // The chosen team travels in every match form as a hidden field:
       // 14 match rows, each carrying the picked team.
-      expect((html.match(/name="teamName"/g) ?? []).length)
-        .toBe(14);
-      expect(html)
-        .toContain('name="teamName" value="Ostermundigen"');
+      expect((html.match(/name="teamName"/g) ?? []).length).toBe(14);
+      expect(html).toContain('name="teamName" value="Ostermundigen"');
       // Thun (the 29.08.2026 opponent) resolves to the team-thun teamtable.
-      expect(html)
-        .toContain('name="opponentTeamtable" value="1732195"');
+      expect(html).toContain('name="opponentTeamtable" value="1732195"');
       // The picked team's roster is threaded as playerName hidden inputs in
       // every match form: 3 players × 14 match rows.
-      expect((html.match(/name="playerName"/g) ?? []).length)
-        .toBe(42);
-      expect(html)
-        .toContain('name="playerName" value="Linder, Christoph"');
-      expect(html)
-        .toContain('name="playerName" value="Schmid, Oliver"');
-      expect(html)
-        .toContain('href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;groupName=O40%201.%20Liga&amp;leagueName=MTTV%202026%2F27"');
+      expect((html.match(/name="playerName"/g) ?? []).length).toBe(42);
+      expect(html).toContain('name="playerName" value="Linder, Christoph"');
+      expect(html).toContain('name="playerName" value="Schmid, Oliver"');
+      expect(html).toContain(
+        'href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;groupName=O40%201.%20Liga&amp;leagueName=MTTV%202026%2F27"',
+      );
     });
 
     test('does not thread change-mode context into create forms or links', async () => {
@@ -362,142 +328,135 @@ describe('scrape wizard GET handlers', () => {
       const response = await handleScrapeMatchesGet(app);
       const html = await response.text();
 
-      expect(html)
-        .not
-        .toContain('name="sessionId"');
-      expect(html)
-        .not
-        .toContain('name="organizerPassword"');
-      expect(html)
-        .not
-        .toContain('href="/edit/sess-1?organizerPassword=organizer-secret"');
+      expect(html).not.toContain('name="sessionId"');
+      expect(html).not.toContain('name="organizerPassword"');
+      expect(html).not.toContain('href="/edit/sess-1?organizerPassword=organizer-secret"');
       // Mint back link is threaded as before.
-      expect(html)
-        .toContain('href="/create/scrape/teams');
+      expect(html).toContain('href="/create/scrape/teams');
     });
 
     test('leaves the opponent teamtable empty when the opponent is missing from the group table', async () => {
-      vi.stubGlobal('fetch', vi.fn((input: string | URL) => {
-        const url = typeof input === 'string' ? input : input.toString();
-        const html = url.includes('groupPage') ? '<html><body></body></html>' : fixtureForUrl(url);
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          text: () => Promise.resolve(html),
-        } as Response);
-      }));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((input: string | URL) => {
+          const url = typeof input === 'string' ? input : input.toString();
+          const html = url.includes('groupPage')
+            ? '<html><body></body></html>'
+            : fixtureForUrl(url);
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            statusText: 'OK',
+            text: () => Promise.resolve(html),
+          } as Response);
+        }),
+      );
       const app = createApp({
-        queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+        queries: {
+          championship: 'MTTV 26/27',
+          group: '219397',
+          teamtable: '1732193',
+          teamName: 'Ostermundigen',
+        },
       });
 
       const html = await (await handleScrapeMatchesGet(app)).text();
 
-      expect((html.match(/name="opponentTeamtable" value=""/g) ?? []).length)
-        .toBe(14);
+      expect((html.match(/name="opponentTeamtable" value=""/g) ?? []).length).toBe(14);
     });
 
     test('shows the empty message when the team has no matches', async () => {
       stubEmptyClickTt();
       const app = createApp({
-        queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193'},
+        queries: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
       });
 
       const response = await handleScrapeMatchesGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('No matches found for this team.');
-      expect(html)
-        .not
-        .toContain('<table');
+      expect(html).toContain('No matches found for this team.');
+      expect(html).not.toContain('<table');
     });
 
     test('throws when a required drill-down parameter is missing', async () => {
-      const app = createApp({queries: {championship: 'MTTV 26/27', group: '219397'}});
+      const app = createApp({ queries: { championship: 'MTTV 26/27', group: '219397' } });
 
-      await expect(handleScrapeMatchesGet(app))
-        .rejects
-        .toThrow('Missing required parameter: teamtable');
+      await expect(handleScrapeMatchesGet(app)).rejects.toThrow(
+        'Missing required parameter: teamtable',
+      );
     });
 
     test('throws when the championship query parameter is missing', async () => {
-      const app = createApp({queries: {group: '219397', teamtable: '1732193'}});
+      const app = createApp({ queries: { group: '219397', teamtable: '1732193' } });
 
-      await expect(handleScrapeMatchesGet(app))
-        .rejects
-        .toThrow('Missing required parameter: championship');
+      await expect(handleScrapeMatchesGet(app)).rejects.toThrow(
+        'Missing required parameter: championship',
+      );
     });
 
     test('throws when the group query parameter is missing', async () => {
-      const app = createApp({queries: {championship: 'MTTV 26/27', teamtable: '1732193'}});
+      const app = createApp({ queries: { championship: 'MTTV 26/27', teamtable: '1732193' } });
 
-      await expect(handleScrapeMatchesGet(app))
-        .rejects
-        .toThrow('Missing required parameter: group');
+      await expect(handleScrapeMatchesGet(app)).rejects.toThrow(
+        'Missing required parameter: group',
+      );
     });
   });
 
   describe('transient scrape failures', () => {
-    const WIZARD_URL = 'https://game-scheduler.localhost:3000/create/scrape/groups?championship=MTTV%2026%2F27';
+    const WIZARD_URL =
+      'https://game-scheduler.localhost:3000/create/scrape/groups?championship=MTTV%2026%2F27';
 
     function stubFailedScrape(error: Error): void {
-      vi.stubGlobal('fetch', vi.fn(() => Promise.reject(error)));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(error)),
+      );
     }
 
     test('leagues step: an upstream click-tt error renders an inline alert with a retry to the same URL', async () => {
       stubFailedScrape(new ClickTTError('click-tt.ch returned 503'));
-      const app = createApp({headers: {'HX-Current-URL': WIZARD_URL}});
+      const app = createApp({ headers: { 'HX-Current-URL': WIZARD_URL } });
 
       const response = await handleScrapeLeaguesGet(app);
       const html = await response.text();
 
-      expect(response.status)
-        .toBe(400);
-      expect(html)
-        .toContain('role="alert"');
-      expect(html)
-        .toContain('click-tt.ch is currently reporting an error.');
-      expect(html)
-        .toContain('Try again');
-      expect(html)
-        .toContain(`href="${WIZARD_URL}"`);
-      expect(html)
-        .toContain('class="site-header__title">Find your match (click-tt.ch)</h1>');
-      expect(html)
-        .not
-        .toContain('<h2');
+      expect(response.status).toBe(400);
+      expect(html).toContain('role="alert"');
+      expect(html).toContain('click-tt.ch is currently reporting an error.');
+      expect(html).toContain('Try again');
+      expect(html).toContain(`href="${WIZARD_URL}"`);
+      expect(html).toContain('class="site-header__title">Find your match (click-tt.ch)</h1>');
+      expect(html).not.toContain('<h2');
     });
 
     test('groups step: a transport failure renders the unreachable message and the wizard back link', async () => {
       stubFailedScrape(new TypeError('fetch failed'));
       const app = createApp({
-        queries: {championship: 'MTTV 26/27'},
-        headers: {'HX-Current-URL': WIZARD_URL},
+        queries: { championship: 'MTTV 26/27' },
+        headers: { 'HX-Current-URL': WIZARD_URL },
       });
 
       const response = await handleScrapeGroupsGet(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('click-tt.ch could not be reached.');
-      expect(html)
-        .toContain('href="/create/scrape"');
+      expect(html).toContain('click-tt.ch could not be reached.');
+      expect(html).toContain('href="/create/scrape"');
     });
 
     test('teams step: a failed scrape links back to the groups step', async () => {
       stubFailedScrape(new ClickTTError('click-tt.ch returned 503'));
       const app = createApp({
-        queries: {championship: 'MTTV 26/27', group: '219397', leagueName: 'MTTV 2026/27'},
-        headers: {'HX-Current-URL': 'https://game-scheduler.localhost:3000/create/scrape/teams'},
+        queries: { championship: 'MTTV 26/27', group: '219397', leagueName: 'MTTV 2026/27' },
+        headers: { 'HX-Current-URL': 'https://game-scheduler.localhost:3000/create/scrape/teams' },
       });
 
       const html = await (await handleScrapeTeamsGet(app)).text();
 
-      expect(html)
-        .toContain('Try again');
-      expect(html)
-        .toContain('href="/create/scrape/groups?championship=MTTV%2026%2F27&amp;leagueName=MTTV%202026%2F27"');
+      expect(html).toContain('Try again');
+      expect(html).toContain(
+        'href="/create/scrape/groups?championship=MTTV%2026%2F27&amp;leagueName=MTTV%202026%2F27"',
+      );
     });
 
     test('matches step: a failed scrape links back to the teams step', async () => {
@@ -510,24 +469,24 @@ describe('scrape wizard GET handlers', () => {
           leagueName: 'MTTV 2026/27',
           groupName: 'O40 1. Liga',
         },
-        headers: {'HX-Current-URL': 'https://game-scheduler.localhost:3000/create/scrape/matches'},
+        headers: {
+          'HX-Current-URL': 'https://game-scheduler.localhost:3000/create/scrape/matches',
+        },
       });
 
       const html = await (await handleScrapeMatchesGet(app)).text();
 
-      expect(html)
-        .toContain('Try again');
-      expect(html)
-        .toContain('href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;leagueName=MTTV%202026%2F27&amp;groupName=O40%201.%20Liga"');
+      expect(html).toContain('Try again');
+      expect(html).toContain(
+        'href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;leagueName=MTTV%202026%2F27&amp;groupName=O40%201.%20Liga"',
+      );
     });
 
     test('rethrows a non-transient failure to the generic error path', async () => {
       stubFailedScrape(new Error('boom'));
       const app = createApp();
 
-      await expect(handleScrapeLeaguesGet(app))
-        .rejects
-        .toThrow('boom');
+      await expect(handleScrapeLeaguesGet(app)).rejects.toThrow('boom');
     });
   });
 });

@@ -1,4 +1,4 @@
-import {Spinner} from './spinner-module.js';
+import { Spinner } from './spinner-module.js';
 import {
   initThemeColor,
   initLanguage,
@@ -14,7 +14,7 @@ import {
   initProposedDateTimePicker,
   initPersistedDetails,
   initGeneratorMemory,
-  initTooltipDismiss
+  initTooltipDismiss,
 } from './ui.js';
 
 // The Spinner only registers listeners in its constructor and reads

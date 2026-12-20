@@ -16,7 +16,7 @@ export interface StatusChipProps {
 export function StatusChip(props: StatusChipProps): JSX.Element {
   return (
     <p class="chip" id="status-chip">
-      {props.t('status_label', {status: props.t(STATUS_KEYS[props.status])})}
+      {props.t('status_label', { status: props.t(STATUS_KEYS[props.status]) })}
     </p>
   );
 }

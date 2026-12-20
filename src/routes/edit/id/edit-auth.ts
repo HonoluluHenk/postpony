@@ -29,7 +29,12 @@ export function organizerPasswordFromRequest(app: App): string {
 
 /** Edit access requires the organizer-captain password; a missing/wrong password is a 403. */
 export async function requireOrganizerCaptain(app: App, session: Postponement): Promise<void> {
-  if (!await comparePassword(organizerPasswordFromRequest(app), session.organizerCaptainPasswordHash)) {
+  if (
+    !(await comparePassword(
+      organizerPasswordFromRequest(app),
+      session.organizerCaptainPasswordHash,
+    ))
+  ) {
     app.failure(app.t('invalid_organizer_password'), 403);
   }
 }

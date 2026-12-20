@@ -26,13 +26,11 @@ const LEAGUE_URL = `${WA_URL}/leaguePage?championship={championship}&preferredLa
 /** Plain group page; lists every team (with its `teamPortrait` link) of a group. */
 const GROUP_URL = `${WA_URL}/groupPage?championship={championship}&group={group}&preferredLanguage={preferredLanguage}`;
 /** Team page; lists the team's matches (complete schedule). */
-const TEAM_URL =
-  `${WA_URL}/teamPortrait?teamtable={teamtable}&championship={championship}&group={group}&preferredLanguage={preferredLanguage}`;
+const TEAM_URL = `${WA_URL}/teamPortrait?teamtable={teamtable}&championship={championship}&group={group}&preferredLanguage={preferredLanguage}`;
 /** Club page; lists the club's venues ("Spiellokal N" / "Matchlocation N"). */
 const CLUB_URL = `${WA_URL}/clubInfoDisplay?club={club}`;
 /** Club meeting search; lists a club's meetings in a date range (`onlyHomeMeetings=true` keeps rows where the club is the home team). */
-const CLUB_MEETINGS_URL =
-  `${WA_URL}/clubMeetings?club={club}&searchType=1&searchTimeRangeFrom={from}&searchTimeRangeTo={to}&onlyHomeMeetings=true`;
+const CLUB_MEETINGS_URL = `${WA_URL}/clubMeetings?club={club}&searchType=1&searchTimeRangeFrom={from}&searchTimeRangeTo={to}&onlyHomeMeetings=true`;
 
 export interface League {
   name: string;
@@ -88,7 +86,7 @@ function decode(s: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, '\'')
+    .replace(/&#39;/g, "'")
     .replace(/&nbsp;/g, ' ');
 }
 
@@ -158,7 +156,7 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
       // click-tt.ch's Akamai bot filter answers 403 to an anonymous User-Agent;
       // one that names a contact URL passes (measured 2026-12-20, risk R4).
       'User-Agent': 'PostPony/1.0 (+https://spielverlegung.date)',
-      'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+      Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
       'Accept-Language': 'de,en;q=0.8',
     },
   });
@@ -191,7 +189,7 @@ export async function fetchLeagues(): Promise<League[]> {
       continue;
     }
     seen.add(championship);
-    leagues.push({name: decode(name), championship});
+    leagues.push({ name: decode(name), championship });
   }
   return leagues;
 }
@@ -204,7 +202,7 @@ export async function fetchGroups(
   championship: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<Group[]> {
-  const root = await fetchHtml(buildUrl(LEAGUE_URL, {championship, preferredLanguage}));
+  const root = await fetchHtml(buildUrl(LEAGUE_URL, { championship, preferredLanguage }));
   const links = root.querySelectorAll('a[href*="groupPage"]');
   const seen = new Set<string>();
   const groups: Group[] = [];
@@ -220,21 +218,24 @@ export async function fetchGroups(
     }
     // Ignore links that point at sub-views (table, statistics, ...) rather
     // than a plain group; those carry a displayTyp/displayDetail/type param.
-    if (queryParam(href, 'displayTyp') || queryParam(href, 'displayDetail') || queryParam(href, 'type')) {
+    if (
+      queryParam(href, 'displayTyp')
+      || queryParam(href, 'displayDetail')
+      || queryParam(href, 'type')
+    ) {
       continue;
     }
     if (seen.has(group)) {
       continue;
     }
     seen.add(group);
-    groups.push({name: decode(name), championship, group});
+    groups.push({ name: decode(name), championship, group });
   }
   return groups;
 }
 
 function normalizeWhitespace(text: string): string {
-  return text.replace(/\s+/g, ' ')
-    .trim();
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -244,7 +245,9 @@ function normalizeWhitespace(text: string): string {
 function cellAt(cells: HTMLElement[], index: number): HTMLElement {
   const cell = cells[index];
   if (!cell) {
-    throw new InternalError(`click-tt row has no cell ${index}: the caller's guard let ${cells.length} cells through`);
+    throw new InternalError(
+      `click-tt row has no cell ${index}: the caller's guard let ${cells.length} cells through`,
+    );
   }
   return cell;
 }
@@ -255,9 +258,8 @@ function cellAt(cells: HTMLElement[], index: number): HTMLElement {
  * that is not `HH:MM`). The markers after the time are `postponedCell`'s.
  */
 function timeOf(cell: HTMLElement): Pick<Match, 'time'> {
-  const time = cell.text.trim()
-    .split(/\s+/)[0] ?? '';
-  return /^\d{2}:\d{2}$/.test(time) && time !== '00:00' ? {time} : {};
+  const time = cell.text.trim().split(/\s+/)[0] ?? '';
+  return /^\d{2}:\d{2}$/.test(time) && time !== '00:00' ? { time } : {};
 }
 
 /**
@@ -266,10 +268,8 @@ function timeOf(cell: HTMLElement): Pick<Match, 'time'> {
  * user decision (ticket 34), so it is dropped.
  */
 function postponedOf(cell: HTMLElement): boolean {
-  const markers = cell.text.trim()
-    .split(/\s+/)[1] ?? '';
-  return markers.split('/')
-    .includes('v');
+  const markers = cell.text.trim().split(/\s+/)[1] ?? '';
+  return markers.split('/').includes('v');
 }
 
 /**
@@ -281,7 +281,7 @@ export async function fetchTeams(
   group: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<Team[]> {
-  const root = await fetchHtml(buildUrl(GROUP_URL, {championship, group, preferredLanguage}));
+  const root = await fetchHtml(buildUrl(GROUP_URL, { championship, group, preferredLanguage }));
   const links = root.querySelectorAll('a[href*="teamPortrait"]');
   const seen = new Set<string>();
   const teams: Team[] = [];
@@ -299,7 +299,7 @@ export async function fetchTeams(
       continue;
     }
     seen.add(teamtable);
-    teams.push({name: decode(name), championship, group, teamtable});
+    teams.push({ name: decode(name), championship, group, teamtable });
   }
   return teams;
 }
@@ -315,7 +315,9 @@ export async function fetchMatches(
   teamtable: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<Match[]> {
-  const root = await fetchHtml(buildUrl(TEAM_URL, {teamtable, championship, group, preferredLanguage}));
+  const root = await fetchHtml(
+    buildUrl(TEAM_URL, { teamtable, championship, group, preferredLanguage }),
+  );
 
   const tables = root.querySelectorAll('table.result-set');
   const matches: Match[] = [];
@@ -327,12 +329,8 @@ export async function fetchMatches(
       if (cells.length < 8) {
         continue;
       }
-      const day = cellAt(cells, 0)
-        .text
-        .trim();
-      const date = cellAt(cells, 1)
-        .text
-        .trim();
+      const day = cellAt(cells, 0).text.trim();
+      const date = cellAt(cells, 1).text.trim();
       // Only rows whose second cell is an actual date are match rows; this
       // skips the club-info and player-ranking tables on the team page.
       if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
@@ -342,12 +340,10 @@ export async function fetchMatches(
       const postponed = postponedOf(cellAt(cells, 2));
       // cells[3] = location, cells[4] = round
       const homeTeam = cellAt(cells, 5)
-        .text
-        .replace(/\u00a0/g, ' ')
+        .text.replace(/\u00a0/g, ' ')
         .trim();
       const guestTeam = cellAt(cells, 7)
-        .text
-        .replace(/\u00a0/g, ' ')
+        .text.replace(/\u00a0/g, ' ')
         .trim();
       if (!homeTeam || !guestTeam) {
         continue;
@@ -357,7 +353,7 @@ export async function fetchMatches(
         continue;
       }
       seen.add(key);
-      matches.push({day, date, ...time, postponed, homeTeam, guestTeam});
+      matches.push({ day, date, ...time, postponed, homeTeam, guestTeam });
     }
   }
   return matches;
@@ -375,14 +371,14 @@ export async function fetchPlayers(
   teamtable: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<PlayerOnTeam[]> {
-  const root = await fetchHtml(buildUrl(TEAM_URL, {teamtable, championship, group, preferredLanguage}));
+  const root = await fetchHtml(
+    buildUrl(TEAM_URL, { teamtable, championship, group, preferredLanguage }),
+  );
 
   const tables = root.querySelectorAll('table.result-set');
   for (const table of tables) {
     const headerCells = table.querySelectorAll('th');
-    const hasRankHeader = [...headerCells].some(
-      (cell) => /^(Rang|Rank)$/.test(cell.text.trim()),
-    );
+    const hasRankHeader = [...headerCells].some((cell) => /^(Rang|Rank)$/.test(cell.text.trim()));
     if (!hasRankHeader) {
       continue;
     }
@@ -395,21 +391,18 @@ export async function fetchPlayers(
       if (cells.length < 2) {
         continue;
       }
-      const rank = cellAt(cells, 0)
-        .text
-        .trim();
+      const rank = cellAt(cells, 0).text.trim();
       // Skip summary rows (Einzel/Doppel/Total) — they have no rank.
       if (!rank || !/^\d/.test(rank)) {
         continue;
       }
       const name = cellAt(cells, 1)
-        .text
-        .replace(/\u00a0/g, ' ')
+        .text.replace(/\u00a0/g, ' ')
         .trim();
       if (!name) {
         continue;
       }
-      players.push({name: decode(name)});
+      players.push({ name: decode(name) });
     }
     return players;
   }
@@ -433,31 +426,26 @@ export function extractClubId(root: HTMLElement, identity: MatchIdentity): strin
     if (cells.length < 8) {
       continue;
     }
-    const date = cellAt(cells, 1)
-      .text
-      .trim();
+    const date = cellAt(cells, 1).text.trim();
     if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
       continue;
     }
-    const {time} = timeOf(cellAt(cells, 2));
+    const { time } = timeOf(cellAt(cells, 2));
     const homeTeam = cellAt(cells, 5)
-      .text
-      .replace(/\u00a0/g, ' ')
+      .text.replace(/\u00a0/g, ' ')
       .trim();
     const guestTeam = cellAt(cells, 7)
-      .text
-      .replace(/\u00a0/g, ' ')
+      .text.replace(/\u00a0/g, ' ')
       .trim();
     if (
-      date !== identity.date || time !== identity.time ||
-      homeTeam !== identity.homeTeam || guestTeam !== identity.guestTeam
-    )
-    {
+      date !== identity.date
+      || time !== identity.time
+      || homeTeam !== identity.homeTeam
+      || guestTeam !== identity.guestTeam
+    ) {
       continue;
     }
-    const href = cellAt(cells, 3)
-      .querySelector('a[href*="clubInfoDisplay"]')
-      ?.getAttribute('href');
+    const href = cellAt(cells, 3).querySelector('a[href*="clubInfoDisplay"]')?.getAttribute('href');
     if (!href) {
       return undefined;
     }
@@ -479,7 +467,7 @@ export async function fetchClubId(
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<string | undefined> {
   const root = await fetchHtml(
-    buildUrl(TEAM_URL, {teamtable, championship, group, preferredLanguage}),
+    buildUrl(TEAM_URL, { teamtable, championship, group, preferredLanguage }),
   );
   return extractClubId(root, identity);
 }
@@ -492,10 +480,10 @@ export async function fetchClubId(
 function parseVenueAddress(line: string): {
   address: string;
   postalCode: string;
-  city: string
-} | null
-{
-  const parts = line.split(',')
+  city: string;
+} | null {
+  const parts = line
+    .split(',')
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
   if (parts.length < 2) {
@@ -515,7 +503,7 @@ function parseVenueAddress(line: string): {
   if (!address || !postalCode || !city) {
     return null;
   }
-  return {address, postalCode, city};
+  return { address, postalCode, city };
 }
 
 /**
@@ -524,7 +512,7 @@ function parseVenueAddress(line: string): {
  * array when the page lists no venues.
  */
 export async function fetchVenues(clubId: string): Promise<Venue[]> {
-  const root = await fetchHtml(buildUrl(CLUB_URL, {club: clubId}));
+  const root = await fetchHtml(buildUrl(CLUB_URL, { club: clubId }));
 
   const venues: Venue[] = [];
   for (const heading of root.querySelectorAll('h2')) {
@@ -546,7 +534,8 @@ export async function fetchVenues(clubId: string): Promise<Venue[]> {
     venues.push({
       venueNumber: Number(match[1]),
       name: lines[0],
-      shortName: lines[0].split(', ')[0] ?? lines[0], ...parsed,
+      shortName: lines[0].split(', ')[0] ?? lines[0],
+      ...parsed,
     });
   }
   venues.sort((a, b) => a.venueNumber - b.venueNumber);
@@ -558,18 +547,19 @@ export async function fetchVenues(clubId: string): Promise<Venue[]> {
  * the season occupies, `01.07.<first>` to `30.06.<second>` (seasons run
  * Aug→Jul). Returns undefined when the championship carries no `YY/YY` year pair.
  */
-export function seasonWindow(championship: string): {
-  from: string;
-  to: string
-} | undefined
-{
+export function seasonWindow(championship: string):
+  | {
+      from: string;
+      to: string;
+    }
+  | undefined {
   const m = /(\d{2})\/(\d{2})$/.exec(championship);
   const first = m?.[1];
   const second = m?.[2];
   if (first === undefined || second === undefined) {
     return undefined;
   }
-  return {from: `01.07.20${first}`, to: `30.06.20${second}`};
+  return { from: `01.07.20${first}`, to: `30.06.20${second}` };
 }
 
 /** Extracts the venue number from a row's `Ort` cell link (`(n)`); undefined when the row has no hall link. */
@@ -586,8 +576,7 @@ function venueNumberFromOrtCell(cell: HTMLElement): number | undefined {
  * at the home club but click-tt assigns no hall.
  */
 function isClubHomeMeeting(ortCell: HTMLElement, clubId: string): boolean {
-  const href = ortCell.querySelector('a[href*="clubInfoDisplay"]')
-    ?.getAttribute('href');
+  const href = ortCell.querySelector('a[href*="clubInfoDisplay"]')?.getAttribute('href');
   if (!href) {
     return true;
   }
@@ -600,8 +589,12 @@ function isClubHomeMeeting(ortCell: HTMLElement, clubId: string): boolean {
  * club is not the home team (venue link to another club) are filtered out
  * defensively. Matches without a venue link yield `venueNumber` undefined.
  */
-export async function fetchClubMeetings(clubId: string, from: string, to: string): Promise<Match[]> {
-  const root = await fetchHtml(buildUrl(CLUB_MEETINGS_URL, {club: clubId, from, to}));
+export async function fetchClubMeetings(
+  clubId: string,
+  from: string,
+  to: string,
+): Promise<Match[]> {
+  const root = await fetchHtml(buildUrl(CLUB_MEETINGS_URL, { club: clubId, from, to }));
 
   const matches: Match[] = [];
   const seen = new Set<string>();
@@ -619,12 +612,8 @@ export async function fetchClubMeetings(clubId: string, from: string, to: string
       if (cells.length < 9) {
         continue;
       }
-      const dayCell = cellAt(cells, 0)
-        .text
-        .trim();
-      const dateCell = cellAt(cells, 1)
-        .text
-        .trim();
+      const dayCell = cellAt(cells, 0).text.trim();
+      const dateCell = cellAt(cells, 1).text.trim();
       const day = dayCell || lastDay;
       const date = dateCell || lastDate;
       if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
@@ -638,12 +627,10 @@ export async function fetchClubMeetings(clubId: string, from: string, to: string
       }
       const time = timeOf(cellAt(cells, 2));
       const homeTeam = cellAt(cells, 6)
-        .text
-        .replace(/\u00a0/g, ' ')
+        .text.replace(/\u00a0/g, ' ')
         .trim();
       const guestTeam = cellAt(cells, 8)
-        .text
-        .replace(/\u00a0/g, ' ')
+        .text.replace(/\u00a0/g, ' ')
         .trim();
       if (!homeTeam || !guestTeam) {
         continue;

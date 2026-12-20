@@ -1,11 +1,15 @@
 import type { Postponement, Team } from '../../../lib/models';
-import { opponentTeam, type OwnTeamDateResults, PostponementRules } from '../../../lib/postponement';
+import {
+  opponentTeam,
+  type OwnTeamDateResults,
+  PostponementRules,
+} from '../../../lib/postponement';
 import { formatProposedDateDisplay } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
 
 /** One team's per-player votes on one Proposed Date, with its localized display and ISO start. */
 export type TeamDateResults = OwnTeamDateResults & {
-  display: string
+  display: string;
 };
 
 export interface TeamVotesView {
@@ -22,8 +26,10 @@ export interface TeamVotesView {
  */
 export function buildTeamVotesView(session: Postponement, locale: AppLocale): TeamVotesView {
   const rules = new PostponementRules();
-  const teamResults = (team: Team): TeamDateResults[] => rules.ownTeamResults(session, team)
-    .map((result) => ({...result, display: formatProposedDateDisplay(result.start, locale)}));
+  const teamResults = (team: Team): TeamDateResults[] =>
+    rules
+      .ownTeamResults(session, team)
+      .map((result) => ({ ...result, display: formatProposedDateDisplay(result.start, locale) }));
   return {
     ownTeamResults: teamResults(session.organizerTeam),
     opponentResults: teamResults(opponentTeam(session)),

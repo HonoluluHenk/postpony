@@ -37,7 +37,7 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
       }
       return withVenueOccupancy(merged, occupancy);
     },
-    message: () => refreshed ? app.t('clash_check_refreshed') : undefined,
-    extras: () => (!refreshed && hadSnapshot ? {refreshError: true} : {}),
+    message: () => (refreshed ? app.t('clash_check_refreshed') : undefined),
+    extras: () => (!refreshed && hadSnapshot ? { refreshError: true } : {}),
   });
 };

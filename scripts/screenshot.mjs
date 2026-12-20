@@ -8,11 +8,11 @@
 // ponytail: two fixed widths and a fixed 844 px viewport height; take widths
 // from the command line if a third one is ever needed.
 
-import {existsSync} from 'node:fs';
-import {mkdir} from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
-import {chromium} from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
 
 const widths = [390, 1280];
 
@@ -35,15 +35,18 @@ async function main() {
   }
   const url = existsSync(target) ? pathToFileURL(path.resolve(target)) : new URL(target);
   const prefix = name ?? defaultName(target, url);
-  await mkdir(outDir, {recursive: true});
+  await mkdir(outDir, { recursive: true });
 
   const browser = await chromium.launch();
   try {
     for (const width of widths) {
-      const page = await browser.newPage({viewport: {width, height: 844}, ignoreHTTPSErrors: true});
-      await page.goto(url.href, {waitUntil: 'networkidle'});
+      const page = await browser.newPage({
+        viewport: { width, height: 844 },
+        ignoreHTTPSErrors: true,
+      });
+      await page.goto(url.href, { waitUntil: 'networkidle' });
       const file = path.join(outDir, `${prefix}-${width}.png`);
-      await page.screenshot({path: file, fullPage: true});
+      await page.screenshot({ path: file, fullPage: true });
       console.log(file);
     }
   } finally {

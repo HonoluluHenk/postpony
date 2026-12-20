@@ -1,10 +1,10 @@
-import {afterEach, beforeAll, describe, expect, it} from 'vitest';
-import {userEvent} from 'vitest/browser';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import beerCss from '../vendor/css/beer.min.css?raw';
 import tokensCss from '../css/design-tokens.css?raw';
 import styleCss from '../css/style.css?raw';
 import scheduleCss from '../css/schedule.css?raw';
-import {initTooltipDismiss} from './ui.js';
+import { initTooltipDismiss } from './ui.js';
 
 // The real cascade (see target-size.spec.js), minus transitions: beer fades a
 // tooltip out, and `visibility` only flips once the fade ends.
@@ -60,8 +60,8 @@ describe('Escape dismisses a tooltip', () => {
     document.body.innerHTML = '';
   });
 
-  it('hides the focused option\'s tooltip and leaves focus on the option', async () => {
-    const {yes, yesTip} = render();
+  it("hides the focused option's tooltip and leaves focus on the option", async () => {
+    const { yes, yesTip } = render();
     yes.focus();
     expect(isShown(yesTip)).toBe(true);
 
@@ -72,7 +72,7 @@ describe('Escape dismisses a tooltip', () => {
   });
 
   it('shows the tooltip again once focus leaves the option and comes back', async () => {
-    const {yes, yesTip, elsewhere} = render();
+    const { yes, yesTip, elsewhere } = render();
     yes.focus();
     await userEvent.keyboard('{Escape}');
 
@@ -82,8 +82,8 @@ describe('Escape dismisses a tooltip', () => {
     expect(isShown(yesTip)).toBe(true);
   });
 
-  it('hides the hovered option\'s tooltip until the pointer leaves and comes back', async () => {
-    const {noTip, elsewhere} = render();
+  it("hides the hovered option's tooltip until the pointer leaves and comes back", async () => {
+    const { noTip, elsewhere } = render();
     const no = noTip.parentElement;
     await userEvent.hover(no);
     expect(isShown(noTip)).toBe(true);
@@ -96,8 +96,8 @@ describe('Escape dismisses a tooltip', () => {
     expect(isShown(noTip)).toBe(true);
   });
 
-  it('keeps a focused option\'s tooltip hidden when only the pointer leaves', async () => {
-    const {yes, yesTip, elsewhere} = render();
+  it("keeps a focused option's tooltip hidden when only the pointer leaves", async () => {
+    const { yes, yesTip, elsewhere } = render();
     await userEvent.hover(yesTip.parentElement);
     yes.focus();
 
@@ -107,8 +107,8 @@ describe('Escape dismisses a tooltip', () => {
     expect(isShown(yesTip)).toBe(false);
   });
 
-  it('keeps a hovered option\'s tooltip hidden when only focus leaves', async () => {
-    const {yes, yesTip, elsewhere} = render();
+  it("keeps a hovered option's tooltip hidden when only focus leaves", async () => {
+    const { yes, yesTip, elsewhere } = render();
     await userEvent.hover(yesTip.parentElement);
     yes.focus();
 
@@ -119,7 +119,7 @@ describe('Escape dismisses a tooltip', () => {
   });
 
   it('ignores other keys', async () => {
-    const {yes, yesTip} = render();
+    const { yes, yesTip } = render();
     yes.focus();
 
     await userEvent.keyboard('{Shift}');

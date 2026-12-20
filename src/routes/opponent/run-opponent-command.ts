@@ -51,7 +51,7 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const {session, version} = stored;
+  const { session, version } = stored;
   await requireOpponentCaptain(app, session);
 
   const updated = await applyCommand(app, command, session);
@@ -65,14 +65,17 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
   if (app.isPartial || command.alwaysRender === true) {
     const message = resolveDerived(command.message, updated);
     const extras = resolveDerived(command.extras, updated) ?? {};
-    return app.html(renderOpponent(app, updated, {
-      ...extras,
-      ...(message === undefined ? {} : {statusMessage: message}),
-    }));
+    return app.html(
+      renderOpponent(app, updated, {
+        ...extras,
+        ...(message === undefined ? {} : { statusMessage: message }),
+      }),
+    );
   }
 
   return app.redirect(
-    command.redirectTo ?? `/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`,
+    command.redirectTo
+      ?? `/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`,
   );
 }
 

@@ -15,15 +15,17 @@ export interface InviteLinkLabels {
 export function inviteLinkLabels(session: Postponement, t: TranslateFn): InviteLinkLabels {
   function ownLabel(): string {
     const name = storedTeamName(session, session.organizerTeam);
-    return name === undefined ? t('invite_link_own_label') : t('invite_link_own_label_named', {teamName: name});
+    return name === undefined
+      ? t('invite_link_own_label')
+      : t('invite_link_own_label_named', { teamName: name });
   }
 
   function captainLabel(): string {
     const name = storedTeamName(session, opponentTeam(session));
     return name === undefined
-           ? t('invite_link_opponent_captain_label')
-           : t('invite_link_opponent_captain_label_named', {teamName: name});
+      ? t('invite_link_opponent_captain_label')
+      : t('invite_link_opponent_captain_label_named', { teamName: name });
   }
 
-  return {own: ownLabel(), opponentCaptain: captainLabel()};
+  return { own: ownLabel(), opponentCaptain: captainLabel() };
 }

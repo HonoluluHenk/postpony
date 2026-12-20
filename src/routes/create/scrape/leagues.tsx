@@ -28,9 +28,7 @@ export function ScrapeLeaguesPage(props: ScrapeLeaguesPageProps): JSX.Element {
       )}
 
       <div class="right-align">
-        <a href="/create/scrape">
-          {props.t('scrape_back')}
-        </a>
+        <a href="/create/scrape">{props.t('scrape_back')}</a>
       </div>
     </div>
   );

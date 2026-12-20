@@ -15,8 +15,8 @@ export default defineConfig({
   plugins: [cloudflare()],
   // Workers Assets serves this directory; src/public/.assetsignore keeps specs out.
   publicDir: 'src/public',
-  server: {host: '127.0.0.1', port, strictPort: true},
-  preview: {host: '127.0.0.1', port, strictPort: true},
+  server: { host: '127.0.0.1', port, strictPort: true },
+  preview: { host: '127.0.0.1', port, strictPort: true },
   build: {
     rolldownOptions: {
       // Rolldown resolves even non-literal import() specifiers. pino is Node-only

@@ -38,7 +38,7 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   fullyParallel: true,
   forbidOnly: !!readEnv('CI'),
-  reporter: [['html', {open: 'never'}]],
+  reporter: [['html', { open: 'never' }]],
   timeout: 30 * 1000,
   // One retry absorbs per-test contention flakes (the ~140 fully-parallel
   // tests re-fetch the IBM Plex webfonts per fresh context while axe scans
@@ -59,13 +59,13 @@ export default defineConfig({
   use: {
     baseURL: E2E_BASE_URL,
     colorScheme: 'light',
-    contextOptions: {reducedMotion: 'no-preference'},
+    contextOptions: { reducedMotion: 'no-preference' },
     locale: 'en-US',
     timezoneId: 'UTC',
     // Explicit desktop default so the committed screenshot baselines have a
     // documented, stable width dependency. Keep in sync with `desktop` in
     // e2e-tests/viewports.ts.
-    viewport: {width: 1280, height: 720},
+    viewport: { width: 1280, height: 720 },
     trace: 'on-first-retry',
     ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
   },
@@ -78,7 +78,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: {...devices['Desktop Chrome']},
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: {
@@ -95,7 +95,7 @@ export default defineConfig({
     command: 'npm run start',
     url: E2E_BASE_URL,
     reuseExistingServer: false,
-    gracefulShutdown: {signal: 'SIGTERM', timeout: 5000},
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
     stdout: 'pipe',
     stderr: 'pipe',
   },

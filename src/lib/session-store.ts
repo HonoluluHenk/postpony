@@ -49,24 +49,30 @@ const TeamSchema = v.picklist(TEAMS);
 const StatusSchema = v.picklist(POSTPONEMENT_STATUSES);
 const VoteTypeSchema = v.picklist(VOTE_TYPES);
 const VenueOccupancyLimitSchema = v.picklist(VENUE_OCCUPANCY_LIMITS);
-const ClashSchema = v.object({opponent: v.string(), start: v.string()});
-const TeamIdentitySchema = v.object({championship: v.string(), group: v.string(), teamtable: v.string()});
+const ClashSchema = v.object({ opponent: v.string(), start: v.string() });
+const TeamIdentitySchema = v.object({
+  championship: v.string(),
+  group: v.string(),
+  teamtable: v.string(),
+});
 
 const ProposedDateSchema = v.object({
   id: v.string(),
   sessionId: v.string(),
-  dateTimeRange: v.object({start: v.string(), end: v.string()}),
+  dateTimeRange: v.object({ start: v.string(), end: v.string() }),
   proposerId: v.string(),
   venueNumber: v.exactOptional(v.number()),
   venueOccupancyLimit: v.exactOptional(VenueOccupancyLimitSchema),
   votable: v.boolean(),
   opponentVotable: v.boolean(),
   accepted: v.boolean(),
-  clashes: v.exactOptional(v.object({home: v.array(ClashSchema), away: v.array(ClashSchema)})),
-  venueOccupancy: v.exactOptional(v.object({
-    count: v.number(),
-    matches: v.array(v.object({...ClashSchema.entries, homeTeam: v.exactOptional(v.string())})),
-  })),
+  clashes: v.exactOptional(v.object({ home: v.array(ClashSchema), away: v.array(ClashSchema) })),
+  venueOccupancy: v.exactOptional(
+    v.object({
+      count: v.number(),
+      matches: v.array(v.object({ ...ClashSchema.entries, homeTeam: v.exactOptional(v.string()) })),
+    }),
+  ),
 });
 
 /**
@@ -77,7 +83,7 @@ const PostponementSchema = v.object({
   id: v.string(),
   clubId: v.string(),
   name: v.string(),
-  matchFormat: v.object({name: v.string(), minPlayers: v.number(), maxPlayers: v.number()}),
+  matchFormat: v.object({ name: v.string(), minPlayers: v.number(), maxPlayers: v.number() }),
   homeTeam: v.string(),
   guestTeam: v.string(),
   homeTeamIdentity: v.exactOptional(TeamIdentitySchema),
@@ -94,22 +100,26 @@ const PostponementSchema = v.object({
   reopenCount: v.number(),
   confirmedProposedDateId: v.exactOptional(v.string()),
   clashDataStale: v.exactOptional(v.boolean()),
-  players: v.array(v.object({id: v.string(), name: v.string(), teamId: TeamSchema})),
-  venues: v.array(v.object({
-    venueNumber: v.number(),
-    name: v.string(),
-    shortName: v.string(),
-    address: v.string(),
-    postalCode: v.string(),
-    city: v.string(),
-  })),
+  players: v.array(v.object({ id: v.string(), name: v.string(), teamId: TeamSchema })),
+  venues: v.array(
+    v.object({
+      venueNumber: v.number(),
+      name: v.string(),
+      shortName: v.string(),
+      address: v.string(),
+      postalCode: v.string(),
+      city: v.string(),
+    }),
+  ),
   proposedDates: v.array(ProposedDateSchema),
-  votes: v.array(v.object({
-    id: v.string(),
-    proposedDateId: v.string(),
-    participantId: v.string(),
-    type: VoteTypeSchema,
-  })),
+  votes: v.array(
+    v.object({
+      id: v.string(),
+      proposedDateId: v.string(),
+      participantId: v.string(),
+      type: VoteTypeSchema,
+    }),
+  ),
   originalMatchDateTime: v.exactOptional(v.string()),
   createdAt: v.string(),
 });
@@ -121,7 +131,8 @@ const PostponementSchema = v.object({
 // Exact type equality: two generic signatures are mutually assignable only when A and B
 // are identical, where plain assignability would accept a missing optional field.
 /* eslint-disable @typescript-eslint/no-unnecessary-type-parameters -- the idiom needs the one-use T */
-type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+type Equals<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 /* eslint-enable @typescript-eslint/no-unnecessary-type-parameters */
 const _schemaMatchesModel: Equals<v.InferOutput<typeof PostponementSchema>, Postponement> = true;
 
@@ -129,9 +140,10 @@ function parseStoredPostponement(id: string, data: unknown): Postponement {
   const result = v.safeParse(PostponementSchema, data);
   if (!result.success) {
     // Paths only: the received values may hold secrets.
-    const fields = result.issues.map((issue) => v.getDotPath(issue) ?? '(root)')
-      .join(', ');
-    throw new InternalError(`Session ${id}: stored data does not match the Postponement shape at ${fields}`);
+    const fields = result.issues.map((issue) => v.getDotPath(issue) ?? '(root)').join(', ');
+    throw new InternalError(
+      `Session ${id}: stored data does not match the Postponement shape at ${fields}`,
+    );
   }
   return result.output;
 }
@@ -181,14 +193,18 @@ function repairList(
 
 /** A legacy vote type is renamed; any other unknown type is dropped, as `tally()` never counted it. */
 function repairVote(vote: Record<string, unknown>): Record<string, unknown> | undefined {
-  const type = v.is(VoteTypeSchema, vote['type']) ? vote['type'] : LEGACY_VOTE_TYPES.get(vote['type']);
-  return type === undefined ? undefined : {...vote, type};
+  const type = v.is(VoteTypeSchema, vote['type'])
+    ? vote['type']
+    : LEGACY_VOTE_TYPES.get(vote['type']);
+  return type === undefined ? undefined : { ...vote, type };
 }
 
 /** A legacy team is renamed; a player on any other team is dropped, as no team list showed them. */
 function repairPlayer(player: Record<string, unknown>): Record<string, unknown> | undefined {
-  const teamId = v.is(TeamSchema, player['teamId']) ? player['teamId'] : LEGACY_TEAMS.get(player['teamId']);
-  return teamId === undefined ? undefined : {...player, teamId};
+  const teamId = v.is(TeamSchema, player['teamId'])
+    ? player['teamId']
+    : LEGACY_TEAMS.get(player['teamId']);
+  return teamId === undefined ? undefined : { ...player, teamId };
 }
 
 /**
@@ -215,11 +231,16 @@ export function normalize(id: string, data: Record<string, unknown>): Postponeme
     guestTeam: data['guestTeam'] ?? '',
     organizerTeam: data['organizerTeam'] === 'away' ? 'away' : 'home',
     reopenCount: typeof data['reopenCount'] === 'number' ? data['reopenCount'] : 0,
-    organizerCaptainPasswordHash: stringField(data, 'organizerCaptainPasswordHash') ?? legacyOrganizerHash ?? '',
-    opponentCaptainPasswordHash: stringField(data, 'opponentCaptainPasswordHash') ?? legacyInvitationHash ?? '',
-    homePlayerPasswordHash: stringField(data, 'homePlayerPasswordHash') ?? legacyInvitationHash ?? '',
-    awayPlayerPasswordHash: stringField(data, 'awayPlayerPasswordHash') ?? legacyInvitationHash ?? '',
-    opponentCaptainPassword: stringField(data, 'opponentCaptainPassword') ?? legacyInvitationPlain ?? '',
+    organizerCaptainPasswordHash:
+      stringField(data, 'organizerCaptainPasswordHash') ?? legacyOrganizerHash ?? '',
+    opponentCaptainPasswordHash:
+      stringField(data, 'opponentCaptainPasswordHash') ?? legacyInvitationHash ?? '',
+    homePlayerPasswordHash:
+      stringField(data, 'homePlayerPasswordHash') ?? legacyInvitationHash ?? '',
+    awayPlayerPasswordHash:
+      stringField(data, 'awayPlayerPasswordHash') ?? legacyInvitationHash ?? '',
+    opponentCaptainPassword:
+      stringField(data, 'opponentCaptainPassword') ?? legacyInvitationPlain ?? '',
     homePlayerPassword: stringField(data, 'homePlayerPassword') ?? legacyInvitationPlain ?? '',
     awayPlayerPassword: stringField(data, 'awayPlayerPassword') ?? legacyInvitationPlain ?? '',
     status: v.is(StatusSchema, data['status']) ? data['status'] : 'Voting',
@@ -235,18 +256,22 @@ function normalizeProposedDate(pd: Record<string, unknown>): Record<string, unkn
   // Retired opponent flags: derive the current flags from legacy rows.
   // `vetoed` was the negation of `opponentVotable`; `acceptable` became `accepted`.
   // Absent flags read as fully votable and not accepted.
-  const {venueOccupancyLimit, dateTimeRange, ...rest} = pd;
+  const { venueOccupancyLimit, dateTimeRange, ...rest } = pd;
   const legacyVetoed = booleanField(pd, 'vetoed') ?? false;
   const legacyAcceptable = booleanField(pd, 'acceptable') ?? false;
   return {
     ...rest,
     // A range stored without an end reads as a zero-length slot at its start.
-    dateTimeRange: isRecord(dateTimeRange) && dateTimeRange['end'] === undefined
-                   ? {...dateTimeRange, end: dateTimeRange['start']}
-                   : dateTimeRange,
+    dateTimeRange:
+      isRecord(dateTimeRange) && dateTimeRange['end'] === undefined
+        ? { ...dateTimeRange, end: dateTimeRange['start'] }
+        : dateTimeRange,
     // An unknown limit reads as unlimited, like a date stored before limits existed.
-    ...(v.is(VenueOccupancyLimitSchema, venueOccupancyLimit) ? {venueOccupancyLimit} : {}),
-    votable: booleanField(pd, 'votable') ?? booleanField(pd, 'votableByOpponent') ?? booleanField(pd, 'awayTeamVotable')
+    ...(v.is(VenueOccupancyLimitSchema, venueOccupancyLimit) ? { venueOccupancyLimit } : {}),
+    votable:
+      booleanField(pd, 'votable')
+      ?? booleanField(pd, 'votableByOpponent')
+      ?? booleanField(pd, 'awayTeamVotable')
       ?? false,
     opponentVotable: booleanField(pd, 'opponentVotable') ?? !legacyVetoed,
     accepted: booleanField(pd, 'accepted') ?? legacyAcceptable,
@@ -263,27 +288,31 @@ function migrateStoredData(
   id: string,
   data: unknown,
   storedSchema: number,
-): {
-  session: Postponement;
-  schemaVersion: number
-} | undefined
-{
+):
+  | {
+      session: Postponement;
+      schemaVersion: number;
+    }
+  | undefined {
   if (!isRecord(data) || !data['id'] || !data['clubId']) {
     return undefined;
   }
   if (storedSchema >= CURRENT_SCHEMA_VERSION) {
-    return {session: parseStoredPostponement(id, data), schemaVersion: storedSchema};
+    return { session: parseStoredPostponement(id, data), schemaVersion: storedSchema };
   }
-  return {session: normalize(id, data), schemaVersion: CURRENT_SCHEMA_VERSION};
+  return { session: normalize(id, data), schemaVersion: CURRENT_SCHEMA_VERSION };
 }
 
 export class MemorySessionStore implements SessionStore {
   // Rows hold the JSON blob, like the SQL column, so reads parse it the same way.
-  private readonly store = new Map<string, {
-    data: string;
-    version: number;
-    schemaVersion: number
-  }>();
+  private readonly store = new Map<
+    string,
+    {
+      data: string;
+      version: number;
+      schemaVersion: number;
+    }
+  >();
 
   async migrate(): Promise<void> {
     // In-memory store needs no schema setup.
@@ -294,7 +323,7 @@ export class MemorySessionStore implements SessionStore {
    * given), letting the migrate-once get path run against memory like it does on disk.
    */
   seedStaleRow(id: string, session: Record<string, unknown>, schemaVersion = 0): void {
-    this.store.set(id, {data: JSON.stringify(session), version: 0, schemaVersion});
+    this.store.set(id, { data: JSON.stringify(session), version: 0, schemaVersion });
   }
 
   get(id: string): Promise<StoredSession | undefined> {
@@ -320,7 +349,7 @@ export class MemorySessionStore implements SessionStore {
         schemaVersion: migrated.schemaVersion,
       });
     }
-    return {session: migrated.session, version: entry.version};
+    return { session: migrated.session, version: entry.version };
   }
 
   save(session: Postponement, version: number): Promise<void> {
@@ -330,11 +359,15 @@ export class MemorySessionStore implements SessionStore {
       if (existing.version !== version) {
         return Promise.reject(new ConflictError());
       }
-      this.store.set(session.id, {data, version: version + 1, schemaVersion: CURRENT_SCHEMA_VERSION});
+      this.store.set(session.id, {
+        data,
+        version: version + 1,
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+      });
       return Promise.resolve();
     }
     // Fresh row mirrors the SQL INSERT path: it stores the literal version 0.
-    this.store.set(session.id, {data, version, schemaVersion: CURRENT_SCHEMA_VERSION});
+    this.store.set(session.id, { data, version, schemaVersion: CURRENT_SCHEMA_VERSION });
     return Promise.resolve();
   }
 }
@@ -358,7 +391,10 @@ export class SqliteSessionStore implements SessionStore {
       return this.client;
     }
     let client: Client;
-    const clientConfig = {url: this.url, ...(this.authToken === undefined ? {} : {authToken: this.authToken})};
+    const clientConfig = {
+      url: this.url,
+      ...(this.authToken === undefined ? {} : { authToken: this.authToken }),
+    };
     if (this.url.startsWith('file:')) {
       // ponytail: node client is dev-only (file: URLs). Non-literal specifier
       // keeps it out of the Cloudflare Worker bundle — this branch is never
@@ -399,7 +435,9 @@ export class SqliteSessionStore implements SessionStore {
       await client.execute('ALTER TABLE sessions ADD COLUMN version INTEGER NOT NULL DEFAULT 0');
     }
     if (!columns.has('schema_version')) {
-      await client.execute('ALTER TABLE sessions ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0');
+      await client.execute(
+        'ALTER TABLE sessions ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0',
+      );
     }
   }
 
@@ -431,7 +469,7 @@ export class SqliteSessionStore implements SessionStore {
         args: [migrated.schemaVersion, JSON.stringify(migrated.session), id, storedSchema],
       });
     }
-    return {session: migrated.session, version};
+    return { session: migrated.session, version };
   }
 
   async save(session: Postponement, version: number): Promise<void> {
@@ -444,7 +482,14 @@ export class SqliteSessionStore implements SessionStore {
           version = sessions.version + 1,
           schema_version = excluded.schema_version
         WHERE sessions.version = ?`,
-      args: [session.id, session.clubId, version, CURRENT_SCHEMA_VERSION, JSON.stringify(session), version],
+      args: [
+        session.id,
+        session.clubId,
+        version,
+        CURRENT_SCHEMA_VERSION,
+        JSON.stringify(session),
+        version,
+      ],
     });
     if (result.rowsAffected === 0) {
       throw new ConflictError();

@@ -29,7 +29,7 @@ function TeamVotesTable(props: {
   if (players.length === 0) {
     return null;
   }
-  const {t} = props;
+  const { t } = props;
   return (
     <>
       <h3 id={props.id}>{props.name}</h3>
@@ -38,39 +38,48 @@ function TeamVotesTable(props: {
       <div class="votes-table-scroll" role="region" aria-labelledby={props.id} tabindex={0}>
         <table aria-labelledby={props.id}>
           <thead>
-          <tr>
-            <th scope="col"><span class="visually-hidden">{t('proposed_date_time_label')}</span></th>
-            {players.map((player) => (
-              <th scope="col" key={player.playerId}>
+            <tr>
+              <th scope="col">
+                <span class="visually-hidden">{t('proposed_date_time_label')}</span>
+              </th>
+              {players.map((player) => (
+                <th scope="col" key={player.playerId}>
                   <span class="votes-player">
                     {player.playerName}
-                    {player.joined ? null : <> <span class="votes-not-joined">({t('not_joined')})</span></>}
+                    {player.joined ? null : (
+                      <>
+                        {' '}
+                        <span class="votes-not-joined">({t('not_joined')})</span>
+                      </>
+                    )}
                   </span>
-              </th>
-            ))}
-          </tr>
+                </th>
+              ))}
+            </tr>
           </thead>
           <tbody>
-          {props.results.map((result) => {
-            const parts = dateParts(result.start, props.locale);
-            return (
-              <tr key={result.dateId}>
-                <th scope="row">
-                  <span class="visually-hidden">{result.display}</span>
-                  <span class="votes-date" aria-hidden="true">
-                      <span>{parts.day} {parts.date}</span>
+            {props.results.map((result) => {
+              const parts = dateParts(result.start, props.locale);
+              return (
+                <tr key={result.dateId}>
+                  <th scope="row">
+                    <span class="visually-hidden">{result.display}</span>
+                    <span class="votes-date" aria-hidden="true">
+                      <span>
+                        {parts.day} {parts.date}
+                      </span>
                       <span>{parts.time}</span>
                     </span>
-                </th>
-                {result.votes.map((cell) => (
-                  <td key={cell.playerId}>
-                    <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true"/>
-                    <span class="visually-hidden">{voteText(cell.vote, t)}</span>
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
+                  </th>
+                  {result.votes.map((cell) => (
+                    <td key={cell.playerId}>
+                      <span class={`vote-dot ${dotClass(cell.vote)}`} aria-hidden="true" />
+                      <span class="visually-hidden">{voteText(cell.vote, t)}</span>
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -88,21 +97,36 @@ export function VotesByPlayer(props: VotesByPlayerProps): JSX.Element | null {
   if (rosterOf(props.ownTeamResults).length === 0 && rosterOf(props.opponentResults).length === 0) {
     return null;
   }
-  const {t} = props;
+  const { t } = props;
   const legend: (Vote['type'] | null)[] = ['Yes', 'IfNecessary', 'No', null];
   return (
     <details id="votes-by-player" class="edit-section">
-      <summary><h2>{t('votes_by_player')}</h2></summary>
+      <summary>
+        <h2>{t('votes_by_player')}</h2>
+      </summary>
       {/* Colour key for sighted users; each cell names its vote for screen readers. */}
       <p class="votes-legend" aria-hidden="true">
         {legend.map((vote) => (
-          <span key={String(vote)}><span class={`vote-dot ${dotClass(vote)}`}/>{voteText(vote, t)}</span>
+          <span key={String(vote)}>
+            <span class={`vote-dot ${dotClass(vote)}`} />
+            {voteText(vote, t)}
+          </span>
         ))}
       </p>
-      <TeamVotesTable id="votes-by-player-own" name={teamName(props, props.organizerTeam, t)}
-                      results={props.ownTeamResults} locale={props.locale} t={t}/>
-      <TeamVotesTable id="votes-by-player-opponent" name={teamName(props, opponentTeam(props), t)}
-                      results={props.opponentResults} locale={props.locale} t={t}/>
+      <TeamVotesTable
+        id="votes-by-player-own"
+        name={teamName(props, props.organizerTeam, t)}
+        results={props.ownTeamResults}
+        locale={props.locale}
+        t={t}
+      />
+      <TeamVotesTable
+        id="votes-by-player-opponent"
+        name={teamName(props, opponentTeam(props), t)}
+        results={props.opponentResults}
+        locale={props.locale}
+        t={t}
+      />
     </details>
   );
 }

@@ -22,7 +22,9 @@ export function HeadTitle(props: {
       <h1>{datePartsLine(props.confirmedStart, props.locale)}</h1>
       <p class="edit-head-matchup">{matchUp}</p>
     </>
-  ) : <h1>{matchUp}</h1>;
+  ) : (
+    <h1>{matchUp}</h1>
+  );
 }
 
 /**
@@ -54,7 +56,7 @@ export function HeadVotes(props: {
   t: TranslateFn;
 }): JSX.Element | null {
   const votes = props.result?.votes ?? [];
-  return votes.length > 0 ? <VoteNames votes={votes} label={props.label} t={props.t}/> : null;
+  return votes.length > 0 ? <VoteNames votes={votes} label={props.label} t={props.t} /> : null;
 }
 
 /**
@@ -73,11 +75,13 @@ export function HeadMeta(props: {
   const original = props.originalDisplay;
   return (
     <div class="edit-head-meta">
-      {original ? <span>{props.confirmed ? props.t('originally', {date: original}) : original}</span> : null}
-      {props.status ? <StatusChip status={props.status} t={props.t}/> : null}
-      {props.reopenCount > 0
-       ? <span class="muted">{props.t('reopened_count', {count: String(props.reopenCount)})}</span>
-       : null}
+      {original ? (
+        <span>{props.confirmed ? props.t('originally', { date: original }) : original}</span>
+      ) : null}
+      {props.status ? <StatusChip status={props.status} t={props.t} /> : null}
+      {props.reopenCount > 0 ? (
+        <span class="muted">{props.t('reopened_count', { count: String(props.reopenCount) })}</span>
+      ) : null}
     </div>
   );
 }

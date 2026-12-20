@@ -32,17 +32,44 @@ const AI_CRAWLER_USER_AGENTS = [
 ] as const;
 
 const BOT_USER_AGENT_TOKENS = [
-  'bot', 'crawler', 'spider', 'scraper',
-  'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider', 'yandexbot', 'sogou', 'exabot',
-  'gptbot', 'oai-searchbot', 'chatgpt-user', 'claudebot', 'anthropic-ai', 'claude-searchbot', 'claude-user',
-  'perplexitybot', 'perplexity-user', 'google-extended', 'google-agent', 'ccbot', 'commoncrawl', 'bytespider',
-  'applebot-extended', 'meta-externalagent', 'meta-externalfetcher', 'cohere-ai', 'amazonbot', 'duckassistbot',
-  'mistralai-index', 'mistralai-user',
+  'bot',
+  'crawler',
+  'spider',
+  'scraper',
+  'googlebot',
+  'bingbot',
+  'slurp',
+  'duckduckbot',
+  'baiduspider',
+  'yandexbot',
+  'sogou',
+  'exabot',
+  'gptbot',
+  'oai-searchbot',
+  'chatgpt-user',
+  'claudebot',
+  'anthropic-ai',
+  'claude-searchbot',
+  'claude-user',
+  'perplexitybot',
+  'perplexity-user',
+  'google-extended',
+  'google-agent',
+  'ccbot',
+  'commoncrawl',
+  'bytespider',
+  'applebot-extended',
+  'meta-externalagent',
+  'meta-externalfetcher',
+  'cohere-ai',
+  'amazonbot',
+  'duckassistbot',
+  'mistralai-index',
+  'mistralai-user',
 ] as const;
 
 function disallowLines(): string {
-  return CRAWL_DISALLOW_PATHS.map((path) => `Disallow: ${path}`)
-    .join('\n');
+  return CRAWL_DISALLOW_PATHS.map((path) => `Disallow: ${path}`).join('\n');
 }
 
 function agentStanza(userAgent: string): string {

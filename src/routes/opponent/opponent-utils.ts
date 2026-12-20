@@ -29,7 +29,9 @@ export function opponentPasswordFromRequest(app: App): string {
 
 /** Opponent-captain access requires the opponent-captain password; missing/wrong is a 403. */
 export async function requireOpponentCaptain(app: App, session: Postponement): Promise<void> {
-  if (!await comparePassword(opponentPasswordFromRequest(app), session.opponentCaptainPasswordHash)) {
+  if (
+    !(await comparePassword(opponentPasswordFromRequest(app), session.opponentCaptainPasswordHash))
+  ) {
     app.failure(app.t('invalid_opponent_captain_password'), 403);
   }
 }

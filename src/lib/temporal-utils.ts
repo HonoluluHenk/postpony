@@ -53,7 +53,10 @@ export function weekdayLabel(date: { dayOfWeek: number }, locale: AppLocale): st
  * rendering of a Proposed Date goes through this so the weekday prefix stays
  * consistent across the edit list, the tallies, and the join page.
  */
-export function formatProposedDateDisplay(isoStart: string, locale: AppLocale = defaultLocale): string {
+export function formatProposedDateDisplay(
+  isoStart: string,
+  locale: AppLocale = defaultLocale,
+): string {
   const dateTime = parseIsoToPlainDateTime(isoStart);
   const weekday = weekdayLabel(dateTime, locale);
   return `${weekday}, ${formatLocalizedDateTime(dateTime, locale)}`;
@@ -65,10 +68,13 @@ export function formatProposedDateDisplay(isoStart: string, locale: AppLocale = 
  * date + short time, e.g. `Tu, 9/1/26, 7:30 PM`. Used in the proposed-date
  * card header where horizontal space is tight.
  */
-export function formatProposedDateDisplayShort(isoStart: string, locale: AppLocale = defaultLocale): string {
+export function formatProposedDateDisplayShort(
+  isoStart: string,
+  locale: AppLocale = defaultLocale,
+): string {
   const dateTime = parseIsoToPlainDateTime(isoStart);
   const weekday = weekdayLabel(dateTime, locale);
-  return `${weekday}, ${formatLocalizedDateTime(dateTime, locale, {dateStyle: 'short', timeStyle: 'short'})}`;
+  return `${weekday}, ${formatLocalizedDateTime(dateTime, locale, { dateStyle: 'short', timeStyle: 'short' })}`;
 }
 
 /**
@@ -87,15 +93,18 @@ export function parseIsoToPlainDateTime(isoString: string): Temporal.PlainDateTi
  * that falls outside the locale's clock (e.g. `20:00 pm`). Returns undefined
  * for anything unparseable instead of throwing.
  */
-export function parseLocaleDateTime(value: string, locale: AppLocale): Temporal.PlainDateTime | undefined {
+export function parseLocaleDateTime(
+  value: string,
+  locale: AppLocale,
+): Temporal.PlainDateTime | undefined {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
     return undefined;
   }
   const config = localeConfig(locale);
   const match = config.clock24
-                ? DATE_TIME_24H_PATTERN.exec(trimmed)
-                : DATE_TIME_12H_PATTERN.exec(trimmed);
+    ? DATE_TIME_24H_PATTERN.exec(trimmed)
+    : DATE_TIME_12H_PATTERN.exec(trimmed);
   if (!match) {
     return undefined;
   }
@@ -130,10 +139,10 @@ export function parseLocaleDateTime(value: string, locale: AppLocale): Temporal.
 // consistent (no `02.08/2026` mixes).
 const DATE_TIME_24H_PATTERN = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4})\s+(\d{1,2}):(\d{1,2})$/;
 // Matches `MM/dd/yyyy hh:mm aa` (12h en-US): the am/pm marker is required.
-const DATE_TIME_12H_PATTERN = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4})\s+(\d{1,2}):(\d{1,2})\s*(am|pm)$/i;
+const DATE_TIME_12H_PATTERN =
+  /^(\d{1,2})([./-])(\d{1,2})\2(\d{4})\s+(\d{1,2}):(\d{1,2})\s*(am|pm)$/i;
 
-const pad2 = (value: number | string): string => String(value)
-  .padStart(2, '0');
+const pad2 = (value: number | string): string => String(value).padStart(2, '0');
 
 /**
  * Parses a user-typed date in the locale's input format into an ISO date
@@ -226,9 +235,7 @@ export function parseLocaleTimeOnly(value: string, locale: AppLocale): LocaleTim
     return undefined;
   }
   const config = localeConfig(locale);
-  const match = config.clock24
-                ? TIME_24H_PATTERN.exec(trimmed)
-                : TIME_12H_PATTERN.exec(trimmed);
+  const match = config.clock24 ? TIME_24H_PATTERN.exec(trimmed) : TIME_12H_PATTERN.exec(trimmed);
   if (!match) {
     return undefined;
   }
@@ -252,11 +259,10 @@ export function parseLocaleTimeOnly(value: string, locale: AppLocale): LocaleTim
   const iso = `${pad2(hours)}:${pad2(minutes)}`;
   try {
     Temporal.PlainTime.from(iso);
-  }
-  catch {
+  } catch {
     return undefined;
   }
-  return {hour: hours, minute: minutes};
+  return { hour: hours, minute: minutes };
 }
 
 // Matches `HH:mm` with optional trailing `:ss` (24h locales). Seconds are
@@ -323,9 +329,8 @@ export function intersectRanges<T extends Temporal.PlainDateTime | Temporal.Zone
   end2: T,
 ): {
   start: T;
-  end: T
-} | null
-{
+  end: T;
+} | null {
   const compare = (a: unknown, b: unknown): ComparisonResult => {
     if (a instanceof Temporal.PlainDateTime && b instanceof Temporal.PlainDateTime) {
       return Temporal.PlainDateTime.compare(a, b);
@@ -340,7 +345,7 @@ export function intersectRanges<T extends Temporal.PlainDateTime | Temporal.Zone
   const end = compare(end1, end2) < 0 ? end1 : end2;
 
   if (compare(start, end) < 0) {
-    return {start, end};
+    return { start, end };
   }
   return null;
 }
@@ -355,4 +360,3 @@ export function intersectDateTimeRanges(
   const intersection = intersectRanges(range1.start, range1.end, range2.start, range2.end);
   return intersection;
 }
-

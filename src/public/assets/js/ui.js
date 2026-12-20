@@ -8,8 +8,8 @@ export function shouldSwapErrorBody(responseText) {
   const doc = new DOMParser().parseFromString(responseText, 'text/html');
   const hasOob = doc.body.querySelector('[hx-swap-oob]') !== null;
   const nonOobContent = [...doc.body.children]
-    .filter(el => !el.hasAttribute('hx-swap-oob'))
-    .some(el => el.textContent.trim().length > 0);
+    .filter((el) => !el.hasAttribute('hx-swap-oob'))
+    .some((el) => el.textContent.trim().length > 0);
   return nonOobContent || !hasOob;
 }
 
@@ -173,18 +173,23 @@ function mountPicker(input, button, options) {
     },
   };
 
-  const build = (selectedDates) => new AirDatepicker(input, {
-    ...options,
-    onShow: () => patchTimeSliderLabels(picker),
-    selectedDates,
-  });
+  const build = (selectedDates) =>
+    new AirDatepicker(input, {
+      ...options,
+      onShow: () => patchTimeSliderLabels(picker),
+      selectedDates,
+    });
   try {
     // A date picker gets the value parsed in the locale's token order; handing
     // it the string lets `Date` read 11.02.2027 as November 2.
-    const selected = options.dateFormat ? parsePickerDate(input.value, options.dateFormat) : input.value;
+    const selected = options.dateFormat
+      ? parsePickerDate(input.value, options.dateFormat)
+      : input.value;
     // A refused value outside the bounds would open the calendar on a month with nothing to pick.
-    const outOfBounds = selected instanceof Date &&
-      ((options.minDate && selected < options.minDate) || (options.maxDate && selected > options.maxDate));
+    const outOfBounds =
+      selected instanceof Date
+      && ((options.minDate && selected < options.minDate)
+        || (options.maxDate && selected > options.maxDate));
     picker = build(selected && !outOfBounds ? [selected] : []);
   } catch {
     // ponytail: an unparseable echoed value (validation error) must not kill
@@ -217,7 +222,8 @@ function parsePickerDate(value, dateFormat) {
   if (!match) return undefined;
   const [first, second, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const [day, month] = dateFormat.startsWith('dd') ? [first, second] : [second, first];
-  const time = timeParts.length > 0 ? parseTimeToken(timeParts.join(' '), resolveClock24()) : {h: 0, m: 0};
+  const time =
+    timeParts.length > 0 ? parseTimeToken(timeParts.join(' '), resolveClock24()) : { h: 0, m: 0 };
   if (!time) return undefined;
   const date = new Date(year, month - 1, day, time.h, time.m);
   return date.getMonth() === month - 1 && date.getDate() === day ? date : undefined;
@@ -253,25 +259,21 @@ export function initDatePicker(input, button, config) {
   const minDate = isoDayAt(input.dataset.minDate, 0, 0);
   const maxDate = isoDayAt(input.dataset.maxDate, 23, 59);
 
-  mountPicker(
-    input,
-    button,
-    {
-      locale,
-      dateFormat: locale.dateFormat,
-      ...(showTime
-        ? {timeFormat: locale.timeFormat, dateTimeSeparator: ' ', timepicker: true, minutesStep: 15}
-        : {}),
-      // ponytail: a never-fired event keeps the picker closed until the explicit
-      // button calls show(); `''` would also work but the string event is clearer.
-      showEvent: 'adp-never-fire',
-      position: 'top center',
-      // The vendor default wraps the year in <i>, which BeerCSS renders in the icon font.
-      navTitles: {days: 'MMMM yyyy'},
-      ...(minDate ? {minDate} : {}),
-      ...(maxDate ? {maxDate} : {}),
-    },
-  );
+  mountPicker(input, button, {
+    locale,
+    dateFormat: locale.dateFormat,
+    ...(showTime
+      ? { timeFormat: locale.timeFormat, dateTimeSeparator: ' ', timepicker: true, minutesStep: 15 }
+      : {}),
+    // ponytail: a never-fired event keeps the picker closed until the explicit
+    // button calls show(); `''` would also work but the string event is clearer.
+    showEvent: 'adp-never-fire',
+    position: 'top center',
+    // The vendor default wraps the year in <i>, which BeerCSS renders in the icon font.
+    navTitles: { days: 'MMMM yyyy' },
+    ...(minDate ? { minDate } : {}),
+    ...(maxDate ? { maxDate } : {}),
+  });
 }
 
 /**
@@ -284,7 +286,7 @@ export function initProposedDateTimePicker() {
   initDatePicker(
     document.getElementById('proposedDateTime'),
     document.getElementById('proposedDateTimePicker'),
-    {showTime: true},
+    { showTime: true },
   );
 }
 
@@ -303,30 +305,25 @@ export function initGeneratorTimePickers() {
   // The generator's fixed Monday–Sunday grid; one time-only picker per row.
   const defaultTime = new Date();
   defaultTime.setHours(20, 0, 0, 0);
-  document.querySelectorAll('input[name="time[]"]')
-    .forEach((input) => {
-      mountPicker(
-        input,
-        document.getElementById(`${input.id}-picker`),
-        {
-          locale,
-          // onlyTimepicker hides the date view but does NOT build the time
-          // sliders by itself — the vendor gates _addTimepicker() on `timepicker`.
-          timepicker: true,
-          onlyTimepicker: true,
-          timeFormat: locale.timeFormat,
-          // Quarter-hour increments on the minute slider; hoursStep keeps the
-          // vendor default of 1.
-          minutesStep: 15,
-          // The sliders seed from viewDate (= startDate) when nothing is
-          // selected, so an empty row opens at the evening default (20:00)
-          // instead of the wall clock. startDate never writes into the field.
-          startDate: defaultTime,
-          showEvent: 'adp-never-fire',
-          position: 'top center',
-        },
-      );
+  document.querySelectorAll('input[name="time[]"]').forEach((input) => {
+    mountPicker(input, document.getElementById(`${input.id}-picker`), {
+      locale,
+      // onlyTimepicker hides the date view but does NOT build the time
+      // sliders by itself — the vendor gates _addTimepicker() on `timepicker`.
+      timepicker: true,
+      onlyTimepicker: true,
+      timeFormat: locale.timeFormat,
+      // Quarter-hour increments on the minute slider; hoursStep keeps the
+      // vendor default of 1.
+      minutesStep: 15,
+      // The sliders seed from viewDate (= startDate) when nothing is
+      // selected, so an empty row opens at the evening default (20:00)
+      // instead of the wall clock. startDate never writes into the field.
+      startDate: defaultTime,
+      showEvent: 'adp-never-fire',
+      position: 'top center',
     });
+  });
 }
 
 /**
@@ -342,12 +339,14 @@ export function initGeneratorDatePickers() {
   if (!locale) return;
   pruneDetachedPickers();
 
-  [['fromDate', 'fromDate-picker'], ['toDate', 'toDate-picker']]
-    .forEach(([inputId, buttonId]) => {
-      const input = document.getElementById(inputId);
-      if (!input) return;
-      initDatePicker(input, document.getElementById(buttonId), {showTime: false});
-    });
+  [
+    ['fromDate', 'fromDate-picker'],
+    ['toDate', 'toDate-picker'],
+  ].forEach(([inputId, buttonId]) => {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    initDatePicker(input, document.getElementById(buttonId), { showTime: false });
+  });
 }
 
 // ponytail: air-datepicker ships no ARIA labels on its time sliders; patch
@@ -358,10 +357,9 @@ function patchTimeSliderLabels(picker) {
   if (!picker) return;
   const locale = picker.opts.locale;
   const sliderLabels = [locale.hours, locale.minutes];
-  picker.$datepicker.querySelectorAll('input[type="range"]')
-    .forEach((slider, i) => {
-      slider.setAttribute('aria-label', sliderLabels[i] ?? '');
-    });
+  picker.$datepicker.querySelectorAll('input[type="range"]').forEach((slider, i) => {
+    slider.setAttribute('aria-label', sliderLabels[i] ?? '');
+  });
 }
 
 /**
@@ -444,17 +442,18 @@ function restoreVoteFocus() {
   } catch {
     return;
   }
-  const form = document.querySelector('.vote-radio-group')
-    ?.closest('form');
+  const form = document.querySelector('.vote-radio-group')?.closest('form');
   if (!form || !stored) return;
   const target = stored.name
-    ? [...form.querySelectorAll('.vote-radio-group input[type="radio"]')]
-      .find((radio) => radio.name === stored.name && radio.value === stored.value)
-    : [...form.querySelectorAll('button[data-set-all]')]
-      .find((button) => button.dataset.setAll === stored.value);
+    ? [...form.querySelectorAll('.vote-radio-group input[type="radio"]')].find(
+        (radio) => radio.name === stored.name && radio.value === stored.value,
+      )
+    : [...form.querySelectorAll('button[data-set-all]')].find(
+        (button) => button.dataset.setAll === stored.value,
+      );
   // The fresh control is the one the Participant dismissed the tooltip on (initTooltipDismiss).
   if (stored.dismissed) target?.closest('.vote-option')?.setAttribute('data-tooltip-dismissed', '');
-  target?.focus({preventScroll: true});
+  target?.focus({ preventScroll: true });
 }
 
 /**
@@ -485,18 +484,16 @@ export function initVoteForm(spinner) {
   const resetForm = (form) => {
     pendingForms.delete(form);
     form.removeAttribute('aria-busy');
-    form.querySelectorAll(voteControls)
-      .forEach((control) => {
-        control.disabled = false;
-      });
+    form.querySelectorAll(voteControls).forEach((control) => {
+      control.disabled = false;
+    });
   };
 
   window.addEventListener('pageshow', () => {
     clearTimeout(timer);
     timer = null;
     pendingForms = new WeakSet();
-    document.querySelectorAll('form[aria-busy="true"]')
-      .forEach((form) => resetForm(form));
+    document.querySelectorAll('form[aria-busy="true"]').forEach((form) => resetForm(form));
     restoreVoteFocus();
   });
 
@@ -522,15 +519,18 @@ export function initVoteForm(spinner) {
     pendingForms.add(form);
     form.setAttribute('aria-busy', 'true');
     spinner?.show();
-    rememberVoteFocus(control.closest('[data-tooltip-dismissed]') ? {...focusTarget, dismissed: true} : focusTarget);
+    rememberVoteFocus(
+      control.closest('[data-tooltip-dismissed]')
+        ? { ...focusTarget, dismissed: true }
+        : focusTarget,
+    );
     // ponytail: requestSubmit() dispatches the submit event synchronously, so
     // HTMX captures the values before the controls are disabled below (a
     // disabled control is dropped from the next submission).
     form.requestSubmit();
-    form.querySelectorAll(voteControls)
-      .forEach((control) => {
-        control.disabled = true;
-      });
+    form.querySelectorAll(voteControls).forEach((control) => {
+      control.disabled = true;
+    });
   };
 
   document.addEventListener('click', (event) => {
@@ -547,11 +547,10 @@ export function initVoteForm(spinner) {
     // radio semantics; the `.vote-radio-group` class scopes the fill to the
     // date rows the server renders, so a stray radio with a vote-like name
     // elsewhere in the form is never stamped.
-    form.querySelectorAll('.vote-radio-group input[type="radio"]')
-      .forEach((radio) => {
-        if (radio.value === value) radio.checked = true;
-      });
-    submit(form, btn, {value});
+    form.querySelectorAll('.vote-radio-group input[type="radio"]').forEach((radio) => {
+      if (radio.value === value) radio.checked = true;
+    });
+    submit(form, btn, { value });
   });
 
   document.addEventListener('change', (event) => {
@@ -562,7 +561,7 @@ export function initVoteForm(spinner) {
     // ponytail: a keyboard user arrowing through the options fires a change per
     // keypress; debounce so they get one save once they settle.
     clearTimeout(timer);
-    timer = setTimeout(() => submit(form, radio, {name: radio.name, value: radio.value}), 400);
+    timer = setTimeout(() => submit(form, radio, { name: radio.name, value: radio.value }), 400);
   });
 }
 
@@ -579,10 +578,9 @@ export function resyncSortRadios(search = window.location.search) {
   const group = document.querySelector('.sort-control');
   if (!group) return;
   const sort = new URLSearchParams(search).get('sort') === 'availability' ? 'availability' : 'date';
-  group.querySelectorAll('input[name="sort"]')
-    .forEach((radio) => {
-      radio.checked = radio.value === sort;
-    });
+  group.querySelectorAll('input[name="sort"]').forEach((radio) => {
+    radio.checked = radio.value === sort;
+  });
 }
 
 /**
@@ -636,7 +634,7 @@ export function initFocusManagement() {
       var heading = named || el.querySelector('h2, h3, h4');
       if (heading) {
         heading.setAttribute('tabindex', '-1');
-        heading.focus({preventScroll: true});
+        heading.focus({ preventScroll: true });
       }
     }
   });
@@ -654,13 +652,12 @@ export function initFocusManagement() {
  */
 export function initPersistedDetails() {
   function apply() {
-    document.querySelectorAll('details[data-persist-details]')
-      .forEach(function (details) {
-        const stored = localStorage.getItem(details.dataset.persistDetails);
-        if (stored !== null) {
-          details.open = stored === 'true';
-        }
-      });
+    document.querySelectorAll('details[data-persist-details]').forEach(function (details) {
+      const stored = localStorage.getItem(details.dataset.persistDetails);
+      if (stored !== null) {
+        details.open = stored === 'true';
+      }
+    });
   }
 
   apply();
@@ -671,7 +668,10 @@ export function initPersistedDetails() {
       return;
     }
     // The click runs before the details toggles, so the choice is the opposite.
-    localStorage.setItem(summary.parentElement.dataset.persistDetails, String(!summary.parentElement.open));
+    localStorage.setItem(
+      summary.parentElement.dataset.persistDetails,
+      String(!summary.parentElement.open),
+    );
   });
 
   // An OOB swap on a status change ships the new status default; re-apply the choice.
@@ -734,7 +734,7 @@ export function parseTimeToken(value, clock24) {
       h += 12;
     }
   }
-  return {h, m: minute};
+  return { h, m: minute };
 }
 
 /**
@@ -804,14 +804,13 @@ function prefillGeneratorForm(form) {
   const clock24 = resolveClock24();
   const times = slate.times;
   if (times && typeof times === 'object') {
-    form.querySelectorAll('input[name="time[]"]')
-      .forEach((input, index) => {
-        if (input.value !== '') return;
-        const stored = times[String(index)];
-        if (stored && typeof stored.h === 'number' && typeof stored.m === 'number') {
-          input.value = toTimeToken(stored.h, stored.m, clock24);
-        }
-      });
+    form.querySelectorAll('input[name="time[]"]').forEach((input, index) => {
+      if (input.value !== '') return;
+      const stored = times[String(index)];
+      if (stored && typeof stored.h === 'number' && typeof stored.m === 'number') {
+        input.value = toTimeToken(stored.h, stored.m, clock24);
+      }
+    });
   }
   if (typeof slate.venue === 'number') {
     const select = form.querySelector('#generateVenueNumber');
@@ -831,23 +830,24 @@ function prefillGeneratorForm(form) {
  */
 export function initGeneratorMemory() {
   const prefillAll = () => {
-    document.querySelectorAll('form[data-generator-memory-key]')
+    document
+      .querySelectorAll('form[data-generator-memory-key]')
       .forEach((form) => prefillGeneratorForm(form));
   };
 
   document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-generator-memory-key')) return;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-generator-memory-key'))
+      return;
     const key = form.dataset.generatorMemoryKey;
     if (!key) return;
     const clock24 = resolveClock24();
     const times = {};
-    form.querySelectorAll('input[name="time[]"]')
-      .forEach((input, index) => {
-        const parsed = parseTimeToken(input.value, clock24);
-        if (parsed) times[String(index)] = parsed;
-      });
-    const slate = {times};
+    form.querySelectorAll('input[name="time[]"]').forEach((input, index) => {
+      const parsed = parseTimeToken(input.value, clock24);
+      if (parsed) times[String(index)] = parsed;
+    });
+    const slate = { times };
     const select = form.querySelector('#generateVenueNumber');
     if (select && select.selectedIndex > 0) {
       slate.venue = Number(select.value);
@@ -872,7 +872,8 @@ export function initGeneratorMemory() {
 export function initTooltipDismiss() {
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    document.querySelectorAll(':is(:hover, :focus-within) > [role="tooltip"]')
+    document
+      .querySelectorAll(':is(:hover, :focus-within) > [role="tooltip"]')
       .forEach((tooltip) => tooltip.parentElement.setAttribute('data-tooltip-dismissed', ''));
   });
 

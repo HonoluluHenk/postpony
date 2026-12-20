@@ -7,6 +7,10 @@ import type { TranslateFn, TranslationKeys } from '../../locales';
  * Date controls and later by the vote page's row controls, so a screenreader
  * never hears the same bare control name twice on different dates.
  */
-export function controlNameWithDate(t: TranslateFn, controlKey: TranslationKeys, date: string): string {
-  return t('control_with_date', {control: t(controlKey), date});
+export function controlNameWithDate(
+  t: TranslateFn,
+  controlKey: TranslationKeys,
+  date: string,
+): string {
+  return t('control_with_date', { control: t(controlKey), date });
 }

@@ -18,7 +18,7 @@ export interface Clash {
 }
 
 export interface OriginalMatchIdentity {
-  start?: string | undefined;   // ISO datetime of the postponed match (date alone when click-tt has no time yet)
+  start?: string | undefined; // ISO datetime of the postponed match (date alone when click-tt has no time yet)
   homeTeam?: string | undefined;
   guestTeam?: string | undefined;
 }
@@ -54,10 +54,8 @@ export interface WindowedGame {
  */
 export function bufferedWindow(dateTimeRange: ProposedDate['dateTimeRange']): BufferedWindow {
   return {
-    lower: parseIsoToPlainDateTime(dateTimeRange.start)
-      .subtract({hours: CLASH_BUFFER_HOURS}),
-    upper: parseIsoToPlainDateTime(dateTimeRange.end)
-      .add({hours: CLASH_BUFFER_HOURS}),
+    lower: parseIsoToPlainDateTime(dateTimeRange.start).subtract({ hours: CLASH_BUFFER_HOURS }),
+    upper: parseIsoToPlainDateTime(dateTimeRange.end).add({ hours: CLASH_BUFFER_HOURS }),
   };
 }
 
@@ -75,11 +73,9 @@ export function gamesAroundProposedDate(
   dateTimeRange: ProposedDate['dateTimeRange'],
   games: readonly Match[],
 ): WindowedGame[] {
-  const {lower, upper} = bufferedWindow(dateTimeRange);
-  const firstDay = parseIsoToPlainDateTime(dateTimeRange.start)
-    .toPlainDate();
-  const lastDay = parseIsoToPlainDateTime(dateTimeRange.end)
-    .toPlainDate();
+  const { lower, upper } = bufferedWindow(dateTimeRange);
+  const firstDay = parseIsoToPlainDateTime(dateTimeRange.start).toPlainDate();
+  const lastDay = parseIsoToPlainDateTime(dateTimeRange.end).toPlainDate();
 
   const windowed: WindowedGame[] = [];
   for (const game of games) {
@@ -87,22 +83,39 @@ export function gamesAroundProposedDate(
     if (!start) {
       continue;
     }
-    if (isoHasTime(start) ? !isWithinWindow(start, lower, upper) : !isWithinDays(start, firstDay, lastDay)) {
+    if (
+      isoHasTime(start)
+        ? !isWithinWindow(start, lower, upper)
+        : !isWithinDays(start, firstDay, lastDay)
+    ) {
       continue;
     }
-    windowed.push({match: game, start});
+    windowed.push({ match: game, start });
   }
   return windowed;
 }
 
-function isWithinWindow(isoDateTime: string, lower: Temporal.PlainDateTime, upper: Temporal.PlainDateTime): boolean {
+function isWithinWindow(
+  isoDateTime: string,
+  lower: Temporal.PlainDateTime,
+  upper: Temporal.PlainDateTime,
+): boolean {
   const start = parseIsoToPlainDateTime(isoDateTime);
-  return Temporal.PlainDateTime.compare(start, lower) >= 0 && Temporal.PlainDateTime.compare(start, upper) <= 0;
+  return (
+    Temporal.PlainDateTime.compare(start, lower) >= 0
+    && Temporal.PlainDateTime.compare(start, upper) <= 0
+  );
 }
 
-function isWithinDays(isoDate: string, firstDay: Temporal.PlainDate, lastDay: Temporal.PlainDate): boolean {
+function isWithinDays(
+  isoDate: string,
+  firstDay: Temporal.PlainDate,
+  lastDay: Temporal.PlainDate,
+): boolean {
   const day = Temporal.PlainDate.from(isoDate);
-  return Temporal.PlainDate.compare(day, firstDay) >= 0 && Temporal.PlainDate.compare(day, lastDay) <= 0;
+  return (
+    Temporal.PlainDate.compare(day, firstDay) >= 0 && Temporal.PlainDate.compare(day, lastDay) <= 0
+  );
 }
 
 /**
@@ -139,8 +152,10 @@ function clashesInRange(
   games: Match[],
   sideName: string | undefined,
 ): Clash[] {
-  return gamesAroundProposedDate(dateTimeRange, games)
-    .map(({match, start}) => ({opponent: opponentOf(match, sideName), start}));
+  return gamesAroundProposedDate(dateTimeRange, games).map(({ match, start }) => ({
+    opponent: opponentOf(match, sideName),
+    start,
+  }));
 }
 
 /**
@@ -167,15 +182,17 @@ export function applyClashCheckResult(
   const autoDeselect = new Set(autoDeselectIds);
   const attached: Postponement = {
     ...session,
-    proposedDates: session.proposedDates.map(({clashes: _oldClashes, venueOccupancy: _oldOccupancy, ...pd}) => {
-      const clashes = result.clashes[pd.id];
-      const venueOccupancy = result.venueOccupancy?.[pd.id];
-      return {
-        ...pd,
-        ...(clashes === undefined ? {} : {clashes}),
-        ...(venueOccupancy === undefined ? {} : {venueOccupancy}),
-      };
-    }),
+    proposedDates: session.proposedDates.map(
+      ({ clashes: _oldClashes, venueOccupancy: _oldOccupancy, ...pd }) => {
+        const clashes = result.clashes[pd.id];
+        const venueOccupancy = result.venueOccupancy?.[pd.id];
+        return {
+          ...pd,
+          ...(clashes === undefined ? {} : { clashes }),
+          ...(venueOccupancy === undefined ? {} : { venueOccupancy }),
+        };
+      },
+    ),
   };
 
   if (!canChangeDatesAndPlayers(session.status)) {
@@ -184,7 +201,8 @@ export function applyClashCheckResult(
   const rules = new PostponementRules();
   let updated = attached;
   for (const pd of attached.proposedDates) {
-    const occupancyLimitReached = pd.venueOccupancyLimit !== undefined
+    const occupancyLimitReached =
+      pd.venueOccupancyLimit !== undefined
       && pd.venueOccupancy !== undefined
       && pd.venueOccupancy.count >= pd.venueOccupancyLimit;
     if (occupancyLimitReached || (autoDeselect.has(pd.id) && isDateClashing(pd.clashes))) {
@@ -224,9 +242,10 @@ export function mergeOwnSideClashes(
       const own = fresh[pd.id]?.[side] ?? [];
       return {
         ...pd,
-        clashes: side === 'home'
-                 ? {home: own, away: pd.clashes?.away ?? []}
-                 : {home: pd.clashes?.home ?? [], away: own},
+        clashes:
+          side === 'home'
+            ? { home: own, away: pd.clashes?.away ?? [] }
+            : { home: pd.clashes?.home ?? [], away: own },
       };
     }),
   };
@@ -236,12 +255,15 @@ export function mergeOwnSideClashes(
  * Replaces each Proposed Date's Venue Occupancy snapshot with its fresh count; a
  * date the fresh count does not name keeps its previous snapshot.
  */
-export function withVenueOccupancy(session: Postponement, occupancy: VenueOccupancyByProposedDate): Postponement {
+export function withVenueOccupancy(
+  session: Postponement,
+  occupancy: VenueOccupancyByProposedDate,
+): Postponement {
   return {
     ...session,
     proposedDates: session.proposedDates.map((pd) => {
       const fresh = occupancy[pd.id];
-      return fresh === undefined ? pd : {...pd, venueOccupancy: fresh};
+      return fresh === undefined ? pd : { ...pd, venueOccupancy: fresh };
     }),
   };
 }
@@ -251,16 +273,19 @@ export function withVenueOccupancy(session: Postponement, occupancy: VenueOccupa
  * guest names); a hand-entered match (no identity) matches nothing.
  */
 export function isOriginalMatch(game: Match, originalMatch: OriginalMatchIdentity): boolean {
-  if (originalMatch.start === undefined
+  if (
+    originalMatch.start === undefined
     || originalMatch.homeTeam === undefined
-    || originalMatch.guestTeam === undefined)
-  {
+    || originalMatch.guestTeam === undefined
+  ) {
     return false;
   }
   const start = parseClickTtDateTime(game.date, game.time);
-  return start?.slice(0, 10) === originalMatch.start.slice(0, 10)
+  return (
+    start?.slice(0, 10) === originalMatch.start.slice(0, 10)
     && game.homeTeam === originalMatch.homeTeam
-    && game.guestTeam === originalMatch.guestTeam;
+    && game.guestTeam === originalMatch.guestTeam
+  );
 }
 
 function opponentOf(game: Match, sideName: string | undefined): string {
@@ -268,7 +293,5 @@ function opponentOf(game: Match, sideName: string | undefined): string {
   // affected team as guest ("Bern vs Thun" on Thun's page); the opponent is the
   // other side. Without the team name (hand-entered match) fall back to the
   // guest/home extraction from the ticket.
-  return sideName !== undefined && game.homeTeam !== sideName
-         ? game.homeTeam
-         : game.guestTeam;
+  return sideName !== undefined && game.homeTeam !== sideName ? game.homeTeam : game.guestTeam;
 }

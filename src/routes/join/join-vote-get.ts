@@ -1,19 +1,24 @@
 import type { App } from '../../app';
 import { PostponementRules } from '../../lib/postponement';
-import { pendingVoteQuery, readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
+import {
+  pendingVoteQuery,
+  readPendingVotes,
+  requireSessionAndToken,
+  requireTeam,
+} from './join-utils';
 import { renderVoteStep } from './vote-view';
 
 export const handleJoinVoteGet = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
-  const {session, version, token} = await requireSessionAndToken(app, team);
+  const { session, version, token } = await requireSessionAndToken(app, team);
 
   const playerId = app.query('playerId') ?? '';
   const player = session.players.find((p) => p.id === playerId && p.teamId === team);
   if (!player) {
     const pendingQuery = pendingVoteQuery(readPendingVotes(app.query.bind(app), session, team));
     return app.redirect(
-      `/join/${session.id}/${team}?token=${encodeURIComponent(token)}` +
-      (pendingQuery ? `&${pendingQuery}` : ''),
+      `/join/${session.id}/${team}?token=${encodeURIComponent(token)}`
+        + (pendingQuery ? `&${pendingQuery}` : ''),
     );
   }
 
@@ -26,11 +31,10 @@ export const handleJoinVoteGet = async (app: App): Promise<Response> => {
   let updated = session;
   let cast = false;
   if (canVote) {
-    const submissions = new PostponementRules().pollDates(session, team)
-      .map((pd) => ({
-        dateId: pd.id,
-        value: app.query(`vote-${pd.id}`),
-      }));
+    const submissions = new PostponementRules().pollDates(session, team).map((pd) => ({
+      dateId: pd.id,
+      value: app.query(`vote-${pd.id}`),
+    }));
     const applied = new PostponementRules().applyVotes(updated, player.id, submissions, team);
     updated = applied.session;
     cast = applied.changed;
@@ -39,5 +43,5 @@ export const handleJoinVoteGet = async (app: App): Promise<Response> => {
     }
   }
 
-  return renderVoteStep(app, {session: updated, team, token, player, updated: cast});
+  return renderVoteStep(app, { session: updated, team, token, player, updated: cast });
 };

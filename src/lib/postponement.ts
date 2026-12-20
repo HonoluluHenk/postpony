@@ -32,10 +32,7 @@ export interface VoteTally {
 
 /** The four cascading availability bands a date can rank into (ADR-0027). */
 export type AvailabilityGroupKind =
-  | 'fullStrength'
-  | 'withIfNecessary'
-  | 'reducedStrength'
-  | 'notPlayable';
+  'fullStrength' | 'withIfNecessary' | 'reducedStrength' | 'notPlayable';
 
 /** One availability group: its band kind plus its dates in ranked order (ADR-0027). */
 export interface AvailabilityGroup {
@@ -75,8 +72,8 @@ export function derivePostponementName(
   locale: AppLocale,
 ): string {
   const dateTime = originalMatchDateTime
-                   ? formatIsoToLocaleTokens(originalMatchDateTime, locale)
-                   : '';
+    ? formatIsoToLocaleTokens(originalMatchDateTime, locale)
+    : '';
   const base = matchUpLine(homeTeam, guestTeam);
   return dateTime ? `${base} – ${dateTime}` : base;
 }
@@ -88,8 +85,7 @@ export function derivePostponementName(
  */
 export function sortedProposedDates(dates: readonly ProposedDate[]): ProposedDate[] {
   return [...dates].sort(
-    firstBy((pd: ProposedDate) => pd.dateTimeRange.start)
-      .thenBy((pd: ProposedDate) => pd.id),
+    firstBy((pd: ProposedDate) => pd.dateTimeRange.start).thenBy((pd: ProposedDate) => pd.id),
   );
 }
 
@@ -112,14 +108,19 @@ export function joinPageUrl(
 }
 
 /** The confirmed date while Confirmed; undefined otherwise (a reopen keeps the id as history). */
-export function confirmedDate(session: Pick<Postponement, 'status' | 'proposedDates' | 'confirmedProposedDateId'>): ProposedDate | undefined {
+export function confirmedDate(
+  session: Pick<Postponement, 'status' | 'proposedDates' | 'confirmedProposedDateId'>,
+): ProposedDate | undefined {
   return session.status === 'Confirmed'
-         ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId)
-         : undefined;
+    ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId)
+    : undefined;
 }
 
 /** A side's stored club name; `undefined` for the '' a row stored before team names existed carries. */
-export function storedTeamName(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>, team: Team): string | undefined {
+export function storedTeamName(
+  session: Pick<Postponement, 'homeTeam' | 'guestTeam'>,
+  team: Team,
+): string | undefined {
   const name = team === 'home' ? session.homeTeam : session.guestTeam;
   return name === '' ? undefined : name;
 }
@@ -183,7 +184,6 @@ export interface CreatePostponementInput {
 }
 
 export class PostponementRules {
-
   newId(): string {
     return generateId();
   }
@@ -223,14 +223,18 @@ export class PostponementRules {
       awayPlayerPassword: input.awayPlayerPassword,
       status: 'Draft',
       organizerTeam: input.organizerTeam,
-      ...(input.homeTeamIdentity === undefined ? {} : {homeTeamIdentity: input.homeTeamIdentity}),
-      ...(input.guestTeamIdentity === undefined ? {} : {guestTeamIdentity: input.guestTeamIdentity}),
+      ...(input.homeTeamIdentity === undefined ? {} : { homeTeamIdentity: input.homeTeamIdentity }),
+      ...(input.guestTeamIdentity === undefined
+        ? {}
+        : { guestTeamIdentity: input.guestTeamIdentity }),
       reopenCount: 0,
       players: [...input.players],
       venues: [...input.venues],
       proposedDates: [],
       votes: [],
-      ...(input.originalMatchDateTime === undefined ? {} : {originalMatchDateTime: input.originalMatchDateTime}),
+      ...(input.originalMatchDateTime === undefined
+        ? {}
+        : { originalMatchDateTime: input.originalMatchDateTime }),
       createdAt: this.now(),
     };
   }
@@ -245,31 +249,30 @@ export class PostponementRules {
     team: Team,
     input: {
       name?: string | undefined;
-      playerId?: string | undefined
+      playerId?: string | undefined;
     },
   ): {
     session: Postponement;
-    player: Player | undefined
-  }
-  {
+    player: Player | undefined;
+  } {
     const teamPlayers = session.players.filter((p) => p.teamId === team);
 
     const name = (input.name ?? '').trim();
     if (name) {
       const existing = teamPlayers.find((p) => p.name.toLowerCase() === name.toLowerCase());
       if (existing) {
-        return {session, player: existing};
+        return { session, player: existing };
       }
-      const player: Player = {id: this.newId(), name, teamId: team};
-      return {session: {...session, players: [...session.players, player]}, player};
+      const player: Player = { id: this.newId(), name, teamId: team };
+      return { session: { ...session, players: [...session.players, player] }, player };
     }
 
     const selectedId = input.playerId ?? '';
     if (selectedId) {
-      return {session, player: teamPlayers.find((p) => p.id === selectedId)};
+      return { session, player: teamPlayers.find((p) => p.id === selectedId) };
     }
 
-    return {session, player: undefined};
+    return { session, player: undefined };
   }
 
   /**
@@ -281,12 +284,11 @@ export class PostponementRules {
     teamId: Team = 'home',
   ): {
     session: Postponement;
-    player: Player
-  }
-  {
+    player: Player;
+  } {
     requireChangesOpen(session);
-    const player: Player = {id: this.newId(), name, teamId};
-    return {session: {...session, players: [...session.players, player]}, player};
+    const player: Player = { id: this.newId(), name, teamId };
+    return { session: { ...session, players: [...session.players, player] }, player };
   }
 
   /**
@@ -318,11 +320,12 @@ export class PostponementRules {
     proposerId: string,
     venueNumber?: number,
     venueOccupancyLimit?: ProposedDate['venueOccupancyLimit'],
-  ): {
-    session: Postponement;
-    proposedDate: ProposedDate
-  } | undefined
-  {
+  ):
+    | {
+        session: Postponement;
+        proposedDate: ProposedDate;
+      }
+    | undefined {
     if (!canCreateProposedDates(session.status)) {
       return undefined;
     }
@@ -332,13 +335,13 @@ export class PostponementRules {
     const proposedDate: ProposedDate = {
       id: this.newId(),
       sessionId: session.id,
-      dateTimeRange: {start, end: start},
+      dateTimeRange: { start, end: start },
       proposerId,
       votable: true,
       opponentVotable: true,
       accepted: false,
-      ...(venueNumber !== undefined ? {venueNumber} : {}),
-      ...(venueOccupancyLimit !== undefined ? {venueOccupancyLimit} : {}),
+      ...(venueNumber !== undefined ? { venueNumber } : {}),
+      ...(venueOccupancyLimit !== undefined ? { venueOccupancyLimit } : {}),
     };
     return {
       session: {
@@ -365,12 +368,12 @@ export class PostponementRules {
     );
 
     if (existing) {
-      const votes = session.votes.map((v) => (v === existing ? {...v, type} : v));
-      return {...session, votes};
+      const votes = session.votes.map((v) => (v === existing ? { ...v, type } : v));
+      return { ...session, votes };
     }
 
-    const vote: Vote = {id: this.newId(), proposedDateId, participantId, type};
-    return {...session, votes: [...session.votes, vote]};
+    const vote: Vote = { id: this.newId(), proposedDateId, participantId, type };
+    return { ...session, votes: [...session.votes, vote] };
   }
 
   /**
@@ -388,21 +391,19 @@ export class PostponementRules {
     team: Team,
   ): {
     session: Postponement;
-    changed: boolean
-  }
-  {
-    const votableIds = new Set(this.pollDates(session, team)
-      .map((pd) => pd.id));
+    changed: boolean;
+  } {
+    const votableIds = new Set(this.pollDates(session, team).map((pd) => pd.id));
     let updated = session;
     let changed = false;
-    for (const {dateId, value} of submitted) {
+    for (const { dateId, value } of submitted) {
       if (!votableIds.has(dateId) || !isVoteType(value)) {
         continue;
       }
       updated = this.castVote(updated, dateId, participantId, value);
       changed = true;
     }
-    return {session: updated, changed};
+    return { session: updated, changed };
   }
 
   /**
@@ -411,11 +412,12 @@ export class PostponementRules {
    */
   tallyFor(session: Postponement, proposedDate: ProposedDate, team?: Team): VoteTally {
     const teamPlayerIds = team
-                          ? new Set(session.players.filter((p) => p.teamId === team)
-        .map((p) => p.id))
-                          : null;
+      ? new Set(session.players.filter((p) => p.teamId === team).map((p) => p.id))
+      : null;
     const dateVotes = session.votes.filter(
-      (v) => v.proposedDateId === proposedDate.id && (!teamPlayerIds || teamPlayerIds.has(v.participantId)),
+      (v) =>
+        v.proposedDateId === proposedDate.id
+        && (!teamPlayerIds || teamPlayerIds.has(v.participantId)),
     );
     return {
       yes: dateVotes.filter((v) => v.type === 'Yes').length,
@@ -434,33 +436,35 @@ export class PostponementRules {
    * page's votable-only surface never receives them.
    */
   availabilityRanking(session: Postponement, team: Team): AvailabilityGroup[] {
-    const {minPlayers, maxPlayers} = session.matchFormat;
+    const { minPlayers, maxPlayers } = session.matchFormat;
 
     const scoreOf = (pd: ProposedDate): VoteTally => this.tallyFor(session, pd, team);
     const availabilityOf = (counts: VoteTally): number => counts.yes + counts.ifNecessary;
 
-    const byRank = (fullStrength: boolean) => (a: ProposedDate, b: ProposedDate): number => {
-      const aCounts = scoreOf(a);
-      const bCounts = scoreOf(b);
-      if (fullStrength) {
-        if (aCounts.yes !== bCounts.yes) {
-          return bCounts.yes - aCounts.yes;
+    const byRank =
+      (fullStrength: boolean) =>
+      (a: ProposedDate, b: ProposedDate): number => {
+        const aCounts = scoreOf(a);
+        const bCounts = scoreOf(b);
+        if (fullStrength) {
+          if (aCounts.yes !== bCounts.yes) {
+            return bCounts.yes - aCounts.yes;
+          }
+          if (aCounts.ifNecessary !== bCounts.ifNecessary) {
+            return bCounts.ifNecessary - aCounts.ifNecessary;
+          }
+        } else {
+          const aAvailability = availabilityOf(aCounts);
+          const bAvailability = availabilityOf(bCounts);
+          if (aAvailability !== bAvailability) {
+            return bAvailability - aAvailability;
+          }
         }
-        if (aCounts.ifNecessary !== bCounts.ifNecessary) {
-          return bCounts.ifNecessary - aCounts.ifNecessary;
+        if (a.dateTimeRange.start !== b.dateTimeRange.start) {
+          return a.dateTimeRange.start < b.dateTimeRange.start ? -1 : 1;
         }
-      } else {
-        const aAvailability = availabilityOf(aCounts);
-        const bAvailability = availabilityOf(bCounts);
-        if (aAvailability !== bAvailability) {
-          return bAvailability - aAvailability;
-        }
-      }
-      if (a.dateTimeRange.start !== b.dateTimeRange.start) {
-        return a.dateTimeRange.start < b.dateTimeRange.start ? -1 : 1;
-      }
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    };
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      };
 
     const fullStrength: ProposedDate[] = [];
     const withIfNecessary: ProposedDate[] = [];
@@ -490,10 +494,10 @@ export class PostponementRules {
     }
 
     const groups: AvailabilityGroup[] = [
-      {kind: 'fullStrength', dates: fullStrength.sort(byRank(true))},
-      {kind: 'withIfNecessary', dates: withIfNecessary.sort(byRank(false))},
-      {kind: 'reducedStrength', dates: reducedStrength.sort(byRank(false))},
-      {kind: 'notPlayable', dates: notPlayable.sort(byRank(false))},
+      { kind: 'fullStrength', dates: fullStrength.sort(byRank(true)) },
+      { kind: 'withIfNecessary', dates: withIfNecessary.sort(byRank(false)) },
+      { kind: 'reducedStrength', dates: reducedStrength.sort(byRank(false)) },
+      { kind: 'notPlayable', dates: notPlayable.sort(byRank(false)) },
     ];
     return groups.filter((group) => group.dates.length > 0);
   }
@@ -510,16 +514,12 @@ export class PostponementRules {
   /**
    * Sets whether a Proposed Date is open for voting by either team.
    */
-  setVotable(
-    session: Postponement,
-    proposedDateId: string,
-    votable: boolean,
-  ): Postponement {
+  setVotable(session: Postponement, proposedDateId: string, votable: boolean): Postponement {
     requireChangesOpen(session);
     const proposedDates = session.proposedDates.map((pd) =>
-      pd.id === proposedDateId ? {...pd, votable} : pd,
+      pd.id === proposedDateId ? { ...pd, votable } : pd,
     );
-    return {...session, proposedDates};
+    return { ...session, proposedDates };
   }
 
   /**
@@ -538,25 +538,21 @@ export class PostponementRules {
       return session;
     }
     const proposedDates = session.proposedDates.map((pd) =>
-      pd.id === proposedDateId ? {...pd, opponentVotable} : pd,
+      pd.id === proposedDateId ? { ...pd, opponentVotable } : pd,
     );
-    return {...session, proposedDates};
+    return { ...session, proposedDates };
   }
 
   /**
    * Sets whether the opponent captain accepts a Proposed Date. A symmetric toggle
    * mirroring `setVotable`.
    */
-  setAccepted(
-    session: Postponement,
-    proposedDateId: string,
-    accepted: boolean,
-  ): Postponement {
+  setAccepted(session: Postponement, proposedDateId: string, accepted: boolean): Postponement {
     requireChangesOpen(session);
     const proposedDates = session.proposedDates.map((pd) =>
-      pd.id === proposedDateId ? {...pd, accepted} : pd,
+      pd.id === proposedDateId ? { ...pd, accepted } : pd,
     );
-    return {...session, proposedDates};
+    return { ...session, proposedDates };
   }
 
   /**
@@ -577,15 +573,17 @@ export class PostponementRules {
    * Locks a date as final when it is votable, opponent-votable, accepted, and the
    * postponement is not already Confirmed. A no-op for an unknown or ineligible date.
    */
-  confirmDate(
-    session: Postponement,
-    proposedDateId: string,
-  ): Postponement {
+  confirmDate(session: Postponement, proposedDateId: string): Postponement {
     const date = session.proposedDates.find((pd) => pd.id === proposedDateId);
-    if (session.status === 'Confirmed' || !date?.votable || !date.opponentVotable || !date.accepted) {
+    if (
+      session.status === 'Confirmed'
+      || !date?.votable
+      || !date.opponentVotable
+      || !date.accepted
+    ) {
       return session;
     }
-    return {...session, status: 'Confirmed', confirmedProposedDateId: proposedDateId};
+    return { ...session, status: 'Confirmed', confirmedProposedDateId: proposedDateId };
   }
 
   /**
@@ -608,24 +606,21 @@ export class PostponementRules {
    * If the deleted date is the confirmed-history date (after a reopen), the dangling
    * `confirmedProposedDateId` is cleared with it.
    */
-  deleteProposedDate(
-    session: Postponement,
-    proposedDateId: string,
-  ): Postponement {
+  deleteProposedDate(session: Postponement, proposedDateId: string): Postponement {
     requireChangesOpen(session);
     if (!session.proposedDates.some((pd) => pd.id === proposedDateId)) {
       return session;
     }
     const proposedDates = session.proposedDates.filter((pd) => pd.id !== proposedDateId);
-    const {confirmedProposedDateId, ...rest} = session;
+    const { confirmedProposedDateId, ...rest } = session;
     return {
       ...rest,
       status: session.status === 'Voting' && proposedDates.length === 0 ? 'Draft' : session.status,
       proposedDates,
       votes: session.votes.filter((v) => v.proposedDateId !== proposedDateId),
       ...(confirmedProposedDateId === undefined || confirmedProposedDateId === proposedDateId
-          ? {}
-          : {confirmedProposedDateId}),
+        ? {}
+        : { confirmedProposedDateId }),
     };
   }
 
@@ -644,8 +639,7 @@ export class PostponementRules {
     const result: Record<string, DateCompletion> = {};
     for (const pd of session.proposedDates) {
       const dateVoterIds = new Set(
-        session.votes.filter((v) => v.proposedDateId === pd.id)
-          .map((v) => v.participantId),
+        session.votes.filter((v) => v.proposedDateId === pd.id).map((v) => v.participantId),
       );
       const voted = teamPlayers.filter((p) => dateVoterIds.has(p.id)).length;
       const nonVoters = teamPlayers
@@ -655,7 +649,7 @@ export class PostponementRules {
           playerName: player.name,
           joined: joinedIds.has(player.id),
         }));
-      result[pd.id] = {voted, total: teamPlayers.length, nonVoters};
+      result[pd.id] = { voted, total: teamPlayers.length, nonVoters };
     }
     return result;
   }
@@ -672,34 +666,32 @@ export class PostponementRules {
     const joinedIds = joinedPlayerIds(session, teamPlayerIds);
     const completion = this.teamCompletion(session, team);
 
-    return sortedProposedDates(session.proposedDates)
-      .map((pd) => {
-        const voteByPlayerId = new Map(
-          session.votes
-            .filter((v) => v.proposedDateId === pd.id && teamPlayerIds.has(v.participantId))
-            .map((v) => [v.participantId, v.type]),
-        );
-        const dateCompletion = completion[pd.id] ?? {
-          voted: 0,
-          total: teamPlayers.length,
-          nonVoters: [],
-        };
-        return {
-          dateId: pd.id,
-          start: pd.dateTimeRange.start,
-          votes: teamPlayers.map((p) => ({
-            playerId: p.id,
-            playerName: p.name,
-            vote: voteByPlayerId.get(p.id) ?? null,
-            joined: joinedIds.has(p.id),
-          })),
-          voted: dateCompletion.voted,
-          total: dateCompletion.total,
-          nonVoters: dateCompletion.nonVoters,
-        };
-      });
+    return sortedProposedDates(session.proposedDates).map((pd) => {
+      const voteByPlayerId = new Map(
+        session.votes
+          .filter((v) => v.proposedDateId === pd.id && teamPlayerIds.has(v.participantId))
+          .map((v) => [v.participantId, v.type]),
+      );
+      const dateCompletion = completion[pd.id] ?? {
+        voted: 0,
+        total: teamPlayers.length,
+        nonVoters: [],
+      };
+      return {
+        dateId: pd.id,
+        start: pd.dateTimeRange.start,
+        votes: teamPlayers.map((p) => ({
+          playerId: p.id,
+          playerName: p.name,
+          vote: voteByPlayerId.get(p.id) ?? null,
+          joined: joinedIds.has(p.id),
+        })),
+        voted: dateCompletion.voted,
+        total: dateCompletion.total,
+        nonVoters: dateCompletion.nonVoters,
+      };
+    });
   }
-
 }
 
 /**
@@ -709,8 +701,9 @@ export class PostponementRules {
  * a never-joined roster player. Upgrade path: persist a joined marker on Player.
  */
 function joinedPlayerIds(session: Postponement, playerIds: ReadonlySet<string>): Set<string> {
-  return new Set(session.votes.filter((v) => playerIds.has(v.participantId))
-    .map((v) => v.participantId));
+  return new Set(
+    session.votes.filter((v) => playerIds.has(v.participantId)).map((v) => v.participantId),
+  );
 }
 
 export interface NonVoter {

@@ -27,9 +27,7 @@ export function ScrapeStepError(props: ScrapeStepErrorProps): JSX.Element {
         <a class="button" href={props.retryHref}>
           {props.t('scrape_retry')}
         </a>
-        <a href={props.backHref}>
-          {props.t('scrape_back')}
-        </a>
+        <a href={props.backHref}>{props.t('scrape_back')}</a>
       </div>
     </div>
   );
@@ -48,7 +46,7 @@ export function renderScrapeStepError(app: App, err: unknown, backHref: string):
     throw err;
   }
   // ponytail: the scrape wizard's URL carries only click-tt ids, no secrets, so it is logged whole.
-  logScrapeFailure(err, 'Scrape step', {url: app.currentUrl()});
+  logScrapeFailure(err, 'Scrape step', { url: app.currentUrl() });
   const html = app.render(
     <ScrapeStepError
       {...app.view}
@@ -57,5 +55,5 @@ export function renderScrapeStepError(app: App, err: unknown, backHref: string):
       backHref={backHref}
     />,
   );
-  return app.html(html, {status: 400});
+  return app.html(html, { status: 400 });
 }

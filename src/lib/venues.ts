@@ -11,7 +11,10 @@ export function defaultVenueNumber(venueNumber: number | undefined): number {
 }
 
 /** Looks a venue up by its number; an absent `venueNumber` resolves to venue 1. */
-export function resolveVenue(venueNumber: number | undefined, venues: readonly Venue[]): Venue | undefined {
+export function resolveVenue(
+  venueNumber: number | undefined,
+  venues: readonly Venue[],
+): Venue | undefined {
   return venues.find((v) => v.venueNumber === defaultVenueNumber(venueNumber));
 }
 

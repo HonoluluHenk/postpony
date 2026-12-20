@@ -1,6 +1,11 @@
 import * as v from 'valibot';
 import type { App } from '../../../app';
-import { fetchClubId, fetchPlayers, fetchVenues, type PlayerOnTeam } from '../../../lib/click-tt-scraper';
+import {
+  fetchClubId,
+  fetchPlayers,
+  fetchVenues,
+  type PlayerOnTeam,
+} from '../../../lib/click-tt-scraper';
 import { generateId, generateRandomPassword, hashPassword } from '../../../lib/crypto-utils';
 import type { ClickTtTeamIdentity, Player, Venue } from '../../../lib/models';
 import { PostponementRules } from '../../../lib/postponement';
@@ -33,17 +38,17 @@ function parsePlayerNames(raw: unknown): string[] {
 }
 
 function makePlayer(name: string, teamId: 'home' | 'away'): Player {
-  return {id: generateId(), name, teamId};
+  return { id: generateId(), name, teamId };
 }
 
 export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
-  const body = await app.body({all: true});
+  const body = await app.body({ all: true });
   if (typeof body['teamName'] !== 'string' || body['teamName'].length === 0) {
-    app.failure(app.t('missing_param', {name: 'teamName'}));
+    app.failure(app.t('missing_param', { name: 'teamName' }));
   }
   const validation = v.safeParse(MatchSchema, body);
   if (!validation.success) {
-    app.failure(app.t('missing_param', {name: 'match'}));
+    app.failure(app.t('missing_param', { name: 'match' }));
   }
   const m = validation.output;
 
@@ -61,33 +66,33 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
   let opponentPlayers: PlayerOnTeam[];
   let homeClub: {
     clubId?: string;
-    venues: Venue[]
+    venues: Venue[];
   };
   try {
     [opponentPlayers, homeClub] = await Promise.all([
       m.opponentTeamtable
-      ? fetchPlayers(m.championship, m.group, m.opponentTeamtable)
-      : Promise.resolve<PlayerOnTeam[]>([]),
+        ? fetchPlayers(m.championship, m.group, m.opponentTeamtable)
+        : Promise.resolve<PlayerOnTeam[]>([]),
       (async (): Promise<{
         clubId?: string;
-        venues: Venue[]
+        venues: Venue[];
       }> => {
         const clubId = m.teamtable
-                       ? await fetchClubId(m.championship, m.group, m.teamtable, {
-            date: m.date,
-            ...(m.time === undefined ? {} : {time: m.time}),
-            homeTeam: m.homeTeam,
-            guestTeam: m.guestTeam,
-          })
-                       : undefined;
-        return clubId ? {clubId, venues: await fetchVenues(clubId)} : {venues: []};
+          ? await fetchClubId(m.championship, m.group, m.teamtable, {
+              date: m.date,
+              ...(m.time === undefined ? {} : { time: m.time }),
+              homeTeam: m.homeTeam,
+              guestTeam: m.guestTeam,
+            })
+          : undefined;
+        return clubId ? { clubId, venues: await fetchVenues(clubId) } : { venues: [] };
       })(),
     ]);
   } catch (err) {
     const retryHref = `/create/scrape/matches?championship=${encodeURIComponent(m.championship)}&group=${encodeURIComponent(m.group)}&teamtable=${encodeURIComponent(m.teamtable)}&teamName=${encodeURIComponent(m.teamName)}&groupName=${encodeURIComponent(m.groupName)}&leagueName=${encodeURIComponent(m.leagueName)}`;
     return renderScrapeStepError(app, err, retryHref);
   }
-  const {clubId, venues} = homeClub;
+  const { clubId, venues } = homeClub;
   for (const op of opponentPlayers) {
     players.push(makePlayer(op.name, opponentTeamId));
   }
@@ -95,7 +100,7 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
   // Both teams' click-tt identities captured at the source (ADR-0022); an
   // absent teamtable (e.g. opponent not resolvable in the group) leaves no identity.
   function teamIdentity(teamtable: string): ClickTtTeamIdentity | undefined {
-    return teamtable ? {championship: m.championship, group: m.group, teamtable} : undefined;
+    return teamtable ? { championship: m.championship, group: m.group, teamtable } : undefined;
   }
 
   const homeTeamIdentity =

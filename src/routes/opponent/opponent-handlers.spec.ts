@@ -30,17 +30,18 @@ const OPPONENT_PASSWORD = 'opponent-captain-pw';
 const opponentPasswordHash = await hashPassword(OPPONENT_PASSWORD);
 
 function seedSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-  return aSession({opponentCaptainPasswordHash: opponentPasswordHash, ...overrides});
+  return aSession({ opponentCaptainPasswordHash: opponentPasswordHash, ...overrides });
 }
 
 function opponentApp(options: MockOptions = {}): App {
   return createApp({
     ...options,
-    queries: {...options.queries, opponentCaptainPassword: OPPONENT_PASSWORD},
+    queries: { ...options.queries, opponentCaptainPassword: OPPONENT_PASSWORD },
   });
 }
 
-const OPPONENT_CONFIRMED_MESSAGE = 'The postponement is confirmed: you can no longer change dates or the roster.';
+const OPPONENT_CONFIRMED_MESSAGE =
+  'The postponement is confirmed: you can no longer change dates or the roster.';
 
 // A stale tab or a hand-made request must not change a Confirmed Postponement (user decision: toggles too).
 async function expectOpponentConfirmedRejected(
@@ -50,44 +51,43 @@ async function expectOpponentConfirmedRejected(
   const session = seedSession({
     status: 'Confirmed',
     confirmedProposedDateId: 'pd-1',
-    proposedDates: [aProposedDate({id: 'pd-1', votable: true, opponentVotable: true, accepted: true})],
+    proposedDates: [
+      aProposedDate({ id: 'pd-1', votable: true, opponentVotable: true, accepted: true }),
+    ],
   });
-  const app = opponentApp({params: {id: session.id}, queries, headers: {'HX-Request': 'true'}});
+  const app = opponentApp({
+    params: { id: session.id },
+    queries,
+    headers: { 'HX-Request': 'true' },
+  });
   await app.store.save(session, 0);
   const saveSpy = vi.spyOn(app.store, 'save');
 
-  await expect(handler(app))
-    .rejects
-    .toMatchObject({status: 409, message: OPPONENT_CONFIRMED_MESSAGE});
-  expect(saveSpy)
-    .not
-    .toHaveBeenCalled();
+  await expect(handler(app)).rejects.toMatchObject({
+    status: 409,
+    message: OPPONENT_CONFIRMED_MESSAGE,
+  });
+  expect(saveSpy).not.toHaveBeenCalled();
 }
 
 async function expectForbidden(promise: Promise<Response>): Promise<void> {
   const error = await promise.catch((e: unknown) => e);
-  expect(error)
-    .toBeInstanceOf(AppError);
-  expect((error as AppError).status)
-    .toBe(403);
-  expect((error as AppError).message)
-    .toBe('Invalid opponent captain password.');
+  expect(error).toBeInstanceOf(AppError);
+  expect((error as AppError).status).toBe(403);
+  expect((error as AppError).message).toBe('Invalid opponent captain password.');
 }
 
 describe('opponent handlers', () => {
-
   describe('handleOpponentGet', () => {
     test('throws when the session does not exist', async () => {
-      const app = opponentApp({params: {id: 'missing'}});
+      const app = opponentApp({ params: { id: 'missing' } });
 
-      await expect(handleOpponentGet(app))
-        .rejects
-        .toThrow('Session not found');
+      await expect(handleOpponentGet(app)).rejects.toThrow('Session not found');
     });
 
     test('rejects a bare URL without the opponent-captain password', async () => {
       const session = seedSession();
-      const app = createApp({params: {id: session.id}});
+      const app = createApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentGet(app));
@@ -95,7 +95,10 @@ describe('opponent handlers', () => {
 
     test('rejects a wrong opponent-captain password', async () => {
       const session = seedSession();
-      const app = createApp({params: {id: session.id}, queries: {opponentCaptainPassword: 'wrong'}});
+      const app = createApp({
+        params: { id: session.id },
+        queries: { opponentCaptainPassword: 'wrong' },
+      });
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentGet(app));
@@ -106,53 +109,41 @@ describe('opponent handlers', () => {
         homeTeam: 'Organizer Squad',
         guestTeam: 'Opponent Squad',
         players: [
-          aPlayer({id: 'op', name: 'Organizer Player', teamId: 'home'}),
-          aPlayer({id: 'ap', name: 'Opponent Player', teamId: 'away'}),
+          aPlayer({ id: 'op', name: 'Organizer Player', teamId: 'home' }),
+          aPlayer({ id: 'ap', name: 'Opponent Player', teamId: 'away' }),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
         votes: [
-          aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'op', type: 'Yes'}),
-          aVote({id: 'v2', proposedDateId: 'pd-1', participantId: 'ap', type: 'No'}),
+          aVote({ id: 'v1', proposedDateId: 'pd-1', participantId: 'op', type: 'Yes' }),
+          aVote({ id: 'v2', proposedDateId: 'pd-1', participantId: 'ap', type: 'No' }),
         ],
       });
-      const app = opponentApp({params: {id: session.id}});
+      const app = opponentApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const response = await handleOpponentGet(app);
       const body = await response.text();
 
-      expect(response.status)
-        .toBe(200);
-      expect(body)
-        .toContain('Opponent Squad');
-      expect(body)
-        .toContain('Opponent Player');
-      expect(body)
-        .toContain('Votes team Opponent Squad: 0 (0/0/1)');
-      expect(body)
-        .not
-        .toContain('Organizer Squad');
-      expect(body)
-        .not
-        .toContain('Organizer Player');
+      expect(response.status).toBe(200);
+      expect(body).toContain('Opponent Squad');
+      expect(body).toContain('Opponent Player');
+      expect(body).toContain('Votes team Opponent Squad: 0 (0/0/1)');
+      expect(body).not.toContain('Organizer Squad');
+      expect(body).not.toContain('Organizer Player');
     });
 
     test('has no propose, votable-toggle, or confirm affordance', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true})]});
-      const app = opponentApp({params: {id: session.id}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
+      });
+      const app = opponentApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const body = await (await handleOpponentGet(app)).text();
 
-      expect(body)
-        .not
-        .toContain('Confirm date');
-      expect(body)
-        .not
-        .toContain('Add proposed date');
-      expect(body)
-        .not
-        .toContain('Allow voting');
+      expect(body).not.toContain('Confirm date');
+      expect(body).not.toContain('Add proposed date');
+      expect(body).not.toContain('Allow voting');
     });
   });
 
@@ -160,58 +151,53 @@ describe('opponent handlers', () => {
     const sortDates = [
       aProposedDate({
         id: 'pd-a',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
         votable: true,
       }),
       aProposedDate({
         id: 'pd-b',
-        dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+        dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
         votable: true,
       }),
     ];
 
     test('handleOpponentGet defaults to date grouping without a sort query', async () => {
-      const session = seedSession({proposedDates: sortDates});
-      const app = opponentApp({params: {id: session.id}});
+      const session = seedSession({ proposedDates: sortDates });
+      const app = opponentApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const html = await (await handleOpponentGet(app)).text();
 
-      expect(html)
-        .toContain('name="sort" value="date" checked');
-      expect(html)
-        .toContain('>Week 36<');
+      expect(html).toContain('name="sort" value="date" checked');
+      expect(html).toContain('>Week 36<');
     });
 
     test('handleOpponentGet renders availability grouping when ?sort=availability', async () => {
-      const session = seedSession({proposedDates: sortDates});
-      const app = opponentApp({params: {id: session.id}, queries: {sort: 'availability'}});
+      const session = seedSession({ proposedDates: sortDates });
+      const app = opponentApp({ params: { id: session.id }, queries: { sort: 'availability' } });
       await app.store.save(session, 0);
 
       const html = await (await handleOpponentGet(app)).text();
 
-      expect(html)
-        .toContain('name="sort" value="availability" checked');
-      expect(html)
-        .toContain('<span>Not playable (2)</span>');
+      expect(html).toContain('name="sort" value="availability" checked');
+      expect(html).toContain('<span>Not playable (2)</span>');
     });
 
     test('handleOpponentGet treats an unknown sort value as date', async () => {
-      const session = seedSession({proposedDates: sortDates});
-      const app = opponentApp({params: {id: session.id}, queries: {sort: 'bogus'}});
+      const session = seedSession({ proposedDates: sortDates });
+      const app = opponentApp({ params: { id: session.id }, queries: { sort: 'bogus' } });
       await app.store.save(session, 0);
 
       const html = await (await handleOpponentGet(app)).text();
 
-      expect(html)
-        .toContain('name="sort" value="date" checked');
+      expect(html).toContain('name="sort" value="date" checked');
     });
 
     test('a mutation keeps the availability sort from the HX-Current-URL header', async () => {
-      const session = seedSession({proposedDates: sortDates});
+      const session = seedSession({ proposedDates: sortDates });
       const app = opponentApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-a', opponentVotable: 'false'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-a', opponentVotable: 'false' },
         headers: {
           'HX-Request': 'true',
           'HX-Current-URL': `https://game-scheduler.localhost:3000/opponent/${session.id}?opponentCaptainPassword=${OPPONENT_PASSWORD}&sort=availability`,
@@ -221,10 +207,8 @@ describe('opponent handlers', () => {
 
       const html = await (await handleOpponentVotablePost(app)).text();
 
-      expect(html)
-        .toContain('name="sort" value="availability" checked');
-      expect(html)
-        .toContain('<span>Not playable (2)</span>');
+      expect(html).toContain('name="sort" value="availability" checked');
+      expect(html).toContain('<span>Not playable (2)</span>');
     });
   });
 
@@ -238,7 +222,7 @@ describe('opponent handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-1',
-            dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+            dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           }),
         ],
         ...overrides,
@@ -246,195 +230,208 @@ describe('opponent handlers', () => {
     }
 
     async function partialHtml(session: Postponement): Promise<string> {
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       return (await handleOpponentGet(app)).text();
     }
 
     test('swaps in the confirmed date as the h1 and empties the header title when Confirmed', async () => {
-      const html = await partialHtml(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}));
+      const html = await partialHtml(
+        headSession({ status: 'Confirmed', confirmedProposedDateId: 'pd-1' }),
+      );
 
-      expect(html)
-        .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
-      expect(html)
-        .toContain('<header id="opponent-head" class="edit-head opponent-head" hx-swap-oob="true"><h1>Tu September 1 8:00 PM 2026</h1>');
+      expect(html).toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(html).toContain(
+        '<header id="opponent-head" class="edit-head opponent-head" hx-swap-oob="true"><h1>Tu September 1 8:00 PM 2026</h1>',
+      );
       // Ticket 30: the status travels with the head's meta line; the stale tab's status card goes with the view.
-      expect(html)
-        .toMatch(/<p class="chip" id="status-chip">Status: Confirmed<\/p><\/div><\/header>/);
-      expect(html.match(/id="status-chip"/g))
-        .toHaveLength(1);
+      expect(html).toMatch(
+        /<p class="chip" id="status-chip">Status: Confirmed<\/p><\/div><\/header>/,
+      );
+      expect(html.match(/id="status-chip"/g)).toHaveLength(1);
     });
 
     test('swaps the team name back into the header title while voting', async () => {
-      const html = await partialHtml(headSession({status: 'Voting'}));
+      const html = await partialHtml(headSession({ status: 'Voting' }));
 
-      expect(html)
-        .toContain('<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Guest Team</h1>');
-      expect(html)
-        .toContain('<span id="opponent-head" hidden="" hx-swap-oob="true"></span>');
+      expect(html).toContain(
+        '<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Guest Team</h1>',
+      );
+      expect(html).toContain('<span id="opponent-head" hidden="" hx-swap-oob="true"></span>');
     });
 
     // Ticket 27: a tab opened while voting must not keep listing the Voting steps after a confirm.
     test('swaps in the confirmed note for "How it works" when Confirmed', async () => {
-      const html = await partialHtml(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}));
+      const html = await partialHtml(
+        headSession({ status: 'Confirmed', confirmedProposedDateId: 'pd-1' }),
+      );
 
-      expect(html)
-        .toMatch(/<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><p class="mt-2">The organizer has confirmed a date\./);
+      expect(html).toMatch(
+        /<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><p class="mt-2">The organizer has confirmed a date\./,
+      );
     });
 
     test('swaps the steps back into "How it works" while voting', async () => {
-      const html = await partialHtml(headSession({status: 'Voting'}));
+      const html = await partialHtml(headSession({ status: 'Voting' }));
 
-      expect(html)
-        .toMatch(/<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><ol/);
+      expect(html).toMatch(
+        /<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><ol/,
+      );
     });
   });
 
   describe('handleOpponentPlayersPost', () => {
     test('adds a player to the opponent team, not the organizer team', async () => {
       const session = seedSession();
-      const app = opponentApp({params: {id: session.id}, body: {playerName: 'Alice'}});
+      const app = opponentApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
       await app.store.save(session, 0);
 
       await handleOpponentPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toMatchObject([{name: 'Alice', teamId: 'away'}]);
+      expect(stored?.players).toMatchObject([{ name: 'Alice', teamId: 'away' }]);
     });
 
     test('removes a player and cascade-deletes their votes', async () => {
       const session = seedSession({
         players: [
-          aPlayer({id: 'op', name: 'Organizer Player', teamId: 'home'}),
-          aPlayer({id: 'ap', name: 'Alice', teamId: 'away'}),
+          aPlayer({ id: 'op', name: 'Organizer Player', teamId: 'home' }),
+          aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' }),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
         votes: [
-          aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'op', type: 'Yes'}),
-          aVote({id: 'v2', proposedDateId: 'pd-1', participantId: 'ap', type: 'No'}),
+          aVote({ id: 'v1', proposedDateId: 'pd-1', participantId: 'op', type: 'Yes' }),
+          aVote({ id: 'v2', proposedDateId: 'pd-1', participantId: 'ap', type: 'No' }),
         ],
       });
-      const app = opponentApp({params: {id: session.id}, body: {playerId: 'ap'}});
+      const app = opponentApp({ params: { id: session.id }, body: { playerId: 'ap' } });
       await app.store.save(session, 0);
 
       await handleOpponentPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toMatchObject([{id: 'op', name: 'Organizer Player', teamId: 'home'}]);
-      expect(stored?.votes)
-        .toMatchObject([{id: 'v1', participantId: 'op'}]);
+      expect(stored?.players).toMatchObject([
+        { id: 'op', name: 'Organizer Player', teamId: 'home' },
+      ]);
+      expect(stored?.votes).toMatchObject([{ id: 'v1', participantId: 'op' }]);
     });
 
     test('is a no-op when asked to remove an organizer-team player', async () => {
       const session = seedSession({
         players: [
-          aPlayer({id: 'op', name: 'Organizer Player', teamId: 'home'}),
-          aPlayer({id: 'ap', name: 'Alice', teamId: 'away'}),
+          aPlayer({ id: 'op', name: 'Organizer Player', teamId: 'home' }),
+          aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' }),
         ],
       });
-      const app = opponentApp({params: {id: session.id}, body: {playerId: 'op'}});
+      const app = opponentApp({ params: { id: session.id }, body: { playerId: 'op' } });
       await app.store.save(session, 0);
 
       await handleOpponentPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toHaveLength(2);
+      expect(stored?.players).toHaveLength(2);
     });
 
     test('is a no-op when asked to remove an unknown player', async () => {
-      const session = seedSession({players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})]});
-      const app = opponentApp({params: {id: session.id}, body: {playerId: 'ghost'}});
+      const session = seedSession({
+        players: [aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' })],
+      });
+      const app = opponentApp({ params: { id: session.id }, body: { playerId: 'ghost' } });
       await app.store.save(session, 0);
 
       await handleOpponentPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toHaveLength(1);
+      expect(stored?.players).toHaveLength(1);
     });
 
     test('redirects without adding when the name is missing', async () => {
       const session = seedSession();
-      const app = opponentApp({params: {id: session.id}, body: {}});
+      const app = opponentApp({ params: { id: session.id }, body: {} });
       await app.store.save(session, 0);
 
       const response = await handleOpponentPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toHaveLength(0);
-      expect(response.status)
-        .toBe(302);
-      expect(response.headers.get('Location') ?? '')
-        .toBe(`/opponent/${session.id}?opponentCaptainPassword=${OPPONENT_PASSWORD}`);
+      expect(stored?.players).toHaveLength(0);
+      expect(response.status).toBe(302);
+      expect(response.headers.get('Location') ?? '').toBe(
+        `/opponent/${session.id}?opponentCaptainPassword=${OPPONENT_PASSWORD}`,
+      );
     });
 
     test('words the missing-name error in the UI language', async () => {
       const session = seedSession();
       const app = opponentApp({
-        params: {id: session.id},
-        body: {playerName: ' '},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        body: { playerName: ' ' },
+        headers: { 'HX-Request': 'true' },
         locale: 'de-CH',
       });
       await app.store.save(session, 0);
 
-      expect(await (await handleOpponentPlayersPost(app)).text())
-        .toContain('Spielername fehlt');
+      expect(await (await handleOpponentPlayersPost(app)).text()).toContain('Spielername fehlt');
     });
 
     test('renders the inline error when partial', async () => {
       const session = seedSession();
-      const app = opponentApp({params: {id: session.id}, body: {}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({
+        params: { id: session.id },
+        body: {},
+        headers: { 'HX-Request': 'true' },
+      });
       await app.store.save(session, 0);
 
       const response = await handleOpponentPlayersPost(app);
       const body = await response.text();
 
-      expect(response.status)
-        .toBe(400);
-      expect(body)
-        .toContain('role="alert"');
-      expect(body)
-        .toContain('aria-invalid="true"');
+      expect(response.status).toBe(400);
+      expect(body).toContain('role="alert"');
+      expect(body).toContain('aria-invalid="true"');
     });
 
     // Shares the Organizer's `addPlayer`, so it is locked the same way (ticket 15).
     test('rejects adding a player while Confirmed', async () => {
-      const session = seedSession({status: 'Confirmed'});
-      const app = opponentApp({params: {id: session.id}, body: {playerName: 'Alice'}, headers: {'HX-Request': 'true'}});
+      const session = seedSession({ status: 'Confirmed' });
+      const app = opponentApp({
+        params: { id: session.id },
+        body: { playerName: 'Alice' },
+        headers: { 'HX-Request': 'true' },
+      });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
-      await expect(handleOpponentPlayersPost(app))
-        .rejects
-        .toMatchObject({status: 409, message: OPPONENT_CONFIRMED_MESSAGE});
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
+      await expect(handleOpponentPlayersPost(app)).rejects.toMatchObject({
+        status: 409,
+        message: OPPONENT_CONFIRMED_MESSAGE,
+      });
+      expect(saveSpy).not.toHaveBeenCalled();
     });
 
     // User decision (ticket 18): removing is locked in Confirmed too.
     test('rejects removing a player while Confirmed', async () => {
-      const session = seedSession({status: 'Confirmed', players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})]});
-      const app = opponentApp({params: {id: session.id}, body: {playerId: 'ap'}, headers: {'HX-Request': 'true'}});
+      const session = seedSession({
+        status: 'Confirmed',
+        players: [aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' })],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        body: { playerId: 'ap' },
+        headers: { 'HX-Request': 'true' },
+      });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
-      await expect(handleOpponentPlayersPost(app))
-        .rejects
-        .toMatchObject({status: 409, message: OPPONENT_CONFIRMED_MESSAGE});
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
+      await expect(handleOpponentPlayersPost(app)).rejects.toMatchObject({
+        status: 409,
+        message: OPPONENT_CONFIRMED_MESSAGE,
+      });
+      expect(saveSpy).not.toHaveBeenCalled();
     });
 
     test('rejects a wrong opponent-captain password', async () => {
       const session = seedSession();
-      const app = createApp({params: {id: session.id}, body: {playerName: 'Alice'}});
+      const app = createApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentPlayersPost(app));
@@ -450,15 +447,19 @@ describe('opponent handlers', () => {
     });
 
     test('turns the opponent team votable off', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, opponentVotable: true})]});
-      const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', opponentVotable: 'false'}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, opponentVotable: true })],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
+      });
       await app.store.save(session, 0);
 
       await handleOpponentVotablePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.opponentVotable)
-        .toBe(false);
+      expect(stored?.proposedDates[0]?.opponentVotable).toBe(false);
     });
 
     test('turns the opponent team votable back on', async () => {
@@ -471,14 +472,16 @@ describe('opponent handlers', () => {
           }),
         ],
       });
-      const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', opponentVotable: 'true'}});
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', opponentVotable: 'true' },
+      });
       await app.store.save(session, 0);
 
       await handleOpponentVotablePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.opponentVotable)
-        .toBe(true);
+      expect(stored?.proposedDates[0]?.opponentVotable).toBe(true);
     });
 
     test('is a no-op on a non-votable date', async () => {
@@ -491,44 +494,56 @@ describe('opponent handlers', () => {
           }),
         ],
       });
-      const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', opponentVotable: 'false'}});
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
+      });
       await app.store.save(session, 0);
 
       await handleOpponentVotablePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.opponentVotable)
-        .toBe(true);
+      expect(stored?.proposedDates[0]?.opponentVotable).toBe(true);
     });
 
     test('is a no-op when the proposedDateId is missing', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, opponentVotable: true})]});
-      const app = opponentApp({params: {id: session.id}, queries: {opponentVotable: 'false'}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, opponentVotable: true })],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { opponentVotable: 'false' },
+      });
       await app.store.save(session, 0);
 
       await handleOpponentVotablePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.opponentVotable)
-        .toBe(true);
+      expect(stored?.proposedDates[0]?.opponentVotable).toBe(true);
     });
 
     test('renders the page instead of redirecting (alwaysRender)', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true})]});
-      const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', opponentVotable: 'false'}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
+      });
       await app.store.save(session, 0);
 
       const response = await handleOpponentVotablePost(app);
 
-      expect(response.status)
-        .toBe(200);
-      expect(response.headers.get('location'))
-        .toBeNull();
+      expect(response.status).toBe(200);
+      expect(response.headers.get('location')).toBeNull();
     });
 
     test('rejects a wrong opponent-captain password', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1'})]});
-      const app = createApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', opponentVotable: 'false'}});
+      const session = seedSession({ proposedDates: [aProposedDate({ id: 'pd-1' })] });
+      const app = createApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
+      });
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentVotablePost(app));
@@ -537,48 +552,63 @@ describe('opponent handlers', () => {
 
   describe('handleOpponentAcceptedPost', () => {
     test('rejects the toggle while Confirmed', async () => {
-      await expectOpponentConfirmedRejected(handleOpponentAcceptedPost, {proposedDateId: 'pd-1', accepted: 'false'});
+      await expectOpponentConfirmedRejected(handleOpponentAcceptedPost, {
+        proposedDateId: 'pd-1',
+        accepted: 'false',
+      });
     });
 
     test('marks a date accepted', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: false})]});
-      const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', accepted: 'true'}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: false })],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', accepted: 'true' },
+      });
       await app.store.save(session, 0);
 
       await handleOpponentAcceptedPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.accepted)
-        .toBe(true);
+      expect(stored?.proposedDates[0]?.accepted).toBe(true);
     });
 
     test('un-marks a date accepted', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})]});
-      const app = opponentApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', accepted: 'false'}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', accepted: 'false' },
+      });
       await app.store.save(session, 0);
 
       await handleOpponentAcceptedPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.accepted)
-        .toBe(false);
+      expect(stored?.proposedDates[0]?.accepted).toBe(false);
     });
 
     test('is a no-op when the proposedDateId is missing', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: false})]});
-      const app = opponentApp({params: {id: session.id}, queries: {accepted: 'true'}});
+      const session = seedSession({
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: false })],
+      });
+      const app = opponentApp({ params: { id: session.id }, queries: { accepted: 'true' } });
       await app.store.save(session, 0);
 
       await handleOpponentAcceptedPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.accepted)
-        .toBe(false);
+      expect(stored?.proposedDates[0]?.accepted).toBe(false);
     });
 
     test('rejects a wrong opponent-captain password', async () => {
-      const session = seedSession({proposedDates: [aProposedDate({id: 'pd-1'})]});
-      const app = createApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', accepted: 'true'}});
+      const session = seedSession({ proposedDates: [aProposedDate({ id: 'pd-1' })] });
+      const app = createApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', accepted: 'true' },
+      });
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentAcceptedPost(app));
@@ -587,8 +617,8 @@ describe('opponent handlers', () => {
 
   describe('handleOpponentRefreshPost', () => {
     const identities = {
-      home: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732195'},
-      away: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193'},
+      home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+      away: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
     };
 
     beforeEach(() => {
@@ -606,8 +636,8 @@ describe('opponent handlers', () => {
           aProposedDate({
             id: 'pd-1',
             clashes: {
-              home: [{opponent: 'Old Home Opp', start: '2025-09-01T08:00'}],
-              away: [{opponent: 'Old Away Opp', start: '2025-09-01T08:00'}],
+              home: [{ opponent: 'Old Home Opp', start: '2025-09-01T08:00' }],
+              away: [{ opponent: 'Old Away Opp', start: '2025-09-01T08:00' }],
             },
           }),
         ],
@@ -616,7 +646,10 @@ describe('opponent handlers', () => {
 
     test('rejects a wrong opponent-captain password', async () => {
       const session = checkedSession();
-      const app = createApp({params: {id: session.id}, queries: {opponentCaptainPassword: 'wrong'}});
+      const app = createApp({
+        params: { id: session.id },
+        queries: { opponentCaptainPassword: 'wrong' },
+      });
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentRefreshPost(app));
@@ -625,50 +658,47 @@ describe('opponent handlers', () => {
     // Ticket 27: a stale Voting tab must not re-check (and so change) a Confirmed Postponement.
     test('rejects the re-check while Confirmed without scraping', async () => {
       await expectOpponentConfirmedRejected(handleOpponentRefreshPost, {});
-      expect(mockFetchMatches)
-        .not
-        .toHaveBeenCalled();
+      expect(mockFetchMatches).not.toHaveBeenCalled();
     });
 
     test('scrapes only the opponent side, replaces its lines, and preserves the organizer side byte-identical', async () => {
       const session = checkedSession();
       mockFetchMatches.mockResolvedValue([
-        {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+        {
+          day: 'Mo',
+          date: '01.09.2025',
+          time: '19:00',
+          homeTeam: 'Home Team',
+          guestTeam: 'Guest Team',
+        },
       ]);
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const response = await handleOpponentRefreshPost(app);
       const html = await response.text();
 
-      expect(mockFetchMatches)
-        .toHaveBeenCalledTimes(1);
-      expect(mockFetchMatches)
-        .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
+      expect(mockFetchMatches).toHaveBeenCalledTimes(1);
+      expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.clashes?.home)
-        .toEqual([{opponent: 'Old Home Opp', start: '2025-09-01T08:00'}]);
-      expect(stored?.proposedDates[0]?.clashes?.away)
-        .toEqual([{opponent: 'Home Team', start: '2025-09-01T19:00'}]);
-      expect(saveSpy)
-        .toHaveBeenCalledTimes(1);
+      expect(stored?.proposedDates[0]?.clashes?.home).toEqual([
+        { opponent: 'Old Home Opp', start: '2025-09-01T08:00' },
+      ]);
+      expect(stored?.proposedDates[0]?.clashes?.away).toEqual([
+        { opponent: 'Home Team', start: '2025-09-01T19:00' },
+      ]);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
       // The opponent partial re-renders with the fresh own-side line and the
       // reused success announcement, without a failure notice.
-      expect(response.status)
-        .toBe(200);
-      expect(html)
-        .toContain('id="opponent-view"');
-      expect(html)
-        .toContain('7:00 PM vs Home Team');
-      expect(html)
-        .not
-        .toContain('Old Away Opp');
-      expect(html)
-        .not
-        .toContain('showing the previous results');
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>');
+      expect(response.status).toBe(200);
+      expect(html).toContain('id="opponent-view"');
+      expect(html).toContain('7:00 PM vs Home Team');
+      expect(html).not.toContain('Old Away Opp');
+      expect(html).not.toContain('showing the previous results');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>',
+      );
     });
 
     test('never flips the symmetric votable switch', async () => {
@@ -678,52 +708,53 @@ describe('opponent handlers', () => {
         homeTeamIdentity: identities.home,
         guestTeamIdentity: identities.away,
         proposedDates: [
-          aProposedDate({id: 'pd-open', votable: true, clashes: {home: [], away: []}}),
-          aProposedDate({id: 'pd-closed', votable: false, clashes: {home: [], away: []}}),
+          aProposedDate({ id: 'pd-open', votable: true, clashes: { home: [], away: [] } }),
+          aProposedDate({ id: 'pd-closed', votable: false, clashes: { home: [], away: [] } }),
         ],
       });
       mockFetchMatches.mockResolvedValue([
-        {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+        {
+          day: 'Mo',
+          date: '01.09.2025',
+          time: '19:00',
+          homeTeam: 'Home Team',
+          guestTeam: 'Guest Team',
+        },
       ]);
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       await handleOpponentRefreshPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toMatchObject([{id: 'pd-open', votable: true}, {id: 'pd-closed', votable: false}]);
+      expect(stored?.proposedDates).toMatchObject([
+        { id: 'pd-open', votable: true },
+        { id: 'pd-closed', votable: false },
+      ]);
     });
 
     test('a failed refresh keeps the previous snapshot and renders the warning without a write', async () => {
       const session = checkedSession();
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.clashes)
-        .toEqual({
-          home: [{opponent: 'Old Home Opp', start: '2025-09-01T08:00'}],
-          away: [{opponent: 'Old Away Opp', start: '2025-09-01T08:00'}],
-        });
+      expect(stored?.proposedDates[0]?.clashes).toEqual({
+        home: [{ opponent: 'Old Home Opp', start: '2025-09-01T08:00' }],
+        away: [{ opponent: 'Old Away Opp', start: '2025-09-01T08:00' }],
+      });
       // The command seam only writes a changed session; keeping the stale
       // snapshot is a no-op.
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
+      expect(saveSpy).not.toHaveBeenCalled();
       // The stale snapshot still renders, with the reused failure notice and
       // no success announcement.
-      expect(html)
-        .toContain('8:00 AM vs Old Away Opp');
-      expect(html)
-        .toContain('showing the previous results');
-      expect(html)
-        .not
-        .toContain('Schedule check refreshed');
+      expect(html).toContain('8:00 AM vs Old Away Opp');
+      expect(html).toContain('showing the previous results');
+      expect(html).not.toContain('Schedule check refreshed');
     });
 
     test('first check fails: no snapshot existed, so the plain nothing state renders', async () => {
@@ -732,42 +763,31 @@ describe('opponent handlers', () => {
         guestTeam: 'Guest Team',
         homeTeamIdentity: identities.home,
         guestTeamIdentity: identities.away,
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
       });
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
-      expect(html)
-        .not
-        .toContain('showing the previous results');
-      expect(html)
-        .not
-        .toContain('Schedule check refreshed');
-      expect(html)
-        .not
-        .toContain('date-chips');
+      expect(html).not.toContain('showing the previous results');
+      expect(html).not.toContain('Schedule check refreshed');
+      expect(html).not.toContain('date-chips');
     });
 
     test('without an opponent-side identity nothing is fetched and the session is untouched', async () => {
       const session = checkedSession();
       delete session.guestTeamIdentity;
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
-      expect(mockFetchMatches)
-        .not
-        .toHaveBeenCalled();
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .toContain('showing the previous results');
+      expect(mockFetchMatches).not.toHaveBeenCalled();
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain('showing the previous results');
     });
 
     test('on the home side the occupancy snapshot is re-fetched alongside the clashes', async () => {
@@ -781,9 +801,9 @@ describe('opponent handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-1',
-            clashes: {home: [], away: []},
+            clashes: { home: [], away: [] },
             venueOccupancyLimit: 1,
-            venueOccupancy: {count: 0, matches: []},
+            venueOccupancy: { count: 0, matches: [] },
           }),
         ],
       });
@@ -798,27 +818,21 @@ describe('opponent handlers', () => {
           venueNumber: 1,
         },
       ]);
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       await handleOpponentRefreshPost(app);
 
-      expect(mockFetchMatches)
-        .toHaveBeenCalledTimes(1);
-      expect(mockFetchMatches)
-        .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
-      expect(mockFetchClubMeetings)
-        .toHaveBeenCalledTimes(1);
-      expect(mockFetchClubMeetings)
-        .toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
+      expect(mockFetchMatches).toHaveBeenCalledTimes(1);
+      expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
+      expect(mockFetchClubMeetings).toHaveBeenCalledTimes(1);
+      expect(mockFetchClubMeetings).toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy)
-        .toEqual({
-          count: 1,
-          matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30'}],
-        });
-      expect(stored?.proposedDates[0]?.votable)
-        .toBe(true);
+      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
+        count: 1,
+        matches: [{ homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30' }],
+      });
+      expect(stored?.proposedDates[0]?.votable).toBe(true);
     });
 
     test('on the home side a failed occupancy fetch preserves the previous occupancy', async () => {
@@ -832,24 +846,28 @@ describe('opponent handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-1',
-            clashes: {home: [], away: []},
-            venueOccupancy: {count: 2, matches: [{opponent: 'Old Hall Opp', start: '2025-09-01T19:30'}]},
+            clashes: { home: [], away: [] },
+            venueOccupancy: {
+              count: 2,
+              matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
+            },
           }),
         ],
       });
       mockFetchMatches.mockResolvedValue([]);
       mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy)
-        .toEqual({count: 2, matches: [{opponent: 'Old Hall Opp', start: '2025-09-01T19:30'}]});
+      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
+        count: 2,
+        matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
+      });
       // The team scrape succeeded, so the refresh still announces success.
-      expect(html)
-        .toContain('Schedule check refreshed');
+      expect(html).toContain('Schedule check refreshed');
     });
 
     test('on the away side occupancy is left untouched and never fetched', async () => {
@@ -862,24 +880,26 @@ describe('opponent handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-1',
-            clashes: {home: [], away: []},
-            venueOccupancy: {count: 2, matches: [{opponent: 'Old Hall Opp', start: '2025-09-01T19:30'}]},
+            clashes: { home: [], away: [] },
+            venueOccupancy: {
+              count: 2,
+              matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
+            },
           }),
         ],
       });
       mockFetchMatches.mockResolvedValue([]);
-      const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       await handleOpponentRefreshPost(app);
 
-      expect(mockFetchClubMeetings)
-        .not
-        .toHaveBeenCalled();
+      expect(mockFetchClubMeetings).not.toHaveBeenCalled();
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy)
-        .toEqual({count: 2, matches: [{opponent: 'Old Hall Opp', start: '2025-09-01T19:30'}]});
+      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
+        count: 2,
+        matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
+      });
     });
   });
-
 });

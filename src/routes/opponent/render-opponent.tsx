@@ -1,7 +1,12 @@
 import type { App } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Postponement } from '../../lib/models';
-import { confirmedDate, opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
+import {
+  confirmedDate,
+  opponentTeam,
+  PostponementRules,
+  storedTeamName,
+} from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
 import { SiteTitle } from '../layouts/main';
@@ -37,37 +42,36 @@ export function buildOpponentViewData(
   const opponentTeamName = storedTeamName(session, team) ?? '';
   const confirmed = confirmedDate(session);
 
-  const dates = rules.votableDates(session)
-    .map((pd) => {
-      const counts = rules.tallyFor(session, pd, team);
-      const ownClashes: Clash[] | undefined = pd.clashes === undefined
-                                              ? undefined
-                                              : (team === 'home' ? pd.clashes.home : pd.clashes.away);
-      return {
-        id: pd.id,
-        display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
-        dateTimeRange: pd.dateTimeRange,
-        ownClashes,
-        opponentVotable: pd.opponentVotable,
-        accepted: pd.accepted,
-        yes: counts.yes,
-        no: counts.no,
-        ifNecessary: counts.ifNecessary,
-      };
-    });
+  const dates = rules.votableDates(session).map((pd) => {
+    const counts = rules.tallyFor(session, pd, team);
+    const ownClashes: Clash[] | undefined =
+      pd.clashes === undefined ? undefined : team === 'home' ? pd.clashes.home : pd.clashes.away;
+    return {
+      id: pd.id,
+      display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
+      dateTimeRange: pd.dateTimeRange,
+      ownClashes,
+      opponentVotable: pd.opponentVotable,
+      accepted: pd.accepted,
+      yes: counts.yes,
+      no: counts.no,
+      ifNecessary: counts.ifNecessary,
+    };
+  });
 
   return {
     opponentTeamName,
     players: session.players.filter((p) => p.teamId === team),
     dates,
     confirmedDateVotes: confirmed
-                        ? rules.ownTeamResults(session, team)
-                          .find((result) => result.dateId === confirmed.id)
-                        : undefined,
+      ? rules.ownTeamResults(session, team).find((result) => result.dateId === confirmed.id)
+      : undefined,
     sort,
-    availabilityBands: rules.availabilityRanking(session, team)
-      .map((group) => ({kind: group.kind, ids: group.dates.map((date) => date.id)})),
-    refreshCheckable: (team === 'home' ? session.homeTeamIdentity : session.guestTeamIdentity) !== undefined,
+    availabilityBands: rules
+      .availabilityRanking(session, team)
+      .map((group) => ({ kind: group.kind, ids: group.dates.map((date) => date.id) })),
+    refreshCheckable:
+      (team === 'home' ? session.homeTeamIdentity : session.guestTeamIdentity) !== undefined,
   };
 }
 
@@ -80,7 +84,12 @@ export function buildOpponentViewData(
 export function renderOpponent(
   app: App,
   session: Postponement,
-  extra: Partial<Pick<OpponentPageProps, 'playerName' | 'playerError' | 'statusMessage' | 'refreshError' | 'globalError'>> = {},
+  extra: Partial<
+    Pick<
+      OpponentPageProps,
+      'playerName' | 'playerError' | 'statusMessage' | 'refreshError' | 'globalError'
+    >
+  > = {},
 ): string {
   const props: OpponentPageProps = {
     ...app.view,
@@ -97,12 +106,12 @@ export function renderOpponent(
   }
   return app.render(
     <>
-      <ErrorContainer globalError={extra.globalError} isOob={true}/>
-      <SiteTitle headingTitle={opponentHeadingTitle(props)} isOob={true}/>
-      <OpponentHead {...props} isOob={true}/>
-      <OpponentWorkflowInstructions session={session} t={props.t} isOob={true}/>
-      <StatusAnnouncement message={extra.statusMessage} isOob={true}/>
-      <OpponentView {...props}/>
+      <ErrorContainer globalError={extra.globalError} isOob={true} />
+      <SiteTitle headingTitle={opponentHeadingTitle(props)} isOob={true} />
+      <OpponentHead {...props} isOob={true} />
+      <OpponentWorkflowInstructions session={session} t={props.t} isOob={true} />
+      <StatusAnnouncement message={extra.statusMessage} isOob={true} />
+      <OpponentView {...props} />
     </>,
   );
 }

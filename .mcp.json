@@ -3,11 +3,7 @@
     "codegraph": {
       "type": "stdio",
       "command": "codegraph",
-      "args": [
-        "serve",
-        "--mcp",
-        "--no-telemetry"
-      ],
+      "args": ["serve", "--mcp", "--no-telemetry"],
       "alwaysLoad": true
     }
   }

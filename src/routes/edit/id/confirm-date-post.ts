@@ -10,7 +10,9 @@ import { renderEditPartials } from './render-edit-partials';
  * stale parameter never changes the announcement.
  */
 function confirmedDateHasClashes(session: Postponement): boolean {
-  const confirmedDate = session.proposedDates.find((pd) => pd.id === session.confirmedProposedDateId);
+  const confirmedDate = session.proposedDates.find(
+    (pd) => pd.id === session.confirmedProposedDateId,
+  );
   return isDateClashing(confirmedDate?.clashes);
 }
 
@@ -23,7 +25,9 @@ export const handleConfirmDatePost = (app: App): Promise<Response> => {
       const updated = rules.confirmDate(session, proposedDateId);
       didConfirmDate = updated !== session;
       if (!didConfirmDate && !app.isPartial) {
-        return app.html(renderEditPartials(app, session, {statusMessage: app.t('confirm_not_accepted')}));
+        return app.html(
+          renderEditPartials(app, session, { statusMessage: app.t('confirm_not_accepted') }),
+        );
       }
       return updated;
     },
@@ -38,6 +42,7 @@ export const handleConfirmDatePost = (app: App): Promise<Response> => {
         ? app.t('clash_check_confirm_warning')
         : app.t('date_confirmed');
     },
-    extras: (updated) => (didConfirmDate && confirmedDateHasClashes(updated) ? {confirmClashWarning: true} : {}),
+    extras: (updated) =>
+      didConfirmDate && confirmedDateHasClashes(updated) ? { confirmClashWarning: true } : {},
   });
 };

@@ -3,9 +3,13 @@
  * @returns {boolean} Whether the element is driven by HTMX (has any hx-* method attribute).
  */
 export function isHtmxDriven(el) {
-  return el.hasAttribute('hx-get') || el.hasAttribute('hx-post') ||
-    el.hasAttribute('hx-put') || el.hasAttribute('hx-delete') ||
-    el.hasAttribute('hx-patch');
+  return (
+    el.hasAttribute('hx-get')
+    || el.hasAttribute('hx-post')
+    || el.hasAttribute('hx-put')
+    || el.hasAttribute('hx-delete')
+    || el.hasAttribute('hx-patch')
+  );
 }
 
 /**

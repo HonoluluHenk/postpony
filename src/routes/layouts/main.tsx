@@ -19,71 +19,82 @@ export function Layout(props: LayoutProps): JSX.Element {
     <>
       {raw('<!DOCTYPE html>')}
       <html lang={props.locale}>
-      <head>
-        <meta charset="UTF-8"/>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-        {/* The theme-color hex lives once, in the design-token file
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          {/* The theme-color hex lives once, in the design-token file
          (--theme-color -> --surface); ui.js copies it into this meta. */}
-        <meta name="theme-color"/>
-        <title>{props.title}</title>
-        <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg"/>
-        <script src="/assets/vendor/js/htmx.min.js"></script>
-        {raw(`<style>
+          <meta name="theme-color" />
+          <title>{props.title}</title>
+          <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg" />
+          <script src="/assets/vendor/js/htmx.min.js"></script>
+          {raw(`<style>
     @import url('/assets/vendor/css/beer.min.css') layer(vendor);
     @import url('/assets/vendor/css/air-datepicker.css') layer(vendor);
     @layer design;
   </style>`)}
-        <script type="module" src="/assets/vendor/js/beer.min.js"></script>
-        <script src="/assets/vendor/js/air-datepicker.min.js"></script>
-        <script src="/assets/vendor/js/air-datepicker-locales.js"></script>
-        <script type="module" src="/assets/js/main.js"></script>
-        <link rel="stylesheet" href="/assets/css/design-tokens.css"/>
-        <link rel="stylesheet" href="/assets/css/style.css"/>
-        <link rel="stylesheet" href="/assets/css/schedule.css"/>
-      </head>
-      <body class="light">
-      <a href="#main-content" class="skip-link">{props.t('skip_to_main')}</a>
-      {/* Boosted links default to an innerHTML swap, which would nest the
+          <script type="module" src="/assets/vendor/js/beer.min.js"></script>
+          <script src="/assets/vendor/js/air-datepicker.min.js"></script>
+          <script src="/assets/vendor/js/air-datepicker-locales.js"></script>
+          <script type="module" src="/assets/js/main.js"></script>
+          <link rel="stylesheet" href="/assets/css/design-tokens.css" />
+          <link rel="stylesheet" href="/assets/css/style.css" />
+          <link rel="stylesheet" href="/assets/css/schedule.css" />
+        </head>
+        <body class="light">
+          <a href="#main-content" class="skip-link">
+            {props.t('skip_to_main')}
+          </a>
+          {/* Boosted links default to an innerHTML swap, which would nest the
        partial's <main> inside the old one; swap the whole element instead. */}
-      <div class="container" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML">
-        <header class="site-header">
-          <div class="site-header__inner">
-            <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
-              <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155"/>
-            </a>
-            <SiteTitle headingTitle={props.headingTitle ?? props.title}/>
-            <nav class="site-header__lang" aria-label={props.t('language_selection')}>
-              <form class="no-margin">
-                <label class="visually-hidden" for="language-select">{props.t('language_selection')}</label>
-                <select id="language-select" aria-label={props.t('language_selection')}
-                        onchange="localStorage.setItem('lang',this.value);const p=new URLSearchParams(window.location.search);p.set('lang',this.value);window.location.search=p.toString()">
-                  {props.languageOptions.map((option) => (
-                    <option value={option.code} selected={props.locale === option.code}>
-                      {option.flag} {option.label}
-                    </option>
-                  ))}
-                </select>
-              </form>
-            </nav>
+          <div class="container" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML">
+            <header class="site-header">
+              <div class="site-header__inner">
+                <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
+                  <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155" />
+                </a>
+                <SiteTitle headingTitle={props.headingTitle ?? props.title} />
+                <nav class="site-header__lang" aria-label={props.t('language_selection')}>
+                  <form class="no-margin">
+                    <label class="visually-hidden" for="language-select">
+                      {props.t('language_selection')}
+                    </label>
+                    <select
+                      id="language-select"
+                      aria-label={props.t('language_selection')}
+                      onchange="localStorage.setItem('lang',this.value);const p=new URLSearchParams(window.location.search);p.set('lang',this.value);window.location.search=p.toString()"
+                    >
+                      {props.languageOptions.map((option) => (
+                        <option value={option.code} selected={props.locale === option.code}>
+                          {option.flag} {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </form>
+                </nav>
+              </div>
+            </header>
+            <ErrorContainer globalError={props.globalError} />
+            <main id="main-content" class="responsive">
+              <article>{props.children}</article>
+            </main>
+            <footer>
+              <p>&copy; {props.year} PostPony</p>
+            </footer>
           </div>
-        </header>
-        <ErrorContainer globalError={props.globalError}/>
-        <main id="main-content" class="responsive">
-          <article>
-            {props.children}
-          </article>
-        </main>
-        <footer>
-          <p>&copy; {props.year} PostPony</p>
-        </footer>
-      </div>
-      <div id="global-spinner" class="global-spinner" role="status" aria-live="polite" aria-hidden="true">
-        <div class="global-spinner__card">
-          <div class="global-spinner__circle" aria-hidden="true"></div>
-          <span class="global-spinner__label">{props.t('loading')}</span>
-        </div>
-      </div>
-      </body>
+          <div
+            id="global-spinner"
+            class="global-spinner"
+            role="status"
+            aria-live="polite"
+            aria-hidden="true"
+          >
+            <div class="global-spinner__card">
+              <div class="global-spinner__circle" aria-hidden="true"></div>
+              <span class="global-spinner__label">{props.t('loading')}</span>
+            </div>
+          </div>
+        </body>
       </html>
     </>
   );
@@ -96,14 +107,18 @@ export function Layout(props: LayoutProps): JSX.Element {
  */
 export function SiteTitle(props: {
   headingTitle: Child | typeof HEADING_IN_CONTENT;
-  isOob?: boolean
+  isOob?: boolean;
 }): JSX.Element {
   const oob = props.isOob ? 'true' : undefined;
   // The accessible name is the visible text itself (no aria-label override):
   // the heading may render Intl reading-format dates.
-  return props.headingTitle === HEADING_IN_CONTENT
-         ? <span id="site-title" hidden hx-swap-oob={oob}/>
-         : <h1 id="site-title" class="site-header__title" hx-swap-oob={oob}>{props.headingTitle}</h1>;
+  return props.headingTitle === HEADING_IN_CONTENT ? (
+    <span id="site-title" hidden hx-swap-oob={oob} />
+  ) : (
+    <h1 id="site-title" class="site-header__title" hx-swap-oob={oob}>
+      {props.headingTitle}
+    </h1>
+  );
 }
 
 export interface PartialLayoutProps {
@@ -122,12 +137,10 @@ export function PartialLayout(props: PartialLayoutProps): JSX.Element {
   return (
     <>
       <title>{props.title}</title>
-      <SiteTitle headingTitle={props.headingTitle} isOob={true}/>
-      <ErrorContainer globalError={props.globalError} isOob={true}/>
+      <SiteTitle headingTitle={props.headingTitle} isOob={true} />
+      <ErrorContainer globalError={props.globalError} isOob={true} />
       <main id="main-content" class="responsive">
-        <article>
-          {props.children}
-        </article>
+        <article>{props.children}</article>
       </main>
     </>
   );
@@ -143,19 +156,18 @@ export function pageLayout(
   const documentTitle = title ?? view.t('app_title');
   if (view.isPartial) {
     return (
-      <PartialLayout title={documentTitle} headingTitle={headingTitle ?? documentTitle} globalError={globalError}>
+      <PartialLayout
+        title={documentTitle}
+        headingTitle={headingTitle ?? documentTitle}
+        globalError={globalError}
+      >
         {content}
       </PartialLayout>
     );
   }
 
   return (
-    <Layout
-      {...view}
-      title={documentTitle}
-      headingTitle={headingTitle}
-      globalError={globalError}
-    >
+    <Layout {...view} title={documentTitle} headingTitle={headingTitle} globalError={globalError}>
       {content}
     </Layout>
   );

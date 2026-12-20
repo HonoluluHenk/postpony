@@ -12,8 +12,7 @@ import { expect } from './fixtures';
  * material-icon glyph leaks its text into the accessibility tree.
  */
 export async function expectAllIconsHidden(page: Page): Promise<void> {
-  await expect(page.locator('i:not([aria-hidden])'))
-    .toHaveCount(0);
+  await expect(page.locator('i:not([aria-hidden])')).toHaveCount(0);
 }
 
 /**
@@ -21,16 +20,15 @@ export async function expectAllIconsHidden(page: Page): Promise<void> {
  * (e.g. h3 → h5). Mirrors the axe `heading-order` rule for non-axe routes.
  */
 export async function expectNoSkippedHeadings(page: Page): Promise<void> {
-  const levels: number[] = await page.locator('h1, h2, h3, h4, h5, h6')
+  const levels: number[] = await page
+    .locator('h1, h2, h3, h4, h5, h6')
     .evaluateAll((els) => els.map((el) => Number(el.tagName.slice(1))));
 
-  expect(levels.filter((level) => level === 1))
-    .toHaveLength(1);
+  expect(levels.filter((level) => level === 1)).toHaveLength(1);
 
   let previous = levels[0] ?? 0;
   for (const level of levels.slice(1)) {
-    expect(level, `heading level skip: h${previous} → h${level}`)
-      .toBeLessThanOrEqual(previous + 1);
+    expect(level, `heading level skip: h${previous} → h${level}`).toBeLessThanOrEqual(previous + 1);
     previous = level;
   }
 }
@@ -40,8 +38,9 @@ export async function expectNoSkippedHeadings(page: Page): Promise<void> {
  * existing player" group is optional (mutually exclusive with a new name).
  */
 export async function expectNoRequiredRadios(page: Page): Promise<void> {
-  await expect(page.locator('input[type="radio"][aria-required], input[type="radio"][required]'))
-    .toHaveCount(0);
+  await expect(
+    page.locator('input[type="radio"][aria-required], input[type="radio"][required]'),
+  ).toHaveCount(0);
 }
 
 const indigo = 'rgb(26, 35, 126)';
@@ -55,12 +54,16 @@ const indigo = 'rgb(26, 35, 126)';
  */
 export async function filledButtonNames(page: Page): Promise<string[]> {
   const names: string[] = [];
-  for (const control of await page.getByRole('button')
-    .or(page.getByRole('link'))
-    .all()) {
-    if (await control.isVisible() && await control.evaluate((element, color) =>
-      element.getBoundingClientRect().bottom + window.scrollY > 0
-      && getComputedStyle(element).backgroundColor === color, indigo)) {
+  for (const control of await page.getByRole('button').or(page.getByRole('link')).all()) {
+    if (
+      (await control.isVisible())
+      && (await control.evaluate(
+        (element, color) =>
+          element.getBoundingClientRect().bottom + window.scrollY > 0
+          && getComputedStyle(element).backgroundColor === color,
+        indigo,
+      ))
+    ) {
       names.push((await control.innerText()).trim());
     }
   }

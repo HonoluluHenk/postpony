@@ -38,18 +38,20 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
       hidden={props.hidden}
     >
       <summary>{props.heading}</summary>
-      {props.confirmedNote
-       ? <p class="mt-2">{props.confirmedNote}</p>
-       : (
-         <>
-           <ol class="list mt-2">
-             {props.steps.map((step) => <li key={step}>{step}</li>)}
-           </ol>
-           {/* Locale strings are our own literals, so raw() cannot carry
+      {props.confirmedNote ? (
+        <p class="mt-2">{props.confirmedNote}</p>
+      ) : (
+        <>
+          <ol class="list mt-2">
+            {props.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {/* Locale strings are our own literals, so raw() cannot carry
             user-typed HTML — same as the vote description. */}
-           {props.tip ? <p class="mt-2">{raw(props.tip)}</p> : null}
-         </>
-       )}
+          {props.tip ? <p class="mt-2">{raw(props.tip)}</p> : null}
+        </>
+      )}
     </details>
   );
 }

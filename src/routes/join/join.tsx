@@ -10,22 +10,40 @@ import { HeadMeta, HeadTitle } from '../partials/match-head';
 import { joinTitle, pendingVoteQuery, type PendingVote, type Team } from './join-utils';
 
 /** What the join head reads from the Postponement. */
-export type JoinHeadSession = Pick<Postponement,
-  'homeTeam' | 'guestTeam' | 'originalMatchDateTime' | 'status' | 'reopenCount' | 'proposedDates' | 'confirmedProposedDateId'>;
+export type JoinHeadSession = Pick<
+  Postponement,
+  | 'homeTeam'
+  | 'guestTeam'
+  | 'originalMatchDateTime'
+  | 'status'
+  | 'reopenCount'
+  | 'proposedDates'
+  | 'confirmedProposedDateId'
+>;
 
 /**
  * The join page head, the Organizer's head: the match-up as the `h1`, the
  * original date and the status beneath. In Confirmed the confirmed date leads,
  * and the status, which the date already says, is left out.
  */
-function JoinHead(props: Pick<ViewContext, 'locale' | 't'> & { session: JoinHeadSession }): JSX.Element {
-  const {session} = props;
+function JoinHead(
+  props: Pick<ViewContext, 'locale' | 't'> & { session: JoinHeadSession },
+): JSX.Element {
+  const { session } = props;
   const confirmed = confirmedDate(session);
   return (
     <header class="edit-head">
-      <HeadTitle session={session} confirmedStart={confirmed?.dateTimeRange.start} locale={props.locale}/>
+      <HeadTitle
+        session={session}
+        confirmedStart={confirmed?.dateTimeRange.start}
+        locale={props.locale}
+      />
       <HeadMeta
-        originalDisplay={session.originalMatchDateTime ? datePartsLine(session.originalMatchDateTime, props.locale) : undefined}
+        originalDisplay={
+          session.originalMatchDateTime
+            ? datePartsLine(session.originalMatchDateTime, props.locale)
+            : undefined
+        }
         confirmed={confirmed !== undefined}
         status={confirmed ? undefined : session.status}
         reopenCount={session.reopenCount}
@@ -45,7 +63,10 @@ export function joinLayout(
 ): JSX.Element {
   return pageLayout(
     props,
-    <><JoinHead session={props.session} locale={props.locale} t={props.t}/>{content}</>,
+    <>
+      <JoinHead session={props.session} locale={props.locale} t={props.t} />
+      {content}
+    </>,
     joinTitle(props.session),
     props.globalError,
     HEADING_IN_CONTENT,
@@ -67,22 +88,21 @@ export interface JoinPageProps extends ViewContext {
 export function JoinPage(props: JoinPageProps): JSX.Element {
   const pendingVotes = props.pendingVotes ?? [];
   const pendingQuery = pendingVoteQuery(pendingVotes);
-  const action = `/join/${props.sessionId}/${props.team}/register?token=${props.token}` +
-    (pendingQuery ? `&${pendingQuery}` : '');
+  const action =
+    `/join/${props.sessionId}/${props.team}/register?token=${props.token}`
+    + (pendingQuery ? `&${pendingQuery}` : '');
 
   const invalid = props.error !== undefined;
   const hasPlayers = props.players.length > 0;
   const content = (
     <>
       {props.error ? (
-        <div id="join-error" class="error padding white-text" role="alert"><p>{props.error}</p></div>
+        <div id="join-error" class="error padding white-text" role="alert">
+          <p>{props.error}</p>
+        </div>
       ) : null}
 
-      <form
-        method="post"
-        action={action}
-        hx-boost="false"
-      >
+      <form method="post" action={action} hx-boost="false">
         {hasPlayers ? (
           <fieldset
             class={`field border radio-group${invalid ? ' invalid' : ''}`}
@@ -93,7 +113,12 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
             {props.players.map((player, index) => (
               <label class="radio" key={player.id}>
                 {/* After the error the first radio takes focus: the first invalid control. */}
-                <input type="radio" name="playerId" value={player.id} autofocus={invalid && index === 0}/>
+                <input
+                  type="radio"
+                  name="playerId"
+                  value={player.id}
+                  autofocus={invalid && index === 0}
+                />
                 <span>{player.name}</span>
               </label>
             ))}
@@ -110,11 +135,15 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
             aria-describedby={props.error ? 'join-error' : undefined}
             autofocus={invalid && !hasPlayers}
           />
-          <label for="newPlayerName">{props.t(hasPlayers ? 'join_new_player' : 'join_your_name')}</label>
+          <label for="newPlayerName">
+            {props.t(hasPlayers ? 'join_new_player' : 'join_your_name')}
+          </label>
         </div>
 
         <div>
-          <button type="submit" class="no-margin">{props.t('join_continue')}</button>
+          <button type="submit" class="no-margin">
+            {props.t('join_continue')}
+          </button>
         </div>
       </form>
 

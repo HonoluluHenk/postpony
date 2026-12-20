@@ -13,7 +13,6 @@ const mockContext = {
 } as any; // Mocked Context object
 
 describe('App.requireParam', () => {
-
   function createApp(mockedContext: any): App {
     return App.create(mockedContext);
   }
@@ -32,8 +31,7 @@ describe('App.requireParam', () => {
 
     const result = app.requireParam('testParam');
 
-    expect(result)
-      .toBe('value');
+    expect(result).toBe('value');
   });
 
   it('should transform the parameter value when a transform function is provided', () => {
@@ -42,64 +40,57 @@ describe('App.requireParam', () => {
 
     const result = app.requireParam('testParam', (value) => Number(value));
 
-    expect(result)
-      .toBe(123);
-    expect(typeof result)
-      .toBe('number');
+    expect(result).toBe(123);
+    expect(typeof result).toBe('number');
   });
 
   it('should throw a AppError if the parameter is missing', () => {
     mockContext.req.param = (_name: string): string | undefined => undefined;
     const app = createApp(mockContext);
 
-    expect(() => app.requireParam('missingParam'))
-      .toThrow(new AppError('Missing required parameter: missingParam'));
+    expect(() => app.requireParam('missingParam')).toThrow(
+      new AppError('Missing required parameter: missingParam'),
+    );
   });
 
   describe('Localization', () => {
     it('should use locale from context', () => {
       mockContext.get.mockReturnValue('de-CH');
       const app = createApp(mockContext);
-      expect(app.locale)
-        .toBe('de-CH');
-      expect(mockContext.get)
-        .toHaveBeenCalledWith('locale');
+      expect(app.locale).toBe('de-CH');
+      expect(mockContext.get).toHaveBeenCalledWith('locale');
     });
 
     it('should translate keys correctly', () => {
       mockContext.get.mockReturnValue('en-US');
       const appEn = createApp(mockContext);
-      expect(appEn.t('app_summary'))
-        .toBe('Find a date both teams can make for your postponed match.');
+      expect(appEn.t('app_summary')).toBe(
+        'Find a date both teams can make for your postponed match.',
+      );
 
       mockContext.get.mockReturnValue('de-CH');
       const appDe = createApp(mockContext);
-      expect(appDe.t('app_summary'))
-        .toBe('Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.');
+      expect(appDe.t('app_summary')).toBe(
+        'Finde für dein verschobenes Spiel einen neuen Termin, der beiden Teams passt.',
+      );
     });
 
     it('should handle parameters in translations', () => {
       mockContext.get.mockReturnValue('en-US');
       const app = createApp(mockContext);
-      expect(app.t('missing_param', {name: 'foo'}))
-        .toBe('Missing required parameter: foo');
+      expect(app.t('missing_param', { name: 'foo' })).toBe('Missing required parameter: foo');
     });
 
     it('should set isPartial based on HX-Request header', () => {
       mockContext.req.header = (name: string): string | undefined =>
-        name === 'HX-Request'
-        ? 'true'
-        : undefined;
+        name === 'HX-Request' ? 'true' : undefined;
 
       const app = createApp(mockContext);
-      expect(app.isPartial)
-        .toBe(true);
+      expect(app.isPartial).toBe(true);
 
       mockContext.req.header = (): string | undefined => undefined;
       const appFull = createApp(mockContext);
-      expect(appFull.isPartial)
-        .toBe(false);
+      expect(appFull.isPartial).toBe(false);
     });
   });
-
 });

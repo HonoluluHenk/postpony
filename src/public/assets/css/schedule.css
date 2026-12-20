@@ -189,7 +189,7 @@
       transition: transform var(--motion-fast) ease;
     }
 
-    &[aria-expanded="true"] > i {
+    &[aria-expanded='true'] > i {
       transform: rotate(180deg);
     }
   }
@@ -210,7 +210,6 @@
       }
     }
   }
-
 
   /* ------------------------------------------------------------------
      Week / band dividers

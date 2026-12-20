@@ -4,15 +4,10 @@
     "servers": {
       "codegraph": {
         "type": "local",
-        "command": [
-          "codegraph",
-          "serve",
-          "--mcp",
-          "--no-telemetry"
-        ],
+        "command": ["codegraph", "serve", "--mcp", "--no-telemetry"],
         "disabled": false,
-        "codemode": false
-      }
-    }
-  }
+        "codemode": false,
+      },
+    },
+  },
 }

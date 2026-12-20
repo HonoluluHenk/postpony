@@ -36,8 +36,7 @@ export class App {
     readonly isPartial: boolean,
     private readonly c: Context,
     store: SessionStore,
-  )
-  {
+  ) {
     this.store = store;
     const locale: unknown = c.get(LOCALE_KEY);
     this.locale = isLocale(locale) ? locale : defaultLocale;
@@ -53,12 +52,8 @@ export class App {
   }
 
   body(): Promise<Record<string, string | File>>;
-  body(options: {
-    all: true
-  }): Promise<Record<string, string | File | (string | File)[]>>;
-  body(options?: {
-    all?: boolean
-  }): Promise<Record<string, string | File | (string | File)[]>> {
+  body(options: { all: true }): Promise<Record<string, string | File | (string | File)[]>>;
+  body(options?: { all?: boolean }): Promise<Record<string, string | File | (string | File)[]>> {
     return this.c.req.parseBody(options);
   }
 
@@ -78,7 +73,7 @@ export class App {
   html(
     content: string,
     init?: {
-      status?: ContentfulStatusCode
+      status?: ContentfulStatusCode;
     },
   ): Response {
     return this.c.html(content, init);
@@ -106,8 +101,7 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
-      year: nowInstant()
-        .toZonedDateTimeISO('Europe/Zurich').year,
+      year: nowInstant().toZonedDateTimeISO('Europe/Zurich').year,
     };
   }
 
@@ -127,12 +121,11 @@ export class App {
   requireParam<P>(name: string, transform?: (value: string) => P): P | string {
     const value = this.c.req.param(name);
     if (value === undefined) {
-      this.failure(this.t('missing_param', {name}));
+      this.failure(this.t('missing_param', { name }));
     }
 
     return transform ? transform(value) : value;
   }
-
 
   notFound(message: string = this.t('not_found')): never {
     throw new StateError(message, 404);

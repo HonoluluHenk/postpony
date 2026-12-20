@@ -1,11 +1,16 @@
 import type { App } from '../../app';
 import { PostponementRules } from '../../lib/postponement';
 import { JoinPage } from './join';
-import { pendingVoteQuery, readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
+import {
+  pendingVoteQuery,
+  readPendingVotes,
+  requireSessionAndToken,
+  requireTeam,
+} from './join-utils';
 
 export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
-  const {id, session, version, token} = await requireSessionAndToken(app, team);
+  const { id, session, version, token } = await requireSessionAndToken(app, team);
 
   if (session.status === 'Confirmed') {
     return app.redirect(`/join/${id}/${team}?token=${encodeURIComponent(token)}`);
@@ -13,7 +18,7 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
 
   const body = await app.body();
 
-  const {session: updated, player} = new PostponementRules().registerParticipant(session, team, {
+  const { session: updated, player } = new PostponementRules().registerParticipant(session, team, {
     name: typeof body['newPlayerName'] === 'string' ? body['newPlayerName'] : undefined,
     playerId: typeof body['playerId'] === 'string' ? body['playerId'] : undefined,
   });
@@ -39,8 +44,8 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
 
   const pendingQuery = pendingVoteQuery(readPendingVotes(app.query.bind(app), session, team));
   return app.redirect(
-    `/join/${id}/${team}/vote?playerId=${encodeURIComponent(player.id)}` +
-    `&token=${encodeURIComponent(token)}` +
-    (pendingQuery ? `&${pendingQuery}` : ''),
+    `/join/${id}/${team}/vote?playerId=${encodeURIComponent(player.id)}`
+      + `&token=${encodeURIComponent(token)}`
+      + (pendingQuery ? `&${pendingQuery}` : ''),
   );
 };

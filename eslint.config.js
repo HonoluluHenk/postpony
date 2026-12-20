@@ -3,9 +3,10 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 const CLOCK_MESSAGE = 'Read the clock through its seam: nowInstant() in temporal-utils.ts.';
-const RANDOM_MESSAGE = 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
-const clockProperties = [{object: 'Date', property: 'now', message: CLOCK_MESSAGE}];
-const randomProperties = [{object: 'Math', property: 'random', message: RANDOM_MESSAGE}];
+const RANDOM_MESSAGE =
+  'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
+const clockProperties = [{ object: 'Date', property: 'now', message: CLOCK_MESSAGE }];
+const randomProperties = [{ object: 'Math', property: 'random', message: RANDOM_MESSAGE }];
 // Each global is banned bare (`Date`) and through a receiver (`globalThis.Date`, `window.Date`).
 const clockSyntax = [
   {
@@ -16,9 +17,15 @@ const clockSyntax = [
     message: `${CLOCK_MESSAGE} Pass a fixed date to new Date(...).`,
   },
   // `Date()` without `new` ignores its arguments and returns the current time.
-  {selector: "CallExpression[callee.name='Date'], CallExpression[callee.property.name='Date']", message: CLOCK_MESSAGE},
+  {
+    selector: "CallExpression[callee.name='Date'], CallExpression[callee.property.name='Date']",
+    message: CLOCK_MESSAGE,
+  },
   // The bare `Date.now` is in `clockProperties`.
-  {selector: "MemberExpression[object.property.name='Date'][property.name='now']", message: CLOCK_MESSAGE},
+  {
+    selector: "MemberExpression[object.property.name='Date'][property.name='now']",
+    message: CLOCK_MESSAGE,
+  },
   {
     selector: [
       "MemberExpression[object.name='Temporal'][property.name='Now']",
@@ -29,7 +36,10 @@ const clockSyntax = [
 ];
 const randomSyntax = [
   // The bare `Math.random` is in `randomProperties`.
-  {selector: "MemberExpression[object.property.name='Math'][property.name='random']", message: RANDOM_MESSAGE},
+  {
+    selector: "MemberExpression[object.property.name='Math'][property.name='random']",
+    message: RANDOM_MESSAGE,
+  },
   {
     // Any receiver: `crypto.`, `globalThis.crypto.`, `webcrypto.`, a `node:crypto`
     // namespace import, a computed `['randomUUID']`, or a destructured binding.
@@ -45,7 +55,8 @@ const randomSyntax = [
 const newContextSyntax = [
   {
     selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='newContext']",
-    message: 'Open extra contexts with the newContext fixture from e2e-tests/fixtures.ts: it keeps the external-request guard.',
+    message:
+      'Open extra contexts with the newContext fixture from e2e-tests/fixtures.ts: it keeps the external-request guard.',
   },
 ];
 const randomImports = ['crypto', 'node:crypto'].map((name) => ({
@@ -102,8 +113,8 @@ export default tseslint.config(
         'error',
         {
           allowIIFEs: true,
-          allowDirectConstAssertionInArrowFunctions: true
-        }
+          allowDirectConstAssertionInArrowFunctions: true,
+        },
       ],
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -120,7 +131,7 @@ export default tseslint.config(
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
       // Change-proof types: a cast silences the compiler. Parse at the boundary,
       // narrow with a type guard, or use `satisfies` instead. `as const` stays allowed.
-      '@typescript-eslint/consistent-type-assertions': ['error', {assertionStyle: 'never'}],
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       '@typescript-eslint/restrict-template-expressions': [
         'error',
         {
@@ -137,7 +148,7 @@ export default tseslint.config(
       ],
       // Flat control flow: guard clauses and early returns instead of nesting.
       'max-depth': ['error', 3],
-      'no-else-return': ['error', {allowElseIf: false}],
+      'no-else-return': ['error', { allowElseIf: false }],
       'no-lonely-if': 'error',
       // A rethrown error keeps its cause, so the log shows the root of the failure.
       'preserve-caught-error': 'error',

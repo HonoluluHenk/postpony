@@ -22,16 +22,16 @@ export const DEFAULT_MATCH_FORMAT: MatchFormat = {
 // Closed sets: each array is the single source of its union and of the stored-row
 // schema's picklist (`session-store.ts`), so a new member reaches both.
 export const TEAMS = ['home', 'away'] as const;
-export type Team = typeof TEAMS[number];
+export type Team = (typeof TEAMS)[number];
 
 export const POSTPONEMENT_STATUSES = ['Draft', 'Voting', 'Confirmed'] as const;
-export type PostponementStatus = typeof POSTPONEMENT_STATUSES[number];
+export type PostponementStatus = (typeof POSTPONEMENT_STATUSES)[number];
 
 export const VOTE_TYPES = ['Yes', 'No', 'IfNecessary'] as const;
-export type VoteType = typeof VOTE_TYPES[number];
+export type VoteType = (typeof VOTE_TYPES)[number];
 
 export const VENUE_OCCUPANCY_LIMITS = [1, 2, 3, 4] as const;
-export type VenueOccupancyLimit = typeof VENUE_OCCUPANCY_LIMITS[number];
+export type VenueOccupancyLimit = (typeof VENUE_OCCUPANCY_LIMITS)[number];
 
 /** click-tt identity of a team; the scraper addresses teams by this triple (ADR-0022). */
 export interface ClickTtTeamIdentity {
@@ -94,7 +94,7 @@ export interface ProposedDate {
   sessionId: string;
   dateTimeRange: {
     start: string; // ISO string
-    end: string;   // ISO string
+    end: string; // ISO string
   };
   proposerId: string;
   /** venue number this date applies to; absent means venue 1 (legacy dates predate venues). */

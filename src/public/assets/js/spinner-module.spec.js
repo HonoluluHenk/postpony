@@ -1,5 +1,5 @@
-import {describe, it, expect, beforeEach, afterEach} from 'vitest';
-import {Spinner, shouldShowSpinner, isHtmxDriven} from './spinner-module.js';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { Spinner, shouldShowSpinner, isHtmxDriven } from './spinner-module.js';
 
 describe('Spinner', () => {
   let spinnerEl;
@@ -258,9 +258,9 @@ describe('submit listener', () => {
     const form = document.createElement('form');
     document.body.appendChild(form);
 
-    form.addEventListener('submit', (e) => e.preventDefault(), {capture: true, once: true});
+    form.addEventListener('submit', (e) => e.preventDefault(), { capture: true, once: true });
 
-    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(spinnerEl.classList.contains('is-active')).toBe(true);
 
     document.body.removeChild(form);
@@ -272,9 +272,9 @@ describe('submit listener', () => {
     form.setAttribute('hx-post', '/something');
     document.body.appendChild(form);
 
-    form.addEventListener('submit', (e) => e.preventDefault(), {capture: true, once: true});
+    form.addEventListener('submit', (e) => e.preventDefault(), { capture: true, once: true });
 
-    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(spinnerEl.classList.contains('is-active')).toBe(false);
 
     document.body.removeChild(form);
@@ -286,9 +286,9 @@ describe('submit listener', () => {
     form.setAttribute('data-no-spinner', '');
     document.body.appendChild(form);
 
-    form.addEventListener('submit', (e) => e.preventDefault(), {capture: true, once: true});
+    form.addEventListener('submit', (e) => e.preventDefault(), { capture: true, once: true });
 
-    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(spinnerEl.classList.contains('is-active')).toBe(false);
 
     document.body.removeChild(form);
@@ -297,7 +297,7 @@ describe('submit listener', () => {
   it('does not show spinner for a submit event whose target is not an element', () => {
     new Spinner();
 
-    document.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    document.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(spinnerEl.classList.contains('is-active')).toBe(false);
   });
 });
@@ -323,7 +323,7 @@ describe('click listener', () => {
     const btn = document.createElement('button');
     document.body.appendChild(btn);
 
-    btn.addEventListener('click', (e) => e.preventDefault(), {capture: true, once: true});
+    btn.addEventListener('click', (e) => e.preventDefault(), { capture: true, once: true });
 
     btn.click();
     expect(spinnerEl.classList.contains('is-active')).toBe(true);
@@ -337,7 +337,7 @@ describe('click listener', () => {
     btn.setAttribute('hx-get', '/something');
     document.body.appendChild(btn);
 
-    btn.addEventListener('click', (e) => e.preventDefault(), {capture: true, once: true});
+    btn.addEventListener('click', (e) => e.preventDefault(), { capture: true, once: true });
 
     btn.click();
     expect(spinnerEl.classList.contains('is-active')).toBe(false);

@@ -37,7 +37,9 @@ export function ScrapeTeamsPage(props: ScrapeTeamsPageProps): JSX.Element {
       )}
 
       <div class="right-align">
-        <a href={`/create/scrape/groups?championship=${encodeURIComponent(props.championship)}&leagueName=${encodeURIComponent(props.leagueName)}`}>
+        <a
+          href={`/create/scrape/groups?championship=${encodeURIComponent(props.championship)}&leagueName=${encodeURIComponent(props.leagueName)}`}
+        >
           {props.t('scrape_back')}
         </a>
       </div>

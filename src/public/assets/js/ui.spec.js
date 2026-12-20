@@ -1,4 +1,4 @@
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   decideLanguageRedirect,
   initClipboard,
@@ -141,7 +141,7 @@ describe('initDisclosureButtons', () => {
   });
 
   it('reveals the panel and moves focus into its first field', () => {
-    const {button, panel} = install();
+    const { button, panel } = install();
 
     button.click();
 
@@ -151,7 +151,7 @@ describe('initDisclosureButtons', () => {
   });
 
   it('hides the panel again on a second click and leaves focus on the button', () => {
-    const {button, panel} = install();
+    const { button, panel } = install();
     button.click();
 
     button.focus();
@@ -164,7 +164,7 @@ describe('initDisclosureButtons', () => {
 
   it('keeps working for a button swapped in after init', () => {
     install();
-    const {button, panel} = install();
+    const { button, panel } = install();
 
     button.click();
 
@@ -172,7 +172,8 @@ describe('initDisclosureButtons', () => {
   });
 
   it('ignores a button whose panel is missing', () => {
-    document.body.innerHTML = '<button type="button" aria-expanded="false" aria-controls="missing">x</button>';
+    document.body.innerHTML =
+      '<button type="button" aria-expanded="false" aria-controls="missing">x</button>';
     const button = document.querySelector('button');
 
     button.click();
@@ -187,7 +188,7 @@ describe('initClipboard', () => {
   beforeEach(() => {
     descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     Object.defineProperty(navigator, 'clipboard', {
-      value: {writeText: vi.fn().mockResolvedValue(undefined)},
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
       configurable: true,
     });
     vi.useFakeTimers();
@@ -266,8 +267,7 @@ describe('initFocusManagement', () => {
 
   beforeEach(() => {
     initFocusManagement();
-    cleanup = () => {
-    };
+    cleanup = () => {};
   });
 
   afterEach(() => cleanup());
@@ -284,7 +284,9 @@ describe('initFocusManagement', () => {
       main.remove();
     };
 
-    main.dispatchEvent(new CustomEvent('htmx:afterSettle', {bubbles: true, detail: {target: main}}));
+    main.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', { bubbles: true, detail: { target: main } }),
+    );
 
     expect(document.activeElement).toBe(title);
   });
@@ -298,10 +300,12 @@ describe('initFocusManagement', () => {
     document.body.appendChild(main);
     cleanup = () => document.body.removeChild(main);
 
-    main.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {target: main},
-    }));
+    main.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { target: main },
+      }),
+    );
 
     expect(h2.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h2);
@@ -316,10 +320,12 @@ describe('initFocusManagement', () => {
     document.body.appendChild(el);
     cleanup = () => document.body.removeChild(el);
 
-    el.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {target: el},
-    }));
+    el.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { target: el },
+      }),
+    );
 
     expect(h3.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h3);
@@ -334,10 +340,12 @@ describe('initFocusManagement', () => {
     document.body.appendChild(el);
     cleanup = () => document.body.removeChild(el);
 
-    el.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {target: el},
-    }));
+    el.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { target: el },
+      }),
+    );
 
     expect(h4.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h4);
@@ -352,10 +360,12 @@ describe('initFocusManagement', () => {
     document.body.appendChild(el);
     cleanup = () => document.body.removeChild(el);
 
-    el.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {target: el},
-    }));
+    el.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { target: el },
+      }),
+    );
 
     expect(h2.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h2);
@@ -365,15 +375,18 @@ describe('initFocusManagement', () => {
     const grid = document.createElement('div');
     grid.id = 'edit-grid';
     grid.dataset.focusHeading = '#proposed-dates-management h2';
-    grid.innerHTML = '<section><h2>Sharing links</h2></section>'
+    grid.innerHTML =
+      '<section><h2>Sharing links</h2></section>'
       + '<div id="proposed-dates-management"><div class="rail-head"><h2>Proposed dates</h2></div></div>';
     document.body.appendChild(grid);
     cleanup = () => document.body.removeChild(grid);
 
-    grid.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {elt: grid},
-    }));
+    grid.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { elt: grid },
+      }),
+    );
 
     expect(document.activeElement?.textContent).toBe('Proposed dates');
   });
@@ -385,7 +398,8 @@ describe('initFocusManagement', () => {
     const grid = document.createElement('div');
     grid.id = 'edit-grid';
     grid.dataset.focusHeading = '#edit-head h1';
-    grid.innerHTML = '<section><h2>Sharing links</h2></section>'
+    grid.innerHTML =
+      '<section><h2>Sharing links</h2></section>'
       + '<details id="proposed-dates-management"><summary><h2>Other proposed dates</h2></summary></details>';
     document.body.append(head, grid);
     cleanup = () => {
@@ -393,10 +407,12 @@ describe('initFocusManagement', () => {
       grid.remove();
     };
 
-    grid.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {elt: grid},
-    }));
+    grid.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { elt: grid },
+      }),
+    );
 
     expect(document.activeElement?.textContent).toBe('Tu September 1 8:00 PM 2026');
   });
@@ -416,10 +432,12 @@ describe('initFocusManagement', () => {
 
     checkbox.focus();
 
-    el.dispatchEvent(new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: {target: el},
-    }));
+    el.dispatchEvent(
+      new CustomEvent('htmx:afterSettle', {
+        bubbles: true,
+        detail: { target: el },
+      }),
+    );
 
     expect(document.activeElement).toBe(checkbox);
     expect(h3.getAttribute('tabindex')).toBe(null);
@@ -428,7 +446,7 @@ describe('initFocusManagement', () => {
   it('ignores non-element event targets without throwing', () => {
     const event = new CustomEvent('htmx:afterSettle', {
       bubbles: true,
-      detail: {target: document.createTextNode('text')},
+      detail: { target: document.createTextNode('text') },
     });
     expect(() => document.dispatchEvent(event)).not.toThrow();
   });
@@ -436,7 +454,8 @@ describe('initFocusManagement', () => {
 
 describe('resyncSortRadios', () => {
   const buildSortControl = () => {
-    document.body.innerHTML = '<div class="sort-control" role="radiogroup" aria-label="Sort by">'
+    document.body.innerHTML =
+      '<div class="sort-control" role="radiogroup" aria-label="Sort by">'
       + '<input type="radio" name="sort" value="date">'
       + '<input type="radio" name="sort" value="availability">'
       + '</div>';
@@ -468,10 +487,9 @@ describe('resyncSortRadios', () => {
 
   it('repairs the both-unchecked state Firefox restores on reload', () => {
     buildSortControl();
-    document.querySelectorAll('input[name="sort"]')
-      .forEach((radio) => {
-        radio.checked = false;
-      });
+    document.querySelectorAll('input[name="sort"]').forEach((radio) => {
+      radio.checked = false;
+    });
     resyncSortRadios('?sort=availability');
     expect(document.querySelector('input[value="availability"]').checked).toBe(true);
   });
@@ -488,15 +506,15 @@ describe('initSortRadios', () => {
   });
 
   it('re-syncs the radios on pageshow', () => {
-    document.body.innerHTML = '<div class="sort-control">'
+    document.body.innerHTML =
+      '<div class="sort-control">'
       + '<input type="radio" name="sort" value="date">'
       + '<input type="radio" name="sort" value="availability">'
       + '</div>';
     initSortRadios();
-    document.querySelectorAll('input[name="sort"]')
-      .forEach((radio) => {
-        radio.checked = false;
-      });
+    document.querySelectorAll('input[name="sort"]').forEach((radio) => {
+      radio.checked = false;
+    });
 
     window.dispatchEvent(new Event('pageshow'));
 
@@ -507,15 +525,15 @@ describe('initSortRadios', () => {
     ['window load', () => window.dispatchEvent(new Event('load'))],
     ['htmx:load', () => document.dispatchEvent(new Event('htmx:load'))],
   ])('re-syncs the radios on %s', (_name, fire) => {
-    document.body.innerHTML = '<div class="sort-control">'
+    document.body.innerHTML =
+      '<div class="sort-control">'
       + '<input type="radio" name="sort" value="date">'
       + '<input type="radio" name="sort" value="availability">'
       + '</div>';
     initSortRadios();
-    document.querySelectorAll('input[name="sort"]')
-      .forEach((radio) => {
-        radio.checked = false;
-      });
+    document.querySelectorAll('input[name="sort"]').forEach((radio) => {
+      radio.checked = false;
+    });
 
     fire();
 
@@ -576,7 +594,7 @@ describe('initVoteForm', () => {
   function changeRadio(dateName, value) {
     const radio = valueByName(dateName, value);
     radio.checked = true;
-    radio.dispatchEvent(new Event('change', {bubbles: true}));
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   // Simulates the full-page reload / bfcache restore that clears the in-flight
@@ -587,21 +605,23 @@ describe('initVoteForm', () => {
 
   // Simulates the HTMX swap that replaces #vote-region after a save.
   function swap() {
-    document.dispatchEvent(new CustomEvent('htmx:afterSwap', {
-      bubbles: true,
-      detail: {elt: {nodeType: 1, id: 'vote-region'}},
-    }));
+    document.dispatchEvent(
+      new CustomEvent('htmx:afterSwap', {
+        bubbles: true,
+        detail: { elt: { nodeType: 1, id: 'vote-region' } },
+      }),
+    );
   }
 
   // Simulates a failed save request: HTMX fires afterRequest without a swap.
   function failRequest() {
-    form.dispatchEvent(new CustomEvent('htmx:afterRequest', {bubbles: true}));
+    form.dispatchEvent(new CustomEvent('htmx:afterRequest', { bubbles: true }));
   }
 
   // Delegated on `document`, so wire it once; wiring per test would stack
   // listeners and multiply the submit spy.
   beforeAll(() => {
-    spinner = {show: vi.fn()};
+    spinner = { show: vi.fn() };
     initVoteForm(spinner);
   });
 
@@ -703,7 +723,7 @@ describe('initVoteForm', () => {
 
   it('ignores further set-all clicks while a save is pending', () => {
     yesButton.click();
-    noButton.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    noButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(submitSpy).toHaveBeenCalledTimes(1);
     expect(selectedValues()).toEqual(['Yes', 'Yes']);
@@ -712,7 +732,7 @@ describe('initVoteForm', () => {
   it('ignores a radio change while a save is pending', () => {
     vi.useFakeTimers();
     yesButton.click();
-    valueByName('date-1', 'No').dispatchEvent(new Event('change', {bubbles: true}));
+    valueByName('date-1', 'No').dispatchEvent(new Event('change', { bubbles: true }));
 
     vi.advanceTimersByTime(1000);
     expect(submitSpy).toHaveBeenCalledTimes(1);
@@ -741,7 +761,7 @@ describe('initVoteForm', () => {
     form.appendChild(stray);
 
     stray.checked = true;
-    stray.dispatchEvent(new Event('change', {bubbles: true}));
+    stray.dispatchEvent(new Event('change', { bubbles: true }));
 
     expect(submitSpy).not.toHaveBeenCalled();
   });
@@ -773,7 +793,7 @@ describe('initVoteForm', () => {
 
     orphanButton.click();
     orphanRadio.checked = true;
-    orphanRadio.dispatchEvent(new Event('change', {bubbles: true}));
+    orphanRadio.dispatchEvent(new Event('change', { bubbles: true }));
 
     expect(submitSpy).not.toHaveBeenCalled();
 
@@ -798,15 +818,16 @@ describe('initVoteForm', () => {
     changeRadio('date-1', 'No');
     vi.advanceTimersByTime(400);
 
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus')))
-      .toEqual({name: 'vote-date-1', value: 'No'});
+    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({
+      name: 'vote-date-1',
+      value: 'No',
+    });
   });
 
   it('remembers the set-all button value before submitting', () => {
     yesButton.click();
 
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus')))
-      .toEqual({value: 'Yes'});
+    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({ value: 'Yes' });
   });
 
   it('remembers the last radio when two changes land inside the debounce window', () => {
@@ -815,29 +836,34 @@ describe('initVoteForm', () => {
     changeRadio('date-2', 'No');
     vi.advanceTimersByTime(400);
 
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus')))
-      .toEqual({name: 'vote-date-2', value: 'No'});
+    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({
+      name: 'vote-date-2',
+      value: 'No',
+    });
   });
 
   it('restores focus to the changed radio after the swap without scrolling', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({name: 'vote-date-1', value: 'No'}));
+    sessionStorage.setItem(
+      'postpony-vote-focus',
+      JSON.stringify({ name: 'vote-date-1', value: 'No' }),
+    );
     const radio = valueByName('date-1', 'No');
     const focusSpy = vi.spyOn(radio, 'focus');
 
     swap();
 
-    expect(focusSpy).toHaveBeenCalledWith({preventScroll: true});
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.activeElement).toBe(radio);
     expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
   });
 
   it('restores focus to the set-all button after the swap', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({value: 'No'}));
+    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({ value: 'No' }));
     const focusSpy = vi.spyOn(noButton, 'focus');
 
     swap();
 
-    expect(focusSpy).toHaveBeenCalledWith({preventScroll: true});
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.activeElement).toBe(noButton);
     expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
   });
@@ -852,17 +878,19 @@ describe('initVoteForm', () => {
     return option;
   }
 
-  it('remembers that the changed control\'s tooltip was dismissed', () => {
+  it("remembers that the changed control's tooltip was dismissed", () => {
     wrapInDismissedOption(noButton);
 
     noButton.click();
 
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus')))
-      .toEqual({value: 'No', dismissed: true});
+    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({
+      value: 'No',
+      dismissed: true,
+    });
   });
 
-  it('keeps the restored control\'s tooltip dismissed after the swap', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({value: 'No', dismissed: true}));
+  it("keeps the restored control's tooltip dismissed after the swap", () => {
+    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({ value: 'No', dismissed: true }));
     const option = wrapInDismissedOption(noButton);
     option.removeAttribute('data-tooltip-dismissed');
 
@@ -873,7 +901,10 @@ describe('initVoteForm', () => {
   });
 
   it('leaves focus untouched and does not throw when the remembered target is gone', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({name: 'vote-deleted', value: 'Yes'}));
+    sessionStorage.setItem(
+      'postpony-vote-focus',
+      JSON.stringify({ name: 'vote-deleted', value: 'Yes' }),
+    );
     const before = document.activeElement;
 
     expect(() => swap()).not.toThrow();
@@ -890,26 +921,31 @@ describe('initVoteForm', () => {
   });
 
   it('restores focus when the swap event names the region as its target', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({value: 'No'}));
+    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({ value: 'No' }));
     const region = document.createElement('div');
     region.id = 'vote-region';
     document.body.appendChild(region);
 
-    region.dispatchEvent(new CustomEvent('htmx:afterSwap', {bubbles: true}));
+    region.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
 
     expect(document.activeElement).toBe(noButton);
     region.remove();
   });
 
   it('ignores a swap outside the vote region', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({name: 'vote-date-1', value: 'No'}));
+    sessionStorage.setItem(
+      'postpony-vote-focus',
+      JSON.stringify({ name: 'vote-date-1', value: 'No' }),
+    );
     const radio = valueByName('date-1', 'No');
     const focusSpy = vi.spyOn(radio, 'focus');
 
-    document.dispatchEvent(new CustomEvent('htmx:afterSwap', {
-      bubbles: true,
-      detail: {elt: {nodeType: 1, id: 'edit-grid'}},
-    }));
+    document.dispatchEvent(
+      new CustomEvent('htmx:afterSwap', {
+        bubbles: true,
+        detail: { elt: { nodeType: 1, id: 'edit-grid' } },
+      }),
+    );
 
     expect(focusSpy).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('postpony-vote-focus')).not.toBe(null);
@@ -951,9 +987,8 @@ describe('vendor init no-ops', () => {
 
   it('initHtmx is a no-op when htmx is absent', () => {
     const mockSpinner = {
-      show() {
-      }, hide() {
-      }
+      show() {},
+      hide() {},
     };
     expect(() => initHtmx(mockSpinner)).not.toThrow();
   });
@@ -988,7 +1023,7 @@ describe('initProposedDateTimePicker with a recording AirDatepicker fake', () =>
     button.id = 'proposedDateTimePicker';
     document.body.appendChild(input);
     document.body.appendChild(button);
-    return {input, button};
+    return { input, button };
   }
 
   let realAirDatepicker;
@@ -999,7 +1034,12 @@ describe('initProposedDateTimePicker with a recording AirDatepicker fake', () =>
     realLocale = window.AirDatepickerLocale;
     window.AirDatepicker = FakeAirDatepicker;
     window.AirDatepickerLocale = {
-      'en-US': {dateFormat: 'MM/dd/yyyy', timeFormat: 'hh:mm aa', hours: 'Hours', minutes: 'Minutes'},
+      'en-US': {
+        dateFormat: 'MM/dd/yyyy',
+        timeFormat: 'hh:mm aa',
+        hours: 'Hours',
+        minutes: 'Minutes',
+      },
     };
     document.documentElement.lang = 'en-US';
     fakeInstances.length = 0;
@@ -1020,7 +1060,7 @@ describe('initProposedDateTimePicker with a recording AirDatepicker fake', () =>
   });
 
   it('binds the input and opens the picker only via the calendar button', () => {
-    const {button} = installPickerDom();
+    const { button } = installPickerDom();
     initProposedDateTimePicker();
     expect(fakeInstances).toHaveLength(1);
     expect(fakeInstances[0].input.id).toBe('proposedDateTime');
@@ -1070,7 +1110,7 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     button.id = 'test-field-picker';
     document.body.appendChild(input);
     document.body.appendChild(button);
-    return {input, button};
+    return { input, button };
   }
 
   let realAirDatepicker;
@@ -1081,7 +1121,12 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     realLocale = window.AirDatepickerLocale;
     window.AirDatepicker = FakeAirDatepicker;
     window.AirDatepickerLocale = {
-      'en-US': {dateFormat: 'MM/dd/yyyy', timeFormat: 'hh:mm aa', hours: 'Hours', minutes: 'Minutes'},
+      'en-US': {
+        dateFormat: 'MM/dd/yyyy',
+        timeFormat: 'hh:mm aa',
+        hours: 'Hours',
+        minutes: 'Minutes',
+      },
     };
     document.documentElement.lang = 'en-US';
     fakeInstances.length = 0;
@@ -1099,8 +1144,8 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
   });
 
   it('wires datetime mode (showTime: true) with timepicker enabled', () => {
-    const {input, button} = installPickerDom();
-    initDatePicker(input, button, {showTime: true});
+    const { input, button } = installPickerDom();
+    initDatePicker(input, button, { showTime: true });
     expect(fakeInstances).toHaveLength(1);
     expect(fakeInstances[0].opts.timepicker).toBe(true);
     expect(fakeInstances[0].opts.minutesStep).toBe(15);
@@ -1110,7 +1155,7 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
   });
 
   it('wires date-only mode (no showTime) without timepicker', () => {
-    const {input, button} = installPickerDom();
+    const { input, button } = installPickerDom();
     initDatePicker(input, button);
     expect(fakeInstances).toHaveLength(1);
     expect(fakeInstances[0].opts.timepicker).toBeUndefined();
@@ -1124,30 +1169,37 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
       dateFormat: 'dd.MM.yyyy',
       timeFormat: 'HH:mm',
       hours: 'Stunden',
-      minutes: 'Minuten'
+      minutes: 'Minuten',
     };
     document.documentElement.lang = 'de-CH';
-    const {input, button} = installPickerDom();
+    const { input, button } = installPickerDom();
     input.value = '11.02.2027';
 
     initDatePicker(input, button);
 
     const [selected] = fakeInstances[0].opts.selectedDates;
-    expect([selected.getFullYear(), selected.getMonth() + 1, selected.getDate()]).toEqual([2027, 2, 11]);
+    expect([selected.getFullYear(), selected.getMonth() + 1, selected.getDate()]).toEqual([
+      2027, 2, 11,
+    ]);
   });
 
   it('selects a 12-hour value with its time (01/14/2027 08:30 pm)', () => {
-    const {input, button} = installPickerDom();
+    const { input, button } = installPickerDom();
     input.value = '01/14/2027 08:30 pm';
 
-    initDatePicker(input, button, {showTime: true});
+    initDatePicker(input, button, { showTime: true });
 
     const [selected] = fakeInstances[0].opts.selectedDates;
-    expect([selected.getMonth() + 1, selected.getDate(), selected.getHours(), selected.getMinutes()]).toEqual([1, 14, 20, 30]);
+    expect([
+      selected.getMonth() + 1,
+      selected.getDate(),
+      selected.getHours(),
+      selected.getMinutes(),
+    ]).toEqual([1, 14, 20, 30]);
   });
 
   it('selects nothing for an unparseable or impossible value', () => {
-    const {input, button} = installPickerDom();
+    const { input, button } = installPickerDom();
     input.value = '02/31/2027';
 
     initDatePicker(input, button);
@@ -1158,19 +1210,22 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
   it.each([
     ['before the min date', '01/05/2026 08:00 pm'],
     ['after the max date', '02/12/2027 08:00 pm'],
-  ])('selects nothing for a refused value %s, so the calendar opens on a pickable month', (_case, value) => {
-    const {input, button} = installPickerDom();
-    input.value = value;
-    input.dataset.minDate = '2026-12-20';
-    input.dataset.maxDate = '2027-02-11';
+  ])(
+    'selects nothing for a refused value %s, so the calendar opens on a pickable month',
+    (_case, value) => {
+      const { input, button } = installPickerDom();
+      input.value = value;
+      input.dataset.minDate = '2026-12-20';
+      input.dataset.maxDate = '2027-02-11';
 
-    initDatePicker(input, button, {showTime: true});
+      initDatePicker(input, button, { showTime: true });
 
-    expect(fakeInstances[0].opts.selectedDates).toEqual([]);
-  });
+      expect(fakeInstances[0].opts.selectedDates).toEqual([]);
+    },
+  );
 
   it('destroys previous instance on re-init (HTMX swap)', () => {
-    const {input, button} = installPickerDom();
+    const { input, button } = installPickerDom();
     initDatePicker(input, button);
     initDatePicker(input, button);
     expect(fakeInstances).toHaveLength(2);
@@ -1216,7 +1271,7 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
       inputs.push(input);
       buttons.push(button);
     }
-    return {inputs, buttons};
+    return { inputs, buttons };
   }
 
   function installSinglePickerDom() {
@@ -1226,11 +1281,11 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
     button.id = 'proposedDateTimePicker';
     document.body.appendChild(input);
     document.body.appendChild(button);
-    return {input, button};
+    return { input, button };
   }
 
   it('caps the single-date picker at the last day of the Planning Window', () => {
-    const {input} = installSinglePickerDom();
+    const { input } = installSinglePickerDom();
     input.dataset.maxDate = '2027-02-11';
     initProposedDateTimePicker();
     // The whole last day stays pickable, up to its last minute.
@@ -1238,7 +1293,7 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
   });
 
   it('starts the single-date picker at today', () => {
-    const {input} = installSinglePickerDom();
+    const { input } = installSinglePickerDom();
     input.dataset.minDate = '2026-08-25';
     initProposedDateTimePicker();
     // The whole first day stays pickable, from its first minute.
@@ -1248,7 +1303,7 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
   it('titles the calendar with plain text, not the vendor <i> year (BeerCSS draws <i> as an icon)', () => {
     installSinglePickerDom();
     initProposedDateTimePicker();
-    expect(fakeInstances[0].opts.navTitles).toEqual({days: 'MMMM yyyy'});
+    expect(fakeInstances[0].opts.navTitles).toEqual({ days: 'MMMM yyyy' });
   });
 
   it('leaves the picker unbounded without a min or max date', () => {
@@ -1266,7 +1321,12 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
     realLocale = window.AirDatepickerLocale;
     window.AirDatepicker = FakeAirDatepicker;
     window.AirDatepickerLocale = {
-      'en-US': {dateFormat: 'MM/dd/yyyy', timeFormat: 'hh:mm aa', hours: 'Hours', minutes: 'Minutes'},
+      'en-US': {
+        dateFormat: 'MM/dd/yyyy',
+        timeFormat: 'hh:mm aa',
+        hours: 'Hours',
+        minutes: 'Minutes',
+      },
     };
     document.documentElement.lang = 'en-US';
     fakeInstances.length = 0;
@@ -1309,7 +1369,7 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
   });
 
   it('each row button opens exactly its own picker', () => {
-    const {buttons} = installGeneratorDom();
+    const { buttons } = installGeneratorDom();
     initGeneratorTimePickers();
     buttons.forEach((button, i) => {
       expect(fakeInstances[i].shows).toBe(0);
@@ -1381,7 +1441,7 @@ describe('initGeneratorDatePickers with a recording AirDatepicker fake', () => {
     document.body.appendChild(fromButton);
     document.body.appendChild(toInput);
     document.body.appendChild(toButton);
-    return {fromInput, fromButton, toInput, toButton};
+    return { fromInput, fromButton, toInput, toButton };
   }
 
   let realAirDatepicker;
@@ -1392,7 +1452,12 @@ describe('initGeneratorDatePickers with a recording AirDatepicker fake', () => {
     realLocale = window.AirDatepickerLocale;
     window.AirDatepicker = FakeAirDatepicker;
     window.AirDatepickerLocale = {
-      'en-US': {dateFormat: 'MM/dd/yyyy', timeFormat: 'hh:mm aa', hours: 'Hours', minutes: 'Minutes'},
+      'en-US': {
+        dateFormat: 'MM/dd/yyyy',
+        timeFormat: 'hh:mm aa',
+        hours: 'Hours',
+        minutes: 'Minutes',
+      },
     };
     document.documentElement.lang = 'en-US';
     fakeInstances.length = 0;
@@ -1418,7 +1483,7 @@ describe('initGeneratorDatePickers with a recording AirDatepicker fake', () => {
   });
 
   it('each From/To button opens exactly its own picker', () => {
-    const {fromButton, toButton} = installGeneratorDateDom();
+    const { fromButton, toButton } = installGeneratorDateDom();
     initGeneratorDatePickers();
     expect(fakeInstances[0].shows).toBe(0);
     expect(fakeInstances[1].shows).toBe(0);
@@ -1455,8 +1520,8 @@ describe('initGeneratorDatePickers with a recording AirDatepicker fake', () => {
 describe('additional branch coverage', () => {
   describe('initHtmx with htmx present', () => {
     it('configures htmx and drives the spinner from the request lifecycle', () => {
-      const spinner = {show: vi.fn(), hide: vi.fn()};
-      vi.stubGlobal('htmx', {config: {defaultSwapStyle: ''}});
+      const spinner = { show: vi.fn(), hide: vi.fn() };
+      vi.stubGlobal('htmx', { config: { defaultSwapStyle: '' } });
 
       initHtmx(spinner);
 
@@ -1472,14 +1537,18 @@ describe('additional branch coverage', () => {
       expect(spinner.hide).toHaveBeenCalledTimes(5);
 
       const err = new CustomEvent('htmx:beforeOnLoad', {
-        detail: {xhr: {status: 400, responseText: '<div>base</div>'}, shouldSwap: true, isError: true},
+        detail: {
+          xhr: { status: 400, responseText: '<div>base</div>' },
+          shouldSwap: true,
+          isError: true,
+        },
       });
       document.dispatchEvent(err);
       expect(err.detail.shouldSwap).toBe(true);
       expect(err.detail.isError).toBe(false);
 
       const ok = new CustomEvent('htmx:beforeOnLoad', {
-        detail: {xhr: {status: 200, responseText: ''}, shouldSwap: true, isError: false},
+        detail: { xhr: { status: 200, responseText: '' }, shouldSwap: true, isError: false },
       });
       document.dispatchEvent(ok);
       expect(ok.detail.shouldSwap).toBe(true);
@@ -1558,16 +1627,16 @@ describe('additional branch coverage', () => {
       const main = document.createElement('div');
       main.id = 'main-content';
       document.body.append(main);
-      document.dispatchEvent(new CustomEvent('htmx:afterSettle', {detail: {elt: main}}));
+      document.dispatchEvent(new CustomEvent('htmx:afterSettle', { detail: { elt: main } }));
 
       const plain = document.createElement('div');
       document.body.append(plain);
-      document.dispatchEvent(new CustomEvent('htmx:afterSettle', {detail: {elt: plain}}));
+      document.dispatchEvent(new CustomEvent('htmx:afterSettle', { detail: { elt: plain } }));
 
       const section = document.createElement('div');
       section.id = 'team-management';
       document.body.append(section);
-      document.dispatchEvent(new CustomEvent('htmx:afterSettle', {detail: {elt: section}}));
+      document.dispatchEvent(new CustomEvent('htmx:afterSettle', { detail: { elt: section } }));
 
       expect(main.querySelector('h2, h3, h4')).toBe(null);
     });
@@ -1581,8 +1650,7 @@ describe('additional branch coverage', () => {
 
     /** Renders the block as the server does: `open` is the status default. */
     function renderDetails(open) {
-      document.body.innerHTML =
-        `<details data-persist-details="test-key"${open ? ' open' : ''}><summary>How it works</summary><p>Steps</p></details>`;
+      document.body.innerHTML = `<details data-persist-details="test-key"${open ? ' open' : ''}><summary>How it works</summary><p>Steps</p></details>`;
       return document.querySelector('details');
     }
 
@@ -1592,9 +1660,9 @@ describe('additional branch coverage', () => {
     }
 
     it.each([
-      {status: 'Draft', open: true},
-      {status: 'Voting', open: false},
-    ])('keeps the server default ($status) and stores nothing on load', async ({open}) => {
+      { status: 'Draft', open: true },
+      { status: 'Voting', open: false },
+    ])('keeps the server default ($status) and stores nothing on load', async ({ open }) => {
       const details = renderDetails(open);
 
       initPersistedDetails();
@@ -1604,7 +1672,7 @@ describe('additional branch coverage', () => {
       expect(localStorage.getItem('test-key')).toBeNull();
     });
 
-    it('stores the user\'s own toggle and lets it win over the status default after a reload', async () => {
+    it("stores the user's own toggle and lets it win over the status default after a reload", async () => {
       initPersistedDetails();
       renderDetails(true).querySelector('summary').click();
       await nextTask();
@@ -1696,14 +1764,17 @@ describe('additional branch coverage', () => {
           instances.push(this);
         }
 
-        destroy() {
-        }
+        destroy() {}
 
-        show() {
-        }
+        show() {}
       };
       window.AirDatepickerLocale = {
-        'de-CH': {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'Stunden', minutes: 'Minuten'},
+        'de-CH': {
+          dateFormat: 'dd.MM.yyyy',
+          timeFormat: 'HH:mm',
+          hours: 'Stunden',
+          minutes: 'Minuten',
+        },
       };
       document.documentElement.lang = 'fr-CH';
       const input = document.createElement('input');
@@ -1756,14 +1827,12 @@ describe('additional branch coverage', () => {
           created.push(options.selectedDates);
         }
 
-        destroy() {
-        }
+        destroy() {}
 
-        show() {
-        }
+        show() {}
       };
       window.AirDatepickerLocale = {
-        'de-CH': {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M'},
+        'de-CH': { dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M' },
       };
       document.documentElement.lang = 'de-CH';
       const input = document.createElement('input');
@@ -1788,7 +1857,7 @@ describe('additional branch coverage', () => {
       realAirDatepicker = window.AirDatepicker;
       realLocale = window.AirDatepickerLocale;
       window.AirDatepickerLocale = {
-        'de-CH': {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M'},
+        'de-CH': { dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M' },
       };
       document.documentElement.lang = 'de-CH';
     });
@@ -1806,8 +1875,7 @@ describe('additional branch coverage', () => {
           created.push(options.selectedDates);
         }
 
-        destroy() {
-        }
+        destroy() {}
       };
       const input = document.createElement('input');
       input.id = 'proposedDateTime';
@@ -1825,8 +1893,7 @@ describe('additional branch coverage', () => {
           options.onShow();
         }
 
-        destroy() {
-        }
+        destroy() {}
       };
       const input = document.createElement('input');
       input.id = 'proposedDateTime';
@@ -1846,7 +1913,7 @@ describe('additional branch coverage', () => {
         }
       };
       window.AirDatepickerLocale = {
-        'de-CH': {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M'},
+        'de-CH': { dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M' },
       };
       document.documentElement.lang = 'de-CH';
       document.body.innerHTML = '';
@@ -1869,11 +1936,9 @@ describe('additional branch coverage', () => {
         fakeInstances.push(this);
       }
 
-      destroy() {
-      }
+      destroy() {}
 
-      show() {
-      }
+      show() {}
     }
 
     let realAirDatepicker;
@@ -1884,7 +1949,12 @@ describe('additional branch coverage', () => {
       realLocale = window.AirDatepickerLocale;
       window.AirDatepicker = FakeAirDatepicker;
       window.AirDatepickerLocale = {
-        'de-CH': {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'Stunden', minutes: 'Minuten'},
+        'de-CH': {
+          dateFormat: 'dd.MM.yyyy',
+          timeFormat: 'HH:mm',
+          hours: 'Stunden',
+          minutes: 'Minuten',
+        },
       };
       document.documentElement.lang = 'de-CH';
       fakeInstances.length = 0;
@@ -1918,8 +1988,7 @@ describe('additional branch coverage', () => {
   describe('restoreVoteFocus fallbacks', () => {
     beforeAll(() => {
       initVoteForm({
-        show() {
-        }
+        show() {},
       });
     });
 
@@ -1927,7 +1996,10 @@ describe('additional branch coverage', () => {
       sessionStorage.clear();
       window.dispatchEvent(new Event('pageshow'));
 
-      sessionStorage.setItem('postpony-vote-focus', JSON.stringify({name: 'vote-x', value: 'Yes'}));
+      sessionStorage.setItem(
+        'postpony-vote-focus',
+        JSON.stringify({ name: 'vote-x', value: 'Yes' }),
+      );
       expect(() => window.dispatchEvent(new Event('pageshow'))).not.toThrow();
       expect(document.querySelector('.vote-radio-group')).toBe(null);
       sessionStorage.clear();
@@ -1951,15 +2023,15 @@ describe('toTimeToken', () => {
 
 describe('parseTimeToken', () => {
   it('round-trips 24h tokens', () => {
-    expect(parseTimeToken('18:00', true)).toEqual({h: 18, m: 0});
-    expect(parseTimeToken('8:05', true)).toEqual({h: 8, m: 5});
+    expect(parseTimeToken('18:00', true)).toEqual({ h: 18, m: 0 });
+    expect(parseTimeToken('8:05', true)).toEqual({ h: 8, m: 5 });
   });
 
   it('round-trips 12h tokens with am/pm normalisation', () => {
-    expect(parseTimeToken('06:00 pm', false)).toEqual({h: 18, m: 0});
-    expect(parseTimeToken('12:30 am', false)).toEqual({h: 0, m: 30});
-    expect(parseTimeToken('12:00 pm', false)).toEqual({h: 12, m: 0});
-    expect(parseTimeToken('11:15 am', false)).toEqual({h: 11, m: 15});
+    expect(parseTimeToken('06:00 pm', false)).toEqual({ h: 18, m: 0 });
+    expect(parseTimeToken('12:30 am', false)).toEqual({ h: 0, m: 30 });
+    expect(parseTimeToken('12:00 pm', false)).toEqual({ h: 12, m: 0 });
+    expect(parseTimeToken('11:15 am', false)).toEqual({ h: 11, m: 15 });
   });
 
   it('rejects empty, unparseable, and out-of-range input', () => {
@@ -1979,8 +2051,8 @@ describe('generator slate storage', () => {
   });
 
   it('writes and reads a slate round-trip', () => {
-    writeGeneratorSlate('k', {times: {'0': {h: 18, m: 0}}, venue: 2});
-    expect(readGeneratorSlate('k')).toEqual({times: {'0': {h: 18, m: 0}}, venue: 2});
+    writeGeneratorSlate('k', { times: { 0: { h: 18, m: 0 } }, venue: 2 });
+    expect(readGeneratorSlate('k')).toEqual({ times: { 0: { h: 18, m: 0 } }, venue: 2 });
   });
 
   it('returns undefined when no slate is stored', () => {
@@ -2005,7 +2077,7 @@ describe('generator slate storage', () => {
       throw new Error('denied');
     });
     expect(readGeneratorSlate('k')).toBeUndefined();
-    expect(() => writeGeneratorSlate('k', {times: {}})).not.toThrow();
+    expect(() => writeGeneratorSlate('k', { times: {} })).not.toThrow();
   });
 });
 
@@ -2041,7 +2113,7 @@ describe('initGeneratorMemory', () => {
   beforeEach(() => {
     realLocale = window.AirDatepickerLocale;
     realLang = document.documentElement.lang;
-    window.AirDatepickerLocale = {'en-US': {timeFormat: 'hh:mm aa'}};
+    window.AirDatepickerLocale = { 'en-US': { timeFormat: 'hh:mm aa' } };
     document.documentElement.lang = 'en-US';
     document.body.innerHTML = '';
     localStorage.clear();
@@ -2060,18 +2132,19 @@ describe('initGeneratorMemory', () => {
     inputs[0].value = '06:00 pm';
     inputs[3].value = '08:00 pm';
     form.querySelector('#generateVenueNumber').value = '2';
-    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
 
-    expect(JSON.parse(localStorage.getItem('postpony-generator-test')))
-      .toEqual({times: {'0': {h: 18, m: 0}, '3': {h: 20, m: 0}}, venue: 2});
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
+      times: { 0: { h: 18, m: 0 }, 3: { h: 20, m: 0 } },
+      venue: 2,
+    });
 
     inputs[0].value = '';
     inputs[3].value = '';
     form.querySelector('#generateVenueNumber').value = '1';
-    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
 
-    expect(JSON.parse(localStorage.getItem('postpony-generator-test')))
-      .toEqual({times: {}});
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({ times: {} });
   });
 
   it('drops unparseable rows from the captured slate', () => {
@@ -2079,16 +2152,17 @@ describe('initGeneratorMemory', () => {
     const inputs = form.querySelectorAll('input[name="time[]"]');
     inputs[0].value = '06:00 pm';
     inputs[1].value = 'not a time';
-    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
 
-    expect(JSON.parse(localStorage.getItem('postpony-generator-test')))
-      .toEqual({times: {'0': {h: 18, m: 0}}});
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
+      times: { 0: { h: 18, m: 0 } },
+    });
   });
 
   it('ignores submits from forms without the memory key', () => {
     const form = document.createElement('form');
     document.body.appendChild(form);
-    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
 
     expect(localStorage.length).toBe(0);
   });
@@ -2096,7 +2170,7 @@ describe('initGeneratorMemory', () => {
   it('prefills empty time rows and the venue from the stored slate', () => {
     localStorage.setItem(
       'postpony-generator-test',
-      JSON.stringify({times: {'0': {h: 18, m: 0}, '3': {h: 20, m: 0}}, venue: 2}),
+      JSON.stringify({ times: { 0: { h: 18, m: 0 }, 3: { h: 20, m: 0 } }, venue: 2 }),
     );
     const form = installGeneratorForm();
     document.dispatchEvent(new Event('htmx:afterSettle'));
@@ -2109,7 +2183,10 @@ describe('initGeneratorMemory', () => {
   });
 
   it('does not overwrite a non-empty (server-echoed) row', () => {
-    localStorage.setItem('postpony-generator-test', JSON.stringify({times: {'0': {h: 18, m: 0}}}));
+    localStorage.setItem(
+      'postpony-generator-test',
+      JSON.stringify({ times: { 0: { h: 18, m: 0 } } }),
+    );
     const form = installGeneratorForm();
     form.querySelectorAll('input[name="time[]"]')[0].value = '07:00 pm';
     document.dispatchEvent(new Event('htmx:afterSettle'));
@@ -2120,7 +2197,7 @@ describe('initGeneratorMemory', () => {
   it('keeps the default venue when the stored number is not an option', () => {
     localStorage.setItem(
       'postpony-generator-test',
-      JSON.stringify({times: {'0': {h: 18, m: 0}}, venue: 99}),
+      JSON.stringify({ times: { 0: { h: 18, m: 0 } }, venue: 99 }),
     );
     const form = installGeneratorForm();
     document.dispatchEvent(new Event('htmx:afterSettle'));
@@ -2133,17 +2210,18 @@ describe('initGeneratorMemory', () => {
     window.AirDatepickerLocale = undefined;
     const form = installGeneratorForm();
     form.querySelectorAll('input[name="time[]"]')[0].value = '18:30';
-    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
 
-    expect(JSON.parse(localStorage.getItem('postpony-generator-test')))
-      .toEqual({times: {'0': {h: 18, m: 30}}});
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
+      times: { 0: { h: 18, m: 30 } },
+    });
   });
 
   it('neither saves nor prefills a form with an empty memory key', () => {
-    localStorage.setItem('', JSON.stringify({times: {'0': {h: 18, m: 0}}}));
+    localStorage.setItem('', JSON.stringify({ times: { 0: { h: 18, m: 0 } } }));
     const form = installGeneratorForm('');
     form.querySelectorAll('input[name="time[]"]')[1].value = '07:00 pm';
-    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
     document.dispatchEvent(new Event('htmx:afterSettle'));
 
     expect(localStorage.length).toBe(1);
@@ -2160,7 +2238,7 @@ describe('initGeneratorMemory', () => {
   });
 
   it('prefills only the venue from a slate without times', () => {
-    localStorage.setItem('postpony-generator-test', JSON.stringify({venue: 3}));
+    localStorage.setItem('postpony-generator-test', JSON.stringify({ venue: 3 }));
     const form = installGeneratorForm();
     document.dispatchEvent(new Event('htmx:afterSettle'));
 
@@ -2171,7 +2249,7 @@ describe('initGeneratorMemory', () => {
   it('prefills the times of a form without a venue picker', () => {
     localStorage.setItem(
       'postpony-generator-test',
-      JSON.stringify({times: {'0': {h: 18, m: 0}}, venue: 2}),
+      JSON.stringify({ times: { 0: { h: 18, m: 0 } }, venue: 2 }),
     );
     const form = installGeneratorForm();
     form.querySelector('#generateVenueNumber').remove();

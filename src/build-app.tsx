@@ -31,23 +31,23 @@ export interface ClassifiedError {
  */
 export function classifyError(err: unknown, t: (key: TranslationKeys) => string): ClassifiedError {
   if (err instanceof ClickTTError) {
-    return {status: 400, message: t('scrape_error_click_tt'), logMessage: err.message};
+    return { status: 400, message: t('scrape_error_click_tt'), logMessage: err.message };
   }
   if (err instanceof ConflictError) {
     // A lost optimistic-lock race is a retryable user condition: explain it in
     // the UI language, keep the raw message for the log.
-    return {status: 409, message: t('conflict_reload'), logMessage: err.message};
+    return { status: 409, message: t('conflict_reload'), logMessage: err.message };
   }
   if (err instanceof AppError) {
-    return {status: err.status, message: err.message};
+    return { status: err.status, message: err.message };
   }
   if (err instanceof HTTPException) {
-    return {status: err.status, message: err.message};
+    return { status: err.status, message: err.message };
   }
   if (err instanceof Error) {
-    return {status: 500, message: err.message};
+    return { status: 500, message: err.message };
   }
-  return {status: 500, message: 'Internal Server Error'};
+  return { status: 500, message: 'Internal Server Error' };
 }
 
 export function buildApp(sessionStore: SessionStore): BuiltApp {
@@ -100,19 +100,21 @@ export function buildApp(sessionStore: SessionStore): BuiltApp {
 
   app.onError((err, c): Response => {
     const app = App.create(c);
-    const {status, message, logMessage} = classifyError(err, (key) => app.t(key));
+    const { status, message, logMessage } = classifyError(err, (key) => app.t(key));
 
     if (status >= 500) {
-      logger.error({err, status, path: c.req.path}, 'Server error');
+      logger.error({ err, status, path: c.req.path }, 'Server error');
     } else {
-      logger.warn({status, path: c.req.path, message: logMessage ?? message}, 'Request failed');
+      logger.warn({ status, path: c.req.path, message: logMessage ?? message }, 'Request failed');
     }
 
     if (app.isPartial) {
-      return c.html(app.render(<ErrorContainer globalError={message} isOob={true}/>), {status});
+      return c.html(app.render(<ErrorContainer globalError={message} isOob={true} />), { status });
     }
 
-    return c.html(app.render(<ErrorPage {...app.view} message={message} globalError={message}/>), {status});
+    return c.html(app.render(<ErrorPage {...app.view} message={message} globalError={message} />), {
+      status,
+    });
   });
 
   return app;

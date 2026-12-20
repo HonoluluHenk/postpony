@@ -89,7 +89,7 @@ const config = convict({
 });
 
 // Perform validation
-config.validate({allowed: 'strict'});
+config.validate({ allowed: 'strict' });
 
 const dbUrl = config.get('db-url');
 if (!dbUrl) {
@@ -105,7 +105,7 @@ if (config.get('use-fixtures') && !config.get('click-tt-fixtures-dir')) {
 if (config.get('click-tt-fixtures-dir') && !config.get('use-fixtures')) {
   config.set('use-fixtures', true);
 }
-config.validate({allowed: 'strict'});
+config.validate({ allowed: 'strict' });
 
 /**
  * Loads `.env` into `process.env` for local Node runs. Node-only — uses a

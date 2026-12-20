@@ -23,13 +23,13 @@ const ORGANIZER_PASSWORD = 'organizer-pw';
 const organizerPasswordHash = await hashPassword(ORGANIZER_PASSWORD);
 
 function seedSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-  return aSession({organizerCaptainPasswordHash: organizerPasswordHash, ...overrides});
+  return aSession({ organizerCaptainPasswordHash: organizerPasswordHash, ...overrides });
 }
 
 function editApp(options: MockOptions = {}): App {
   return createApp({
     ...options,
-    queries: {...options.queries, organizerPassword: ORGANIZER_PASSWORD},
+    queries: { ...options.queries, organizerPassword: ORGANIZER_PASSWORD },
   });
 }
 
@@ -39,84 +39,82 @@ function occurrenceCount(haystack: string, needle: string): number {
 
 async function expectForbidden(promise: Promise<Response>): Promise<void> {
   const error = await promise.catch((e: unknown) => e);
-  expect(error)
-    .toBeInstanceOf(AppError);
-  expect((error as AppError).status)
-    .toBe(403);
-  expect((error as AppError).message)
-    .toBe('Invalid organizer password.');
+  expect(error).toBeInstanceOf(AppError);
+  expect((error as AppError).status).toBe(403);
+  expect((error as AppError).message).toBe('Invalid organizer password.');
 }
 
 describe('runEditCommand', () => {
   beforeEach(() => {
-    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
-      .mockReturnValue(FIXED_TODAY_ISO);
+    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(FIXED_TODAY_ISO);
   });
 
   test('throws the localized not-found error when the session does not exist', async () => {
-    const app = editApp({params: {id: 'missing'}});
+    const app = editApp({ params: { id: 'missing' } });
 
-    await expect(runEditCommand(app, {apply: (rules, session) => rules.reopen(session)}))
-      .rejects
-      .toThrow('Session not found');
+    await expect(
+      runEditCommand(app, { apply: (rules, session) => rules.reopen(session) }),
+    ).rejects.toThrow('Session not found');
   });
 
   test('throws a 403 when the organizer password is missing', async () => {
     const session = seedSession();
-    const app = createApp({params: {id: session.id}});
+    const app = createApp({ params: { id: session.id } });
     await app.store.save(session, 0);
 
-    await expectForbidden(runEditCommand(app, {apply: (rules, current) => rules.reopen(current)}));
+    await expectForbidden(
+      runEditCommand(app, { apply: (rules, current) => rules.reopen(current) }),
+    );
   });
 
   test('saves a changed session once and renders the partial with the message', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
     const saveSpy = vi.spyOn(app.store, 'save');
 
-    const html = await (await runEditCommand(app, {
-      apply: (rules, current) => rules.reopen(current),
-      message: app.t('postponement_reopened'),
-    })).text();
+    const html = await (
+      await runEditCommand(app, {
+        apply: (rules, current) => rules.reopen(current),
+        message: app.t('postponement_reopened'),
+      })
+    ).text();
 
-    expect(saveSpy)
-      .toHaveBeenCalledTimes(1);
-    expect(html)
-      .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Postponement reopened</p>');
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(html).toContain(
+      '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Postponement reopened</p>',
+    );
   });
 
   test('does not save when the operation returns the unchanged session', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
     const saveSpy = vi.spyOn(app.store, 'save');
 
-    await runEditCommand(app, {apply: (_rules, current) => current});
+    await runEditCommand(app, { apply: (_rules, current) => current });
 
-    expect(saveSpy)
-      .not
-      .toHaveBeenCalled();
+    expect(saveSpy).not.toHaveBeenCalled();
   });
 
   test('redirects to the edit page with the organizer password when not partial', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}});
+    const app = editApp({ params: { id: session.id } });
     await app.store.save(session, 0);
 
     const response = await runEditCommand(app, {
       apply: (rules, current) => rules.reopen(current),
     });
 
-    expect(response.status)
-      .toBe(302);
-    expect(response.headers.get('location'))
-      .toBe(`/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`);
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe(
+      `/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`,
+    );
   });
 
   test('honours an explicit redirect target', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}});
+    const app = editApp({ params: { id: session.id } });
     await app.store.save(session, 0);
 
     const response = await runEditCommand(app, {
@@ -124,60 +122,57 @@ describe('runEditCommand', () => {
       redirectTo: `/edit/${session.id}`,
     });
 
-    expect(response.headers.get('location'))
-      .toBe(`/edit/${session.id}`);
+    expect(response.headers.get('location')).toBe(`/edit/${session.id}`);
   });
 
   test('derives the message from the updated session', async () => {
-    const session = seedSession({reopenCount: 0});
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const session = seedSession({ reopenCount: 0 });
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
 
-    const html = await (await runEditCommand(app, {
-      apply: (rules, current) => rules.reopen(current),
-      message: (updated) => `reopened ${updated.reopenCount}`,
-    })).text();
+    const html = await (
+      await runEditCommand(app, {
+        apply: (rules, current) => rules.reopen(current),
+        message: (updated) => `reopened ${updated.reopenCount}`,
+      })
+    ).text();
 
-    expect(html)
-      .toContain('reopened 1');
+    expect(html).toContain('reopened 1');
   });
 
   test('merges render extras into the re-render', async () => {
-    const session = seedSession({proposedDates: [aProposedDate()]});
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const session = seedSession({ proposedDates: [aProposedDate()] });
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
 
-    const html = await (await runEditCommand(app, {
-      apply: (rules, current) => rules.reopen(current),
-      message: app.t('postponement_reopened'),
-      extras: {confirmClashWarning: true},
-    })).text();
+    const html = await (
+      await runEditCommand(app, {
+        apply: (rules, current) => rules.reopen(current),
+        message: app.t('postponement_reopened'),
+        extras: { confirmClashWarning: true },
+      })
+    ).text();
 
-    expect(html)
-      .toContain('id="clipboard-status"');
-    expect(html)
-      .toContain('confirm-clash-warning');
+    expect(html).toContain('id="clipboard-status"');
+    expect(html).toContain('confirm-clash-warning');
   });
 
   test('returns an escape-hatch response verbatim without saving', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
     const saveSpy = vi.spyOn(app.store, 'save');
-    const escape = new Response('custom', {status: 400});
+    const escape = new Response('custom', { status: 400 });
 
-    const response = await runEditCommand(app, {apply: () => escape});
+    const response = await runEditCommand(app, { apply: () => escape });
 
-    expect(response)
-      .toBe(escape);
-    expect(saveSpy)
-      .not
-      .toHaveBeenCalled();
+    expect(response).toBe(escape);
+    expect(saveSpy).not.toHaveBeenCalled();
   });
 
   test('renders instead of redirecting when alwaysRender is set', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}});
+    const app = editApp({ params: { id: session.id } });
     await app.store.save(session, 0);
 
     const response = await runEditCommand(app, {
@@ -186,27 +181,27 @@ describe('runEditCommand', () => {
       alwaysRender: true,
     });
 
-    expect(response.status)
-      .toBe(200);
-    expect(response.headers.get('location'))
-      .toBeNull();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
   });
 
   test('passes the rules object the operation mutates', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
     const apply = vi.fn((_rules, current: Postponement) => current);
 
-    await runEditCommand(app, {apply});
+    await runEditCommand(app, { apply });
 
-    expect(apply)
-      .toHaveBeenCalledWith(expect.objectContaining({reopen: expect.any(Function)}), session);
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ reopen: expect.any(Function) }),
+      session,
+    );
   });
 
   test('does not save when a message function is the only derived field', async () => {
     const session = seedSession();
-    const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
     await app.store.save(session, 0);
     const saveSpy = vi.spyOn(app.store, 'save');
 
@@ -215,24 +210,26 @@ describe('runEditCommand', () => {
       message: () => 'unchanged',
     });
 
-    expect(saveSpy)
-      .not
-      .toHaveBeenCalled();
+    expect(saveSpy).not.toHaveBeenCalled();
   });
 
   // The visibility toggle is the one edit POST that answers a plain request
   // with the full page rather than a redirect (the seam's `alwaysRender`).
   test('renders the full page for the visibility toggle without an HTMX request', async () => {
-    const session = seedSession({status: 'Voting', proposedDates: [aProposedDate({id: 'pd-1', votable: false})]});
-    const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1', votable: 'true'}});
+    const session = seedSession({
+      status: 'Voting',
+      proposedDates: [aProposedDate({ id: 'pd-1', votable: false })],
+    });
+    const app = editApp({
+      params: { id: session.id },
+      queries: { proposedDateId: 'pd-1', votable: 'true' },
+    });
     await app.store.save(session, 0);
 
     const response = await handleProposedDateVisibilityPost(app);
 
-    expect(response.status)
-      .toBe(200);
-    expect(response.headers.get('location'))
-      .toBeNull();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
   });
 });
 
@@ -252,26 +249,27 @@ const pipelineCases: PipelineCase[] = [
   {
     name: 'reopen',
     handler: handleReopenPost,
-    session: () => seedSession({status: 'Confirmed'}),
+    session: () => seedSession({ status: 'Confirmed' }),
     message: 'Postponement reopened',
     redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
   },
   {
     name: 'delete',
     handler: handleProposedDateDeletePost,
-    session: () => seedSession({proposedDates: [aProposedDate({id: 'pd-1'})]}),
-    queries: {proposedDateId: 'pd-1'},
+    session: () => seedSession({ proposedDates: [aProposedDate({ id: 'pd-1' })] }),
+    queries: { proposedDateId: 'pd-1' },
     message: 'Proposed date deleted',
     redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
   },
   {
     name: 'confirm',
     handler: handleConfirmDatePost,
-    session: () => seedSession({
-      status: 'Voting',
-      proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
-    }),
-    queries: {proposedDateId: 'pd-1'},
+    session: () =>
+      seedSession({
+        status: 'Voting',
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
+      }),
+    queries: { proposedDateId: 'pd-1' },
     message: 'Date confirmed',
     redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
   },
@@ -279,7 +277,7 @@ const pipelineCases: PipelineCase[] = [
     name: 'players',
     handler: handleEditPlayersPost,
     session: () => seedSession(),
-    body: {playerName: 'Alice'},
+    body: { playerName: 'Alice' },
     message: 'Player added',
     redirectLocation: (id) => `/edit/${id}`,
   },
@@ -287,14 +285,14 @@ const pipelineCases: PipelineCase[] = [
     name: 'add-dates (single)',
     handler: handleEditProposedDatesPost,
     session: () => seedSession(),
-    body: {proposedDateTime: '09/01/2026 08:00 pm'},
+    body: { proposedDateTime: '09/01/2026 08:00 pm' },
     message: 'Proposed date added',
     redirectLocation: (id) => `/edit/${id}`,
   },
   {
     name: 'refresh-clashes',
     handler: handleRefreshClashesPost,
-    session: () => seedSession({proposedDates: [aProposedDate()]}),
+    session: () => seedSession({ proposedDates: [aProposedDate()] }),
     message: 'Schedule check refreshed',
     redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
     saves: false,
@@ -303,64 +301,56 @@ const pipelineCases: PipelineCase[] = [
 
 describe('edit POST handlers through the command seam', () => {
   beforeEach(() => {
-    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
-      .mockReturnValue(FIXED_TODAY_ISO);
+    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(FIXED_TODAY_ISO);
   });
 
-  describe.each(pipelineCases)('$name', ({
-                                           handler,
-                                           session: makeSession,
-                                           queries,
-                                           body,
-                                           message,
-                                           redirectLocation,
-                                           saves = true,
-                                         }) => {
-    test('rejects a missing session with the shared not-found error', async () => {
-      const app = editApp({params: {id: 'missing'}, queries, body});
+  describe.each(pipelineCases)(
+    '$name',
+    ({ handler, session: makeSession, queries, body, message, redirectLocation, saves = true }) => {
+      test('rejects a missing session with the shared not-found error', async () => {
+        const app = editApp({ params: { id: 'missing' }, queries, body });
 
-      await expect(handler(app))
-        .rejects
-        .toThrow('Session not found');
-    });
+        await expect(handler(app)).rejects.toThrow('Session not found');
+      });
 
-    test('rejects a bare request without the organizer password with a 403', async () => {
-      const session = makeSession();
-      const app = createApp({params: {id: session.id}, queries, body});
-      await app.store.save(session, 0);
+      test('rejects a bare request without the organizer password with a 403', async () => {
+        const session = makeSession();
+        const app = createApp({ params: { id: session.id }, queries, body });
+        await app.store.save(session, 0);
 
-      await expectForbidden(handler(app));
-    });
+        await expectForbidden(handler(app));
+      });
 
-    test(`${saves
-            ? 'saves once and renders'
-            : 'renders without saving'} the partial with its outcome message`, async () => {
-      const session = makeSession();
-      const app = editApp({params: {id: session.id}, queries, body, headers: {'HX-Request': 'true'}});
-      await app.store.save(session, 0);
-      const saveSpy = vi.spyOn(app.store, 'save');
+      test(`${
+        saves ? 'saves once and renders' : 'renders without saving'
+      } the partial with its outcome message`, async () => {
+        const session = makeSession();
+        const app = editApp({
+          params: { id: session.id },
+          queries,
+          body,
+          headers: { 'HX-Request': 'true' },
+        });
+        await app.store.save(session, 0);
+        const saveSpy = vi.spyOn(app.store, 'save');
 
-      const html = await (await handler(app)).text();
+        const html = await (await handler(app)).text();
 
-      expect(saveSpy)
-        .toHaveBeenCalledTimes(saves ? 1 : 0);
-      expect(occurrenceCount(html, `<p id="clipboard-status"`))
-        .toBe(1);
-      expect(html)
-        .toContain(message);
-    });
+        expect(saveSpy).toHaveBeenCalledTimes(saves ? 1 : 0);
+        expect(occurrenceCount(html, `<p id="clipboard-status"`)).toBe(1);
+        expect(html).toContain(message);
+      });
 
-    test('redirects when not partial', async () => {
-      const session = makeSession();
-      const app = editApp({params: {id: session.id}, queries, body});
-      await app.store.save(session, 0);
+      test('redirects when not partial', async () => {
+        const session = makeSession();
+        const app = editApp({ params: { id: session.id }, queries, body });
+        await app.store.save(session, 0);
 
-      const response = await handler(app);
+        const response = await handler(app);
 
-      expect(response.status)
-        .toBe(302);
-      expect(response.headers.get('location'))
-        .toBe(redirectLocation(session.id));
-    });
-  });
+        expect(response.status).toBe(302);
+        expect(response.headers.get('location')).toBe(redirectLocation(session.id));
+      });
+    },
+  );
 });

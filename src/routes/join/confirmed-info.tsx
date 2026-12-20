@@ -24,9 +24,9 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
         // The view's one action, so the filled button.
         <a
           class="button no-margin"
-          href={`${props.baseUrl}/join/${props.sessionId}/${props.team}/calendar.ics?token=${props.token}${props.playerId
-                                                                                                           ? `&playerId=${props.playerId}`
-                                                                                                           : ''}`}
+          href={`${props.baseUrl}/join/${props.sessionId}/${props.team}/calendar.ics?token=${props.token}${
+            props.playerId ? `&playerId=${props.playerId}` : ''
+          }`}
           hx-boost="false"
           data-no-spinner
         >

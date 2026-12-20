@@ -17,13 +17,16 @@ export const handleEditIcalGet = async (app: App): Promise<Response> => {
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const {session} = stored;
+  const { session } = stored;
   const body = buildIcal(session, {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
-    link: {kind: 'joinPage', team: session.organizerTeam},
-    linkLabels: {open: app.t('ical_open_postponement')},
+    link: { kind: 'joinPage', team: session.organizerTeam },
+    linkLabels: { open: app.t('ical_open_postponement') },
   });
-  return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});
+  return new Response(body, {
+    status: 200,
+    headers: icalResponseHeaders(icalFilename(session.name)),
+  });
 };

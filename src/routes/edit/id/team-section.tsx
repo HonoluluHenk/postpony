@@ -18,12 +18,14 @@ export interface TeamSectionProps {
   organizerPassword?: string | undefined;
 }
 
-const INPUT_IDS: Record<Team, string> = {home: 'playerName', away: 'playerNameAway'};
+const INPUT_IDS: Record<Team, string> = { home: 'playerName', away: 'playerNameAway' };
 
-function TeamPlayers(props: TeamSectionProps & {
-  team: Team
-}): JSX.Element {
-  const {t, team} = props;
+function TeamPlayers(
+  props: TeamSectionProps & {
+    team: Team;
+  },
+): JSX.Element {
+  const { t, team } = props;
   // Named like "Votes by player": the club name, the role only as a fallback.
   const title = teamName(props, team, t);
   const headingId = `${team}-players-heading`;
@@ -33,7 +35,8 @@ function TeamPlayers(props: TeamSectionProps & {
     <>
       <h3 id={headingId}>{title}</h3>
       <ul id={`${team}-player-list`} class="player-list" aria-label={title}>
-        {props.players.filter((player) => player.teamId === team)
+        {props.players
+          .filter((player) => player.teamId === team)
           .map((player) => (
             <li key={player.id}>{player.name}</li>
           ))}
@@ -56,8 +59,8 @@ function TeamPlayers(props: TeamSectionProps & {
 export function TeamSection(props: TeamSectionProps): JSX.Element {
   return (
     <div id="team-management">
-      <TeamPlayers {...props} team={props.organizerTeam}/>
-      <TeamPlayers {...props} team={opponentTeam(props)}/>
+      <TeamPlayers {...props} team={props.organizerTeam} />
+      <TeamPlayers {...props} team={opponentTeam(props)} />
     </div>
   );
 }

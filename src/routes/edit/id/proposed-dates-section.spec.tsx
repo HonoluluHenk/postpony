@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
 import { getTranslation, type TranslationKeys } from '../../../locales';
-import { AddDateForm, type EditGridProps, GenerateForm, ProposedDates } from './proposed-dates-section';
+import {
+  AddDateForm,
+  type EditGridProps,
+  GenerateForm,
+  ProposedDates,
+} from './proposed-dates-section';
 import { buildEditPartialsData } from './render-edit-partials';
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
@@ -12,45 +17,50 @@ const t = (key: TranslationKeys, params?: Record<string, string>): string =>
 const BASE_URL = 'https://game-scheduler.localhost:3000';
 
 const identities = {
-  home: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732195'},
-  away: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193'},
+  home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+  away: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
 };
 
 function buildSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-  return aSession(merge({
-    homeTeam: 'Home Team',
-    guestTeam: 'Guest Team',
-    status: 'Voting',
-    homeTeamIdentity: identities.home,
-    guestTeamIdentity: identities.away,
-    players: [
-      aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
-      aPlayer({id: 'p2', name: 'Bob', teamId: 'home'}),
-      aPlayer({id: 'p3', name: 'Carol', teamId: 'away'}),
-    ],
-    venues: [
+  return aSession(
+    merge(
       {
-        venueNumber: 1,
-        name: 'Turnhalle orange',
-        shortName: 'Turnhalle orange',
-        address: 'Dennigkofenweg 169',
-        postalCode: '3072',
-        city: 'Ostermundigen',
+        homeTeam: 'Home Team',
+        guestTeam: 'Guest Team',
+        status: 'Voting',
+        homeTeamIdentity: identities.home,
+        guestTeamIdentity: identities.away,
+        players: [
+          aPlayer({ id: 'p1', name: 'Alice', teamId: 'home' }),
+          aPlayer({ id: 'p2', name: 'Bob', teamId: 'home' }),
+          aPlayer({ id: 'p3', name: 'Carol', teamId: 'away' }),
+        ],
+        venues: [
+          {
+            venueNumber: 1,
+            name: 'Turnhalle orange',
+            shortName: 'Turnhalle orange',
+            address: 'Dennigkofenweg 169',
+            postalCode: '3072',
+            city: 'Ostermundigen',
+          },
+        ],
+        proposedDates: [
+          aProposedDate({
+            id: 'pd-1',
+            dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+            votable: true,
+            venueNumber: 1,
+          }),
+        ],
+        votes: [
+          aVote({ id: 'v1', proposedDateId: 'pd-1', participantId: 'p1', type: 'Yes' }),
+          aVote({ id: 'v2', proposedDateId: 'pd-1', participantId: 'p2', type: 'No' }),
+        ],
       },
-    ],
-    proposedDates: [
-      aProposedDate({
-        id: 'pd-1',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
-        votable: true,
-        venueNumber: 1,
-      }),
-    ],
-    votes: [
-      aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'p1', type: 'Yes'}),
-      aVote({id: 'v2', proposedDateId: 'pd-1', participantId: 'p2', type: 'No'}),
-    ],
-  }, overrides));
+      overrides,
+    ),
+  );
 }
 
 function railProps(session: Postponement, overrides: Partial<EditGridProps> = {}): EditGridProps {
@@ -67,46 +77,46 @@ function railProps(session: Postponement, overrides: Partial<EditGridProps> = {}
 function allBandsSession(): Postponement {
   return buildSession({
     players: [
-      aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
-      aPlayer({id: 'p2', name: 'Bob', teamId: 'home'}),
-      aPlayer({id: 'p3', name: 'Carol', teamId: 'home'}),
+      aPlayer({ id: 'p1', name: 'Alice', teamId: 'home' }),
+      aPlayer({ id: 'p2', name: 'Bob', teamId: 'home' }),
+      aPlayer({ id: 'p3', name: 'Carol', teamId: 'home' }),
     ],
     proposedDates: [
       aProposedDate({
         id: 'pd-full',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
         votable: true,
       }),
       aProposedDate({
         id: 'pd-with',
-        dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+        dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
         votable: true,
       }),
       aProposedDate({
         id: 'pd-reduced',
-        dateTimeRange: {start: '2026-09-15T20:00', end: '2026-09-15T22:00'},
+        dateTimeRange: { start: '2026-09-15T20:00', end: '2026-09-15T22:00' },
         votable: true,
       }),
       aProposedDate({
         id: 'pd-none',
-        dateTimeRange: {start: '2026-09-22T20:00', end: '2026-09-22T22:00'},
+        dateTimeRange: { start: '2026-09-22T20:00', end: '2026-09-22T22:00' },
         votable: true,
       }),
     ],
     votes: [
       // Full strength: three firm Yes.
-      aVote({id: 'v1', proposedDateId: 'pd-full', participantId: 'p1', type: 'Yes'}),
-      aVote({id: 'v2', proposedDateId: 'pd-full', participantId: 'p2', type: 'Yes'}),
-      aVote({id: 'v3', proposedDateId: 'pd-full', participantId: 'p3', type: 'Yes'}),
+      aVote({ id: 'v1', proposedDateId: 'pd-full', participantId: 'p1', type: 'Yes' }),
+      aVote({ id: 'v2', proposedDateId: 'pd-full', participantId: 'p2', type: 'Yes' }),
+      aVote({ id: 'v3', proposedDateId: 'pd-full', participantId: 'p3', type: 'Yes' }),
       // With if-necessary: two Yes plus one If necessary reaches full strength.
-      aVote({id: 'v4', proposedDateId: 'pd-with', participantId: 'p1', type: 'Yes'}),
-      aVote({id: 'v5', proposedDateId: 'pd-with', participantId: 'p2', type: 'Yes'}),
-      aVote({id: 'v6', proposedDateId: 'pd-with', participantId: 'p3', type: 'IfNecessary'}),
+      aVote({ id: 'v4', proposedDateId: 'pd-with', participantId: 'p1', type: 'Yes' }),
+      aVote({ id: 'v5', proposedDateId: 'pd-with', participantId: 'p2', type: 'Yes' }),
+      aVote({ id: 'v6', proposedDateId: 'pd-with', participantId: 'p3', type: 'IfNecessary' }),
       // Reduced strength: two available, below full strength.
-      aVote({id: 'v7', proposedDateId: 'pd-reduced', participantId: 'p1', type: 'Yes'}),
-      aVote({id: 'v8', proposedDateId: 'pd-reduced', participantId: 'p2', type: 'IfNecessary'}),
+      aVote({ id: 'v7', proposedDateId: 'pd-reduced', participantId: 'p1', type: 'Yes' }),
+      aVote({ id: 'v8', proposedDateId: 'pd-reduced', participantId: 'p2', type: 'IfNecessary' }),
       // Not playable: one available, below the reduced-strength floor.
-      aVote({id: 'v9', proposedDateId: 'pd-none', participantId: 'p1', type: 'Yes'}),
+      aVote({ id: 'v9', proposedDateId: 'pd-none', participantId: 'p1', type: 'Yes' }),
     ],
   });
 }
@@ -115,9 +125,11 @@ function renderToString(node: unknown): string {
   if (node === null || node === undefined) {
     return '';
   }
-  return (node as {
-    toString(): string
-  }).toString();
+  return (
+    node as {
+      toString(): string;
+    }
+  ).toString();
 }
 
 describe('ProposedDates week grouping', () => {
@@ -126,19 +138,19 @@ describe('ProposedDates week grouping', () => {
       proposedDates: [
         aProposedDate({
           id: 'pd-a',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
           venueNumber: 1,
         }),
         aProposedDate({
           id: 'pd-b',
-          dateTimeRange: {start: '2026-09-02T20:00', end: '2026-09-02T22:00'},
+          dateTimeRange: { start: '2026-09-02T20:00', end: '2026-09-02T22:00' },
           votable: true,
           venueNumber: 1,
         }),
         aProposedDate({
           id: 'pd-c',
-          dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+          dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
           votable: true,
           venueNumber: 1,
         }),
@@ -146,22 +158,14 @@ describe('ProposedDates week grouping', () => {
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<h3 class="week-head">');
-    expect(html)
-      .toContain('<span class="week-range">Aug 31 – Sep 6</span>');
-    expect(html)
-      .toContain('Week 36');
-    expect(html)
-      .toContain('Week 37');
-    expect(html)
-      .toContain('class="date-row"');
-    expect(html)
-      .toContain('class="date-cell"');
-    expect(html)
-      .toContain('September 1');
-    expect(html)
-      .toContain('8:00 PM');
+    expect(html).toContain('<h3 class="week-head">');
+    expect(html).toContain('<span class="week-range">Aug 31 – Sep 6</span>');
+    expect(html).toContain('Week 36');
+    expect(html).toContain('Week 37');
+    expect(html).toContain('class="date-row"');
+    expect(html).toContain('class="date-cell"');
+    expect(html).toContain('September 1');
+    expect(html).toContain('8:00 PM');
   });
 });
 
@@ -173,10 +177,14 @@ function rowHtml(html: string, id: string): string {
   return html.slice(open, close);
 }
 
-const at = (id: string, day: string, extra: Partial<Parameters<typeof aProposedDate>[0]> = {}): ReturnType<typeof aProposedDate> =>
+const at = (
+  id: string,
+  day: string,
+  extra: Partial<Parameters<typeof aProposedDate>[0]> = {},
+): ReturnType<typeof aProposedDate> =>
   aProposedDate({
     id,
-    dateTimeRange: {start: `2026-09-${day}T20:00`, end: `2026-09-${day}T22:00`},
+    dateTimeRange: { start: `2026-09-${day}T20:00`, end: `2026-09-${day}T22:00` },
     votable: true,
     venueNumber: 1,
     ...extra,
@@ -185,214 +193,257 @@ const at = (id: string, day: string, extra: Partial<Parameters<typeof aProposedD
 describe('ProposedDates check chips', () => {
   it('renders one neutral all-clear chip, and no venue chip, for a date that is checked and clear', () => {
     const session = buildSession({
-      proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
+      proposedDates: [
+        at('pd-clear', '01', {
+          clashes: { home: [], away: [] },
+          venueOccupancy: { count: 0, matches: [] },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<div class="date-chips"><span class="chip chip--clean">No other games</span></div>');
-    expect(html.match(/class="chip/g))
-      .toHaveLength(1);
+    expect(html).toContain(
+      '<div class="date-chips"><span class="chip chip--clean">No other games</span></div>',
+    );
+    expect(html.match(/class="chip/g)).toHaveLength(1);
   });
 
   it('renders no all-clear chip when only one team has a Clash', () => {
     const session = buildSession({
-      proposedDates: [at('pd-away-clash', '01', {
-        clashes: {home: [], away: [{opponent: 'Port', start: '2026-09-01T19:00'}]},
-        venueOccupancy: {count: 0, matches: []},
-      })],
+      proposedDates: [
+        at('pd-away-clash', '01', {
+          clashes: { home: [], away: [{ opponent: 'Port', start: '2026-09-01T19:00' }] },
+          venueOccupancy: { count: 0, matches: [] },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<div class="date-chips"><span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Port</span></div>');
-    expect(html)
-      .not
-      .toContain('No other games');
+    expect(html).toContain(
+      '<div class="date-chips"><span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Port</span></div>',
+    );
+    expect(html).not.toContain('No other games');
   });
 
   it('renders the all-clear chip beside a venue "not checked" chip', () => {
-    const session = buildSession({proposedDates: [at('pd-clear-unchecked-venue', '01', {clashes: {home: [], away: []}})]});
+    const session = buildSession({
+      proposedDates: [at('pd-clear-unchecked-venue', '01', { clashes: { home: [], away: [] } })],
+    });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<div class="date-chips"><span class="chip chip--clean">No other games</span>'
-                 + '<span class="chip">Venue occupancy: not checked</span></div>');
+    expect(html).toContain(
+      '<div class="date-chips"><span class="chip chip--clean">No other games</span>'
+        + '<span class="chip">Venue occupancy: not checked</span></div>',
+    );
   });
 
   it('shows the venue as text, not as a chip', () => {
     const session = buildSession({
-      proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
+      proposedDates: [
+        at('pd-clear', '01', {
+          clashes: { home: [], away: [] },
+          venueOccupancy: { count: 0, matches: [] },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<span>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>');
+    expect(html).toContain(
+      '<span>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>',
+    );
   });
 
   it('keeps a not-checked chip for the schedule and the venue when neither was checked', () => {
-    const session = buildSession({proposedDates: [at('pd-unchecked', '01')]});
+    const session = buildSession({ proposedDates: [at('pd-unchecked', '01')] });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<span class="chip">Team schedule: not checked</span>');
-    expect(html)
-      .toContain('<span class="chip">Venue occupancy: not checked</span>');
-    expect(html)
-      .not
-      .toContain('No other games');
+    expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
+    expect(html).toContain('<span class="chip">Venue occupancy: not checked</span>');
+    expect(html).not.toContain('No other games');
   });
 
   it('keeps the schedule not-checked chip when the match has no click-tt identities', () => {
-    const session = aSession({proposedDates: [at('pd-unchecked', '01', {venueOccupancy: {count: 0, matches: []}})]});
+    const session = aSession({
+      proposedDates: [at('pd-unchecked', '01', { venueOccupancy: { count: 0, matches: [] } })],
+    });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<span class="chip">Team schedule: not checked</span>');
-    expect(html)
-      .not
-      .toContain('Venue occupancy:');
+    expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
+    expect(html).not.toContain('Venue occupancy:');
   });
 
   it('renders a Clash and a Venue Occupancy at its limit as two distinct error chips', () => {
     const session = buildSession({
-      proposedDates: [at('pd-clash', '01', {
-        votable: false,
-        clashes: {home: [{opponent: 'Opponent', start: '2026-09-01T19:00'}], away: []},
-        venueOccupancyLimit: 1,
-        venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-      })],
+      proposedDates: [
+        at('pd-clash', '01', {
+          votable: false,
+          clashes: { home: [{ opponent: 'Opponent', start: '2026-09-01T19:00' }], away: [] },
+          venueOccupancyLimit: 1,
+          venueOccupancy: {
+            count: 1,
+            matches: [{ opponent: 'Köniz II', start: '2026-09-01T19:30' }],
+          },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('class="date-row date-row--hidden clash-row"');
-    expect(html)
-      .toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>'
-                 + '<details class="occupancy-matches"><summary class="chip chip--error">'
-                 + 'Venue occupancy: 1 other home match at this venue');
+    expect(html).toContain('class="date-row date-row--hidden clash-row"');
+    expect(html).toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain(
+      '<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>'
+        + '<details class="occupancy-matches"><summary class="chip chip--error">'
+        + 'Venue occupancy: 1 other home match at this venue',
+    );
   });
 
   it('ends a game without a time (click-tt shows 00:00) with "time not set", not midnight', () => {
     const session = buildSession({
-      proposedDates: [at('pd-untimed', '01', {
-        clashes: {home: [{opponent: 'Burgdorf', start: '2026-09-01'}], away: [{opponent: 'Port', start: '2026-09-01'}]},
-        venueOccupancyLimit: 2,
-        venueOccupancy: {
-          count: 2,
-          matches: [
-            {homeTeam: 'Thun', opponent: 'Köniz II', start: '2026-09-01'},
-            {opponent: 'Bern', start: '2026-09-01'}, // snapshot without the home team
-          ],
-        },
-      })],
+      proposedDates: [
+        at('pd-untimed', '01', {
+          clashes: {
+            home: [{ opponent: 'Burgdorf', start: '2026-09-01' }],
+            away: [{ opponent: 'Port', start: '2026-09-01' }],
+          },
+          venueOccupancyLimit: 2,
+          venueOccupancy: {
+            count: 2,
+            matches: [
+              { homeTeam: 'Thun', opponent: 'Köniz II', start: '2026-09-01' },
+              { opponent: 'Bern', start: '2026-09-01' }, // snapshot without the home team
+            ],
+          },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('Team schedule clash (home): vs Burgdorf, time not set</span>');
-    expect(html)
-      .toContain('Team schedule clash (away): vs Port, time not set</span>');
-    expect(html)
-      .toContain('<li>Thun vs Köniz II, time not set</li>');
-    expect(html)
-      .toContain('<li>vs Bern, time not set</li>');
+    expect(html).toContain('Team schedule clash (home): vs Burgdorf, time not set</span>');
+    expect(html).toContain('Team schedule clash (away): vs Port, time not set</span>');
+    expect(html).toContain('<li>Thun vs Köniz II, time not set</li>');
+    expect(html).toContain('<li>vs Bern, time not set</li>');
   });
 
   it('ends a German game without a time with "Zeit noch offen"', () => {
     const session = buildSession({
-      proposedDates: [at('pd-untimed', '01', {
-        clashes: {home: [{opponent: 'Burgdorf', start: '2026-09-01'}], away: []},
-      })],
+      proposedDates: [
+        at('pd-untimed', '01', {
+          clashes: { home: [{ opponent: 'Burgdorf', start: '2026-09-01' }], away: [] },
+        }),
+      ],
     });
-    const html = renderToString(ProposedDates({
-      ...railProps(session),
-      t: (key: TranslationKeys, params?: Record<string, string>): string => getTranslation('de-CH', key, params),
-      locale: 'de-CH',
-    }));
+    const html = renderToString(
+      ProposedDates({
+        ...railProps(session),
+        t: (key: TranslationKeys, params?: Record<string, string>): string =>
+          getTranslation('de-CH', key, params),
+        locale: 'de-CH',
+      }),
+    );
 
-    expect(html)
-      .toContain('Überschneidung im Team-Spielplan (Heim): gegen Burgdorf, Zeit noch offen</span>');
+    expect(html).toContain(
+      'Überschneidung im Team-Spielplan (Heim): gegen Burgdorf, Zeit noch offen</span>',
+    );
   });
 
   it('makes the occupancy chip at the limit the closed summary of the conflicting matches', () => {
     const session = buildSession({
-      proposedDates: [at('pd-occ-list', '01', {
-        clashes: {home: [], away: []},
-        venueOccupancyLimit: 2,
-        venueOccupancy: {
-          count: 2,
-          // The second match is a snapshot stored before the home team was recorded.
-          matches: [{homeTeam: 'Thun II', opponent: 'Köniz II', start: '2026-09-01T19:30'}, {opponent: 'Port', start: '2026-09-01T21:15'}],
-        },
-      })],
+      proposedDates: [
+        at('pd-occ-list', '01', {
+          clashes: { home: [], away: [] },
+          venueOccupancyLimit: 2,
+          venueOccupancy: {
+            count: 2,
+            // The second match is a snapshot stored before the home team was recorded.
+            matches: [
+              { homeTeam: 'Thun II', opponent: 'Köniz II', start: '2026-09-01T19:30' },
+              { opponent: 'Port', start: '2026-09-01T21:15' },
+            ],
+          },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
     // Closed: no `open`; the chip is the summary.
-    expect(html)
-      .toContain('<details class="occupancy-matches"><summary class="chip chip--error">'
-                 + 'Venue occupancy: 2 other home matches at this venue<i aria-hidden="true">expand_more</i></summary>');
+    expect(html).toContain(
+      '<details class="occupancy-matches"><summary class="chip chip--error">'
+        + 'Venue occupancy: 2 other home matches at this venue<i aria-hidden="true">expand_more</i></summary>',
+    );
     // Open: the stored snapshot, one line per match with its local start time, home team and opponent;
     // a legacy line without the home team names only the opponent.
-    expect(html)
-      .toContain('<ul class="occupancy-matches-list" aria-label="Matches at this venue">'
-                 + '<li>7:30 PM Thun II vs Köniz II</li><li>9:15 PM vs Port</li></ul></details>');
+    expect(html).toContain(
+      '<ul class="occupancy-matches-list" aria-label="Matches at this venue">'
+        + '<li>7:30 PM Thun II vs Köniz II</li><li>9:15 PM vs Port</li></ul></details>',
+    );
   });
 
   it('lists the conflicting matches in German on the German page', () => {
     const session = buildSession({
-      proposedDates: [at('pd-occ-de', '01', {
-        clashes: {home: [], away: []},
-        venueOccupancyLimit: 1,
-        venueOccupancy: {count: 1, matches: [{homeTeam: 'Thun II', opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-      })],
+      proposedDates: [
+        at('pd-occ-de', '01', {
+          clashes: { home: [], away: [] },
+          venueOccupancyLimit: 1,
+          venueOccupancy: {
+            count: 1,
+            matches: [{ homeTeam: 'Thun II', opponent: 'Köniz II', start: '2026-09-01T19:30' }],
+          },
+        }),
+      ],
     });
-    const de = (key: TranslationKeys, params?: Record<string, string>): string => getTranslation('de-CH', key, params);
-    const html = renderToString(ProposedDates(railProps(session, {t: de, locale: 'de-CH'})));
+    const de = (key: TranslationKeys, params?: Record<string, string>): string =>
+      getTranslation('de-CH', key, params);
+    const html = renderToString(ProposedDates(railProps(session, { t: de, locale: 'de-CH' })));
 
-    expect(html)
-      .toContain('aria-label="Spiele am Austragungsort"><li>19:30 Thun II gegen Köniz II</li></ul>');
+    expect(html).toContain(
+      'aria-label="Spiele am Austragungsort"><li>19:30 Thun II gegen Köniz II</li></ul>',
+    );
   });
 
   it('renders no chip for a busy venue below its limit or without a limit', () => {
     const session = buildSession({
       proposedDates: [
         at('pd-occ-below', '01', {
-          clashes: {home: [], away: []},
+          clashes: { home: [], away: [] },
           venueOccupancyLimit: 3,
-          venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
+          venueOccupancy: {
+            count: 2,
+            matches: [{ opponent: 'Köniz II', start: '2026-09-01T19:30' }],
+          },
         }),
         at('pd-occ-no-limit', '08', {
-          clashes: {home: [], away: []},
-          venueOccupancy: {count: 1, matches: [{opponent: 'Köniz II', start: '2026-09-08T19:30'}]},
+          clashes: { home: [], away: [] },
+          venueOccupancy: {
+            count: 1,
+            matches: [{ opponent: 'Köniz II', start: '2026-09-08T19:30' }],
+          },
         }),
       ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .not
-      .toContain('Venue occupancy:');
-    expect(html)
-      .not
-      .toContain('occupancy-matches');
+    expect(html).not.toContain('Venue occupancy:');
+    expect(html).not.toContain('occupancy-matches');
   });
 
   it('renders the plural occupancy line at the limit', () => {
     const session = buildSession({
-      proposedDates: [at('pd-occ-two', '01', {
-        clashes: {home: [], away: []},
-        venueOccupancyLimit: 2,
-        venueOccupancy: {count: 2, matches: [{opponent: 'Köniz II', start: '2026-09-01T19:30'}]},
-      })],
+      proposedDates: [
+        at('pd-occ-two', '01', {
+          clashes: { home: [], away: [] },
+          venueOccupancyLimit: 2,
+          venueOccupancy: {
+            count: 2,
+            matches: [{ opponent: 'Köniz II', start: '2026-09-01T19:30' }],
+          },
+        }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<summary class="chip chip--error">Venue occupancy: 2 other home matches at this venue<i');
+    expect(html).toContain(
+      '<summary class="chip chip--error">Venue occupancy: 2 other home matches at this venue<i',
+    );
   });
 });
 
@@ -400,39 +451,32 @@ describe('ProposedDates Opponent Captain acceptance', () => {
   it('says on each date whether the Opponent Captain accepted it or hid it', () => {
     const session = buildSession({
       proposedDates: [
-        at('pd-accepted', '01', {accepted: true}),
+        at('pd-accepted', '01', { accepted: true }),
         at('pd-open', '08'),
-        at('pd-opponent-off', '15', {opponentVotable: false, accepted: true}),
+        at('pd-opponent-off', '15', { opponentVotable: false, accepted: true }),
       ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(rowHtml(html, 'pd-accepted'))
-      .toContain('<span>Opponent captain: accepted</span>');
-    expect(rowHtml(html, 'pd-open'))
-      .toContain('<span>Opponent captain: not accepted yet</span>');
-    expect(rowHtml(html, 'pd-opponent-off'))
-      .toContain('<span>Opponent captain: hidden</span>');
+    expect(rowHtml(html, 'pd-accepted')).toContain('<span>Opponent captain: accepted</span>');
+    expect(rowHtml(html, 'pd-open')).toContain('<span>Opponent captain: not accepted yet</span>');
+    expect(rowHtml(html, 'pd-opponent-off')).toContain('<span>Opponent captain: hidden</span>');
   });
 
   it('dims a date the Opponent Captain hid, without the Organizer\'s "Hidden" mark', () => {
     const session = buildSession({
-      proposedDates: [
-        at('pd-open', '01'),
-        at('pd-opponent-off', '08', {opponentVotable: false}),
-      ],
+      proposedDates: [at('pd-open', '01'), at('pd-opponent-off', '08', { opponentVotable: false })],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toMatch(/<article class="date-row date-row--hidden"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 8/);
-    expect(html)
-      .toMatch(/<article class="date-row"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 1/);
-    expect(rowHtml(html, 'pd-opponent-off'))
-      .not
-      .toContain('date-hidden-mark');
-    expect(rowHtml(html, 'pd-opponent-off'))
-      .toContain('>Hide</button>');
+    expect(html).toMatch(
+      /<article class="date-row date-row--hidden"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 8/,
+    );
+    expect(html).toMatch(
+      /<article class="date-row"><div class="date-cell"><h4 class="visually-hidden">Tu, Sep 1/,
+    );
+    expect(rowHtml(html, 'pd-opponent-off')).not.toContain('date-hidden-mark');
+    expect(rowHtml(html, 'pd-opponent-off')).toContain('>Hide</button>');
   });
 });
 
@@ -440,30 +484,30 @@ describe('ProposedDates vote dots', () => {
   function votesSession(): Postponement {
     return buildSession({
       players: [
-        aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
-        aPlayer({id: 'p2', name: 'Bob', teamId: 'home'}),
-        aPlayer({id: 'p4', name: 'Dave', teamId: 'home'}),
-        aPlayer({id: 'p5', name: 'Olga', teamId: 'away'}),
+        aPlayer({ id: 'p1', name: 'Alice', teamId: 'home' }),
+        aPlayer({ id: 'p2', name: 'Bob', teamId: 'home' }),
+        aPlayer({ id: 'p4', name: 'Dave', teamId: 'home' }),
+        aPlayer({ id: 'p5', name: 'Olga', teamId: 'away' }),
       ],
       proposedDates: [
         aProposedDate({
           id: 'pd-votes',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
           venueNumber: 1,
         }),
         aProposedDate({
           id: 'pd-other',
-          dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+          dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
           votable: true,
           venueNumber: 1,
         }),
       ],
       votes: [
-        aVote({id: 'v1', proposedDateId: 'pd-votes', participantId: 'p1', type: 'Yes'}),
-        aVote({id: 'v2', proposedDateId: 'pd-votes', participantId: 'p2', type: 'IfNecessary'}),
-        aVote({id: 'v3', proposedDateId: 'pd-other', participantId: 'p2', type: 'No'}),
-        aVote({id: 'v4', proposedDateId: 'pd-votes', participantId: 'p5', type: 'No'}),
+        aVote({ id: 'v1', proposedDateId: 'pd-votes', participantId: 'p1', type: 'Yes' }),
+        aVote({ id: 'v2', proposedDateId: 'pd-votes', participantId: 'p2', type: 'IfNecessary' }),
+        aVote({ id: 'v3', proposedDateId: 'pd-other', participantId: 'p2', type: 'No' }),
+        aVote({ id: 'v4', proposedDateId: 'pd-votes', participantId: 'p5', type: 'No' }),
       ],
     });
   }
@@ -471,274 +515,232 @@ describe('ProposedDates vote dots', () => {
   it('summarises the own team in one dot per player, a count and a text alternative, inside a closed disclosure', () => {
     const html = rowHtml(renderToString(ProposedDates(railProps(votesSession()))), 'pd-votes');
 
-    expect(html)
-      .toContain('<details class="vote-dots"><summary>');
+    expect(html).toContain('<details class="vote-dots"><summary>');
     // Only the own team's dots sit on the row, so its name is for screen readers only.
-    expect(html)
-      .toContain('<span class="visually-hidden">Your team votes</span>');
-    expect(html)
-      .toContain('<span class="vote-dots-group" aria-hidden="true">'
+    expect(html).toContain('<span class="visually-hidden">Your team votes</span>');
+    expect(html).toContain(
+      '<span class="vote-dots-group" aria-hidden="true">'
         + '<span class="vote-dot vote-dot--yes"></span>'
         + '<span class="vote-dot vote-dot--ifnecessary"></span>'
-        + '<span class="vote-dot vote-dot--none"></span></span>');
-    expect(html)
-      .toContain('<span class="visually-hidden">1 yes, 1 if necessary, 0 no</span>');
-    expect(html)
-      .toContain('<span class="vote-dot-count">2/3 voted</span>');
+        + '<span class="vote-dot vote-dot--none"></span></span>',
+    );
+    expect(html).toContain('<span class="visually-hidden">1 yes, 1 if necessary, 0 no</span>');
+    expect(html).toContain('<span class="vote-dot-count">2/3 voted</span>');
   });
 
   it('lists the own team players with their vote for that date when expanded, the opponent never', () => {
     const html = rowHtml(renderToString(ProposedDates(railProps(votesSession()))), 'pd-votes');
 
-    expect(html)
-      .toContain('<li><span class="vote-dot vote-dot--yes" aria-hidden="true"></span>Alice <span class="vote-dots-vote">Yes</span></li>');
-    expect(html)
-      .toContain('<span class="vote-dots-vote">If necessary</span>');
+    expect(html).toContain(
+      '<li><span class="vote-dot vote-dot--yes" aria-hidden="true"></span>Alice <span class="vote-dots-vote">Yes</span></li>',
+    );
+    expect(html).toContain('<span class="vote-dots-vote">If necessary</span>');
     // Bob voted elsewhere (joined); Dave never voted anywhere.
-    expect(html)
-      .toContain('Dave <span class="vote-dots-vote">No vote (not joined)</span>');
-    expect(html)
-      .not
-      .toContain('Olga');
+    expect(html).toContain('Dave <span class="vote-dots-vote">No vote (not joined)</span>');
+    expect(html).not.toContain('Olga');
   });
 
   it('marks a missing vote of a joined player without the not-joined note', () => {
     const html = rowHtml(renderToString(ProposedDates(railProps(votesSession()))), 'pd-other');
 
-    expect(html)
-      .toContain('Alice <span class="vote-dots-vote">No vote</span>');
-    expect(html)
-      .toContain('<span class="vote-dots-vote">No</span>');
+    expect(html).toContain('Alice <span class="vote-dots-vote">No vote</span>');
+    expect(html).toContain('<span class="vote-dots-vote">No</span>');
   });
 
   it('keeps the row short: no team tallies and no vote tables in the rail', () => {
     const html = renderToString(ProposedDates(railProps(votesSession())));
 
     for (const absent of ['team-tall', 'own-team-votes', 'vote-summary', 'votes-by-player']) {
-      expect(html)
-        .not
-        .toContain(absent);
+      expect(html).not.toContain(absent);
     }
   });
 
   it('shows no dots when the own team has no players', () => {
-    const session = {...buildSession(), players: [aPlayer({id: 'p5', name: 'Olga', teamId: 'away'})]};
+    const session = {
+      ...buildSession(),
+      players: [aPlayer({ id: 'p5', name: 'Olga', teamId: 'away' })],
+    };
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .not
-      .toContain('vote-dots');
+    expect(html).not.toContain('vote-dots');
   });
 });
 
 describe('ProposedDates date actions', () => {
   it('offers Hide on a votable date and Show on a hidden one, both on the visibility toggle', () => {
     const session = buildSession({
-      proposedDates: [at('pd-open', '01'), at('pd-closed', '08', {votable: false})],
+      proposedDates: [at('pd-open', '01'), at('pd-closed', '08', { votable: false })],
     });
     const html = renderToString(ProposedDates(railProps(session)));
     const open = rowHtml(html, 'pd-open');
     const closed = rowHtml(html, 'pd-closed');
 
-    expect(open)
-      .toContain('hx-post="/edit/test-session/proposed-date-visibility?proposedDateId=pd-open&amp;votable=false"');
-    expect(open)
-      .toContain('aria-label="Hide · Tu, Sep 1, 2026, 8:00 PM"');
-    expect(open)
-      .toContain('>Hide</button>');
-    expect(open)
-      .toContain('class="date-row"');
-    expect(open)
-      .not
-      .toContain('Hidden');
+    expect(open).toContain(
+      'hx-post="/edit/test-session/proposed-date-visibility?proposedDateId=pd-open&amp;votable=false"',
+    );
+    expect(open).toContain('aria-label="Hide · Tu, Sep 1, 2026, 8:00 PM"');
+    expect(open).toContain('>Hide</button>');
+    expect(open).toContain('class="date-row"');
+    expect(open).not.toContain('Hidden');
 
-    expect(closed)
-      .toContain('hx-post="/edit/test-session/proposed-date-visibility?proposedDateId=pd-closed&amp;votable=true"');
-    expect(closed)
-      .toContain('aria-label="Show · Tu, Sep 8, 2026, 8:00 PM"');
-    expect(closed)
-      .toContain('>Show</button>');
-    expect(closed)
-      .toContain('class="date-row date-row--hidden"');
-    expect(closed)
-      .toContain('<span class="date-hidden-mark">Hidden</span>');
-    expect(html)
-      .not
-      .toContain('type="checkbox"');
+    expect(closed).toContain(
+      'hx-post="/edit/test-session/proposed-date-visibility?proposedDateId=pd-closed&amp;votable=true"',
+    );
+    expect(closed).toContain('aria-label="Show · Tu, Sep 8, 2026, 8:00 PM"');
+    expect(closed).toContain('>Show</button>');
+    expect(closed).toContain('class="date-row date-row--hidden"');
+    expect(closed).toContain('<span class="date-hidden-mark">Hidden</span>');
+    expect(html).not.toContain('type="checkbox"');
   });
 
   it('opens the delete confirmation from a text button that names the date', () => {
-    const session = buildSession({proposedDates: [at('pd-open', '01')]});
+    const session = buildSession({ proposedDates: [at('pd-open', '01')] });
     const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-open');
 
-    expect(row)
-      .toMatch(/data-open-dialog="delete-proposed-date-pd-open" aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM">Delete<\/button>/);
-    expect(row)
-      .toContain('<dialog id="delete-proposed-date-pd-open"');
-    expect(row)
-      .toContain('Delete the proposed date Tu, Sep 1, 2026, 8:00 PM? All votes on it will be removed.');
-    expect(row)
-      .toContain('hx-post="/edit/test-session/proposed-date-delete?proposedDateId=pd-open"');
+    expect(row).toMatch(
+      /data-open-dialog="delete-proposed-date-pd-open" aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM">Delete<\/button>/,
+    );
+    expect(row).toContain('<dialog id="delete-proposed-date-pd-open"');
+    expect(row).toContain(
+      'Delete the proposed date Tu, Sep 1, 2026, 8:00 PM? All votes on it will be removed.',
+    );
+    expect(row).toContain(
+      'hx-post="/edit/test-session/proposed-date-delete?proposedDateId=pd-open"',
+    );
   });
 
   it('enables Confirm only on a votable date the Opponent Captain accepted', () => {
     const session = buildSession({
       proposedDates: [
-        at('pd-ready', '01', {accepted: true}),
+        at('pd-ready', '01', { accepted: true }),
         at('pd-open', '08'),
-        at('pd-hidden', '15', {votable: false, accepted: true}),
-        at('pd-opponent-off', '22', {opponentVotable: false, accepted: true}),
+        at('pd-hidden', '15', { votable: false, accepted: true }),
+        at('pd-opponent-off', '22', { opponentVotable: false, accepted: true }),
       ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
     const confirmButton = (id: string): string =>
       /<button[^>]*proposed-date-confirm[^>]*>/.exec(rowHtml(html, id))?.[0] ?? '';
 
-    expect(confirmButton('pd-ready'))
-      .toContain('hx-post="/edit/test-session/proposed-date-confirm?proposedDateId=pd-ready"');
-    expect(confirmButton('pd-ready'))
-      .toContain('aria-label="Confirm date · Tu, Sep 1, 2026, 8:00 PM"');
-    expect(confirmButton('pd-ready'))
-      .not
-      .toContain('disabled');
+    expect(confirmButton('pd-ready')).toContain(
+      'hx-post="/edit/test-session/proposed-date-confirm?proposedDateId=pd-ready"',
+    );
+    expect(confirmButton('pd-ready')).toContain(
+      'aria-label="Confirm date · Tu, Sep 1, 2026, 8:00 PM"',
+    );
+    expect(confirmButton('pd-ready')).not.toContain('disabled');
     for (const id of ['pd-open', 'pd-hidden', 'pd-opponent-off']) {
-      expect(confirmButton(id))
-        .toContain('disabled=""');
-      expect(confirmButton(id))
-        .toContain('aria-describedby="confirm-unavailable"');
+      expect(confirmButton(id)).toContain('disabled=""');
+      expect(confirmButton(id)).toContain('aria-describedby="confirm-unavailable"');
     }
   });
 
   it('makes Confirm the only filled button of the row', () => {
-    const session = buildSession({proposedDates: [at('pd-ready', '01', {accepted: true})]});
+    const session = buildSession({ proposedDates: [at('pd-ready', '01', { accepted: true })] });
     const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-ready');
-    const buttons = [...row.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
-      .map(([, cls, text]) => `${text ?? ''}: ${cls ?? ''}`);
+    const buttons = [...row.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)].map(
+      ([, cls, text]) => `${text ?? ''}: ${cls ?? ''}`,
+    );
 
-    expect(buttons)
-      .toEqual([
-        'Hide: button transparent',
-        'Delete: button transparent',
-        'Confirm date: button',
-        'Cancel: button border',
-        'Delete: button',
-      ]);
+    expect(buttons).toEqual([
+      'Hide: button transparent',
+      'Delete: button transparent',
+      'Confirm date: button',
+      'Cancel: button border',
+      'Delete: button',
+    ]);
   });
 
   // User decision: one filled Confirm per confirmable row; a disabled one is no filled block.
   it('draws a disabled Confirm as an outlined button', () => {
-    const session = buildSession({proposedDates: [at('pd-open', '01')]});
+    const session = buildSession({ proposedDates: [at('pd-open', '01')] });
     const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-open');
 
-    expect(row)
-      .toMatch(/<button type="button" class="button border" hx-post="[^"]*proposed-date-confirm[^>]* disabled=""/);
+    expect(row).toMatch(
+      /<button type="button" class="button border" hx-post="[^"]*proposed-date-confirm[^>]* disabled=""/,
+    );
   });
 
   it('keeps accessible names of two rows apart via their different dates', () => {
-    const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08')]});
+    const session = buildSession({ proposedDates: [at('pd-a', '01'), at('pd-b', '08')] });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .not
-      .toMatch(/aria-label="(Delete|Hide|Show|Confirm date)"/);
-    expect(html)
-      .toContain('aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM"');
-    expect(html)
-      .toContain('aria-label="Delete · Tu, Sep 8, 2026, 8:00 PM"');
+    expect(html).not.toMatch(/aria-label="(Delete|Hide|Show|Confirm date)"/);
+    expect(html).toContain('aria-label="Delete · Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="Delete · Tu, Sep 8, 2026, 8:00 PM"');
   });
 
   it('orders the row actions Hide, Delete, Confirm', () => {
-    const session = buildSession({proposedDates: [at('pd-open', '01')]});
+    const session = buildSession({ proposedDates: [at('pd-open', '01')] });
     const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-open');
 
-    expect(row.indexOf('>Hide</button>'))
-      .toBeLessThan(row.indexOf('data-open-dialog'));
-    expect(row.indexOf('data-open-dialog'))
-      .toBeLessThan(row.indexOf('proposed-date-confirm'));
+    expect(row.indexOf('>Hide</button>')).toBeLessThan(row.indexOf('data-open-dialog'));
+    expect(row.indexOf('data-open-dialog')).toBeLessThan(row.indexOf('proposed-date-confirm'));
   });
 
   it('says "not accepted" without the pending "yet" when the status is Confirmed', () => {
     const session = buildSession({
       status: 'Confirmed',
-      proposedDates: [at('pd-open', '08'), at('pd-accepted', '15', {accepted: true})],
+      proposedDates: [at('pd-open', '08'), at('pd-accepted', '15', { accepted: true })],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
     // Confirmed rows carry no actions, so `rowHtml` (anchored on Hide/Show) can't find them.
-    expect(html)
-      .toContain('<span>Opponent captain: not accepted</span>');
-    expect(html)
-      .toContain('<span>Opponent captain: accepted</span>');
-    expect(html)
-      .not
-      .toContain('not accepted yet');
+    expect(html).toContain('<span>Opponent captain: not accepted</span>');
+    expect(html).toContain('<span>Opponent captain: accepted</span>');
+    expect(html).not.toContain('not accepted yet');
   });
 
   it('hides the row actions, the confirm reason and the add-date form when the status is Confirmed', () => {
-    const session = buildSession({status: 'Confirmed', proposedDates: [at('pd-1', '01')]});
+    const session = buildSession({ status: 'Confirmed', proposedDates: [at('pd-1', '01')] });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<h4 class="visually-hidden">');
-    expect(html)
-      .not
-      .toContain('date-actions');
-    expect(html)
-      .not
-      .toContain('proposed-date-visibility');
-    expect(html)
-      .not
-      .toContain('proposed-date-delete');
-    expect(html)
-      .not
-      .toContain('proposed-date-confirm');
-    expect(html)
-      .not
-      .toContain('id="confirm-unavailable"');
-    expect(html)
-      .not
-      .toContain('id="proposedDateTime"');
+    expect(html).toContain('<h4 class="visually-hidden">');
+    expect(html).not.toContain('date-actions');
+    expect(html).not.toContain('proposed-date-visibility');
+    expect(html).not.toContain('proposed-date-delete');
+    expect(html).not.toContain('proposed-date-confirm');
+    expect(html).not.toContain('id="confirm-unavailable"');
+    expect(html).not.toContain('id="proposedDateTime"');
   });
 });
 
 describe('ProposedDates in Confirmed (history)', () => {
-  const history = (): Postponement => buildSession({
-    status: 'Confirmed',
-    confirmedProposedDateId: 'pd-1',
-    clashDataStale: true,
-    proposedDates: [at('pd-1', '01', {accepted: true}), at('pd-2', '08'), at('pd-3', '15')],
-  });
+  const history = (): Postponement =>
+    buildSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-1',
+      clashDataStale: true,
+      proposedDates: [at('pd-1', '01', { accepted: true }), at('pd-2', '08'), at('pd-3', '15')],
+    });
 
   // Spec review 5: history follows the date, not a leftover ?sort=availability.
   it('lists the other dates by week even when sorted by availability', () => {
-    const html = renderToString(ProposedDates(railProps(history(), {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(history(), { sort: 'availability' })));
 
-    expect(html)
-      .toContain('class="week-head"');
-    expect(html)
-      .not
-      .toContain('availability-band');
+    expect(html).toContain('class="week-head"');
+    expect(html).not.toContain('availability-band');
   });
 
   it('shows the all-clear chip on a checked and clear date in the history', () => {
     const session = buildSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'pd-1',
-      proposedDates: [at('pd-1', '01', {accepted: true}), at('pd-2', '08', {clashes: {home: [], away: []}})],
+      proposedDates: [
+        at('pd-1', '01', { accepted: true }),
+        at('pd-2', '08', { clashes: { home: [], away: [] } }),
+      ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('<span class="chip chip--clean">No other games</span>');
+    expect(html).toContain('<span class="chip chip--clean">No other games</span>');
   });
 
   // Spec review 6: no alert inside the closed history disclosure.
   it('renders no refresh-failure or stale-data alert', () => {
-    const html = renderToString(ProposedDates(railProps(history(), {refreshError: true})));
+    const html = renderToString(ProposedDates(railProps(history(), { refreshError: true })));
 
-    expect(html)
-      .not
-      .toContain('role="alert"');
+    expect(html).not.toContain('role="alert"');
   });
 });
 
@@ -747,44 +749,44 @@ describe('ProposedDates structure', () => {
   it('wraps the voting list in a div, its h2 inside the head row', () => {
     const html = renderToString(ProposedDates(railProps(buildSession())));
 
-    expect(html)
-      .toMatch(/^<div id="proposed-dates-management" class="dates-list"><div class="rail-head"><h2>Proposed dates<\/h2>/);
+    expect(html).toMatch(
+      /^<div id="proposed-dates-management" class="dates-list"><div class="rail-head"><h2>Proposed dates<\/h2>/,
+    );
   });
 });
 
 describe('ProposedDates confirm reason', () => {
-  const reason = 'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
+  const reason =
+    'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
 
   it('states the reason once, above the dates, while dates cannot be confirmed', () => {
-    const session = buildSession({proposedDates: [at('pd-a', '01'), at('pd-b', '08'), at('pd-c', '15', {accepted: true})]});
+    const session = buildSession({
+      proposedDates: [at('pd-a', '01'), at('pd-b', '08'), at('pd-c', '15', { accepted: true })],
+    });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html.split(reason).length - 1)
-      .toBe(1);
-    expect(html)
-      .toContain(`<p id="confirm-unavailable" class="confirm-unavailable">${reason}</p>`);
-    expect(html.indexOf(reason))
-      .toBeLessThan(html.indexOf('<article'));
+    expect(html.split(reason).length - 1).toBe(1);
+    expect(html).toContain(`<p id="confirm-unavailable" class="confirm-unavailable">${reason}</p>`);
+    expect(html.indexOf(reason)).toBeLessThan(html.indexOf('<article'));
   });
 
   it('drops the reason once every date can be confirmed', () => {
-    const session = buildSession({proposedDates: [at('pd-a', '01', {accepted: true}), at('pd-b', '08', {accepted: true})]});
+    const session = buildSession({
+      proposedDates: [at('pd-a', '01', { accepted: true }), at('pd-b', '08', { accepted: true })],
+    });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .not
-      .toContain(reason);
-    expect(html)
-      .not
-      .toContain('aria-describedby="confirm-unavailable"');
+    expect(html).not.toContain(reason);
+    expect(html).not.toContain('aria-describedby="confirm-unavailable"');
   });
 
   it('counts a hidden date as one that cannot be confirmed', () => {
-    const session = buildSession({proposedDates: [at('pd-a', '01', {accepted: true, votable: false})]});
+    const session = buildSession({
+      proposedDates: [at('pd-a', '01', { accepted: true, votable: false })],
+    });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain(reason);
+    expect(html).toContain(reason);
   });
 });
 
@@ -794,58 +796,52 @@ describe('ProposedDates rail-level controls', () => {
       proposedDates: [
         aProposedDate({
           id: 'pd-1',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
           venueNumber: 1,
-          clashes: {home: [], away: []},
+          clashes: { home: [], away: [] },
         }),
       ],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain(`href="${BASE_URL}/edit/test-session/calendar.ics"`);
-    expect(html)
-      .toContain('hx-post="/edit/test-session/refresh-clashes"');
-    expect(html)
-      .toContain('aria-describedby="edit-refresh-clash-tooltip"');
-    expect(html)
-      .toContain('<span class="tooltip" role="tooltip" id="edit-refresh-clash-tooltip">');
-    expect(html)
-      .toContain('click-tt.ch schedules for clashes with these dates.');
+    expect(html).toContain(`href="${BASE_URL}/edit/test-session/calendar.ics"`);
+    expect(html).toContain('hx-post="/edit/test-session/refresh-clashes"');
+    expect(html).toContain('aria-describedby="edit-refresh-clash-tooltip"');
+    expect(html).toContain('<span class="tooltip" role="tooltip" id="edit-refresh-clash-tooltip">');
+    expect(html).toContain('click-tt.ch schedules for clashes with these dates.');
   });
 
   it('announces a refresh failure when set', () => {
     const session = buildSession();
-    const html = renderToString(ProposedDates(railProps(session, {refreshError: true})));
+    const html = renderToString(ProposedDates(railProps(session, { refreshError: true })));
 
-    expect(html)
-      .toContain('Couldn&#39;t refresh the schedule check — showing the previous results.');
+    expect(html).toContain(
+      'Couldn&#39;t refresh the schedule check — showing the previous results.',
+    );
   });
 
   it('warns that the clash data is stale when the last check failed transiently', () => {
-    const session = buildSession({clashDataStale: true});
+    const session = buildSession({ clashDataStale: true });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('Schedule check failed — the dates were saved without clash data. Refresh the check to try again.');
+    expect(html).toContain(
+      'Schedule check failed — the dates were saved without clash data. Refresh the check to try again.',
+    );
   });
 
   it('hides the stale notice while the refresh-failure notice is shown', () => {
-    const session = buildSession({clashDataStale: true});
-    const html = renderToString(ProposedDates(railProps(session, {refreshError: true})));
+    const session = buildSession({ clashDataStale: true });
+    const html = renderToString(ProposedDates(railProps(session, { refreshError: true })));
 
-    expect(html)
-      .not
-      .toContain('without clash data');
+    expect(html).not.toContain('without clash data');
   });
 
   it('renders the success toast after a date is added', () => {
     const session = buildSession();
-    const html = renderToString(ProposedDates(railProps(session, {success: true})));
+    const html = renderToString(ProposedDates(railProps(session, { success: true })));
 
-    expect(html)
-      .toContain('Proposed date added');
+    expect(html).toContain('Proposed date added');
   });
 });
 
@@ -853,69 +849,61 @@ describe('ProposedDates sort control', () => {
   const sortDates = [
     aProposedDate({
       id: 'pd-a',
-      dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+      dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
       votable: true,
       venueNumber: 1,
     }),
     aProposedDate({
       id: 'pd-b',
-      dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+      dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
       votable: true,
       venueNumber: 1,
     }),
     aProposedDate({
       id: 'pd-c',
-      dateTimeRange: {start: '2026-09-15T20:00', end: '2026-09-15T22:00'},
+      dateTimeRange: { start: '2026-09-15T20:00', end: '2026-09-15T22:00' },
       votable: true,
       venueNumber: 1,
     }),
     aProposedDate({
       id: 'pd-d',
-      dateTimeRange: {start: '2026-09-22T20:00', end: '2026-09-22T22:00'},
+      dateTimeRange: { start: '2026-09-22T20:00', end: '2026-09-22T22:00' },
       votable: true,
       venueNumber: 1,
     }),
   ];
   // Home availability: pd-a=1, pd-b=2, pd-c=2 (yes + if-needed), pd-d=0.
   const sortVotes = [
-    aVote({id: 'v1', proposedDateId: 'pd-a', participantId: 'p1', type: 'Yes'}),
-    aVote({id: 'v2', proposedDateId: 'pd-b', participantId: 'p1', type: 'Yes'}),
-    aVote({id: 'v3', proposedDateId: 'pd-b', participantId: 'p2', type: 'Yes'}),
-    aVote({id: 'v4', proposedDateId: 'pd-c', participantId: 'p1', type: 'Yes'}),
-    aVote({id: 'v5', proposedDateId: 'pd-c', participantId: 'p2', type: 'IfNecessary'}),
+    aVote({ id: 'v1', proposedDateId: 'pd-a', participantId: 'p1', type: 'Yes' }),
+    aVote({ id: 'v2', proposedDateId: 'pd-b', participantId: 'p1', type: 'Yes' }),
+    aVote({ id: 'v3', proposedDateId: 'pd-b', participantId: 'p2', type: 'Yes' }),
+    aVote({ id: 'v4', proposedDateId: 'pd-c', participantId: 'p1', type: 'Yes' }),
+    aVote({ id: 'v5', proposedDateId: 'pd-c', participantId: 'p2', type: 'IfNecessary' }),
   ];
 
   it('renders the radiogroup with Date and Availability options that get the edit grid', () => {
-    const session = buildSession({proposedDates: sortDates, votes: sortVotes});
+    const session = buildSession({ proposedDates: sortDates, votes: sortVotes });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .toContain('class="sort-control" role="radiogroup" aria-label="Sort by"');
-    expect(html)
-      .toContain('name="sort" value="date" checked');
-    expect(html)
-      .toContain('hx-get="/edit/test-session"');
-    expect(html)
-      .toContain('name="sort" value="availability"');
-    expect(html)
-      .toContain('hx-target="#edit-grid"');
-    expect(html)
-      .toContain('hx-push-url="true"');
+    expect(html).toContain('class="sort-control" role="radiogroup" aria-label="Sort by"');
+    expect(html).toContain('name="sort" value="date" checked');
+    expect(html).toContain('hx-get="/edit/test-session"');
+    expect(html).toContain('name="sort" value="availability"');
+    expect(html).toContain('hx-target="#edit-grid"');
+    expect(html).toContain('hx-push-url="true"');
   });
 
   it('renders the four domain band headers with counts in cascade order when sorted by availability', () => {
     const session = allBandsSession();
-    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(session, { sort: 'availability' })));
 
     for (const header of [
       '<span>Full strength (1)</span>',
       '<span>With if-necessary (1)</span>',
       '<span>Reduced strength (1)</span>',
       '<span>Not playable (1)</span>',
-    ])
-    {
-      expect(html)
-        .toContain(header);
+    ]) {
+      expect(html).toContain(header);
     }
     // Every band header explains itself in a tooltip, reachable by keyboard and
     // wired to the heading label via aria-describedby.
@@ -924,63 +912,49 @@ describe('ProposedDates sort control', () => {
       ['withIfNecessary', 'Full strength only if the if-necessary votes come through.'],
       ['reducedStrength', 'Below full strength, but enough to play short-handed (2 players).'],
       ['notPlayable', 'Not enough available players, or a date you closed.'],
-    ] as const)
-    {
-      expect(html)
-        .toContain(`id="rail-group-${kind}-tooltip"`);
-      expect(html)
-        .toContain(`aria-describedby="rail-group-${kind}-tooltip"`);
-      expect(html)
-        .toContain(`tabindex="0"`);
+    ] as const) {
+      expect(html).toContain(`id="rail-group-${kind}-tooltip"`);
+      expect(html).toContain(`aria-describedby="rail-group-${kind}-tooltip"`);
+      expect(html).toContain(`tabindex="0"`);
       const tooltipSpan = `${tooltip}</span>`;
-      expect(html)
-        .toContain(tooltipSpan);
+      expect(html).toContain(tooltipSpan);
     }
     // The bands cascade strongest-first; the availability sort never shows ISO weeks.
-    expect(html.indexOf('Full strength (1)'))
-      .toBeLessThan(html.indexOf('With if-necessary (1)'));
-    expect(html.indexOf('With if-necessary (1)'))
-      .toBeLessThan(html.indexOf('Reduced strength (1)'));
-    expect(html.indexOf('Reduced strength (1)'))
-      .toBeLessThan(html.indexOf('Not playable (1)'));
-    expect(html)
-      .not
-      .toContain('>Week ');
+    expect(html.indexOf('Full strength (1)')).toBeLessThan(html.indexOf('With if-necessary (1)'));
+    expect(html.indexOf('With if-necessary (1)')).toBeLessThan(
+      html.indexOf('Reduced strength (1)'),
+    );
+    expect(html.indexOf('Reduced strength (1)')).toBeLessThan(html.indexOf('Not playable (1)'));
+    expect(html).not.toContain('>Week ');
   });
 
   it('explains the availability bands in German', () => {
     const deT = (key: TranslationKeys, params?: Record<string, string>): string =>
       getTranslation('de-CH', key, params);
-    const html = renderToString(ProposedDates(railProps(allBandsSession(), {sort: 'availability', t: deT})));
+    const html = renderToString(
+      ProposedDates(railProps(allBandsSession(), { sort: 'availability', t: deT })),
+    );
 
     for (const tooltip of [
       'Genug feste Ja-Stimmen für volle Besetzung.',
       'Volle Stärke nur, wenn die Notfall-Stimmen mitmachen.',
       'Unter voller Stärke, aber in reduzierter Besetzung spielbar (2 Spieler).',
       'Zu wenige verfügbare Spieler, oder ein geschlossenes Datum.',
-    ])
-    {
-      expect(html)
-        .toContain(tooltip);
+    ]) {
+      expect(html).toContain(tooltip);
     }
   });
 
   it('ranks each band by availability then start and drops empty bands', () => {
-    const session = buildSession({proposedDates: sortDates, votes: sortVotes});
-    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability'})));
+    const session = buildSession({ proposedDates: sortDates, votes: sortVotes });
+    const html = renderToString(ProposedDates(railProps(session, { sort: 'availability' })));
 
     // Availability: pd-b=2, pd-c=2 (reduced), pd-a=1, pd-d=0 (not playable).
-    expect(html)
-      .toContain('<span>Reduced strength (2)</span>');
-    expect(html)
-      .toContain('<span>Not playable (2)</span>');
+    expect(html).toContain('<span>Reduced strength (2)</span>');
+    expect(html).toContain('<span>Not playable (2)</span>');
     // No band without dates is rendered.
-    expect(html)
-      .not
-      .toContain('Full strength (');
-    expect(html)
-      .not
-      .toContain('With if-necessary (');
+    expect(html).not.toContain('Full strength (');
+    expect(html).not.toContain('With if-necessary (');
 
     // Within reduced strength the equal-availability Sep 8 precedes Sep 15;
     // not playable follows, ordered by availability (Sep 1 before Sep 22).
@@ -988,78 +962,61 @@ describe('ProposedDates sort control', () => {
     const sep15 = html.indexOf('>September 15<');
     const sep1 = html.indexOf('>September 1<');
     const sep22 = html.indexOf('>September 22<');
-    expect(sep8)
-      .toBeLessThan(sep15);
-    expect(sep15)
-      .toBeLessThan(sep1);
-    expect(sep1)
-      .toBeLessThan(sep22);
+    expect(sep8).toBeLessThan(sep15);
+    expect(sep15).toBeLessThan(sep1);
+    expect(sep1).toBeLessThan(sep22);
   });
 
   it('renders non-votable dates under Not playable and never drops them', () => {
     const session = buildSession({
       players: [
-        aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
-        aPlayer({id: 'p2', name: 'Bob', teamId: 'home'}),
-        aPlayer({id: 'p3', name: 'Carol', teamId: 'home'}),
+        aPlayer({ id: 'p1', name: 'Alice', teamId: 'home' }),
+        aPlayer({ id: 'p2', name: 'Bob', teamId: 'home' }),
+        aPlayer({ id: 'p3', name: 'Carol', teamId: 'home' }),
       ],
       proposedDates: [
         aProposedDate({
           id: 'pd-open',
-          dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
           votable: true,
         }),
         aProposedDate({
           id: 'pd-closed',
-          dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+          dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
           votable: false,
         }),
       ],
       votes: [
         // The closed date has a full-strength tally; it must still rank Not playable.
-        aVote({id: 'c1', proposedDateId: 'pd-closed', participantId: 'p1', type: 'Yes'}),
-        aVote({id: 'c2', proposedDateId: 'pd-closed', participantId: 'p2', type: 'Yes'}),
-        aVote({id: 'c3', proposedDateId: 'pd-closed', participantId: 'p3', type: 'Yes'}),
-        aVote({id: 'o1', proposedDateId: 'pd-open', participantId: 'p1', type: 'Yes'}),
-        aVote({id: 'o2', proposedDateId: 'pd-open', participantId: 'p2', type: 'Yes'}),
-        aVote({id: 'o3', proposedDateId: 'pd-open', participantId: 'p3', type: 'Yes'}),
+        aVote({ id: 'c1', proposedDateId: 'pd-closed', participantId: 'p1', type: 'Yes' }),
+        aVote({ id: 'c2', proposedDateId: 'pd-closed', participantId: 'p2', type: 'Yes' }),
+        aVote({ id: 'c3', proposedDateId: 'pd-closed', participantId: 'p3', type: 'Yes' }),
+        aVote({ id: 'o1', proposedDateId: 'pd-open', participantId: 'p1', type: 'Yes' }),
+        aVote({ id: 'o2', proposedDateId: 'pd-open', participantId: 'p2', type: 'Yes' }),
+        aVote({ id: 'o3', proposedDateId: 'pd-open', participantId: 'p3', type: 'Yes' }),
       ],
     });
-    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability'})));
+    const html = renderToString(ProposedDates(railProps(session, { sort: 'availability' })));
 
-    expect(html)
-      .toContain('<span>Full strength (1)</span>');
-    expect(html)
-      .toContain('<span>Not playable (1)</span>');
+    expect(html).toContain('<span>Full strength (1)</span>');
+    expect(html).toContain('<span>Not playable (1)</span>');
     // The closed date is still rendered, under Not playable.
-    expect(html)
-      .toContain('>September 8<');
-    expect(html.indexOf('Full strength (1)'))
-      .toBeLessThan(html.indexOf('Not playable (1)'));
+    expect(html).toContain('>September 8<');
+    expect(html.indexOf('Full strength (1)')).toBeLessThan(html.indexOf('Not playable (1)'));
   });
 
   it('restores ISO-week grouping when sorted by date', () => {
-    const session = buildSession({proposedDates: sortDates, votes: sortVotes});
-    const html = renderToString(ProposedDates(railProps(session, {sort: 'date'})));
+    const session = buildSession({ proposedDates: sortDates, votes: sortVotes });
+    const html = renderToString(ProposedDates(railProps(session, { sort: 'date' })));
 
-    expect(html)
-      .toContain('Week 36');
-    expect(html)
-      .toContain('Week 37');
-    expect(html)
-      .toContain('Week 38');
-    expect(html)
-      .toContain('Week 39');
-    expect(html)
-      .not
-      .toContain('Not playable (');
+    expect(html).toContain('Week 36');
+    expect(html).toContain('Week 37');
+    expect(html).toContain('Week 38');
+    expect(html).toContain('Week 39');
+    expect(html).not.toContain('Not playable (');
     // Week heads are plain headings: no band tooltip, nothing keyboard-focusable.
-    expect(html)
-      .not
-      .toContain('rail-group-');
-    expect(html)
-      .not
-      .toContain('tabindex');
+    expect(html).not.toContain('rail-group-');
+    expect(html).not.toContain('tabindex');
   });
 
   it('drives the availability bands from the away tallies when the organizer is away', () => {
@@ -1067,375 +1024,374 @@ describe('ProposedDates sort control', () => {
       organizerTeam: 'away',
       proposedDates: sortDates,
       players: [
-        aPlayer({id: 'p3', name: 'Carol', teamId: 'away'}),
-        aPlayer({id: 'p4', name: 'Dave', teamId: 'away'}),
-        aPlayer({id: 'p5', name: 'Erin', teamId: 'away'}),
+        aPlayer({ id: 'p3', name: 'Carol', teamId: 'away' }),
+        aPlayer({ id: 'p4', name: 'Dave', teamId: 'away' }),
+        aPlayer({ id: 'p5', name: 'Erin', teamId: 'away' }),
       ],
       votes: [
-        aVote({id: 'a1', proposedDateId: 'pd-c', participantId: 'p3', type: 'Yes'}),
-        aVote({id: 'a2', proposedDateId: 'pd-c', participantId: 'p4', type: 'IfNecessary'}),
+        aVote({ id: 'a1', proposedDateId: 'pd-c', participantId: 'p3', type: 'Yes' }),
+        aVote({ id: 'a2', proposedDateId: 'pd-c', participantId: 'p4', type: 'IfNecessary' }),
       ],
     });
-    const html = renderToString(ProposedDates(railProps(session, {sort: 'availability', organizerTeam: 'away'})));
+    const html = renderToString(
+      ProposedDates(railProps(session, { sort: 'availability', organizerTeam: 'away' })),
+    );
 
-    expect(html)
-      .toContain('<span>Reduced strength (1)</span>');
-    expect(html)
-      .toContain('<span>Not playable (3)</span>');
+    expect(html).toContain('<span>Reduced strength (1)</span>');
+    expect(html).toContain('<span>Not playable (3)</span>');
     // Only pd-c reaches a playable band, so it leads the list.
-    expect(html.indexOf('>September 15<'))
-      .toBeLessThan(html.indexOf('>September 1<'));
+    expect(html.indexOf('>September 15<')).toBeLessThan(html.indexOf('>September 1<'));
   });
 });
 
 describe('ProposedDates availability band collapse', () => {
-  const nDates = (n: number, voted: boolean): Postponement => buildSession({
-    players: [
-      aPlayer({id: 'p1', name: 'Alice', teamId: 'home'}),
-      aPlayer({id: 'p2', name: 'Bob', teamId: 'home'}),
-      aPlayer({id: 'p3', name: 'Carol', teamId: 'home'}),
-    ],
-    proposedDates: Array.from({length: n}, (_, index) => aProposedDate({
-      id: `pd-${index}`,
-      dateTimeRange: {
-        start: `2026-09-${String(index + 1)
-          .padStart(2, '0')}T20:00`,
-        end: `2026-09-${String(index + 1)
-          .padStart(2, '0')}T22:00`,
-      },
-      votable: true,
-      venueNumber: 1,
-    })),
-    votes: voted
-           ? Array.from({length: n}, (_, index) => [
-          aVote({id: `v-${index}-1`, proposedDateId: `pd-${index}`, participantId: 'p1', type: 'Yes'}),
-          aVote({id: `v-${index}-2`, proposedDateId: `pd-${index}`, participantId: 'p2', type: 'Yes'}),
-          aVote({id: `v-${index}-3`, proposedDateId: `pd-${index}`, participantId: 'p3', type: 'Yes'}),
-        ])
-             .flat()
-           : [],
-  });
+  const nDates = (n: number, voted: boolean): Postponement =>
+    buildSession({
+      players: [
+        aPlayer({ id: 'p1', name: 'Alice', teamId: 'home' }),
+        aPlayer({ id: 'p2', name: 'Bob', teamId: 'home' }),
+        aPlayer({ id: 'p3', name: 'Carol', teamId: 'home' }),
+      ],
+      proposedDates: Array.from({ length: n }, (_, index) =>
+        aProposedDate({
+          id: `pd-${index}`,
+          dateTimeRange: {
+            start: `2026-09-${String(index + 1).padStart(2, '0')}T20:00`,
+            end: `2026-09-${String(index + 1).padStart(2, '0')}T22:00`,
+          },
+          votable: true,
+          venueNumber: 1,
+        }),
+      ),
+      votes: voted
+        ? Array.from({ length: n }, (_, index) => [
+            aVote({
+              id: `v-${index}-1`,
+              proposedDateId: `pd-${index}`,
+              participantId: 'p1',
+              type: 'Yes',
+            }),
+            aVote({
+              id: `v-${index}-2`,
+              proposedDateId: `pd-${index}`,
+              participantId: 'p2',
+              type: 'Yes',
+            }),
+            aVote({
+              id: `v-${index}-3`,
+              proposedDateId: `pd-${index}`,
+              participantId: 'p3',
+              type: 'Yes',
+            }),
+          ]).flat()
+        : [],
+    });
 
   it('renders a playable band at the threshold as a plain section', () => {
-    const html = renderToString(ProposedDates(railProps(nDates(6, true), {sort: 'availability'})));
+    const html = renderToString(
+      ProposedDates(railProps(nDates(6, true), { sort: 'availability' })),
+    );
 
-    expect(html)
-      .not
-      .toContain('availability-band');
-    expect(html)
-      .toContain('<span>Full strength (6)</span>');
-    expect(html)
-      .toContain('class="date-row"');
+    expect(html).not.toContain('availability-band');
+    expect(html).toContain('<span>Full strength (6)</span>');
+    expect(html).toContain('class="date-row"');
   });
 
   it('collapses Not playable even when its row count is below the threshold', () => {
-    const html = renderToString(ProposedDates(railProps(nDates(4, false), {sort: 'availability'})));
+    const html = renderToString(
+      ProposedDates(railProps(nDates(4, false), { sort: 'availability' })),
+    );
 
-    expect(html)
-      .toContain('<details class="availability-band">');
-    expect(html)
-      .not
-      .toContain('<details class="availability-band" open="">');
-    expect(html)
-      .toContain('<span>Not playable (4)</span>');
-    expect(html.match(/class="date-row"/g))
-      .toHaveLength(4);
+    expect(html).toContain('<details class="availability-band">');
+    expect(html).not.toContain('<details class="availability-band" open="">');
+    expect(html).toContain('<span>Not playable (4)</span>');
+    expect(html.match(/class="date-row"/g)).toHaveLength(4);
   });
 
   it('collapses a band over the threshold into a closed disclosure with the band heading', () => {
-    const html = renderToString(ProposedDates(railProps(nDates(7, false), {sort: 'availability'})));
+    const html = renderToString(
+      ProposedDates(railProps(nDates(7, false), { sort: 'availability' })),
+    );
 
-    expect(html)
-      .toContain('<details class="availability-band">');
+    expect(html).toContain('<details class="availability-band">');
     // Not the full-strength band: closed by default.
-    expect(html)
-      .not
-      .toContain('<details class="availability-band" open="">');
-    expect(html)
-      .toContain('<span>Not playable (7)</span>');
+    expect(html).not.toContain('<details class="availability-band" open="">');
+    expect(html).toContain('<span>Not playable (7)</span>');
     // The heading is the disclosure summary, tooltip and all.
-    expect(html)
-      .toContain('<summary>');
-    expect(html)
-      .toContain('aria-describedby="rail-group-notPlayable-tooltip"');
+    expect(html).toContain('<summary>');
+    expect(html).toContain('aria-describedby="rail-group-notPlayable-tooltip"');
     // All rows stay inside the disclosure, hidden while collapsed.
-    expect(html.match(/class="date-row"/g))
-      .toHaveLength(7);
+    expect(html.match(/class="date-row"/g)).toHaveLength(7);
     const detailsOpen = html.indexOf('<details class="availability-band">');
     const firstRow = html.indexOf('class="date-row"');
     const detailsClosed = html.indexOf('</details>');
-    expect(firstRow)
-      .toBeGreaterThan(detailsOpen);
-    expect(detailsClosed)
-      .toBeGreaterThan(firstRow);
+    expect(firstRow).toBeGreaterThan(detailsOpen);
+    expect(detailsClosed).toBeGreaterThan(firstRow);
   });
 
   it('opens the full-strength band by default once it exceeds the threshold', () => {
-    const html = renderToString(ProposedDates(railProps(nDates(7, true), {sort: 'availability'})));
+    const html = renderToString(
+      ProposedDates(railProps(nDates(7, true), { sort: 'availability' })),
+    );
 
-    expect(html)
-      .toContain('<details class="availability-band" open="">');
-    expect(html)
-      .toContain('<span>Full strength (7)</span>');
+    expect(html).toContain('<details class="availability-band" open="">');
+    expect(html).toContain('<span>Full strength (7)</span>');
   });
 
   it('keeps the Hide / Delete / Confirm date controls inside the disclosure', () => {
-    const html = renderToString(ProposedDates(railProps(nDates(7, false), {sort: 'availability'})));
+    const html = renderToString(
+      ProposedDates(railProps(nDates(7, false), { sort: 'availability' })),
+    );
 
     const detailsOpen = html.indexOf('<details class="availability-band">');
-    expect(detailsOpen)
-      .toBeGreaterThan(-1);
+    expect(detailsOpen).toBeGreaterThan(-1);
     // A row at the tail of the collapsed band keeps every per-row control,
     // so dates stay cleanable in place once the band is expanded.
-    expect(html.indexOf('data-open-dialog="delete-proposed-date-pd-6"'))
-      .toBeGreaterThan(detailsOpen);
-    expect(html.indexOf('proposed-date-visibility?proposedDateId=pd-6'))
-      .toBeGreaterThan(detailsOpen);
-    expect(html.indexOf('proposed-date-confirm?proposedDateId=pd-6'))
-      .toBeGreaterThan(detailsOpen);
-    expect(html)
-      .toContain('aria-label="Hide · ');
-    expect(html)
-      .toContain('aria-label="Delete · ');
+    expect(html.indexOf('data-open-dialog="delete-proposed-date-pd-6"')).toBeGreaterThan(
+      detailsOpen,
+    );
+    expect(html.indexOf('proposed-date-visibility?proposedDateId=pd-6')).toBeGreaterThan(
+      detailsOpen,
+    );
+    expect(html.indexOf('proposed-date-confirm?proposedDateId=pd-6')).toBeGreaterThan(detailsOpen);
+    expect(html).toContain('aria-label="Hide · ');
+    expect(html).toContain('aria-label="Delete · ');
   });
 
   it('never collapses the week-grouped date list', () => {
-    const html = renderToString(ProposedDates(railProps(nDates(7, false), {sort: 'date'})));
+    const html = renderToString(ProposedDates(railProps(nDates(7, false), { sort: 'date' })));
 
-    expect(html)
-      .not
-      .toContain('availability-band');
-    expect(html)
-      .toContain('Week 36');
-    expect(html)
-      .toContain('Week 37');
-    expect(html)
-      .toContain('class="date-row"');
+    expect(html).not.toContain('availability-band');
+    expect(html).toContain('Week 36');
+    expect(html).toContain('Week 37');
+    expect(html).toContain('class="date-row"');
   });
 });
 
 describe('GenerateForm', () => {
   it('renders the Monday–Sunday weekday grid with the from/to/venue controls', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+      }),
+    );
 
-    expect(html)
-      .toContain('hx-post="/edit/test-session/proposed-dates"');
-    expect(html)
-      .toContain('hx-target="#edit-grid"');
-    expect(html)
-      .toContain('id="fromDate"');
-    expect(html)
-      .toContain('id="toDate"');
-    expect(html)
-      .toContain('id="generateVenueNumber"');
-    expect(html)
-      .toContain('class="generate-time-grid"');
+    expect(html).toContain('hx-post="/edit/test-session/proposed-dates"');
+    expect(html).toContain('hx-target="#edit-grid"');
+    expect(html).toContain('id="fromDate"');
+    expect(html).toContain('id="toDate"');
+    expect(html).toContain('id="generateVenueNumber"');
+    expect(html).toContain('class="generate-time-grid"');
     // ADR-0021: the generator grid is Monday–Sunday in the locale's order.
-    expect(html)
-      .toContain('id="time-0"');
-    expect(html)
-      .toContain('id="time-6"');
+    expect(html).toContain('id="time-0"');
+    expect(html).toContain('id="time-6"');
   });
 
   it('renders a no-limit default and one occupancy-limit dropdown for every weekday', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+      }),
+    );
 
-    expect(html.match(/name="venueOccupancyLimit\[\]"/g))
-      .toHaveLength(7);
-    expect(html)
-      .toMatch(/<option value="" selected[^>]*>No limit<\/option>/);
+    expect(html.match(/name="venueOccupancyLimit\[\]"/g)).toHaveLength(7);
+    expect(html).toMatch(/<option value="" selected[^>]*>No limit<\/option>/);
     for (const limit of ['1', '2', '3', '4']) {
-      expect(html)
-        .toContain(`<option value="${limit}">${limit}</option>`);
+      expect(html).toContain(`<option value="${limit}">${limit}</option>`);
     }
   });
 
   it('renders one row per weekday with time and limit side by side under two column headers', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+      }),
+    );
 
     // Column headers name "Time" and the limit once each.
-    expect(html.match(/>Time</g))
-      .toHaveLength(1);
-    expect(html.match(/>Venue occupancy limit</g))
-      .toHaveLength(1);
+    expect(html.match(/>Time</g)).toHaveLength(1);
+    expect(html.match(/>Venue occupancy limit</g)).toHaveLength(1);
     // Each row: visible weekday, then its time and its limit, named with the weekday.
     const rows = html.match(/<li[^>]*class="generate-time-row"[\s\S]*?<\/li>/g) ?? [];
-    expect(rows)
-      .toHaveLength(7);
+    expect(rows).toHaveLength(7);
     for (const [index, weekday] of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].entries()) {
       const row = rows[index] ?? '';
-      expect(row)
-        .toContain(`>${weekday}<`);
-      expect(row)
-        .toMatch(new RegExp(`id="time-${String(index)}"[^>]*aria-label="Time \\(${weekday}\\)"`));
-      expect(row)
-        .toMatch(new RegExp(`id="venueOccupancyLimit-${String(index)}"[^>]*aria-label="Venue occupancy limit \\(${weekday}\\)"`));
+      expect(row).toContain(`>${weekday}<`);
+      expect(row).toMatch(
+        new RegExp(`id="time-${String(index)}"[^>]*aria-label="Time \\(${weekday}\\)"`),
+      );
+      expect(row).toMatch(
+        new RegExp(
+          `id="venueOccupancyLimit-${String(index)}"[^>]*aria-label="Venue occupancy limit \\(${weekday}\\)"`,
+        ),
+      );
       // No visible per-row field label.
-      expect(row)
-        .not
-        .toContain('<label');
+      expect(row).not.toContain('<label');
     }
   });
 
   it('names each time picker with its weekday', () => {
-    const html = renderToString(GenerateForm({sessionId: 'test-session', t, locale: 'en-US', venueOptions: []}));
+    const html = renderToString(
+      GenerateForm({ sessionId: 'test-session', t, locale: 'en-US', venueOptions: [] }),
+    );
 
-    expect(html)
-      .toMatch(/id="time-0-picker"[^>]*aria-label="Open time picker \(Mo\)"/);
-    expect(html)
-      .toMatch(/id="time-6-picker"[^>]*aria-label="Open time picker \(Su\)"/);
+    expect(html).toMatch(/id="time-0-picker"[^>]*aria-label="Open time picker \(Mo\)"/);
+    expect(html).toMatch(/id="time-6-picker"[^>]*aria-label="Open time picker \(Su\)"/);
   });
 
   it('fills Generate only when it is the primary action', () => {
-    const primary = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: [], primary: true}));
-    const secondary = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
+    const primary = renderToString(
+      GenerateForm({ sessionId: 's', t, locale: 'en-US', venueOptions: [], primary: true }),
+    );
+    const secondary = renderToString(
+      GenerateForm({ sessionId: 's', t, locale: 'en-US', venueOptions: [] }),
+    );
 
-    expect(primary)
-      .toContain('<button type="submit" id="generate-submit">Generate</button>');
-    expect(secondary)
-      .toContain('<button type="submit" id="generate-submit" class="button border">Generate</button>');
+    expect(primary).toContain('<button type="submit" id="generate-submit">Generate</button>');
+    expect(secondary).toContain(
+      '<button type="submit" id="generate-submit" class="button border">Generate</button>',
+    );
   });
 
   it('hints From and To as dates people read, per locale', () => {
-    const en = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
-    const de = renderToString(GenerateForm({sessionId: 's', t, locale: 'de-CH', venueOptions: []}));
+    const en = renderToString(
+      GenerateForm({ sessionId: 's', t, locale: 'en-US', venueOptions: [] }),
+    );
+    const de = renderToString(
+      GenerateForm({ sessionId: 's', t, locale: 'de-CH', venueOptions: [] }),
+    );
 
-    expect(en)
-      .toMatch(/id="fromDate"[^>]*placeholder="MM\/DD\/YYYY"/);
-    expect(de)
-      .toMatch(/id="toDate"[^>]*placeholder="TT\.MM\.JJJJ"/);
+    expect(en).toMatch(/id="fromDate"[^>]*placeholder="MM\/DD\/YYYY"/);
+    expect(de).toMatch(/id="toDate"[^>]*placeholder="TT\.MM\.JJJJ"/);
   });
 
   it('shows the 12-hour marker as "am" in the time placeholder, not the raw token', () => {
-    const en = renderToString(GenerateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
-    const de = renderToString(GenerateForm({sessionId: 's', t, locale: 'de-CH', venueOptions: []}));
+    const en = renderToString(
+      GenerateForm({ sessionId: 's', t, locale: 'en-US', venueOptions: [] }),
+    );
+    const de = renderToString(
+      GenerateForm({ sessionId: 's', t, locale: 'de-CH', venueOptions: [] }),
+    );
 
-    expect(en)
-      .toMatch(/id="time-0"[^>]*placeholder="hh:mm am"/);
-    expect(de)
-      .toMatch(/id="time-0"[^>]*placeholder="HH:mm"/);
+    expect(en).toMatch(/id="time-0"[^>]*placeholder="hh:mm am"/);
+    expect(de).toMatch(/id="time-0"[^>]*placeholder="HH:mm"/);
   });
 
   it('drops the "days without a time are skipped" help text', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+      }),
+    );
 
-    expect(html)
-      .not
-      .toContain('skipped');
+    expect(html).not.toContain('skipped');
   });
 
   it('marks the invalid row and shows a success toast with the added count', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-      invalidRow: 2,
-      successCount: 5,
-      times: ['8:00 pm', '9:00 pm', 'bad', '10:00 pm'],
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+        invalidRow: 2,
+        successCount: 5,
+        times: ['8:00 pm', '9:00 pm', 'bad', '10:00 pm'],
+      }),
+    );
 
-    expect(html)
-      .toMatch(/id="time-2"[^>]*aria-invalid="true"/);
-    expect(html)
-      .toContain('id="time-2-error"');
-    expect(html)
-      .toContain('>Enter a valid time</p>');
-    expect(html)
-      .toContain('>5 dates added<');
+    expect(html).toMatch(/id="time-2"[^>]*aria-invalid="true"/);
+    expect(html).toContain('id="time-2-error"');
+    expect(html).toContain('>Enter a valid time</p>');
+    expect(html).toContain('>5 dates added<');
   });
 
   it('renders the from/to field errors and the generator error', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-      fromError: 'Enter a date',
-      toError: 'Enter a date',
-      error: 'No dates were added. Fill in a time for the days you want to propose.',
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+        fromError: 'Enter a date',
+        toError: 'Enter a date',
+        error: 'No dates were added. Fill in a time for the days you want to propose.',
+      }),
+    );
 
-    expect(html)
-      .toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
-    expect(html)
-      .toContain('id="fromDate-error"');
-    expect(html)
-      .toMatch(/id="toDate"[^>]*aria-invalid="true"/);
-    expect(html)
-      .toContain('id="toDate-error"');
-    expect(html)
-      .toContain('role="alert"');
+    expect(html).toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
+    expect(html).toContain('id="fromDate-error"');
+    expect(html).toMatch(/id="toDate"[^>]*aria-invalid="true"/);
+    expect(html).toContain('id="toDate-error"');
+    expect(html).toContain('role="alert"');
   });
 
   it('emits the memory key on the form when provided', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-      generatorMemoryKey: 'postpony-generator-key',
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+        generatorMemoryKey: 'postpony-generator-key',
+      }),
+    );
 
-    expect(html)
-      .toContain('data-generator-memory-key="postpony-generator-key"');
+    expect(html).toContain('data-generator-memory-key="postpony-generator-key"');
   });
 
   it('omits the memory key on the form when undefined', () => {
-    const html = renderToString(GenerateForm({
-      sessionId: 'test-session',
-      t,
-      locale: 'en-US',
-      venueOptions: [],
-    }));
+    const html = renderToString(
+      GenerateForm({
+        sessionId: 'test-session',
+        t,
+        locale: 'en-US',
+        venueOptions: [],
+      }),
+    );
 
-    expect(html)
-      .not
-      .toContain('data-generator-memory-key');
+    expect(html).not.toContain('data-generator-memory-key');
   });
 });
 
 describe('AddDateForm', () => {
   it('shows a human date-time hint in the placeholder, not the parser tokens', () => {
-    const html = renderToString(AddDateForm({sessionId: 's', t, locale: 'en-US', venueOptions: []}));
+    const html = renderToString(
+      AddDateForm({ sessionId: 's', t, locale: 'en-US', venueOptions: [] }),
+    );
 
-    expect(html)
-      .toContain('placeholder="MM/DD/YYYY hh:mm am"');
+    expect(html).toContain('placeholder="MM/DD/YYYY hh:mm am"');
   });
 });
 
 describe('buildEditPartialsData page-head date', () => {
   it('formats the original match date like the date rows: weekday, day and month, time, year', () => {
-    const data = buildEditPartialsData(buildSession({originalMatchDateTime: '2027-01-14T20:00'}), 'en-US');
+    const data = buildEditPartialsData(
+      buildSession({ originalMatchDateTime: '2027-01-14T20:00' }),
+      'en-US',
+    );
 
-    expect(data.originalMatchDateTimeDisplay)
-      .toBe('Th January 14 8:00 PM 2027');
+    expect(data.originalMatchDateTimeDisplay).toBe('Th January 14 8:00 PM 2027');
   });
 
   it('shows the date alone when click-tt has no time yet: no made-up midnight', () => {
-    const data = buildEditPartialsData(buildSession({originalMatchDateTime: '2027-01-14'}), 'en-US');
+    const data = buildEditPartialsData(
+      buildSession({ originalMatchDateTime: '2027-01-14' }),
+      'en-US',
+    );
 
-    expect(data.originalMatchDateTimeDisplay)
-      .toBe('Th January 14 2027');
+    expect(data.originalMatchDateTimeDisplay).toBe('Th January 14 2027');
   });
 });

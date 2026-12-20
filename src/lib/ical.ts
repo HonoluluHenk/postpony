@@ -72,7 +72,7 @@ export interface IcalBuildOptions {
 
 export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
   const dates = new PostponementRules().votableDates(confirmedDateOnly(session));
-  const {now} = options;
+  const { now } = options;
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -85,8 +85,7 @@ export function buildIcal(session: Postponement, options: IcalBuildOptions): str
     'END:VCALENDAR',
   ];
 
-  return `${lines.map(foldLine)
-    .join('\r\n')}\r\n`;
+  return `${lines.map(foldLine).join('\r\n')}\r\n`;
 }
 
 /**
@@ -98,7 +97,7 @@ function confirmedDateOnly(session: Postponement): Postponement {
     return session;
   }
   const confirmed = confirmedDate(session);
-  return {...session, proposedDates: confirmed ? [confirmed] : []};
+  return { ...session, proposedDates: confirmed ? [confirmed] : [] };
 }
 
 function eventLines(
@@ -108,7 +107,7 @@ function eventLines(
   options: IcalBuildOptions,
 ): string[] {
   const start = parseIsoToPlainDateTime(date.dateTimeRange.start);
-  const end = start.add({hours: CLASH_BUFFER_HOURS});
+  const end = start.add({ hours: CLASH_BUFFER_HOURS });
   const venue = resolveVenue(date.venueNumber, session.venues);
   // CONFIRMED only while the session is actually locked: after a reopen the
   // formerly-confirmed date is votable again and exports as TENTATIVE.
@@ -148,8 +147,8 @@ function description(
 ): string {
   const vote = pollLink(options);
   const originalMatch = session.originalMatchDateTime
-                        ? formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale)
-                        : '';
+    ? formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale)
+    : '';
   const lines = [`Original match: ${originalMatch}`, page];
   if (vote) {
     lines.push(`${vote.labels.action}:`);
@@ -157,8 +156,7 @@ function description(
       ['Yes', vote.labels.yes],
       ['IfNecessary', vote.labels.ifNecessary],
       ['No', vote.labels.no],
-    ] as const)
-    {
+    ] as const) {
       lines.push(`${label} ${voteUrl(session, options.baseUrl, vote, date, value)}`);
     }
   }
@@ -176,7 +174,7 @@ function htmlDescription(
   page: string,
   date: ProposedDate,
 ): string {
-  const {linkLabels} = options;
+  const { linkLabels } = options;
   const vote = pollLink(options);
   const parts: string[] = [];
   if (session.originalMatchDateTime) {
@@ -191,10 +189,11 @@ function htmlDescription(
       ['Yes', 'yes'],
       ['IfNecessary', 'ifNecessary'],
       ['No', 'no'],
-    ] as const)
-    {
+    ] as const) {
       const anchor = linkLabels?.[key] ?? value;
-      items.push(`<li><a href="${escapeHtml(voteUrl(session, options.baseUrl, vote, date, value))}">${escapeHtml(anchor)}</a></li>`);
+      items.push(
+        `<li><a href="${escapeHtml(voteUrl(session, options.baseUrl, vote, date, value))}">${escapeHtml(anchor)}</a></li>`,
+      );
     }
     parts.push(`<ul>${items.join('')}</ul>`);
   }
@@ -216,7 +215,7 @@ function pollLink(options: IcalBuildOptions): IcalPollLink | undefined {
 
 /** The one page a file leads to, decided here for `URL:`, the plain text and the HTML link. */
 function linkedPage(session: Postponement, options: IcalBuildOptions): string {
-  const {baseUrl, link} = options;
+  const { baseUrl, link } = options;
   switch (link.kind) {
     case 'joinPage':
       return joinPageUrl(baseUrl, session, link.team);
@@ -238,8 +237,10 @@ function voteUrl(
   date: ProposedDate,
   value: Vote['type'],
 ): string {
-  return `${baseUrl}/join/${session.id}/${vote.team}/vote?token=${encodeURIComponent(vote.token)}`
-    + `${playerParam(vote)}&vote-${encodeURIComponent(date.id)}=${value}`;
+  return (
+    `${baseUrl}/join/${session.id}/${vote.team}/vote?token=${encodeURIComponent(vote.token)}`
+    + `${playerParam(vote)}&vote-${encodeURIComponent(date.id)}=${value}`
+  );
 }
 
 function playerParam(vote: IcalPollLink): string {
@@ -247,17 +248,20 @@ function playerParam(vote: IcalPollLink): string {
 }
 
 function formatPlainDateTime(dateTime: ReturnType<typeof parseIsoToPlainDateTime>): string {
-  return `${dateTime.year}${pad2(dateTime.month)}${pad2(dateTime.day)}`
-    + `T${pad2(dateTime.hour)}${pad2(dateTime.minute)}${pad2(dateTime.second)}`;
+  return (
+    `${dateTime.year}${pad2(dateTime.month)}${pad2(dateTime.day)}`
+    + `T${pad2(dateTime.hour)}${pad2(dateTime.minute)}${pad2(dateTime.second)}`
+  );
 }
 
 function formatUtcStamp(date: Date): string {
-  return `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}`
-    + `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`;
+  return (
+    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}`
+    + `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`
+  );
 }
 
-const pad2 = (value: number): string => String(value)
-  .padStart(2, '0');
+const pad2 = (value: number): string => String(value).padStart(2, '0');
 
 /**
  * RFC 5545 text escaping: backslash, semicolon, comma and newlines. Backslash

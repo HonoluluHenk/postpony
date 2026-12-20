@@ -7,10 +7,10 @@ export const handleScrapeTeamsGet = async (app: App): Promise<Response> => {
   const championship = app.query('championship');
   const group = app.query('group');
   if (!championship) {
-    app.failure(app.t('missing_param', {name: 'championship'}));
+    app.failure(app.t('missing_param', { name: 'championship' }));
   }
   if (!group) {
-    app.failure(app.t('missing_param', {name: 'group'}));
+    app.failure(app.t('missing_param', { name: 'group' }));
   }
   const leagueName = app.query('leagueName') ?? '';
   const groupName = app.query('groupName') ?? '';

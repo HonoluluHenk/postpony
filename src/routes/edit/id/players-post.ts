@@ -14,30 +14,33 @@ export const handleEditPlayersPost = (app: App): Promise<Response> => {
 
   return runEditCommand(app, {
     apply: async (rules, session) => {
-      const values = await app.body({all: true});
+      const values = await app.body({ all: true });
       const validation = v.safeParse(playerSchema, values);
 
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);
 
         if (app.isPartial) {
-          return app.html(renderEditPartials(app, session, {
-            playerName: typeof values['playerName'] === 'string' ? values['playerName'] : '',
-            teamId: values['teamId'] === 'away' ? 'away' : 'home',
-            playerError: errors.fields['playerName'],
-            globalError: errors.global,
-            playersOpen: true,
-          }), {status: 400});
+          return app.html(
+            renderEditPartials(app, session, {
+              playerName: typeof values['playerName'] === 'string' ? values['playerName'] : '',
+              teamId: values['teamId'] === 'away' ? 'away' : 'home',
+              playerError: errors.fields['playerName'],
+              globalError: errors.global,
+              playersOpen: true,
+            }),
+            { status: 400 },
+          );
         }
 
         return app.redirect(`/edit/${id}?organizerPassword=${organizerPasswordFromRequest(app)}`);
       }
 
-      const {playerName, teamId} = validation.output;
+      const { playerName, teamId } = validation.output;
       return rules.addPlayer(session, playerName, teamId).session;
     },
     message: app.t('player_added'),
-    extras: {playersOpen: true},
+    extras: { playersOpen: true },
     redirectTo: `/edit/${id}`,
   });
 };

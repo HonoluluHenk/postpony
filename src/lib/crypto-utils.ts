@@ -9,10 +9,7 @@ function toBase64Url(bytes: Uint8Array): string {
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
-  return btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function fromBase64Url(value: string): Uint8Array {
@@ -24,7 +21,11 @@ function fromBase64Url(value: string): Uint8Array {
   return bytes;
 }
 
-async function deriveKey(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
+async function deriveKey(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<Uint8Array> {
   const encoder = new TextEncoder();
   const keyMaterial = await webcrypto.subtle.importKey(
     'raw',
@@ -34,7 +35,7 @@ async function deriveKey(password: string, salt: Uint8Array, iterations: number)
     ['deriveBits'],
   );
   const bits = await webcrypto.subtle.deriveBits(
-    {name: 'PBKDF2', salt, iterations, hash: 'SHA-256'},
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     keyMaterial,
     HASH_LENGTH_BYTES * 8,
   );

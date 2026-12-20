@@ -5,7 +5,7 @@ import { requireChangesOpen } from '../../../lib/postponement';
 import { runEditCommand } from './run-edit-command';
 
 export const handleRefreshClashesPost = (app: App): Promise<Response> => {
-  let outcome: ClashCheckOutcome = {state: 'unchanged'};
+  let outcome: ClashCheckOutcome = { state: 'unchanged' };
   let hadSnapshot = false;
 
   return runEditCommand(app, {
@@ -18,15 +18,19 @@ export const handleRefreshClashesPost = (app: App): Promise<Response> => {
       hadSnapshot = session.proposedDates.some((pd) => pd.clashes !== undefined);
       if (outcome.state === 'ok') {
         // A good check clears the stale flag.
-        const {clashDataStale: _stale, ...checked} = applyClashCheckResult(session, outcome.result);
+        const { clashDataStale: _stale, ...checked } = applyClashCheckResult(
+          session,
+          outcome.result,
+        );
         return checked;
       }
       if (outcome.state === 'transient-failure') {
-        return {...session, clashDataStale: true};
+        return { ...session, clashDataStale: true };
       }
       return session;
     },
-    message: () => (outcome.state !== 'ok' && hadSnapshot ? undefined : app.t('clash_check_refreshed')),
-    extras: () => (outcome.state !== 'ok' && hadSnapshot ? {refreshError: true} : {}),
+    message: () =>
+      outcome.state !== 'ok' && hadSnapshot ? undefined : app.t('clash_check_refreshed'),
+    extras: () => (outcome.state !== 'ok' && hadSnapshot ? { refreshError: true } : {}),
   });
 };

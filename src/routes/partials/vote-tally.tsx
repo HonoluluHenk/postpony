@@ -34,9 +34,15 @@ export function VoteTally(props: VoteTallyProps): JSX.Element | null {
       <thead>
         <tr>
           <th scope="col">{props.t('proposed_date_time_label')}</th>
-          <th scope="col" class="num">{props.t('vote_yes')}</th>
-          <th scope="col" class="num">{props.t('vote_if_necessary')}</th>
-          <th scope="col" class="num">{props.t('vote_no')}</th>
+          <th scope="col" class="num">
+            {props.t('vote_yes')}
+          </th>
+          <th scope="col" class="num">
+            {props.t('vote_if_necessary')}
+          </th>
+          <th scope="col" class="num">
+            {props.t('vote_no')}
+          </th>
         </tr>
       </thead>
       <tbody>

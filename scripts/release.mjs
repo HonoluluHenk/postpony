@@ -17,8 +17,8 @@
 // ponytail: version math is a two-line regex + minor bump; if the scheme grows
 // beyond `X.Y.Z` / `X.Y.0-dev`, swap in a real semver helper.
 
-import {execFileSync} from 'node:child_process';
-import {readFile} from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -30,11 +30,11 @@ function fail(message) {
 }
 
 function gitOutput(...args) {
-  return execFileSync('git', args, {cwd: repoRoot, encoding: 'utf8'}).trim();
+  return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
 }
 
 function git(args) {
-  return execFileSync('git', args, {cwd: repoRoot, stdio: 'inherit'});
+  return execFileSync('git', args, { cwd: repoRoot, stdio: 'inherit' });
 }
 
 async function readPackageJson() {
@@ -45,7 +45,10 @@ async function readPackageJson() {
 // BOTH version sources of truth in step (package.json and the package-lock.json
 // root + `packages[""]` entries) and never touches git.
 function setVersion(version) {
-  execFileSync('npm', ['version', version, '--no-git-tag-version'], {cwd: repoRoot, stdio: 'inherit'});
+  execFileSync('npm', ['version', version, '--no-git-tag-version'], {
+    cwd: repoRoot,
+    stdio: 'inherit',
+  });
 }
 
 // Plan the release from the current version, or fail loudly. A `-dev` suffix
@@ -55,8 +58,8 @@ function planRelease(current) {
   const match = /^(\d+)\.(\d+)\.(\d+)(-dev)?$/.exec(current);
   if (match === null) {
     fail(
-      `current version "${current}" is not a release start — ` +
-      'expected X.Y.Z-dev (or a plain X.Y.Z awaiting its first tag, e.g. 1.0.0).',
+      `current version "${current}" is not a release start — `
+        + 'expected X.Y.Z-dev (or a plain X.Y.Z awaiting its first tag, e.g. 1.0.0).',
     );
   }
   // match[4] is the `-dev` suffix; a plain `X.Y.Z` (no suffix) is released
@@ -66,7 +69,7 @@ function planRelease(current) {
   // ponytail: dev bumps always jump to the next minor (`X.Y.0-dev`) per the
   // versioning scheme; a patch-level dev bump would need more rules.
   const nextDev = `${match[1]}.${Number(match[2]) + 1}.0-dev`;
-  return {release, nextDev, tag: `v${release}`};
+  return { release, nextDev, tag: `v${release}` };
 }
 
 function assertCleanTree() {
@@ -84,14 +87,14 @@ function assertTagFree(tag) {
 
 async function main() {
   const pkg = await readPackageJson();
-  const {release, nextDev, tag} = planRelease(pkg.version);
+  const { release, nextDev, tag } = planRelease(pkg.version);
 
   assertCleanTree();
   assertTagFree(tag);
 
   console.log(`release: running Verify Gate (npm run verify) for release ${release}…`);
   try {
-    execFileSync('npm', ['run', 'verify'], {cwd: repoRoot, stdio: 'inherit'});
+    execFileSync('npm', ['run', 'verify'], { cwd: repoRoot, stdio: 'inherit' });
   } catch {
     fail('Verify Gate failed — release aborted; nothing was committed or tagged.');
   }

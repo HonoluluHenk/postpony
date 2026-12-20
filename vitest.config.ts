@@ -33,7 +33,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          typecheck: {enabled: true},
+          typecheck: { enabled: true },
           globals: true,
           environment: 'node',
           include: ['src/**/*.{test,spec}.{ts,tsx}'],
@@ -52,10 +52,10 @@ export default defineConfig({
             // XHR) reaches the network. ponytail: IP literals skip DNS; the fetch guard
             // in the setup file covers those for fetch.
             provider: playwright({
-              launchOptions: {args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost']},
+              launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] },
             }),
             headless: true,
-            instances: [{browser: 'chromium'}],
+            instances: [{ browser: 'chromium' }],
           },
           include: ['src/public/assets/js/*.spec.js'],
           setupFiles: ['src/lib/__test-utils__/no-network.ts'],

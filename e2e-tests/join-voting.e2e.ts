@@ -23,68 +23,56 @@ function extractVoteLink(body: string, choice: 'Yes' | 'IfNecessary' | 'No'): st
 }
 
 test.describe('Join and Voting', () => {
-  test('shows inline validation error when submitting empty join form', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('shows inline validation error when submitting empty join form', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Submit empty form with no name selection
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.continueButton.click();
 
     // Error should be visible, focusable, and have alert role
-    const error = page.getByRole('alert')
-      .filter({hasText: 'Select your name or enter a new one.'});
-    await expect(error)
-      .toBeVisible();
+    const error = page
+      .getByRole('alert')
+      .filter({ hasText: 'Select your name or enter a new one.' });
+    await expect(error).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('error state: the radios read the player names only, the error names the fix', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+  test('error state: the radios read the player names only, the error names the fix', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
     // Back to the register step with Alice listed, then continue without a choice.
     await joinPage.switchPlayerLink.click();
     await joinPage.continueButton.click();
 
-    const names = page.getByRole('group', {name: 'Select your name'});
+    const names = page.getByRole('group', { name: 'Select your name' });
     // A screen reader announces the name alone, not the icon's ligature text.
-    await expect(names.getByRole('radio', {name: 'Alice', exact: true}))
-      .toHaveCount(1);
-    await expect(names.getByRole('radio', {name: 'radio_button'}))
-      .toHaveCount(0);
-    await expect(page.getByRole('alert')
-      .getByText('Select your name or enter a new one.', {exact: true}))
-      .toBeVisible();
+    await expect(names.getByRole('radio', { name: 'Alice', exact: true })).toHaveCount(1);
+    await expect(names.getByRole('radio', { name: 'radio_button' })).toHaveCount(0);
+    await expect(
+      page.getByRole('alert').getByText('Select your name or enter a new one.', { exact: true }),
+    ).toBeVisible();
     // The field's label says it all; no extra "Not in the list?" line.
-    await expect(page.getByText('Not in the list?'))
-      .toHaveCount(0);
-    await expect(joinPage.playerNameInput)
-      .toBeVisible();
+    await expect(page.getByText('Not in the list?')).toHaveCount(0);
+    await expect(joinPage.playerNameInput).toBeVisible();
     // Focus lands on the first invalid control, not <body>; the name list, not
     // only the text field, is marked invalid and described by the error.
-    await expect(names.getByRole('radio')
-      .first())
-      .toBeFocused();
-    await expect(names)
-      .toHaveAttribute('aria-invalid', 'true');
-    await expect(names)
-      .toHaveAccessibleDescription('Select your name or enter a new one.');
-    await expect(joinPage.playerNameInput)
-      .toHaveAttribute('aria-invalid', 'true');
-    await expect(page)
-      .toBeAccessible();
+    await expect(names.getByRole('radio').first()).toBeFocused();
+    await expect(names).toHaveAttribute('aria-invalid', 'true');
+    await expect(names).toHaveAccessibleDescription('Select your name or enter a new one.');
+    await expect(joinPage.playerNameInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(page).toBeAccessible();
   });
 
-  test('lets a new player join, cast and change a vote', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('lets a new player join, cast and change a vote', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Step 1: identify with a brand-new name.
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     // Step 2: cast a vote — a radio change posts the form directly. beer.css
@@ -92,31 +80,24 @@ test.describe('Join and Voting', () => {
     // (scoped to the form to avoid the summary table headers).
     await joinPage.castVote(0, 'Yes');
 
-    await expect(joinPage.voteRadio('Yes'))
-      .toBeChecked();
+    await expect(joinPage.voteRadio('Yes')).toBeChecked();
 
     // A vote save swaps only #vote-region, so the section heading stays in place.
-    await expect(joinPage.voteHeading)
-      .toBeVisible();
+    await expect(joinPage.voteHeading).toBeVisible();
 
     // Change the vote; the new radio click submits again.
     await joinPage.castVote(0, 'No');
 
-    await expect(joinPage.voteRadio('No'))
-      .toBeChecked();
-    await expect(joinPage.voteRadio('Yes'))
-      .not
-      .toBeChecked();
+    await expect(joinPage.voteRadio('No')).toBeChecked();
+    await expect(joinPage.voteRadio('Yes')).not.toBeChecked();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('restores focus to the changed radio after the save swap without scrolling', async ({
-                                                                                             page,
-
-                                                                                           }) => {
-    await page.setViewportSize({width: 1024, height: 400});
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 400 });
     const dates: [string, ...string[]] = [
       '2027-01-14T20:00',
       '2027-01-15T20:00',
@@ -125,10 +106,9 @@ test.describe('Join and Voting', () => {
       '2027-01-18T20:00',
       '2027-01-19T20:00',
     ];
-    const {session} = await EditPage.createSession(page, dates);
+    const { session } = await EditPage.createSession(page, dates);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     // The last date sits below the 400px fold, so the browser scrolls to it
@@ -137,283 +117,252 @@ test.describe('Join and Voting', () => {
     await page.waitForLoadState('load');
     const group = joinPage.voteGroup(5);
     const saved = joinPage.waitForVoteSave();
-    await group.getByText('No', {exact: true})
-      .click();
+    await group.getByText('No', { exact: true }).click();
     await page.evaluate(() => {
       window.scrollTo(0, 0);
     });
     // Assert on the swapped-in region, not the pre-save DOM.
     await saved;
 
-    await expect(group.getByRole('radio', {name: 'No'}))
-      .toBeFocused();
-    expect(await page.evaluate(() => window.scrollY))
-      .toBe(0);
+    await expect(group.getByRole('radio', { name: 'No' })).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     // Wait for the focused choice's tooltip fade before measuring contrast.
-    await expect(page.getByRole('tooltip', {name: 'I don\'t have time'}))
-      .toHaveCSS('opacity', '1');
-    await expect(page)
-      .toBeAccessible();
+    await expect(page.getByRole('tooltip', { name: "I don't have time" })).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await expect(page).toBeAccessible();
   });
 
-  test('set-all buttons fill every date, overwrite earlier picks, and save directly', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
+  test('set-all buttons fill every date, overwrite earlier picks, and save directly', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-21T18:30',
+    ]);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     // A hand-picked vote is overwritten by set-all in the same click that submits.
     await joinPage.castVote(0, 'Yes');
     await joinPage.setAllVotes('IfNecessary');
-    for (const radio of await joinPage.voteRadio('IfNecessary')
-      .all())
-    {
-      await expect(radio)
-        .toBeChecked();
+    for (const radio of await joinPage.voteRadio('IfNecessary').all()) {
+      await expect(radio).toBeChecked();
     }
 
     // The reload echoes both saved votes — one per date.
-    for (const row of await joinPage.voteSummaryTable()
+    for (const row of await joinPage
+      .voteSummaryTable()
       .getByRole('rowgroup')
       .last()
       .getByRole('row')
-      .all())
-    {
-      await expect(row.getByRole('cell')
-        .nth(2))
-        .toHaveText('1'); // if necessary
+      .all()) {
+      await expect(row.getByRole('cell').nth(2)).toHaveText('1'); // if necessary
     }
 
     // Re-run with No — overwrites the previous vote and submits again.
     await joinPage.setAllVotes('No');
-    for (const radio of await joinPage.voteRadio('No')
-      .all())
-    {
-      await expect(radio)
-        .toBeChecked();
+    for (const radio of await joinPage.voteRadio('No').all()) {
+      await expect(radio).toBeChecked();
     }
-    for (const row of await joinPage.voteSummaryTable()
+    for (const row of await joinPage
+      .voteSummaryTable()
       .getByRole('rowgroup')
       .last()
       .getByRole('row')
-      .all())
-    {
-      await expect(row.getByRole('cell')
-        .nth(3))
-        .toHaveText('1'); // no
+      .all()) {
+      await expect(row.getByRole('cell').nth(3)).toHaveText('1'); // no
     }
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('announces the set-all buttons by their full accessible name and the save as a status', async ({
-                                                                                                        page,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-21T18:30',
+    ]);
 
-                                                                                                      }) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
-
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     // Screen readers hear what each set-all button does, not just "Yes".
     for (const name of ['Set all: Yes', 'Set all: If necessary', 'Set all: No']) {
-      await expect(joinPage.setAllControls.getByRole('button', {name, exact: true}))
-        .toBeVisible();
+      await expect(
+        joinPage.setAllControls.getByRole('button', { name, exact: true }),
+      ).toBeVisible();
     }
     // The visible text stays the short vote label.
-    await expect(joinPage.setAllControls.getByRole('button', {name: 'Set all: Yes', exact: true}))
-      .toHaveText('Yes');
+    await expect(
+      joinPage.setAllControls.getByRole('button', { name: 'Set all: Yes', exact: true }),
+    ).toHaveText('Yes');
 
     // The full venue name reaches assistive tech through the weekly group
     // heading (hoisted per homogeneous group, then only where the venue
     // changes), not a hover title or each date's legend.
-    await expect(joinPage.voteForm.getByRole('heading', {name: /Turnhalle orange, UG, Schule Dennigkofen/}))
-      .toHaveCount(1);
+    await expect(
+      joinPage.voteForm.getByRole('heading', { name: /Turnhalle orange, UG, Schule Dennigkofen/ }),
+    ).toHaveCount(1);
     // The per-date radio groups keep date-only legends once the chip is hoisted.
     for (const legend of ['January 14', 'January 21']) {
-      await expect(joinPage.voteForm.getByRole('group', {name: legend}))
-        .toBeVisible();
+      await expect(joinPage.voteForm.getByRole('group', { name: legend })).toBeVisible();
     }
 
     // A routine save is announced politely as a status, not as an alert.
     await joinPage.setAllVotes('Yes');
-    await expect(page.getByRole('status')
-      .filter({hasText: 'Votes saved'}))
-      .toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('phone, German: dates read like the head, Set all fits one line, tooltips stay on screen, a compact summary', async ({page}) => {
-    await page.setViewportSize({width: 390, height: 844});
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-15T20:00', '2027-01-21T20:00']);
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+  test('phone, German: dates read like the head, Set all fits one line, tooltips stay on screen, a compact summary', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-15T20:00',
+      '2027-01-21T20:00',
+    ]);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.switchLanguage('de-CH');
-    await page.getByLabel('Oder gib deinen Namen ein')
-      .fill('Dora');
-    await page.getByRole('button', {name: 'Weiter'})
-      .click();
-    const voteForm = page.getByRole('form', {name: 'Über vorgeschlagene Termine abstimmen'});
-    await expect(voteForm)
-      .toBeVisible();
+    await page.getByLabel('Oder gib deinen Namen ein').fill('Dora');
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    const voteForm = page.getByRole('form', { name: 'Über vorgeschlagene Termine abstimmen' });
+    await expect(voteForm).toBeVisible();
 
     // One date format: each date's group and summary row read like the head's original date.
-    await expect(page.getByText('Do 14. Januar 2027', {exact: true}))
-      .toBeVisible();
-    await expect(voteForm.getByRole('group', {name: 'Do 14. Januar 20:00 2027'}))
-      .toBeVisible();
-    const summary = page.getByRole('table', {name: 'Abstimmungsübersicht'});
-    await expect(summary.getByRole('row', {name: /Do 14\. Januar 20:00 2027/}))
-      .toBeVisible();
+    await expect(page.getByText('Do 14. Januar 2027', { exact: true })).toBeVisible();
+    await expect(voteForm.getByRole('group', { name: 'Do 14. Januar 20:00 2027' })).toBeVisible();
+    const summary = page.getByRole('table', { name: 'Abstimmungsübersicht' });
+    await expect(summary.getByRole('row', { name: /Do 14\. Januar 20:00 2027/ })).toBeVisible();
 
     // The venue shows once for two weeks at the same hall.
-    await expect(voteForm.getByText('(1) Turnhalle orange'))
-      .toHaveCount(1);
+    await expect(voteForm.getByText('(1) Turnhalle orange')).toHaveCount(1);
 
     // The three Set all buttons share one line.
-    const setAll = voteForm.getByRole('group', {name: 'Alle Termine umstellen', exact: true});
-    const tops = await Promise.all(['Alle: Ja', 'Alle: Notfalls', 'Alle: Nein'].map(async (name) =>
-      (await setAll.getByRole('button', {name, exact: true})
-        .boundingBox())?.y));
-    expect(new Set(tops).size)
-      .toBe(1);
+    const setAll = voteForm.getByRole('group', { name: 'Alle Termine umstellen', exact: true });
+    const tops = await Promise.all(
+      ['Alle: Ja', 'Alle: Notfalls', 'Alle: Nein'].map(
+        async (name) => (await setAll.getByRole('button', { name, exact: true }).boundingBox())?.y,
+      ),
+    );
+    expect(new Set(tops).size).toBe(1);
 
     // A choice's tooltip opens fully on screen.
-    const yes = voteForm.getByRole('group', {name: 'Do 14. Januar 20:00 2027'})
-      .getByRole('radio', {name: 'Ja'});
+    const yes = voteForm
+      .getByRole('group', { name: 'Do 14. Januar 20:00 2027' })
+      .getByRole('radio', { name: 'Ja' });
     await yes.focus();
-    const tooltip = page.getByRole('tooltip')
-      .filter({visible: true});
-    await expect(tooltip)
-      .toHaveCSS('opacity', '1');
+    const tooltip = page.getByRole('tooltip').filter({ visible: true });
+    await expect(tooltip).toHaveCSS('opacity', '1');
     const box = await tooltip.boundingBox();
-    expect(box?.x)
-      .toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0))
-      .toBeLessThanOrEqual(390);
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
 
     // The summary stays a real table, one row per date (it stacked to ~850 px).
-    await expect(summary.getByRole('columnheader'))
-      .toHaveText(['Vorgeschlagenes Datum & Uhrzeit', 'Ja', 'Notfalls', 'Nein']);
-    await expect(summary.getByRole('row'))
-      .toHaveCount(4);
-    expect((await summary.boundingBox())?.height)
-      .toBeLessThan(300);
-    await expect(page)
-      .toBeAccessible();
+    await expect(summary.getByRole('columnheader')).toHaveText([
+      'Vorgeschlagenes Datum & Uhrzeit',
+      'Ja',
+      'Notfalls',
+      'Nein',
+    ]);
+    await expect(summary.getByRole('row')).toHaveCount(4);
+    expect((await summary.boundingBox())?.height).toBeLessThan(300);
+    await expect(page).toBeAccessible();
   });
 
-  test('keyboard focus reveals a date choice\'s tooltip', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test("keyboard focus reveals a date choice's tooltip", async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     // beer.css shows .tooltip only on :hover; the vote form revives it on
     // keyboard focus (the .vote-option wrapper uses :focus-within). Beer hides
     // the native radio visually but keeps it focusable, so .focus() works.
     const group = joinPage.voteGroup(0);
-    const tooltip = group.locator('.tooltip')
-      .first();
-    await group.getByRole('radio', {name: 'Yes'})
-      .focus();
-    await expect(tooltip)
-      .toBeVisible();
+    const tooltip = group.locator('.tooltip').first();
+    await group.getByRole('radio', { name: 'Yes' }).focus();
+    await expect(tooltip).toBeVisible();
     // toBeVisible ignores opacity, so assert the beer.css fade-in actually ran
     // (toHaveCSS retries past the transition).
-    await expect(tooltip)
-      .toHaveCSS('opacity', '1');
+    await expect(tooltip).toHaveCSS('opacity', '1');
 
     // Moving focus hides the tooltip again.
     await page.keyboard.press('Tab');
-    await expect(tooltip)
-      .toBeHidden();
+    await expect(tooltip).toBeHidden();
   });
 
-  test('the hovered choice\'s tooltip replaces the focused one\'s, never both at once', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+  test("the hovered choice's tooltip replaces the focused one's, never both at once", async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     const group = joinPage.voteGroup(0);
-    await group.getByRole('radio', {name: 'Yes'})
-      .focus();
-    await expect(group.getByRole('tooltip', {name: 'Yes, I have time'}))
-      .toHaveCSS('opacity', '1');
-    await group.getByText('No', {exact: true})
-      .hover();
-    await expect(group.getByRole('tooltip', {name: 'I don\'t have time'}))
-      .toHaveCSS('opacity', '1');
-    await expect(group.getByRole('tooltip', {name: 'Yes, I have time'}))
-      .toBeHidden();
+    await group.getByRole('radio', { name: 'Yes' }).focus();
+    await expect(group.getByRole('tooltip', { name: 'Yes, I have time' })).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await group.getByText('No', { exact: true }).hover();
+    await expect(group.getByRole('tooltip', { name: "I don't have time" })).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await expect(group.getByRole('tooltip', { name: 'Yes, I have time' })).toBeHidden();
   });
 
-  test('remembers the player on return visits via localStorage', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('remembers the player on return visits via localStorage', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Bob');
 
     // Revisiting the plain join link auto-redirects to the vote step for the stored player.
     await page.goto(session.homeHref);
     await page.waitForURL(/\/vote\?playerId=.+/);
-    await expect(joinPage.voteHeading)
-      .toBeVisible();
+    await expect(joinPage.voteHeading).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('lets a participant switch to vote as someone else', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('lets a participant switch to vote as someone else', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
     await joinPage.castVote(0, 'Yes');
 
     // Switching drops the device identity and lands on the register step —
     // not a bounce back to Alice's vote page.
     await joinPage.switchPlayerLink.click();
-    await expect(joinPage.playerNameInput)
-      .toBeVisible();
+    await expect(joinPage.playerNameInput).toBeVisible();
 
     // A second player registers from the same device and votes differently.
     await joinPage.join('Bob');
     await joinPage.castVote(0, 'IfNecessary');
 
     // Both participants' votes count in the shared tally.
-    const tally = joinPage.voteSummaryTable()
-      .getByRole('rowgroup')
-      .last()
-      .getByRole('row')
-      .first();
-    await expect(tally.getByRole('cell')
-      .nth(1))
-      .toHaveText('1'); // Alice's yes
-    await expect(tally.getByRole('cell')
-      .nth(2))
-      .toHaveText('1'); // Bob's if necessary
+    const tally = joinPage.voteSummaryTable().getByRole('rowgroup').last().getByRole('row').first();
+    await expect(tally.getByRole('cell').nth(1)).toHaveText('1'); // Alice's yes
+    await expect(tally.getByRole('cell').nth(2)).toHaveText('1'); // Bob's if necessary
 
     // After the vote save the switch control is still offered below the region.
-    await expect(joinPage.switchPlayerLink)
-      .toBeVisible();
+    await expect(joinPage.switchPlayerLink).toBeVisible();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('offers no switch control once the session is confirmed', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('offers no switch control once the session is confirmed', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -423,100 +372,80 @@ test.describe('Join and Voting', () => {
     await editPage.goto(session.editUrl);
     await editPage.confirmDate(0);
     // The confirm posts via HTMX; wait until the server has actually locked it.
-    await expect(editPage.status)
-      .toContainText('Confirmed');
+    await expect(editPage.status).toContainText('Confirmed');
 
     // The plain join link renders the confirmed view — no register step, no vote.
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
-    await expect(joinPage.confirmedInfo)
-      .toBeVisible();
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await expect(joinPage.confirmedInfo).toBeVisible();
 
-    await expect(joinPage.switchPlayerLink)
-      .toHaveCount(0);
+    await expect(joinPage.switchPlayerLink).toHaveCount(0);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('shows a message when no dates are proposed yet', async ({page}) => {
+  test('shows a message when no dates are proposed yet', async ({ page }) => {
     // The join link exists only once a date did; deleting it leaves none.
-    const {session, editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const { session, editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await editPage.deleteProposedDate(0);
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(0);
+    await expect(editPage.proposedDateRows).toHaveCount(0);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Carol');
 
-    await expect(joinPage.noDatesMessage)
-      .toBeVisible();
-    await expect(joinPage.setAllControls)
-      .toHaveCount(0);
+    await expect(joinPage.noDatesMessage).toBeVisible();
+    await expect(joinPage.setAllControls).toHaveCount(0);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('rejects an invalid invitation token', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('rejects an invalid invitation token', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home?token=WRONG`);
-    expect(response?.status())
-      .toBe(403);
-    await expect(page.getByRole('heading', {name: 'Error', level: 1}))
-      .toBeVisible();
-    await expect(page.getByRole('alert'))
-      .toContainText('Invalid or missing invitation token');
+    expect(response?.status()).toBe(403);
+    await expect(page.getByRole('heading', { name: 'Error', level: 1 })).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Invalid or missing invitation token');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('rejects an invalid team parameter', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('rejects an invalid team parameter', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/spectator?token=${session.homeToken}`);
-    expect(response?.status())
-      .toBe(400);
-    await expect(page.getByRole('alert'))
-      .toContainText('Invalid team');
+    expect(response?.status()).toBe(400);
+    await expect(page.getByRole('alert')).toContainText('Invalid team');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('rejects the other team\'s password on the home path', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test("rejects the other team's password on the home path", async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home?token=${session.awayToken}`);
-    expect(response?.status())
-      .toBe(403);
-    await expect(page.getByRole('alert'))
-      .toContainText('This link is for the other team');
+    expect(response?.status()).toBe(403);
+    await expect(page.getByRole('alert')).toContainText('This link is for the other team');
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('an away player joins and votes with the away password', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('an away player joins and votes with the away password', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.awayHref);
+    const joinPage = await new JoinPage(page).goto(session.awayHref);
     await joinPage.join('AwayPlayer');
     await joinPage.castVote(0, 'Yes');
 
-    await expect(joinPage.voteRadio('Yes'))
-      .toBeChecked();
+    await expect(joinPage.voteRadio('Yes')).toBeChecked();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('both teams see only the votable dates', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
+  test('both teams see only the votable dates', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-21T18:30',
+    ]);
 
     // Close the second date: it disappears from every poll, home and away alike.
     const editPage = new EditPage(page);
@@ -528,25 +457,22 @@ test.describe('Join and Voting', () => {
     await awayJoinPage.goto(session.awayHref);
     await awayJoinPage.join('AwayPlayer');
     // One votable date = exactly one radio trio (Yes / if necessary / No).
-    await expect(awayJoinPage.voteForm.getByRole('radio'))
-      .toHaveCount(3);
+    await expect(awayJoinPage.voteForm.getByRole('radio')).toHaveCount(3);
 
     // Join as home team — the closed date is hidden from them too
     const homeJoinPage = new JoinPage(page);
     await homeJoinPage.goto(session.homeHref);
     await homeJoinPage.join('HomePlayer');
-    await expect(homeJoinPage.voteForm.getByRole('radio'))
-      .toHaveCount(3);
+    await expect(homeJoinPage.voteForm.getByRole('radio')).toHaveCount(3);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   // ponytail: EditPage.createSession() navigates to the scrape wizard first, so
   // if page was on the editUrl it will navigate away. Call goto() on editPage
   // before asserting.
-  test('vote tally shows only own-team votes', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('vote tally shows only own-team votes', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -564,131 +490,94 @@ test.describe('Join and Voting', () => {
 
     let tallyTable = awayJoinPage.voteSummaryTable();
     // The visually-hidden caption keeps the table's accessible name.
-    await expect(tallyTable)
-      .toBeVisible();
-    await expect(awayJoinPage.voteSummarySection()
-      .getByRole('table', {name: 'Vote summary'}))
-      .toBeVisible();
-    await expect(tallyTable.getByRole('rowgroup')
-      .last()
-      .getByRole('row')
-      .first()
-      .getByRole('cell')
-      .nth(1))
-      .toHaveText('0'); // yes = 0 (no away-team votes yet)
+    await expect(tallyTable).toBeVisible();
+    await expect(
+      awayJoinPage.voteSummarySection().getByRole('table', { name: 'Vote summary' }),
+    ).toBeVisible();
+    await expect(
+      tallyTable.getByRole('rowgroup').last().getByRole('row').first().getByRole('cell').nth(1),
+    ).toHaveText('0'); // yes = 0 (no away-team votes yet)
 
     // Cast away team vote
     await awayJoinPage.castVote(0, 'No');
 
     // Now away team tally should show 1 No (0 Yes, 0 if necessary)
     tallyTable = awayJoinPage.voteSummaryTable();
-    await expect(tallyTable.getByRole('rowgroup')
-      .last()
-      .getByRole('row')
-      .first()
-      .getByRole('cell')
-      .nth(1))
-      .toHaveText('0'); // yes
-    await expect(tallyTable.getByRole('rowgroup')
-      .last()
-      .getByRole('row')
-      .first()
-      .getByRole('cell')
-      .nth(2))
-      .toHaveText('0'); // if necessary
-    await expect(tallyTable.getByRole('rowgroup')
-      .last()
-      .getByRole('row')
-      .first()
-      .getByRole('cell')
-      .nth(3))
-      .toHaveText('1'); // no
+    await expect(
+      tallyTable.getByRole('rowgroup').last().getByRole('row').first().getByRole('cell').nth(1),
+    ).toHaveText('0'); // yes
+    await expect(
+      tallyTable.getByRole('rowgroup').last().getByRole('row').first().getByRole('cell').nth(2),
+    ).toHaveText('0'); // if necessary
+    await expect(
+      tallyTable.getByRole('rowgroup').last().getByRole('row').first().getByRole('cell').nth(3),
+    ).toHaveText('1'); // no
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('join and vote steps name the match and are accessible', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('join and vote steps name the match and are accessible', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     // The invitation says which match it is about (h1 and tab title), and that
     // it is about postponing it: the original date and the status beneath.
-    await expect(joinPage.heading)
-      .toHaveText(MATCHUP);
-    await expect(page)
-      .toHaveTitle(MATCHUP);
-    await expect(page.getByText(ORIGINAL_DATE))
-      .toBeVisible();
-    await expect(page.getByText('Status: Voting', {exact: true}))
-      .toBeVisible();
+    await expect(joinPage.heading).toHaveText(MATCHUP);
+    await expect(page).toHaveTitle(MATCHUP);
+    await expect(page.getByText(ORIGINAL_DATE)).toBeVisible();
+    await expect(page.getByText('Status: Voting', { exact: true })).toBeVisible();
     // One page title: the h1 is the only heading.
-    await expect(page.getByRole('heading'))
-      .toHaveCount(1);
+    await expect(page.getByRole('heading')).toHaveCount(1);
     // One left edge: Continue starts where its form's field does.
-    const fieldBox = await joinPage.playerNameInput.locator('..')
-      .boundingBox();
+    const fieldBox = await joinPage.playerNameInput.locator('..').boundingBox();
     const buttonBox = await joinPage.continueButton.boundingBox();
-    expect(buttonBox?.x)
-      .toBeCloseTo(fieldBox?.x ?? Number.NaN, 0);
-    await expect(page)
-      .toBeAccessible();
+    expect(buttonBox?.x).toBeCloseTo(fieldBox?.x ?? Number.NaN, 0);
+    await expect(page).toBeAccessible();
     await waitForIdle(page);
-    await expect(page)
-      .toHaveScreenshot('join.png', {fullPage: true});
+    await expect(page).toHaveScreenshot('join.png', { fullPage: true });
 
     // The vote step keeps the same head: the match, the original date and the status.
     await joinPage.join('Dora');
-    await expect(joinPage.heading)
-      .toHaveText(MATCHUP);
-    await expect(page.getByRole('heading', {level: 1}))
-      .toHaveCount(1);
-    await expect(page)
-      .toHaveTitle(MATCHUP);
-    await expect(page.getByText(ORIGINAL_DATE))
-      .toBeVisible();
-    await expect(page.getByText('Status: Voting', {exact: true}))
-      .toBeVisible();
-    await expect(page)
-      .toBeAccessible();
+    await expect(joinPage.heading).toHaveText(MATCHUP);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page).toHaveTitle(MATCHUP);
+    await expect(page.getByText(ORIGINAL_DATE)).toBeVisible();
+    await expect(page.getByText('Status: Voting', { exact: true })).toBeVisible();
+    await expect(page).toBeAccessible();
   });
 
-  test('shows the pre-proposal empty state to either team when no dates are votable', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('shows the pre-proposal empty state to either team when no dates are votable', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Close the only date; both teams land on the pre-proposal empty state.
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
     await editPage.toggleVotable(0);
 
-    const awayJoinPage = await new JoinPage(page)
-      .goto(session.awayHref);
+    const awayJoinPage = await new JoinPage(page).goto(session.awayHref);
     await awayJoinPage.join('Charlie');
 
-    await expect(awayJoinPage.noDatesMessage)
-      .toBeVisible();
-    await expect(awayJoinPage.voteSummarySection())
-      .toHaveCount(0);
+    await expect(awayJoinPage.noDatesMessage).toBeVisible();
+    await expect(awayJoinPage.voteSummarySection()).toHaveCount(0);
 
-    const homeJoinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const homeJoinPage = await new JoinPage(page).goto(session.homeHref);
     await homeJoinPage.join('Dora');
 
-    await expect(homeJoinPage.noDatesMessage)
-      .toBeVisible();
-    await expect(homeJoinPage.voteSummarySection())
-      .toHaveCount(0);
+    await expect(homeJoinPage.noDatesMessage).toBeVisible();
+    await expect(homeJoinPage.voteSummarySection()).toHaveCount(0);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
-  test('full happy path: propose, both teams vote, confirm, confirmed-info view', async ({page}) => {
+  test('full happy path: propose, both teams vote, confirm, confirmed-info view', async ({
+    page,
+  }) => {
     // Scrape + four joins/votes + two navigations + three a11y scans: tripled
     // to survive full-suite parallel contention.
     test.slow();
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // Home team: two players join and vote.
     const homeJoinPage = new JoinPage(page);
@@ -698,12 +587,9 @@ test.describe('Join and Voting', () => {
 
     // Second same-team voter: the first join set localStorage, which auto-redirects
     // the join page; clear the stored identity so Bob reaches the register form.
-    await page.evaluate(
-      (sid) => {
-        localStorage.removeItem(`postpony-player-${sid}-home`);
-      },
-      session.id,
-    );
+    await page.evaluate((sid) => {
+      localStorage.removeItem(`postpony-player-${sid}-home`);
+    }, session.id);
     await homeJoinPage.goto(session.homeHref);
     await homeJoinPage.join('Bob');
     await homeJoinPage.castVote(0, 'Yes');
@@ -713,10 +599,8 @@ test.describe('Join and Voting', () => {
     // vote, so the single proposed date reads 2/5 voted.
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
-    await expect(editPage.voteDotCount(0))
-      .toHaveText('2/5 voted');
-    await expect(editPage.ownTeamVotesSummary(0))
-      .toContainText('2 yes, 0 if necessary, 0 no');
+    await expect(editPage.voteDotCount(0)).toHaveText('2/5 voted');
+    await expect(editPage.ownTeamVotesSummary(0)).toContainText('2 yes, 0 if necessary, 0 no');
 
     // The proposed date is votable by both teams out of the box; have the
     // opponent vote on it.
@@ -734,49 +618,39 @@ test.describe('Join and Voting', () => {
     // Confirm the date.
     await editPage.goto(session.editUrl);
     await editPage.confirmDate(0);
-    await expect(editPage.status)
-      .toContainText('Confirmed');
+    await expect(editPage.status).toContainText('Confirmed');
 
     // Both team-facing routes now render the pure-info confirmed view.
     const confirmedPage = new JoinPage(page);
     await confirmedPage.goto(session.homeHref);
-    await expect(confirmedPage.confirmedInfo)
-      .toBeVisible();
+    await expect(confirmedPage.confirmedInfo).toBeVisible();
     // The result leads: the confirmed date is the one h1, the match beneath, no chip.
-    await expect(confirmedPage.heading)
-      .toHaveText(/^Th January 14 8:00\sPM 2027$/);
-    await expect(page.getByRole('heading'))
-      .toHaveCount(1);
-    await expect(page.getByText(MATCHUP, {exact: true}))
-      .toBeVisible();
-    await expect(page.getByText(/^Originally Th January 14 /))
-      .toBeVisible();
-    await expect(page.getByText(/^Status:/))
-      .toHaveCount(0);
-    await expect(page)
-      .toHaveTitle(MATCHUP);
+    await expect(confirmedPage.heading).toHaveText(/^Th January 14 8:00\sPM 2027$/);
+    await expect(page.getByRole('heading')).toHaveCount(1);
+    await expect(page.getByText(MATCHUP, { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Originally Th January 14 /)).toBeVisible();
+    await expect(page.getByText(/^Status:/)).toHaveCount(0);
+    await expect(page).toHaveTitle(MATCHUP);
     // Calendar export is the view's one filled button.
-    expect(await filledButtonNames(page))
-      .toEqual([expect.stringContaining('Export as calendar (.ics)')]);
-    await expect(page.getByRole('button', {name: 'Continue'}))
-      .toHaveCount(0);
+    expect(await filledButtonNames(page)).toEqual([
+      expect.stringContaining('Export as calendar (.ics)'),
+    ]);
+    await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
 
     const awayPlayerId = await confirmedPage.storedPlayerId(session.id, 'away');
-    await page.goto(`/join/${session.id}/away/vote?playerId=${awayPlayerId}&token=${session.awayToken}`);
-    await expect(confirmedPage.confirmedInfo)
-      .toBeVisible();
-    await expect(confirmedPage.voteForm)
-      .toHaveCount(0);
+    await page.goto(
+      `/join/${session.id}/away/vote?playerId=${awayPlayerId}&token=${session.awayToken}`,
+    );
+    await expect(confirmedPage.confirmedInfo).toBeVisible();
+    await expect(confirmedPage.voteForm).toHaveCount(0);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('blocks registration after confirm: join link renders the confirmed view, no register form', async ({
-                                                                                                             page,
-
-                                                                                                           }) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -789,88 +663,68 @@ test.describe('Join and Voting', () => {
 
     await editPage.goto(session.editUrl);
     await editPage.confirmDate(0);
-    await expect(editPage.status)
-      .toContainText('Confirmed');
+    await expect(editPage.status).toContainText('Confirmed');
 
     const confirmedPage = new JoinPage(page);
     await confirmedPage.goto(session.awayHref);
 
-    await expect(confirmedPage.confirmedInfo)
-      .toBeVisible();
-    await expect(page.getByRole('button', {name: 'Continue'}))
-      .toHaveCount(0);
-    await expect(page.getByLabel('Or enter your name'))
-      .toHaveCount(0);
+    await expect(confirmedPage.confirmedInfo).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
+    await expect(page.getByLabel('Or enter your name')).toHaveCount(0);
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 });
 
 test.describe('Click-to-vote from the calendar export', () => {
-  test('happy path: an IfNecessary link in the personalized .ics casts the vote', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('happy path: an IfNecessary link in the personalized .ics casts the vote', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
-    await expect(joinPage.voteHeading)
-      .toBeVisible();
+    await expect(joinPage.voteHeading).toBeVisible();
 
     const playerId = await joinPage.storedPlayerId(session.id, 'home');
 
     // The poll's export link is the personalized download.
     const href = (await joinPage.exportCalendarLink.getAttribute('href')) ?? '';
-    expect(new URL(href).searchParams.get('playerId'))
-      .toBe(playerId);
+    expect(new URL(href).searchParams.get('playerId')).toBe(playerId);
 
     // A real browser download so the Content-Disposition filename is exercised.
     const downloadPromise = page.waitForEvent('download');
     await joinPage.exportCalendarLink.click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename())
-      .toMatch(/\.ics$/);
+    expect(download.suggestedFilename()).toMatch(/\.ics$/);
 
     const response = await page.request.get(href);
-    expect(response.status())
-      .toBe(200);
-    expect(response.headers()['content-type'])
-      .toContain('text/calendar');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/calendar');
     const disposition = response.headers()['content-disposition'] ?? '';
-    expect(disposition)
-      .toMatch(/^attachment; filename=".+\.ics"$/);
+    expect(disposition).toMatch(/^attachment; filename=".+\.ics"$/);
 
     const body = await response.text();
     const link = extractVoteLink(body, 'IfNecessary');
-    expect(link)
-      .toContain(`token=${session.homeToken}`);
-    expect(link)
-      .toContain(`playerId=${playerId}`);
+    expect(link).toContain(`token=${session.homeToken}`);
+    expect(link).toContain(`playerId=${playerId}`);
 
     // Clicking the embedded link casts that Participant's vote in one step.
     await page.goto(link);
-    await expect(joinPage.voteHeading)
-      .toBeVisible();
-    await expect(page.getByText('Votes saved'))
-      .toBeVisible();
-    await expect(joinPage.voteRadio('IfNecessary'))
-      .toBeChecked();
-    await expect(joinPage.voteRadio('Yes'))
-      .not
-      .toBeChecked();
+    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(page.getByText('Votes saved')).toBeVisible();
+    await expect(joinPage.voteRadio('IfNecessary')).toBeChecked();
+    await expect(joinPage.voteRadio('Yes')).not.toBeChecked();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 
   test('error path: a link without playerId routes through who-are-you and still lands the vote', async ({
-                                                                                                           page,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
-                                                                                                         }) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
-
-    const joinPage = await new JoinPage(page)
-      .goto(session.homeHref);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
     // Fetching the export without a Player identity yields an unpersonalized file.
@@ -879,86 +733,64 @@ test.describe('Click-to-vote from the calendar export', () => {
     unpersonalizedUrl.searchParams.delete('playerId');
 
     const response = await page.request.get(unpersonalizedUrl.toString());
-    expect(response.status())
-      .toBe(200);
+    expect(response.status()).toBe(200);
     const yesLink = extractVoteLink(await response.text(), 'Yes');
-    expect(yesLink)
-      .not
-      .toContain('playerId=');
+    expect(yesLink).not.toContain('playerId=');
 
     // A browser without a stored identity on this team has to identify first.
-    await page.evaluate(
-      (sid) => {
-        localStorage.removeItem(`postpony-player-${sid}-home`);
-      },
-      session.id,
-    );
+    await page.evaluate((sid) => {
+      localStorage.removeItem(`postpony-player-${sid}-home`);
+    }, session.id);
     await page.goto(yesLink);
 
     // The pending choice survives: the register step renders, not the poll.
-    await expect(joinPage.playerNameInput)
-      .toBeVisible();
-    await expect(joinPage.voteHeading)
-      .toHaveCount(0);
+    await expect(joinPage.playerNameInput).toBeVisible();
+    await expect(joinPage.voteHeading).toHaveCount(0);
 
     // After registering, the vote lands without re-selecting the choice.
     await joinPage.join('Bob');
-    await expect(joinPage.voteHeading)
-      .toBeVisible();
-    await expect(page.getByText('Votes saved'))
-      .toBeVisible();
-    await expect(joinPage.voteRadio('Yes'))
-      .toBeChecked();
-    await expect(joinPage.voteRadio('No'))
-      .not
-      .toBeChecked();
+    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(page.getByText('Votes saved')).toBeVisible();
+    await expect(joinPage.voteRadio('Yes')).toBeChecked();
+    await expect(joinPage.voteRadio('No')).not.toBeChecked();
 
-    await expect(page)
-      .toBeAccessible();
+    await expect(page).toBeAccessible();
   });
 });
 
 test.describe('Scriptless vote submission', () => {
   test('happy path: a no-JS participant registers, saves a vote, and it persists', async ({
-                                                                                            newContext,
-                                                                                            page,
-                                                                                          }) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00']);
+    newContext,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-11T20:00']);
 
-    const context = await newContext({javaScriptEnabled: false});
+    const context = await newContext({ javaScriptEnabled: false });
     const noJsPage = await context.newPage();
     const joinPage = new JoinPage(noJsPage);
 
     // Registration is a plain form POST, so it works without the runtime.
     await joinPage.goto(session.homeHref);
     await joinPage.identify('Joy');
-    await expect(joinPage.voteHeading)
-      .toBeVisible();
+    await expect(joinPage.voteHeading).toBeVisible();
 
     // Toggle the first date's choice by label, then submit the raw form.
-    await joinPage.voteGroup(0)
-      .getByText('Yes', {exact: true})
-      .click();
-    await joinPage.voteForm.getByRole('button', {name: 'Save votes'})
-      .click();
-    await expect(noJsPage.getByRole('status')
-      .filter({hasText: 'Votes saved'}))
-      .toBeVisible();
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await joinPage.voteForm.getByRole('button', { name: 'Save votes' }).click();
+    await expect(noJsPage.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
 
     // The choice is stored: still checked after a plain reload.
     await noJsPage.reload();
-    await expect(joinPage.voteGroup(0)
-      .getByRole('radio', {name: 'Yes'}))
-      .toBeChecked();
+    await expect(joinPage.voteGroup(0).getByRole('radio', { name: 'Yes' })).toBeChecked();
   });
 
   test('likely error path: submitting as an unknown player routes back to identify', async ({
-                                                                                              newContext,
-                                                                                              page,
-                                                                                            }) => {
-    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00']);
+    newContext,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-11T20:00']);
 
-    const context = await newContext({javaScriptEnabled: false});
+    const context = await newContext({ javaScriptEnabled: false });
     const noJsPage = await context.newPage();
     const joinPage = new JoinPage(noJsPage);
     await joinPage.goto(session.homeHref);
@@ -970,16 +802,19 @@ test.describe('Scriptless vote submission', () => {
     voteUrl.searchParams.set('playerId', 'no-such-player');
     await noJsPage.goto(voteUrl.toString());
 
-    await expect(joinPage.playerNameInput)
-      .toBeVisible();
-    await expect(joinPage.voteHeading)
-      .toHaveCount(0);
+    await expect(joinPage.playerNameInput).toBeVisible();
+    await expect(joinPage.voteHeading).toHaveCount(0);
   });
 });
 
 // Ticket 35: each vote option's tooltip opens next to its own option, stays on
 // screen, and leaves its date (the card's legend) readable.
-interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -987,103 +822,113 @@ function overlaps(a: Box, b: Box): boolean {
 
 const TOOLTIP_TEXTS = {
   'de-CH': {
-    date: 'Do 14. Januar 20:00 2027', next: 'Fr 15. Januar 20:00 2027', setAll: 'Alle Termine umstellen', all: 'Alle',
-    name: 'Oder gib deinen Namen ein', go: 'Weiter',
-    options: [['Ja', 'Ja, ich habe Zeit'], ['Notfalls', 'Falls sonst niemand kann'], ['Nein', 'Ich habe keine Zeit']],
+    date: 'Do 14. Januar 20:00 2027',
+    next: 'Fr 15. Januar 20:00 2027',
+    setAll: 'Alle Termine umstellen',
+    all: 'Alle',
+    name: 'Oder gib deinen Namen ein',
+    go: 'Weiter',
+    options: [
+      ['Ja', 'Ja, ich habe Zeit'],
+      ['Notfalls', 'Falls sonst niemand kann'],
+      ['Nein', 'Ich habe keine Zeit'],
+    ],
   },
   'en-US': {
-    date: 'Th January 14 8:00 PM 2027', next: 'Fr January 15 8:00 PM 2027', setAll: 'Set all', all: 'Set all',
-    name: 'Or enter your name', go: 'Continue',
-    options: [['Yes', 'Yes, I have time'], ['If necessary', 'I\'ll make it work if needed'], ['No', 'I don\'t have time']],
+    date: 'Th January 14 8:00 PM 2027',
+    next: 'Fr January 15 8:00 PM 2027',
+    setAll: 'Set all',
+    all: 'Set all',
+    name: 'Or enter your name',
+    go: 'Continue',
+    options: [
+      ['Yes', 'Yes, I have time'],
+      ['If necessary', "I'll make it work if needed"],
+      ['No', "I don't have time"],
+    ],
   },
 } as const;
 
 test.describe('Vote tooltips sit by their option', () => {
   const cases = [
-    {width: 360, locale: 'de-CH'},
-    {width: 360, locale: 'en-US'},
-    {width: 390, locale: 'de-CH'},
-    {width: 390, locale: 'en-US'},
-    {width: 1280, locale: 'de-CH'},
-    {width: 1280, locale: 'en-US'},
+    { width: 360, locale: 'de-CH' },
+    { width: 360, locale: 'en-US' },
+    { width: 390, locale: 'de-CH' },
+    { width: 390, locale: 'en-US' },
+    { width: 1280, locale: 'de-CH' },
+    { width: 1280, locale: 'en-US' },
   ] as const;
 
   for (const c of cases) {
-    test(`${String(c.width)} px, ${c.locale}: a focused option's tooltip opens by it, on screen, clear of its date`, async ({page}) => {
+    test(`${String(c.width)} px, ${c.locale}: a focused option's tooltip opens by it, on screen, clear of its date`, async ({
+      page,
+    }) => {
       const text = TOOLTIP_TEXTS[c.locale];
-      await page.setViewportSize({width: c.width, height: 800});
-      const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-15T20:00']);
-      const joinPage = await new JoinPage(page)
-        .goto(session.homeHref);
+      await page.setViewportSize({ width: c.width, height: 800 });
+      const { session } = await EditPage.createSession(page, [
+        '2027-01-14T20:00',
+        '2027-01-15T20:00',
+      ]);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
       await joinPage.switchLanguage(c.locale);
-      await page.getByLabel(text.name)
-        .fill('Dora');
-      await page.getByRole('button', {name: text.go})
-        .click();
-      const card = page.getByRole('group', {name: text.date});
-      const date = card.getByText(text.date, {exact: true});
-      await expect(date)
-        .toBeVisible();
-      const nextBox = await page.getByRole('group', {name: text.next})
-        .getByText(text.next, {exact: true})
+      await page.getByLabel(text.name).fill('Dora');
+      await page.getByRole('button', { name: text.go }).click();
+      const card = page.getByRole('group', { name: text.date });
+      const date = card.getByText(text.date, { exact: true });
+      await expect(date).toBeVisible();
+      const nextBox = await page
+        .getByRole('group', { name: text.next })
+        .getByText(text.next, { exact: true })
         .boundingBox();
-      const setAll = page.getByRole('group', {name: text.setAll, exact: true});
-      const setAllBox = await setAll.getByText(text.setAll, {exact: true})
-        .boundingBox();
+      const setAll = page.getByRole('group', { name: text.setAll, exact: true });
+      const setAllBox = await setAll.getByText(text.setAll, { exact: true }).boundingBox();
       if (!nextBox || !setAllBox) {
         throw new Error('no box for the next date or the Set-all label');
       }
 
       for (const [option, tipText] of text.options) {
-        const radio = card.getByRole('radio', {name: option, exact: true});
+        const radio = card.getByRole('radio', { name: option, exact: true });
         // Keyboard and screen-reader users get the tooltip text too.
-        await expect(radio)
-          .toHaveAccessibleDescription(tipText);
+        await expect(radio).toHaveAccessibleDescription(tipText);
         await radio.focus();
-        const tooltip = card.getByRole('tooltip', {name: tipText});
-        await expect(tooltip)
-          .toHaveCSS('opacity', '1');
+        const tooltip = card.getByRole('tooltip', { name: tipText });
+        await expect(tooltip).toHaveCSS('opacity', '1');
         const tip = await tooltip.boundingBox();
-        const label = await card.getByText(option, {exact: true})
-          .boundingBox();
+        const label = await card.getByText(option, { exact: true }).boundingBox();
         const dateBox = await date.boundingBox();
         if (!tip || !label || !dateBox) {
           throw new Error(`no box for ${option}`);
         }
-        expect(tip.x, `${option} tooltip starts on screen`)
-          .toBeGreaterThanOrEqual(0);
-        expect(tip.x + tip.width, `${option} tooltip ends on screen`)
-          .toBeLessThanOrEqual(c.width);
-        expect(tip.x < label.x + label.width && label.x < tip.x + tip.width, `${option} tooltip opens by its option`)
-          .toBe(true);
-        expect(overlaps(tip, dateBox), `${option} tooltip covers its date`)
-          .toBe(false);
-        expect(overlaps(tip, label), `${option} tooltip covers its option`)
-          .toBe(false);
-        expect(overlaps(tip, nextBox), `${option} tooltip covers the next date`)
-          .toBe(false);
+        expect(tip.x, `${option} tooltip starts on screen`).toBeGreaterThanOrEqual(0);
+        expect(tip.x + tip.width, `${option} tooltip ends on screen`).toBeLessThanOrEqual(c.width);
+        expect(
+          tip.x < label.x + label.width && label.x < tip.x + tip.width,
+          `${option} tooltip opens by its option`,
+        ).toBe(true);
+        expect(overlaps(tip, dateBox), `${option} tooltip covers its date`).toBe(false);
+        expect(overlaps(tip, label), `${option} tooltip covers its option`).toBe(false);
+        expect(overlaps(tip, nextBox), `${option} tooltip covers the next date`).toBe(false);
 
         // The Set-all button's tooltip: on screen and clear of its label.
-        const button = setAll.getByRole('button', {name: `${text.all}: ${option}`, exact: true});
-        await expect(button)
-          .toHaveAccessibleDescription(tipText);
+        const button = setAll.getByRole('button', { name: `${text.all}: ${option}`, exact: true });
+        await expect(button).toHaveAccessibleDescription(tipText);
         await button.focus();
-        const allTooltip = setAll.getByRole('tooltip', {name: tipText});
-        await expect(allTooltip)
-          .toHaveCSS('opacity', '1');
+        const allTooltip = setAll.getByRole('tooltip', { name: tipText });
+        await expect(allTooltip).toHaveCSS('opacity', '1');
         const allTip = await allTooltip.boundingBox();
         if (!allTip) {
           throw new Error(`no box for set-all ${option}`);
         }
-        expect(allTip.x, `set-all ${option} tooltip starts on screen`)
-          .toBeGreaterThanOrEqual(0);
-        expect(allTip.x + allTip.width, `set-all ${option} tooltip ends on screen`)
-          .toBeLessThanOrEqual(c.width);
-        expect(overlaps(allTip, setAllBox), `set-all ${option} tooltip covers its label`)
-          .toBe(false);
+        expect(allTip.x, `set-all ${option} tooltip starts on screen`).toBeGreaterThanOrEqual(0);
+        expect(
+          allTip.x + allTip.width,
+          `set-all ${option} tooltip ends on screen`,
+        ).toBeLessThanOrEqual(c.width);
+        expect(overlaps(allTip, setAllBox), `set-all ${option} tooltip covers its label`).toBe(
+          false,
+        );
       }
-      await expect(page)
-        .toBeAccessible();
+      await expect(page).toBeAccessible();
     });
   }
 });
@@ -1091,42 +936,40 @@ test.describe('Vote tooltips sit by their option', () => {
 // Ticket 39: Escape dismisses a visible tooltip without moving focus (WCAG 1.4.13).
 test.describe('Escape hides a vote tooltip', () => {
   for (const width of [390, 1280]) {
-    test(`${String(width)} px: Escape hides a date card's and the Set-all bar's tooltip, focus stays, coming back shows it`, async ({page}) => {
-      await page.setViewportSize({width, height: 800});
-      const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-15T20:00']);
-      const joinPage = await new JoinPage(page)
-        .goto(session.homeHref);
+    test(`${String(width)} px: Escape hides a date card's and the Set-all bar's tooltip, focus stays, coming back shows it`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const { session } = await EditPage.createSession(page, [
+        '2027-01-14T20:00',
+        '2027-01-15T20:00',
+      ]);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
       await joinPage.join('Alice');
 
       const card = joinPage.voteGroup(0);
-      const setAll = page.getByRole('group', {name: 'Set all', exact: true});
+      const setAll = page.getByRole('group', { name: 'Set all', exact: true });
       const controls = [
         {
-          control: card.getByRole('radio', {name: 'If necessary', exact: true}),
-          tooltip: card.getByRole('tooltip', {name: 'I\'ll make it work if needed'}),
+          control: card.getByRole('radio', { name: 'If necessary', exact: true }),
+          tooltip: card.getByRole('tooltip', { name: "I'll make it work if needed" }),
         },
         {
-          control: setAll.getByRole('button', {name: 'Set all: No', exact: true}),
-          tooltip: setAll.getByRole('tooltip', {name: 'I don\'t have time'}),
+          control: setAll.getByRole('button', { name: 'Set all: No', exact: true }),
+          tooltip: setAll.getByRole('tooltip', { name: "I don't have time" }),
         },
       ];
-      for (const {control, tooltip} of controls) {
+      for (const { control, tooltip } of controls) {
         await control.focus();
-        await expect(tooltip)
-          .toHaveCSS('opacity', '1');
+        await expect(tooltip).toHaveCSS('opacity', '1');
 
         await page.keyboard.press('Escape');
-        await expect(tooltip)
-          .toBeHidden();
-        await expect(control)
-          .toBeFocused();
+        await expect(tooltip).toBeHidden();
+        await expect(control).toBeFocused();
 
-        await joinPage.voteGroup(1)
-          .getByRole('radio', {name: 'Yes', exact: true})
-          .focus();
+        await joinPage.voteGroup(1).getByRole('radio', { name: 'Yes', exact: true }).focus();
         await control.focus();
-        await expect(tooltip)
-          .toHaveCSS('opacity', '1');
+        await expect(tooltip).toHaveCSS('opacity', '1');
       }
 
       // Saving re-renders the vote form and refocuses the button: still dismissed.
@@ -1138,17 +981,14 @@ test.describe('Escape hides a vote tooltip', () => {
       const saved = joinPage.waitForVoteSave();
       await page.keyboard.press('Enter');
       await saved;
-      await expect(setAllNo.control)
-        .toBeFocused();
+      await expect(setAllNo.control).toBeFocused();
       // The refocused tooltip starts its fade-in a frame later: let two frames
       // pass, or toBeHidden passes on the pre-transition style.
       await page.evaluate(async () => {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       });
-      await expect(setAllNo.tooltip)
-        .toBeHidden();
-      await expect(page)
-        .toBeAccessible();
+      await expect(setAllNo.tooltip).toBeHidden();
+      await expect(page).toBeAccessible();
     });
   }
 });

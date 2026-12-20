@@ -16,21 +16,18 @@ describe('loadDotEnv', () => {
 
   afterEach(() => {
     process.chdir(cwd);
-    rmSync(dir, {recursive: true, force: true});
+    rmSync(dir, { recursive: true, force: true });
     delete process.env['POSTPONY_TEST_LOAD_DOT_ENV'];
   });
 
   it('loads .env values into process.env', async () => {
     writeFileSync(join(dir, '.env'), 'POSTPONY_TEST_LOAD_DOT_ENV=loaded123\n');
     await loadDotEnv();
-    expect(process.env['POSTPONY_TEST_LOAD_DOT_ENV'])
-      .toBe('loaded123');
+    expect(process.env['POSTPONY_TEST_LOAD_DOT_ENV']).toBe('loaded123');
   });
 
   it('is a no-op when no .env exists', async () => {
-    await expect(loadDotEnv())
-      .resolves
-      .toBeUndefined();
+    await expect(loadDotEnv()).resolves.toBeUndefined();
   });
 });
 
@@ -48,77 +45,63 @@ describe('config required-field validation', () => {
 
   it('throws when db-url is missing', async () => {
     vi.stubEnv('APP_DB_URL', '');
-    await expect(freshConfig())
-      .rejects
-      .toThrow('Missing required config: db-url');
+    await expect(freshConfig()).rejects.toThrow('Missing required config: db-url');
   });
 
   it('throws when a non-file db-url carries no auth token', async () => {
     vi.stubEnv('APP_DB_URL', 'libsql://example.turso.io');
     vi.stubEnv('APP_DB_AUTH_TOKEN', '');
-    await expect(freshConfig())
-      .rejects
-      .toThrow('Missing required config: db-auth-token');
+    await expect(freshConfig()).rejects.toThrow('Missing required config: db-auth-token');
   });
 
   it('accepts a tokenless non-file db-url when an auth token is provided', async () => {
     vi.stubEnv('APP_DB_URL', 'libsql://example.turso.io');
     vi.stubEnv('APP_DB_AUTH_TOKEN', 'secret');
-    const {default: config} = await freshConfig();
-    expect(config.get('db-url'))
-      .toBe('libsql://example.turso.io');
+    const { default: config } = await freshConfig();
+    expect(config.get('db-url')).toBe('libsql://example.turso.io');
   });
 
   it('defaults the fixtures dir when use-fixtures is set without one', async () => {
     vi.stubEnv('APP_USE_FIXTURES', 'true');
     vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '');
-    const {default: config} = await freshConfig();
-    expect(config.get('click-tt-fixtures-dir'))
-      .toBe('./src/lib/__fixtures__');
+    const { default: config } = await freshConfig();
+    expect(config.get('click-tt-fixtures-dir')).toBe('./src/lib/__fixtures__');
   });
 
   it('switches use-fixtures on when a fixtures dir is set without the flag', async () => {
     vi.stubEnv('APP_USE_FIXTURES', 'false');
     vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '/tmp/custom-fixtures');
-    const {default: config} = await freshConfig();
-    expect(config.get('use-fixtures'))
-      .toBe(true);
-    expect(config.get('click-tt-fixtures-dir'))
-      .toBe('/tmp/custom-fixtures');
+    const { default: config } = await freshConfig();
+    expect(config.get('use-fixtures')).toBe(true);
+    expect(config.get('click-tt-fixtures-dir')).toBe('/tmp/custom-fixtures');
   });
 
   it('defaults the TLS certificate directory to developer-local settings', async () => {
     vi.stubEnv('APP_TLS_CERT_DIR', undefined);
-    const {default: config} = await freshConfig();
-    expect(config.get('tls-cert-dir'))
-      .toBe('developer-local-settings/conf/certs');
+    const { default: config } = await freshConfig();
+    expect(config.get('tls-cert-dir')).toBe('developer-local-settings/conf/certs');
   });
 
   it('leaves the clock unpinned by default', async () => {
     vi.stubEnv('APP_FIXED_NOW', undefined);
-    const {default: config} = await freshConfig();
-    expect(config.get('fixed-now'))
-      .toBe('');
+    const { default: config } = await freshConfig();
+    expect(config.get('fixed-now')).toBe('');
   });
 
   it('accepts an ISO instant as the pinned clock', async () => {
     vi.stubEnv('APP_FIXED_NOW', '2026-12-20T08:00:00Z');
-    const {default: config} = await freshConfig();
-    expect(config.get('fixed-now'))
-      .toBe('2026-12-20T08:00:00Z');
+    const { default: config } = await freshConfig();
+    expect(config.get('fixed-now')).toBe('2026-12-20T08:00:00Z');
   });
 
   it('refuses a pinned clock that is not an ISO instant', async () => {
     vi.stubEnv('APP_FIXED_NOW', '2026-12-20T08:00:00');
-    await expect(freshConfig())
-      .rejects
-      .toThrow('fixed-now');
+    await expect(freshConfig()).rejects.toThrow('fixed-now');
   });
 
   it('uses the configured absolute TLS certificate directory', async () => {
     vi.stubEnv('APP_TLS_CERT_DIR', '/container/certs');
-    const {default: config} = await freshConfig();
-    expect(config.get('tls-cert-dir'))
-      .toBe('/container/certs');
+    const { default: config } = await freshConfig();
+    expect(config.get('tls-cert-dir')).toBe('/container/certs');
   });
 });

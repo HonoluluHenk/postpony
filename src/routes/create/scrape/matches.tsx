@@ -50,26 +50,49 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
               <th scope="col">{props.t('scrape_match_time')}</th>
               <th scope="col">{props.t('scrape_match_home')}</th>
               <th scope="col">{props.t('scrape_match_guest')}</th>
-              <th scope="col"><span class="visually-hidden">{props.t('scrape_match_note')}</span></th>
-              <th scope="col"><span class="visually-hidden">{props.t('scrape_match_actions')}</span></th>
+              <th scope="col">
+                <span class="visually-hidden">{props.t('scrape_match_note')}</span>
+              </th>
+              <th scope="col">
+                <span class="visually-hidden">{props.t('scrape_match_actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {props.matches.map((m, index) => (
               <tr>
-                <td class="match-picker__date">{weekdayOf(m, props.locale)} {m.date}</td>
-                <td class={m.time === undefined ? 'match-picker__time match-picker__time--unset' : 'match-picker__time'}>
+                <td class="match-picker__date">
+                  {weekdayOf(m, props.locale)} {m.date}
+                </td>
+                <td
+                  class={
+                    m.time === undefined
+                      ? 'match-picker__time match-picker__time--unset'
+                      : 'match-picker__time'
+                  }
+                >
                   {m.time ?? <span class="visually-hidden">{props.t('time_not_set')}</span>}
-                  {m.postponed === true && <> <span class="chip">{props.t('scrape_match_postponed')}</span></>}
+                  {m.postponed === true && (
+                    <>
+                      {' '}
+                      <span class="chip">{props.t('scrape_match_postponed')}</span>
+                    </>
+                  )}
                 </td>
                 <td class="match-picker__home">{m.homeTeam}</td>
                 <td class="match-picker__guest">{m.guestTeam}</td>
                 <td class="match-picker__note">
                   {m.planningWindowEnded && (
                     // Focusable so keyboard users reveal the tooltip too (the vote tooltips' pattern).
-                    <span class="chip match-picker__warning" tabindex={0} aria-describedby={`match-note-${String(index)}`}>
+                    <span
+                      class="chip match-picker__warning"
+                      tabindex={0}
+                      aria-describedby={`match-note-${String(index)}`}
+                    >
                       {props.t('scrape_match_window_ended')}
-                      <span class="tooltip" role="tooltip" id={`match-note-${String(index)}`}>{props.t('scrape_match_window_ended_tooltip')}</span>
+                      <span class="tooltip" role="tooltip" id={`match-note-${String(index)}`}>
+                        {props.t('scrape_match_window_ended_tooltip')}
+                      </span>
                     </span>
                   )}
                 </td>
@@ -92,10 +115,15 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
                     <button
                       type="submit"
                       class="small"
-                      aria-describedby={m.planningWindowEnded ? `match-note-${String(index)}` : undefined}
+                      aria-describedby={
+                        m.planningWindowEnded ? `match-note-${String(index)}` : undefined
+                      }
                     >
                       {props.t('scrape_select')}
-                      <span class="visually-hidden"> {m.homeTeam} – {m.guestTeam}, {weekdayOf(m, props.locale)} {m.date}</span>
+                      <span class="visually-hidden">
+                        {' '}
+                        {m.homeTeam} – {m.guestTeam}, {weekdayOf(m, props.locale)} {m.date}
+                      </span>
                     </button>
                   </form>
                 </td>
@@ -106,7 +134,9 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
       )}
 
       <div class="right-align">
-        <a href={`/create/scrape/teams?championship=${encodeURIComponent(props.championship)}&group=${encodeURIComponent(props.group)}&groupName=${encodeURIComponent(props.groupName)}&leagueName=${encodeURIComponent(props.leagueName)}`}>
+        <a
+          href={`/create/scrape/teams?championship=${encodeURIComponent(props.championship)}&group=${encodeURIComponent(props.group)}&groupName=${encodeURIComponent(props.groupName)}&leagueName=${encodeURIComponent(props.leagueName)}`}
+        >
           {props.t('scrape_back')}
         </a>
       </div>

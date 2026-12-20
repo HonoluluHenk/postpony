@@ -23,8 +23,13 @@ export function AddPlayerForm(props: AddPlayerFormProps): JSX.Element {
   const invalid = props.error !== undefined;
   const errorId = `${props.inputId}-error`;
   return (
-    <form hx-post={props.action} hx-target={props.target} class="add-player-form" aria-labelledby={props.labelledBy}>
-      {props.teamId ? <input type="hidden" name="teamId" value={props.teamId}/> : null}
+    <form
+      hx-post={props.action}
+      hx-target={props.target}
+      class="add-player-form"
+      aria-labelledby={props.labelledBy}
+    >
+      {props.teamId ? <input type="hidden" name="teamId" value={props.teamId} /> : null}
       <div class={`field label border${invalid ? ' invalid' : ''}`}>
         <input
           type="text"
@@ -37,9 +42,15 @@ export function AddPlayerForm(props: AddPlayerFormProps): JSX.Element {
           aria-describedby={invalid ? errorId : undefined}
         />
         <label for={props.inputId}>{props.t('new_player_name')}</label>
-        {invalid ? <span id={errorId} class="error" role="alert">{props.error}</span> : null}
+        {invalid ? (
+          <span id={errorId} class="error" role="alert">
+            {props.error}
+          </span>
+        ) : null}
       </div>
-      <button type="submit" class="button border">{props.t('add_player')}</button>
+      <button type="submit" class="button border">
+        {props.t('add_player')}
+      </button>
     </form>
   );
 }

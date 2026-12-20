@@ -2,7 +2,6 @@ import { describe, expectTypeOf, test } from 'vitest';
 import { ensureProps, ensurePropsFlat } from './ensure';
 
 describe('ensure', () => {
-
   describe('ensureProps', () => {
     test('enforces all nested properties to be present but allows undefined', () => {
       interface NestedWithOptionals {
@@ -33,20 +32,23 @@ describe('ensure', () => {
         always: 'test',
       });
 
-      expectTypeOf(value)
-        .toEqualTypeOf<{
-          a: string | undefined;
-          b: string | undefined;
-          nested: {
-            c: number | undefined;
-            deepNested: {
-              e: string | undefined;
-              f: number | undefined;
-            } | undefined;
-            d: boolean | undefined;
-          } | undefined;
-          always: string;
-        }>();
+      expectTypeOf(value).toEqualTypeOf<{
+        a: string | undefined;
+        b: string | undefined;
+        nested:
+          | {
+              c: number | undefined;
+              deepNested:
+                | {
+                    e: string | undefined;
+                    f: number | undefined;
+                  }
+                | undefined;
+              d: boolean | undefined;
+            }
+          | undefined;
+        always: string;
+      }>();
     });
   });
 
@@ -69,17 +71,16 @@ describe('ensure', () => {
         always: 'test',
       });
 
-      expectTypeOf(value)
-        .toEqualTypeOf<{
-          a: string | undefined;
-          nested: {
-            b?: number;
-            c: boolean | undefined;
-          } | undefined;
-          always: string;
-        }>();
+      expectTypeOf(value).toEqualTypeOf<{
+        a: string | undefined;
+        nested:
+          | {
+              b?: number;
+              c: boolean | undefined;
+            }
+          | undefined;
+        always: string;
+      }>();
     });
   });
-
 });
-

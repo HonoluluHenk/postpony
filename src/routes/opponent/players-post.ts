@@ -6,10 +6,9 @@ import { opponentPasswordFromRequest } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
 import { runOpponentCommand } from './run-opponent-command';
 
-
 export const handleOpponentPlayersPost = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
-  const values = await app.body({all: true});
+  const values = await app.body({ all: true });
   const playerId = typeof values['playerId'] === 'string' ? values['playerId'].trim() : '';
   const removing = playerId !== '';
   const playerSchema = v.object({
@@ -31,13 +30,18 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);
         if (app.isPartial) {
-          return app.html(renderOpponent(app, session, {
-            playerName: typeof values['playerName'] === 'string' ? values['playerName'] : '',
-            playerError: errors.fields['playerName'],
-            globalError: errors.global,
-          }), {status: 400});
+          return app.html(
+            renderOpponent(app, session, {
+              playerName: typeof values['playerName'] === 'string' ? values['playerName'] : '',
+              playerError: errors.fields['playerName'],
+              globalError: errors.global,
+            }),
+            { status: 400 },
+          );
         }
-        return app.redirect(`/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`);
+        return app.redirect(
+          `/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`,
+        );
       }
 
       return rules.addPlayer(session, validation.output.playerName, opponentTeam(session)).session;

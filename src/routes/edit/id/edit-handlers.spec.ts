@@ -46,18 +46,18 @@ const organizerPasswordHash = await hashPassword(ORGANIZER_PASSWORD);
 // A Postponement with Proposed Dates is never a Draft (the first date moves it to Voting).
 function seedSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
   const status = (overrides.proposedDates?.length ?? 0) > 0 ? 'Voting' : 'Draft';
-  return aSession({organizerCaptainPasswordHash: organizerPasswordHash, status, ...overrides});
+  return aSession({ organizerCaptainPasswordHash: organizerPasswordHash, status, ...overrides });
 }
 
 function editApp(options: MockOptions = {}): App {
   return createApp({
     ...options,
-    queries: {...options.queries, organizerPassword: ORGANIZER_PASSWORD},
+    queries: { ...options.queries, organizerPassword: ORGANIZER_PASSWORD },
   });
 }
 
 async function expectConfirmedDateCreationRejected(body: Record<string, unknown>): Promise<void> {
-  const confirmedDate = aProposedDate({id: 'confirmed-date'});
+  const confirmedDate = aProposedDate({ id: 'confirmed-date' });
   const session = seedSession({
     status: 'Confirmed',
     confirmedProposedDateId: confirmedDate.id,
@@ -65,25 +65,20 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
     proposedDates: [confirmedDate],
   });
   const app = editApp({
-    params: {id: session.id},
-    headers: {'HX-Request': 'true'},
+    params: { id: session.id },
+    headers: { 'HX-Request': 'true' },
     body,
   });
   await app.store.save(session, 0);
   const saveSpy = vi.spyOn(app.store, 'save');
 
-  await expect(handleEditProposedDatesPost(app))
-    .rejects
-    .toMatchObject({
-      status: 409,
-      message: 'Reopen the postponement to add proposed dates.',
-    });
+  await expect(handleEditProposedDatesPost(app)).rejects.toMatchObject({
+    status: 409,
+    message: 'Reopen the postponement to add proposed dates.',
+  });
 
-  expect((await app.store.get(session.id))?.session)
-    .toEqual(session);
-  expect(saveSpy)
-    .not
-    .toHaveBeenCalled();
+  expect((await app.store.get(session.id))?.session).toEqual(session);
+  expect(saveSpy).not.toHaveBeenCalled();
 }
 
 // A stale tab or a hand-made request must not change a Confirmed Postponement.
@@ -91,43 +86,38 @@ async function expectConfirmedChangeRejected(
   handler: (app: App) => Promise<Response>,
   options: Pick<MockOptions, 'body' | 'queries'>,
 ): Promise<void> {
-  const confirmedDate = aProposedDate({id: 'confirmed-date', votable: true, accepted: true});
+  const confirmedDate = aProposedDate({ id: 'confirmed-date', votable: true, accepted: true });
   const session = seedSession({
     status: 'Confirmed',
     confirmedProposedDateId: confirmedDate.id,
-    proposedDates: [confirmedDate, aProposedDate({id: 'other-date'})],
+    proposedDates: [confirmedDate, aProposedDate({ id: 'other-date' })],
   });
-  const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, ...options});
+  const app = editApp({
+    params: { id: session.id },
+    headers: { 'HX-Request': 'true' },
+    ...options,
+  });
   await app.store.save(session, 0);
   const saveSpy = vi.spyOn(app.store, 'save');
 
-  await expect(handler(app))
-    .rejects
-    .toMatchObject({
-      status: 409,
-      message: 'Reopen the postponement to change proposed dates or players.',
-    });
+  await expect(handler(app)).rejects.toMatchObject({
+    status: 409,
+    message: 'Reopen the postponement to change proposed dates or players.',
+  });
 
-  expect(saveSpy)
-    .not
-    .toHaveBeenCalled();
+  expect(saveSpy).not.toHaveBeenCalled();
 }
 
 async function expectForbidden(promise: Promise<Response>): Promise<void> {
   const error = await promise.catch((e: unknown) => e);
-  expect(error)
-    .toBeInstanceOf(AppError);
-  expect((error as AppError).status)
-    .toBe(403);
-  expect((error as AppError).message)
-    .toBe('Invalid organizer password.');
+  expect(error).toBeInstanceOf(AppError);
+  expect((error as AppError).status).toBe(403);
+  expect((error as AppError).message).toBe('Invalid organizer password.');
 }
 
 describe('edit handlers', () => {
-
   beforeEach(() => {
-    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
-      .mockReturnValue(FIXED_TODAY_ISO);
+    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(FIXED_TODAY_ISO);
     mockFetchMatches.mockReset();
     mockFetchClubMeetings.mockReset();
   });
@@ -139,147 +129,145 @@ describe('edit handlers', () => {
   describe('handleEditPlayersPost', () => {
     test('adds a player to a session that has none', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {playerName: 'Alice'}});
+      const app = editApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
       await app.store.save(session, 0);
 
       await handleEditPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toHaveLength(1);
-      expect(stored?.players[0]?.name)
-        .toBe('Alice');
-      expect(stored?.players[0]?.teamId)
-        .toBe('home');
+      expect(stored?.players).toHaveLength(1);
+      expect(stored?.players[0]?.name).toBe('Alice');
+      expect(stored?.players[0]?.teamId).toBe('home');
     });
 
     test('appends to the existing players', async () => {
-      const session = seedSession({players: [aPlayer()]});
-      const app = editApp({params: {id: session.id}, body: {playerName: 'Bob'}});
+      const session = seedSession({ players: [aPlayer()] });
+      const app = editApp({ params: { id: session.id }, body: { playerName: 'Bob' } });
       await app.store.save(session, 0);
 
       await handleEditPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players.map((p) => p.name))
-        .toEqual(['Test Player', 'Bob']);
-      expect(stored?.players[1]?.name)
-        .toBe('Bob');
+      expect(stored?.players.map((p) => p.name)).toEqual(['Test Player', 'Bob']);
+      expect(stored?.players[1]?.name).toBe('Bob');
     });
 
     test('redirects without adding a player when the name is missing', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {}});
+      const app = editApp({ params: { id: session.id }, body: {} });
       await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players)
-        .toHaveLength(0);
-      expect(response.status)
-        .toBe(302);
+      expect(stored?.players).toHaveLength(0);
+      expect(response.status).toBe(302);
     });
 
     test('rejects adding a player while Confirmed', async () => {
-      await expectConfirmedChangeRejected(handleEditPlayersPost, {body: {playerName: 'Alice', teamId: 'away'}});
+      await expectConfirmedChangeRejected(handleEditPlayersPost, {
+        body: { playerName: 'Alice', teamId: 'away' },
+      });
     });
   });
 
   describe('handleEditProposedDatesPost', () => {
     test('adds a proposed date to the session', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2026 08:00 pm'}});
+      const app = editApp({
+        params: { id: session.id },
+        body: { proposedDateTime: '09/01/2026 08:00 pm' },
+      });
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(1);
+      expect(stored?.proposedDates).toHaveLength(1);
       const proposedDate = stored?.proposedDates[0];
-      expect(proposedDate?.sessionId)
-        .toBe(session.id);
-      expect(proposedDate?.proposerId)
-        .toBe('organizer');
-      expect(proposedDate?.dateTimeRange.start)
-        .toBe(proposedDate?.dateTimeRange.end);
-      expect(proposedDate?.dateTimeRange.start.toString())
-        .toBe('2026-09-01T20:00:00');
+      expect(proposedDate?.sessionId).toBe(session.id);
+      expect(proposedDate?.proposerId).toBe('organizer');
+      expect(proposedDate?.dateTimeRange.start).toBe(proposedDate?.dateTimeRange.end);
+      expect(proposedDate?.dateTimeRange.start.toString()).toBe('2026-09-01T20:00:00');
     });
 
     test('accepts a tolerant en-US input (no leading zeros, no space before pm) and normalizes to ISO on save', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '9/1/2026 8:00pm'}});
+      const app = editApp({
+        params: { id: session.id },
+        body: { proposedDateTime: '9/1/2026 8:00pm' },
+      });
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(1);
-      expect(stored?.proposedDates[0]?.dateTimeRange.start.toString())
-        .toBe('2026-09-01T20:00:00');
+      expect(stored?.proposedDates).toHaveLength(1);
+      expect(stored?.proposedDates[0]?.dateTimeRange.start.toString()).toBe('2026-09-01T20:00:00');
     });
 
     test('appends to the existing proposed dates', async () => {
-      const session = seedSession({proposedDates: [aProposedDate()]});
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/02/2026 06:30 pm'}});
+      const session = seedSession({ proposedDates: [aProposedDate()] });
+      const app = editApp({
+        params: { id: session.id },
+        body: { proposedDateTime: '09/02/2026 06:30 pm' },
+      });
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual(['2025-09-01T20:00:00', '2026-09-02T18:30:00']);
+      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual([
+        '2025-09-01T20:00:00',
+        '2026-09-02T18:30:00',
+      ]);
     });
 
     test('moves a Draft session to Voting when the first date is added', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2026 08:00 pm'}});
+      const app = editApp({
+        params: { id: session.id },
+        body: { proposedDateTime: '09/01/2026 08:00 pm' },
+      });
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(stored?.proposedDates[0]?.votable)
-        .toBe(true);
+      expect(stored?.status).toBe('Voting');
+      expect(stored?.proposedDates[0]?.votable).toBe(true);
     });
 
     test('redirects without adding when the datetime is invalid', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: 'not-a-date'}});
+      const app = editApp({ params: { id: session.id }, body: { proposedDateTime: 'not-a-date' } });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(response.status)
-        .toBe(302);
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(response.status).toBe(302);
     });
 
     test('redirects without adding when the datetime is missing and the password only travels in HX-Current-URL', async () => {
       const session = seedSession();
       const app = createApp({
-        params: {id: session.id},
-        headers: {'HX-Current-URL': `https://example.test/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`},
+        params: { id: session.id },
+        headers: {
+          'HX-Current-URL': `https://example.test/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`,
+        },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
-      expect((await app.store.get(session.id))?.session.proposedDates)
-        .toHaveLength(0);
-      expect(response.headers.get('Location'))
-        .toBe(`/edit/${session.id}?organizerPassword=`);
+      expect((await app.store.get(session.id))?.session.proposedDates).toHaveLength(0);
+      expect(response.headers.get('Location')).toBe(`/edit/${session.id}?organizerPassword=`);
     });
 
     test('rejects a single-date submission while Confirmed without changing the session', async () => {
-      await expectConfirmedDateCreationRejected({proposedDateTime: '09/01/2026 08:00 pm'});
+      await expectConfirmedDateCreationRejected({ proposedDateTime: '09/01/2026 08:00 pm' });
     });
 
     test('rejects a generator submission while Confirmed without changing the session', async () => {
@@ -312,111 +300,99 @@ describe('edit handlers', () => {
       ];
 
       test('single add with a valid venue number stores it on the ProposedDate', async () => {
-        const session = seedSession({venues: twoVenues});
+        const session = seedSession({ venues: twoVenues });
         const app = editApp({
-          params: {id: session.id},
-          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '2'},
+          params: { id: session.id },
+          body: { proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '2' },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(1);
-        expect(stored?.proposedDates[0]?.venueNumber)
-          .toBe(2);
+        expect(stored?.proposedDates).toHaveLength(1);
+        expect(stored?.proposedDates[0]?.venueNumber).toBe(2);
       });
 
       test('single add with an out-of-range venue number rejects with a translated error in the error container', async () => {
-        const session = seedSession({venues: twoVenues});
+        const session = seedSession({ venues: twoVenues });
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '3'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '3' },
         });
         await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
         const html = await response.text();
-        expect(response.status)
-          .toBe(400);
+        expect(response.status).toBe(400);
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(0);
-        expect(html)
-          .toContain('id="error-container" hx-swap-oob="true"');
-        expect(html)
-          .toContain('Choose a venue from the list');
+        expect(stored?.proposedDates).toHaveLength(0);
+        expect(html).toContain('id="error-container" hx-swap-oob="true"');
+        expect(html).toContain('Choose a venue from the list');
         // the datetime round-trips so the organizer only fixes the venue
-        expect(html)
-          .toContain('value="09/01/2026 08:00 pm"');
+        expect(html).toContain('value="09/01/2026 08:00 pm"');
       });
 
       test('single add with no venues accepts any venue number in 1..10', async () => {
         const session = seedSession();
         const app = editApp({
-          params: {id: session.id},
-          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '10'},
+          params: { id: session.id },
+          body: { proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '10' },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(1);
-        expect(stored?.proposedDates[0]?.venueNumber)
-          .toBe(10);
+        expect(stored?.proposedDates).toHaveLength(1);
+        expect(stored?.proposedDates[0]?.venueNumber).toBe(10);
       });
 
       test('single add with no venues rejects 11 as out of range', async () => {
         const session = seedSession();
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '11'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '11' },
         });
         await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
-        expect(response.status)
-          .toBe(400);
+        expect(response.status).toBe(400);
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(0);
+        expect(stored?.proposedDates).toHaveLength(0);
       });
 
       test('single add without a venue number leaves venueNumber undefined (legacy default = venue 1)', async () => {
-        const session = seedSession({venues: twoVenues});
+        const session = seedSession({ venues: twoVenues });
         const app = editApp({
-          params: {id: session.id},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(1);
-        expect(stored?.proposedDates[0]?.venueNumber)
-          .toBeUndefined();
+        expect(stored?.proposedDates).toHaveLength(1);
+        expect(stored?.proposedDates[0]?.venueNumber).toBeUndefined();
       });
 
       test('re-renders the list with the venue badge after a successful add', async () => {
-        const session = seedSession({venues: twoVenues});
+        const session = seedSession({ venues: twoVenues });
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '2'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '2' },
         });
         await app.store.save(session, 0);
 
         const response = await handleEditProposedDatesPost(app);
         const html = await response.text();
-        expect(html)
-          .toContain('>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span>');
+        expect(html).toContain(
+          '>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span>',
+        );
       });
     });
 
@@ -448,8 +424,8 @@ describe('edit handlers', () => {
           status: 'Draft',
         });
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
           body: {
             generate: 'tuple',
             'time[]': ['8:00 pm', '9:00 pm'],
@@ -463,11 +439,9 @@ describe('edit handlers', () => {
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates.length)
-          .toBeGreaterThan(0);
+        expect(stored?.proposedDates.length).toBeGreaterThan(0);
         for (const proposedDate of stored?.proposedDates ?? []) {
-          expect(proposedDate.venueNumber)
-            .toBe(2);
+          expect(proposedDate.venueNumber).toBe(2);
         }
       });
 
@@ -479,8 +453,8 @@ describe('edit handlers', () => {
           status: 'Draft',
         });
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
           body: {
             generate: 'tuple',
             'time[]': ['8:00 pm', '9:00 pm'],
@@ -493,20 +467,14 @@ describe('edit handlers', () => {
 
         const response = await handleEditProposedDatesPost(app);
         const html = await response.text();
-        expect(response.status)
-          .toBe(400);
+        expect(response.status).toBe(400);
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(0);
-        expect(stored?.status)
-          .toBe('Draft');
-        expect(html)
-          .toContain('Choose a venue from the list');
+        expect(stored?.proposedDates).toHaveLength(0);
+        expect(stored?.status).toBe('Draft');
+        expect(html).toContain('Choose a venue from the list');
         // the submitted times round-trip so the organizer only fixes the venue
-        expect(html)
-          .toContain('value="8:00 pm"');
-        expect(html)
-          .toContain('value="9:00 pm"');
+        expect(html).toContain('value="8:00 pm"');
+        expect(html).toContain('value="9:00 pm"');
       });
     });
 
@@ -517,8 +485,8 @@ describe('edit handlers', () => {
         status: 'Draft',
       });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm', '9:00 pm', '10:00 pm'],
@@ -533,40 +501,40 @@ describe('edit handlers', () => {
         fromIso: '2026-08-25T00:00',
         toIso: '2026-09-30T23:59',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
       const tuesdayDates = generateProposedDates({
         fromIso: '2026-08-25T00:00',
         toIso: '2026-09-30T23:59',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 2, hour: 21, minute: 0}],
+        tuples: [{ weekday: 2, hour: 21, minute: 0 }],
         existingStarts: [],
       });
       const wednesdayDates = generateProposedDates({
         fromIso: '2026-08-25T00:00',
         toIso: '2026-09-30T23:59',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 3, hour: 22, minute: 0}],
+        tuples: [{ weekday: 3, hour: 22, minute: 0 }],
         existingStarts: [],
       });
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toMatchObject([
-          ...mondayDates.added.map((start) => ({dateTimeRange: {start}, venueOccupancyLimit: 1})),
-          ...tuesdayDates.added.map((start) => ({dateTimeRange: {start}, venueOccupancyLimit: 3})),
-          ...wednesdayDates.added.map((start) => ({dateTimeRange: {start}})),
-        ]);
+      expect(stored?.proposedDates).toMatchObject([
+        ...mondayDates.added.map((start) => ({ dateTimeRange: { start }, venueOccupancyLimit: 1 })),
+        ...tuesdayDates.added.map((start) => ({
+          dateTimeRange: { start },
+          venueOccupancyLimit: 3,
+        })),
+        ...wednesdayDates.added.map((start) => ({ dateTimeRange: { start } })),
+      ]);
       const noLimitStarts = new Set(wednesdayDates.added);
-      for (const proposedDate of
-      stored?.proposedDates.filter((date) => noLimitStarts.has(date.dateTimeRange.start)) ?? [])
-      {
-        expect(proposedDate)
-          .not
-          .toHaveProperty('venueOccupancyLimit');
+      for (const proposedDate of stored?.proposedDates.filter((date) =>
+        noLimitStarts.has(date.dateTimeRange.start),
+      ) ?? []) {
+        expect(proposedDate).not.toHaveProperty('venueOccupancyLimit');
       }
     });
 
@@ -577,8 +545,8 @@ describe('edit handlers', () => {
         status: 'Draft',
       });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm', '9:00 pm'],
@@ -593,17 +561,11 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
-      expect(response.status)
-        .toBe(400);
-      expect((await app.store.get(session.id))?.session.proposedDates)
-        .toHaveLength(0);
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .toContain('Select a valid venue occupancy limit');
-      expect(html)
-        .toContain('<option value="3" selected');
+      expect(response.status).toBe(400);
+      expect((await app.store.get(session.id))?.session.proposedDates).toHaveLength(0);
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain('Select a valid venue occupancy limit');
+      expect(html).toContain('<option value="3" selected');
     });
 
     describe('venue-aware dedup', () => {
@@ -616,7 +578,7 @@ describe('edit handlers', () => {
           proposedDates: [
             aProposedDate({
               id: 'pd-existing',
-              dateTimeRange: {start: existingDateIso, end: existingDateIso},
+              dateTimeRange: { start: existingDateIso, end: existingDateIso },
               venueNumber: 1,
             }),
           ],
@@ -626,8 +588,8 @@ describe('edit handlers', () => {
       test('duplicate datetime + same venue → only one exists', async () => {
         const session = sessionWithExistingDate();
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
           body: {
             generate: 'tuple',
             'time[]': ['8:00 pm'],
@@ -643,19 +605,18 @@ describe('edit handlers', () => {
         const stored = (await app.store.get(session.id))?.session;
         // the same-datetime/same-venue duplicate is skipped, so only the
         // remaining 4 weekdays are added to the existing date
-        expect(stored?.proposedDates.filter((d) => d.dateTimeRange.start === existingDateIso))
-          .toHaveLength(1);
-        expect(stored?.proposedDates)
-          .toHaveLength(5);
-        expect(html)
-          .toContain('>4 dates added<');
+        expect(
+          stored?.proposedDates.filter((d) => d.dateTimeRange.start === existingDateIso),
+        ).toHaveLength(1);
+        expect(stored?.proposedDates).toHaveLength(5);
+        expect(html).toContain('>4 dates added<');
       });
 
       test('duplicate datetime + different venue → both exist', async () => {
         const session = sessionWithExistingDate();
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
           body: {
             generate: 'tuple',
             'time[]': ['8:00 pm'],
@@ -671,12 +632,11 @@ describe('edit handlers', () => {
         const stored = (await app.store.get(session.id))?.session;
         // the same datetime at venue 2 is a distinct date, so all 5 weekdays
         // are added alongside the existing venue-1 date
-        expect(stored?.proposedDates.filter((d) => d.dateTimeRange.start === existingDateIso))
-          .toHaveLength(2);
-        expect(stored?.proposedDates)
-          .toHaveLength(6);
-        expect(html)
-          .toContain('>5 dates added<');
+        expect(
+          stored?.proposedDates.filter((d) => d.dateTimeRange.start === existingDateIso),
+        ).toHaveLength(2);
+        expect(stored?.proposedDates).toHaveLength(6);
+        expect(html).toContain('>5 dates added<');
       });
 
       test('generator skipped count is venue-aware (same venue counts, different venue does not)', () => {
@@ -686,27 +646,22 @@ describe('edit handlers', () => {
           fromIso: '2026-08-25T08:00',
           toIso: '2026-09-30T16:00',
           todayIso: FIXED_TODAY_ISO,
-          tuples: [{weekday: 1, hour: 20, minute: 0}],
+          tuples: [{ weekday: 1, hour: 20, minute: 0 }],
           existingStarts: [`${existingDateIso}|1`],
         });
-        expect(sameVenue.skipped)
-          .toBe(1);
-        expect(sameVenue.added)
-          .not
-          .toContain(existingDateIso);
+        expect(sameVenue.skipped).toBe(1);
+        expect(sameVenue.added).not.toContain(existingDateIso);
 
         // venue-2 generation filters the venue-1 date out, so nothing is skipped
         const differentVenue = generateProposedDates({
           fromIso: '2026-08-25T08:00',
           toIso: '2026-09-30T16:00',
           todayIso: FIXED_TODAY_ISO,
-          tuples: [{weekday: 1, hour: 20, minute: 0}],
+          tuples: [{ weekday: 1, hour: 20, minute: 0 }],
           existingStarts: [],
         });
-        expect(differentVenue.skipped)
-          .toBe(0);
-        expect(differentVenue.added)
-          .toContain(existingDateIso);
+        expect(differentVenue.skipped).toBe(0);
+        expect(differentVenue.added).toContain(existingDateIso);
       });
     });
 
@@ -717,8 +672,8 @@ describe('edit handlers', () => {
         status: 'Draft',
       });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -732,29 +687,24 @@ describe('edit handlers', () => {
         fromIso: '2026-08-25T08:00',
         toIso: '2026-09-30T16:00',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
-      expect(expected.added.length)
-        .toBeGreaterThan(0);
+      expect(expected.added.length).toBeGreaterThan(0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual(expected.added);
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(html)
-        .toContain('id="proposed-dates-management"');
-      expect(html)
-        .toContain(`>${expected.added.length} dates added<`);
+      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual(expected.added);
+      expect(stored?.status).toBe('Voting');
+      expect(html).toContain('id="proposed-dates-management"');
+      expect(html).toContain(`>${expected.added.length} dates added<`);
       // The generator outcome is announced via the shared OOB status element too.
-      expect(html)
-        .toContain(`<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">${expected.added.length} dates added</p>`);
+      expect(html).toContain(
+        `<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">${expected.added.length} dates added</p>`,
+      );
       // US 14: the submitted time survives the success re-render.
-      expect(html)
-        .toContain('value="8:00 pm"');
+      expect(html).toContain('value="8:00 pm"');
     });
 
     test('tuple branch: empty rows are skipped at the parse boundary', async () => {
@@ -764,8 +714,8 @@ describe('edit handlers', () => {
         status: 'Draft',
       });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm', '', '9:00 pm'],
@@ -781,32 +731,27 @@ describe('edit handlers', () => {
         toIso: '2026-09-30T23:59',
         todayIso: FIXED_TODAY_ISO,
         tuples: [
-          {weekday: 1, hour: 20, minute: 0},
-          {weekday: 3, hour: 21, minute: 0},
+          { weekday: 1, hour: 20, minute: 0 },
+          { weekday: 3, hour: 21, minute: 0 },
         ],
         existingStarts: [],
       });
-      expect(expected.added.length)
-        .toBeGreaterThan(0);
+      expect(expected.added.length).toBeGreaterThan(0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual(expected.added);
-      expect(html)
-        .toContain(`>${expected.added.length} dates added<`);
-      expect(html)
-        .toContain('value="8:00 pm"');
-      expect(html)
-        .toContain('value="9:00 pm"');
+      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual(expected.added);
+      expect(html).toContain(`>${expected.added.length} dates added<`);
+      expect(html).toContain('value="8:00 pm"');
+      expect(html).toContain('value="9:00 pm"');
     });
 
     test('tuple branch: a row with a bad time returns 400 with a per-row error and preserves the other rows', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm', 'not-a-time', '9:00 pm'],
@@ -818,40 +763,27 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
+      expect(response.status).toBe(400);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(stored?.originalMatchDateTime)
-        .toBe('2026-09-02T16:00');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(stored?.originalMatchDateTime).toBe('2026-09-02T16:00');
       // Row 1 is the offending row: marked invalid, linked to its inline error.
-      expect(html)
-        .toMatch(/id="time-1"[^>]*aria-invalid="true"/);
-      expect(html)
-        .toMatch(/id="time-1"[^>]*aria-describedby="time-1-error"/);
-      expect(html)
-        .toContain('id="time-1-error"');
-      expect(html)
-        .toContain('>Enter a valid time</p>');
+      expect(html).toMatch(/id="time-1"[^>]*aria-invalid="true"/);
+      expect(html).toMatch(/id="time-1"[^>]*aria-describedby="time-1-error"/);
+      expect(html).toContain('id="time-1-error"');
+      expect(html).toContain('>Enter a valid time</p>');
       // The other rows' submitted values round-trip through the partial.
-      expect(html)
-        .toContain('value="8:00 pm"');
-      expect(html)
-        .toContain('value="9:00 pm"');
-      expect(html)
-        .not
-        .toMatch(/id="time-0"[^>]*aria-invalid/);
-      expect(html)
-        .not
-        .toMatch(/id="time-2"[^>]*aria-invalid/);
+      expect(html).toContain('value="8:00 pm"');
+      expect(html).toContain('value="9:00 pm"');
+      expect(html).not.toMatch(/id="time-0"[^>]*aria-invalid/);
+      expect(html).not.toMatch(/id="time-2"[^>]*aria-invalid/);
     });
 
     test('tuple branch all-empty submit: no store write and the inline empty-result message', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['', '', '', '', '', '', ''],
@@ -865,26 +797,22 @@ describe('edit handlers', () => {
       const html = await (await handleEditProposedDatesPost(app)).text();
       const after = (await app.store.get(session.id))?.session;
 
-      expect(before)
-        .toEqual(after);
-      expect(after?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toContain('No dates were added');
-      expect(html)
-        .not
-        .toContain('dates added<');
+      expect(before).toEqual(after);
+      expect(after?.proposedDates).toHaveLength(0);
+      expect(html).toContain('No dates were added');
+      expect(html).not.toContain('dates added<');
       // The single-date form keeps the start value it has in the initial render.
-      expect(html)
-        .toMatch(/id="proposedDateTime" name="proposedDateTime" value="(09\/02\/2026 04:00 pm|02\.09\.2026 16:00)"/);
+      expect(html).toMatch(
+        /id="proposedDateTime" name="proposedDateTime" value="(09\/02\/2026 04:00 pm|02\.09\.2026 16:00)"/,
+      );
     });
 
     test('tuple branch over-cap POST: 15 times are rejected at the handler seam rather than truncated', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
-      const times = Array.from({length: 15}, (): string => '8:00 pm');
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
+      const times = Array.from({ length: 15 }, (): string => '8:00 pm');
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': times,
@@ -896,13 +824,10 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
+      expect(response.status).toBe(400);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     test('tuple branch anchor missing: uses today-based window and shows success toast', async () => {
@@ -911,8 +836,8 @@ describe('edit handlers', () => {
         proposedDates: [],
       });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -926,26 +851,23 @@ describe('edit handlers', () => {
         fromIso: '2026-08-25T08:00',
         toIso: '2026-09-22T08:00',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
-      expect(expected.added.length)
-        .toBeGreaterThan(0);
+      expect(expected.added.length).toBeGreaterThan(0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual(expected.added);
-      expect(html)
-        .toContain(`>${expected.added.length} dates added<`);
+      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual(expected.added);
+      expect(html).toContain(`>${expected.added.length} dates added<`);
     });
 
     test('tuple branch zero-result path: no store write, renders the inline empty-result message', async () => {
       const session = seedSession();
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -959,22 +881,17 @@ describe('edit handlers', () => {
       const html = await (await handleEditProposedDatesPost(app)).text();
       const after = (await app.store.get(session.id))?.session;
 
-      expect(before)
-        .toEqual(after);
-      expect(after?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toContain('No dates were added');
-      expect(html)
-        .not
-        .toContain('dates added<');
+      expect(before).toEqual(after);
+      expect(after?.proposedDates).toHaveLength(0);
+      expect(html).toContain('No dates were added');
+      expect(html).not.toContain('dates added<');
     });
 
     test('tuple branch with an empty time[] array: inline empty-result message, no store write', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': [],
@@ -987,17 +904,19 @@ describe('edit handlers', () => {
       const html = await (await handleEditProposedDatesPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toContain('No dates were added');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(html).toContain('No dates were added');
     });
 
     test('tuple branch empty From: required message on the From field, no Proposed Dates added', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00', proposedDates: [], status: 'Draft'});
+      const session = seedSession({
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [],
+        status: 'Draft',
+      });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -1009,30 +928,26 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
+      expect(response.status).toBe(400);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
-      expect(html)
-        .toMatch(/id="fromDate"[^>]*aria-describedby="fromDate-error"/);
-      expect(html)
-        .toContain('id="fromDate-error"');
-      expect(html)
-        .toContain('>Enter a date</span>');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(html).toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
+      expect(html).toMatch(/id="fromDate"[^>]*aria-describedby="fromDate-error"/);
+      expect(html).toContain('id="fromDate-error"');
+      expect(html).toContain('>Enter a date</span>');
       // The error sits at the From field only, not repeated as a form-level message.
-      expect(html)
-        .not
-        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
+      expect(html).not.toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     test('tuple branch empty To: required message on the To field, no Proposed Dates added', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00', proposedDates: [], status: 'Draft'});
+      const session = seedSession({
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [],
+        status: 'Draft',
+      });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -1044,25 +959,19 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
+      expect(response.status).toBe(400);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toMatch(/id="toDate"[^>]*aria-invalid="true"/);
-      expect(html)
-        .toMatch(/id="toDate"[^>]*aria-describedby="toDate-error"/);
-      expect(html)
-        .toContain('id="toDate-error"');
-      expect(html)
-        .toContain('>Enter a date</span>');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(html).toMatch(/id="toDate"[^>]*aria-invalid="true"/);
+      expect(html).toMatch(/id="toDate"[^>]*aria-describedby="toDate-error"/);
+      expect(html).toContain('id="toDate-error"');
+      expect(html).toContain('>Enter a date</span>');
     });
 
     test('non-partial tuple submit: redirects to the edit page rather than rendering html', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -1074,28 +983,24 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
 
-      expect(response.status)
-        .toBe(302);
-      expect(response.headers.get('location'))
-        .toBe(`/edit/${session.id}`);
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe(`/edit/${session.id}`);
       const expected = generateProposedDates({
         fromIso: '2026-08-25T08:00',
         toIso: '2026-09-30T16:00',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [],
       });
-      expect(expected.added.length)
-        .toBeGreaterThan(0);
+      expect(expected.added.length).toBeGreaterThan(0);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual(expected.added);
+      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual(expected.added);
     });
 
     test('non-partial row-level invalid time: redirects rather than rendering html', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         body: {
           generate: 'tuple',
           'time[]': ['not-a-time'],
@@ -1107,18 +1012,16 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
 
-      expect(response.status)
-        .toBe(302);
+      expect(response.status).toBe(302);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
+      expect(stored?.proposedDates).toHaveLength(0);
     });
 
     test('non-partial over-cap POST: redirects rather than rendering html', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
-      const times = Array.from({length: 16}, (): string => '8:00 pm');
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
+      const times = Array.from({ length: 16 }, (): string => '8:00 pm');
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         body: {
           generate: 'tuple',
           'time[]': times,
@@ -1130,11 +1033,9 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
 
-      expect(response.status)
-        .toBe(302);
+      expect(response.status).toBe(302);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
+      expect(stored?.proposedDates).toHaveLength(0);
     });
 
     test('tuple branch with existing proposedDates: dedupes against existingStarts and adds the survivors', async () => {
@@ -1144,13 +1045,13 @@ describe('edit handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-existing',
-            dateTimeRange: {start: existingDateIso, end: existingDateIso},
+            dateTimeRange: { start: existingDateIso, end: existingDateIso },
           }),
         ],
       });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm'],
@@ -1164,24 +1065,25 @@ describe('edit handlers', () => {
         fromIso: '2026-08-25T08:00',
         toIso: '2026-09-30T16:00',
         todayIso: FIXED_TODAY_ISO,
-        tuples: [{weekday: 1, hour: 20, minute: 0}],
+        tuples: [{ weekday: 1, hour: 20, minute: 0 }],
         existingStarts: [existingDateIso],
       });
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual([existingDateIso, ...expected.added]);
-      expect(stored?.proposedDates[0]?.id)
-        .toBe('pd-existing');
+      expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual([
+        existingDateIso,
+        ...expected.added,
+      ]);
+      expect(stored?.proposedDates[0]?.id).toBe('pd-existing');
     });
 
     test('tuple submit with a mismatched-bound-shape payload: 400 error (overrides default single-date fallthrough)', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           // deliberately omit 'time[]'
@@ -1191,20 +1093,17 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
+      expect(response.status).toBe(400);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(html)
-        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     test('rogue POST combining tuple branch and proposedDateTime: rejected with 400, no store write', async () => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00', status: 'Draft'});
+      const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00', status: 'Draft' });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm', '9:00 pm'],
@@ -1215,21 +1114,17 @@ describe('edit handlers', () => {
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
+      expect(response.status).toBe(400);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
-      expect(stored?.status)
-        .toBe('Draft');
-      expect(html)
-        .toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
+      expect(stored?.proposedDates).toHaveLength(0);
+      expect(stored?.status).toBe('Draft');
+      expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
     describe('schedule clash check', () => {
       const identities = {
-        home: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732195'},
-        away: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193'},
+        home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+        away: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
       };
 
       function clashSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
@@ -1242,39 +1137,38 @@ describe('edit handlers', () => {
         });
       }
 
-      test('single add: fetches each team\'s schedule once, attaches the clash data, saves once, and renders the clash line', async () => {
+      test("single add: fetches each team's schedule once, attaches the clash data, saves once, and renders the clash line", async () => {
         const session = clashSession();
         mockFetchMatches.mockResolvedValue([
-          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {
+            day: 'Di',
+            date: '01.09.2026',
+            time: '19:00',
+            homeTeam: 'Home Team',
+            guestTeam: 'Guest Team',
+          },
         ]);
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        expect(mockFetchMatches)
-          .toHaveBeenCalledTimes(2);
-        expect(mockFetchMatches)
-          .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
-        expect(mockFetchMatches)
-          .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
+        expect(mockFetchMatches).toHaveBeenCalledTimes(2);
+        expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
+        expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates[0]?.clashes)
-          .toEqual({
-            home: [{opponent: 'Guest Team', start: '2026-09-01T19:00'}],
-            away: [{opponent: 'Home Team', start: '2026-09-01T19:00'}],
-          });
-        expect(saveSpy)
-          .toHaveBeenCalledTimes(1);
-        expect(html)
-          .toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
-        expect(html)
-          .toContain('Team schedule clash (away): 7:00 PM vs Home Team');
+        expect(stored?.proposedDates[0]?.clashes).toEqual({
+          home: [{ opponent: 'Guest Team', start: '2026-09-01T19:00' }],
+          away: [{ opponent: 'Home Team', start: '2026-09-01T19:00' }],
+        });
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+        expect(html).toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
+        expect(html).toContain('Team schedule clash (away): 7:00 PM vs Home Team');
       });
 
       test('generator run: fetches once per team, attaches the clash data to every added date, and saves once', async () => {
@@ -1286,95 +1180,106 @@ describe('edit handlers', () => {
           fromIso: '2026-08-25T08:00',
           toIso: '2026-09-30T16:00',
           todayIso: FIXED_TODAY_ISO,
-          tuples: [{weekday: 1, hour: 20, minute: 0}],
+          tuples: [{ weekday: 1, hour: 20, minute: 0 }],
           existingStarts: [],
         });
-        expect(expected.added.length)
-          .toBeGreaterThan(0);
+        expect(expected.added.length).toBeGreaterThan(0);
         const addedStart = expected.added[0];
         if (addedStart === undefined) {
           throw new Error('generator produced no dates');
         }
-        mockFetchMatches.mockResolvedValue(expected.added.map((start) => {
-          const [gameYear, gameMonth, gameDay] = start.split('T')[0]?.split('-') ?? [];
-          const gameStartTime = start.split('T')[1]?.slice(0, 5);
-          return {
-            day: 'Mo',
-            date: `${gameDay}.${gameMonth}.${gameYear}`,
-            time: gameStartTime ?? '',
-            homeTeam: 'Home Team',
-            guestTeam: 'Guest Team',
-          };
-        }));
+        mockFetchMatches.mockResolvedValue(
+          expected.added.map((start) => {
+            const [gameYear, gameMonth, gameDay] = start.split('T')[0]?.split('-') ?? [];
+            const gameStartTime = start.split('T')[1]?.slice(0, 5);
+            return {
+              day: 'Mo',
+              date: `${gameDay}.${gameMonth}.${gameYear}`,
+              time: gameStartTime ?? '',
+              homeTeam: 'Home Team',
+              guestTeam: 'Guest Team',
+            };
+          }),
+        );
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: FROM_TOKEN, toDate: TO_TOKEN_ANCHOR},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: {
+            generate: 'tuple',
+            'time[]': ['8:00 pm'],
+            fromDate: FROM_TOKEN,
+            toDate: TO_TOKEN_ANCHOR,
+          },
         });
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         await handleEditProposedDatesPost(app);
 
-        expect(mockFetchMatches)
-          .toHaveBeenCalledTimes(2);
+        expect(mockFetchMatches).toHaveBeenCalledTimes(2);
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates.map((pd) => pd.clashes))
-          .toEqual(expected.added.map((start) => ({
-            home: [{opponent: 'Guest Team', start}],
-            away: [{opponent: 'Home Team', start}],
-          })));
-        expect(saveSpy)
-          .toHaveBeenCalledTimes(1);
+        expect(stored?.proposedDates.map((pd) => pd.clashes)).toEqual(
+          expected.added.map((start) => ({
+            home: [{ opponent: 'Guest Team', start }],
+            away: [{ opponent: 'Home Team', start }],
+          })),
+        );
+        expect(saveSpy).toHaveBeenCalledTimes(1);
       });
 
       test('single add: a newly added clashing date is auto-deselected but still persisted with its clash data', async () => {
         const session = clashSession();
         mockFetchMatches.mockResolvedValue([
-          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {
+            day: 'Di',
+            date: '01.09.2026',
+            time: '19:00',
+            homeTeam: 'Home Team',
+            guestTeam: 'Guest Team',
+          },
         ]);
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(1);
-        expect(stored?.proposedDates[0]?.votable)
-          .toBe(false);
-        expect(stored?.proposedDates[0]?.clashes)
-          .toEqual({
-            home: [{opponent: 'Guest Team', start: '2026-09-01T19:00'}],
-            away: [{opponent: 'Home Team', start: '2026-09-01T19:00'}],
-          });
+        expect(stored?.proposedDates).toHaveLength(1);
+        expect(stored?.proposedDates[0]?.votable).toBe(false);
+        expect(stored?.proposedDates[0]?.clashes).toEqual({
+          home: [{ opponent: 'Guest Team', start: '2026-09-01T19:00' }],
+          away: [{ opponent: 'Home Team', start: '2026-09-01T19:00' }],
+        });
       });
 
       test('single add: a clean date stays votable', async () => {
         const session = clashSession();
         mockFetchMatches.mockResolvedValue([
-          {day: 'Sa', date: '05.09.2026', time: '10:00', homeTeam: 'Some Team', guestTeam: 'Other Team'},
+          {
+            day: 'Sa',
+            date: '05.09.2026',
+            time: '10:00',
+            homeTeam: 'Some Team',
+            guestTeam: 'Other Team',
+          },
         ]);
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(1);
-        expect(stored?.proposedDates[0]?.votable)
-          .toBe(true);
-        expect(stored?.proposedDates[0]?.clashes)
-          .toEqual({home: [], away: []});
+        expect(stored?.proposedDates).toHaveLength(1);
+        expect(stored?.proposedDates[0]?.votable).toBe(true);
+        expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
       });
 
       test('generator run: only the newly generated dates that clash are auto-deselected', async () => {
@@ -1387,13 +1292,12 @@ describe('edit handlers', () => {
           toIso: '2026-09-30T16:00',
           todayIso: FIXED_TODAY_ISO,
           tuples: [
-            {weekday: 1, hour: 20, minute: 0},
-            {weekday: 2, hour: 20, minute: 0},
+            { weekday: 1, hour: 20, minute: 0 },
+            { weekday: 2, hour: 20, minute: 0 },
           ],
           existingStarts: [],
         });
-        expect(expected.added.length)
-          .toBeGreaterThan(1);
+        expect(expected.added.length).toBeGreaterThan(1);
         const clashStart = expected.added[0];
         if (clashStart === undefined) {
           throw new Error('generator produced no dates');
@@ -1410,67 +1314,76 @@ describe('edit handlers', () => {
           },
         ]);
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {generate: 'tuple', 'time[]': ['8:00 pm', '8:00 pm'], fromDate: FROM_TOKEN, toDate: TO_TOKEN_ANCHOR},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: {
+            generate: 'tuple',
+            'time[]': ['8:00 pm', '8:00 pm'],
+            fromDate: FROM_TOKEN,
+            toDate: TO_TOKEN_ANCHOR,
+          },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates
-          .map((pd) => pd.votable))
-          .toEqual(expected.added.map((start) => start !== clashStart));
+        expect(stored?.proposedDates.map((pd) => pd.votable)).toEqual(
+          expected.added.map((start) => start !== clashStart),
+        );
       });
 
-      test('a later proposal leaves pre-existing dates\' votable untouched (including a manual flip)', async () => {
+      test("a later proposal leaves pre-existing dates' votable untouched (including a manual flip)", async () => {
         const session = clashSession({
           status: 'Voting',
           proposedDates: [
             aProposedDate({
               id: 'pd-open',
-              dateTimeRange: {start: '2025-09-10T20:00', end: '2025-09-10T20:00'},
+              dateTimeRange: { start: '2025-09-10T20:00', end: '2025-09-10T20:00' },
               votable: true,
             }),
             aProposedDate({
               id: 'pd-flipped',
-              dateTimeRange: {start: '2025-09-11T20:00', end: '2025-09-11T20:00'},
+              dateTimeRange: { start: '2025-09-11T20:00', end: '2025-09-11T20:00' },
               votable: false,
             }),
           ],
         });
         mockFetchMatches.mockResolvedValue([
-          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {
+            day: 'Di',
+            date: '01.09.2026',
+            time: '19:00',
+            homeTeam: 'Home Team',
+            guestTeam: 'Guest Team',
+          },
         ]);
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(3);
-        expect(stored?.proposedDates.find((pd) => pd.id === 'pd-open')?.votable)
-          .toBe(true);
-        expect(stored?.proposedDates.find((pd) => pd.id === 'pd-flipped')?.votable)
-          .toBe(false);
-        const added = stored?.proposedDates.find((pd) => pd.id !== 'pd-open' && pd.id !== 'pd-flipped');
-        expect(added?.votable)
-          .toBe(false);
+        expect(stored?.proposedDates).toHaveLength(3);
+        expect(stored?.proposedDates.find((pd) => pd.id === 'pd-open')?.votable).toBe(true);
+        expect(stored?.proposedDates.find((pd) => pd.id === 'pd-flipped')?.votable).toBe(false);
+        const added = stored?.proposedDates.find(
+          (pd) => pd.id !== 'pd-open' && pd.id !== 'pd-flipped',
+        );
+        expect(added?.votable).toBe(false);
       });
 
       test('single add: a failed scrape leaves the date clash-free, votable, marked not checked, still saves and renders', async () => {
         const session = clashSession();
         mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
@@ -1478,61 +1391,55 @@ describe('edit handlers', () => {
         const html = await (await handleEditProposedDatesPost(app)).text();
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates)
-          .toHaveLength(1);
-        expect(stored?.proposedDates[0]?.clashes)
-          .toBeUndefined();
-        expect(stored?.proposedDates[0]?.votable)
-          .toBe(true);
-        expect(saveSpy)
-          .toHaveBeenCalledTimes(1);
-        expect(html)
-          .toContain('id="proposed-dates-management"');
-        expect(html)
-          .toContain('<span class="chip">Team schedule: not checked</span>');
+        expect(stored?.proposedDates).toHaveLength(1);
+        expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
+        expect(stored?.proposedDates[0]?.votable).toBe(true);
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+        expect(html).toContain('id="proposed-dates-management"');
+        expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
       });
 
       test('single add: a transient scrape failure marks the clash data stale', async () => {
         const session = clashSession();
         mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.clashDataStale)
-          .toBe(true);
-        expect(stored?.proposedDates[0]?.clashes)
-          .toBeUndefined();
-        expect(html)
-          .toContain('without clash data');
+        expect(stored?.clashDataStale).toBe(true);
+        expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
+        expect(html).toContain('without clash data');
       });
 
       test('single add: a successful check clears a previous stale flag', async () => {
-        const session = clashSession({clashDataStale: true});
+        const session = clashSession({ clashDataStale: true });
         mockFetchMatches.mockResolvedValue([
-          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {
+            day: 'Di',
+            date: '01.09.2026',
+            time: '19:00',
+            homeTeam: 'Home Team',
+            guestTeam: 'Guest Team',
+          },
         ]);
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.clashDataStale)
-          .toBeUndefined();
-        expect(html)
-          .not
-          .toContain('without clash data');
+        expect(stored?.clashDataStale).toBeUndefined();
+        expect(html).not.toContain('without clash data');
       });
 
       test('generator run: a failed scrape still saves the generated dates without clash data', async () => {
@@ -1542,9 +1449,14 @@ describe('edit handlers', () => {
         session.status = 'Draft';
         mockFetchMatches.mockRejectedValue(new Error('network down'));
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: FROM_TOKEN, toDate: TO_TOKEN_ANCHOR},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: {
+            generate: 'tuple',
+            'time[]': ['8:00 pm'],
+            fromDate: FROM_TOKEN,
+            toDate: TO_TOKEN_ANCHOR,
+          },
         });
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
@@ -1552,43 +1464,35 @@ describe('edit handlers', () => {
         await handleEditProposedDatesPost(app);
 
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates.length)
-          .toBeGreaterThan(0);
-        expect(stored?.proposedDates.every((pd) => pd.clashes === undefined))
-          .toBe(true);
-        expect(saveSpy)
-          .toHaveBeenCalledTimes(1);
+        expect(stored?.proposedDates.length).toBeGreaterThan(0);
+        expect(stored?.proposedDates.every((pd) => pd.clashes === undefined)).toBe(true);
+        expect(saveSpy).toHaveBeenCalledTimes(1);
       });
 
       test('hand-entered session: never fetches and renders the "not checked" hint', async () => {
         const session = seedSession();
         const app = editApp({
-          params: {id: session.id},
-          headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2026 08:00 pm'},
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        expect(mockFetchMatches)
-          .not
-          .toHaveBeenCalled();
+        expect(mockFetchMatches).not.toHaveBeenCalled();
         const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.proposedDates[0]?.clashes)
-          .toBeUndefined();
-        expect(stored?.proposedDates[0]?.votable)
-          .toBe(true);
-        expect(html)
-          .toContain('Team schedule: not checked');
+        expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
+        expect(stored?.proposedDates[0]?.votable).toBe(true);
+        expect(html).toContain('Team schedule: not checked');
       });
 
       describe('venue occupancy', () => {
         function occupancySession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-          return clashSession({clubId: '33282', ...overrides});
+          return clashSession({ clubId: '33282', ...overrides });
         }
 
-        test('single add: fetches the home club\'s meetings in the same pass and attaches the occupancy snapshot', async () => {
+        test("single add: fetches the home club's meetings in the same pass and attaches the occupancy snapshot", async () => {
           const session = occupancySession();
           mockFetchMatches.mockResolvedValue([]);
           mockFetchClubMeetings.mockResolvedValue([
@@ -1602,9 +1506,9 @@ describe('edit handlers', () => {
             },
           ]);
           const app = editApp({
-            params: {id: session.id},
-            headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2026 08:00 pm'},
+            params: { id: session.id },
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: '09/01/2026 08:00 pm' },
           });
           await app.store.save(session, 0);
 
@@ -1612,37 +1516,38 @@ describe('edit handlers', () => {
 
           // The occupancy fetch runs in parallel with the two team fetches,
           // deriving its season window from the home team's championship.
-          expect(mockFetchClubMeetings)
-            .toHaveBeenCalledTimes(1);
-          expect(mockFetchClubMeetings)
-            .toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
+          expect(mockFetchClubMeetings).toHaveBeenCalledTimes(1);
+          expect(mockFetchClubMeetings).toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
           const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.proposedDates)
-            .toHaveLength(1);
-          expect(stored?.proposedDates[0]?.venueOccupancy)
-            .toEqual({
-              count: 1,
-              matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2026-09-01T19:30'}],
-            });
+          expect(stored?.proposedDates).toHaveLength(1);
+          expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
+            count: 1,
+            matches: [
+              { homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2026-09-01T19:30' },
+            ],
+          });
           // The clash snapshot still attaches in the same pass.
-          expect(stored?.proposedDates[0]?.clashes)
-            .toEqual({home: [], away: []});
+          expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
           // A single date carries no Venue Occupancy Limit, so a busy venue is no exception chip.
-          expect(html)
-            .not
-            .toContain('Venue occupancy:');
+          expect(html).not.toContain('Venue occupancy:');
         });
 
         test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
           const session = occupancySession();
           mockFetchMatches.mockResolvedValue([
-            {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+            {
+              day: 'Di',
+              date: '01.09.2026',
+              time: '19:00',
+              homeTeam: 'Home Team',
+              guestTeam: 'Guest Team',
+            },
           ]);
           mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
           const app = editApp({
-            params: {id: session.id},
-            headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2026 08:00 pm'},
+            params: { id: session.id },
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: '09/01/2026 08:00 pm' },
           });
           await app.store.save(session, 0);
           const saveSpy = vi.spyOn(app.store, 'save');
@@ -1650,42 +1555,33 @@ describe('edit handlers', () => {
           await handleEditProposedDatesPost(app);
 
           const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.proposedDates)
-            .toHaveLength(1);
-          expect(stored?.proposedDates[0]?.venueOccupancy)
-            .toBeUndefined();
-          expect(stored?.proposedDates[0]?.clashes)
-            .toEqual({
-              home: [{opponent: 'Guest Team', start: '2026-09-01T19:00'}],
-              away: [{opponent: 'Home Team', start: '2026-09-01T19:00'}],
-            });
-          expect(saveSpy)
-            .toHaveBeenCalledTimes(1);
+          expect(stored?.proposedDates).toHaveLength(1);
+          expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
+          expect(stored?.proposedDates[0]?.clashes).toEqual({
+            home: [{ opponent: 'Guest Team', start: '2026-09-01T19:00' }],
+            away: [{ opponent: 'Home Team', start: '2026-09-01T19:00' }],
+          });
+          expect(saveSpy).toHaveBeenCalledTimes(1);
         });
 
         test('a club-id-less session (DEFAULT_CLUB_ID placeholder) never fires the occupancy fetch', async () => {
-          const session = clashSession({clubId: 'default-club'});
+          const session = clashSession({ clubId: 'default-club' });
           mockFetchMatches.mockResolvedValue([]);
           const app = editApp({
-            params: {id: session.id},
-            headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2026 08:00 pm'},
+            params: { id: session.id },
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: '09/01/2026 08:00 pm' },
           });
           await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
-          expect(mockFetchClubMeetings)
-            .not
-            .toHaveBeenCalled();
+          expect(mockFetchClubMeetings).not.toHaveBeenCalled();
           const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.proposedDates[0]?.venueOccupancy)
-            .toBeUndefined();
+          expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
           // clashes still attach: the session has team identities
-          expect(stored?.proposedDates[0]?.clashes)
-            .toEqual({home: [], away: []});
-          expect(html)
-            .toContain('<span class="chip">Venue occupancy: not checked</span>');
+          expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
+          expect(html).toContain('<span class="chip">Venue occupancy: not checked</span>');
         });
 
         test('a clean occupancy (zero count) renders no occupancy chip', async () => {
@@ -1702,53 +1598,47 @@ describe('edit handlers', () => {
             },
           ]);
           const app = editApp({
-            params: {id: session.id},
-            headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2026 08:00 pm'},
+            params: { id: session.id },
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: '09/01/2026 08:00 pm' },
           });
           await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
           const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.proposedDates[0]?.venueOccupancy)
-            .toEqual({count: 0, matches: []});
-          expect(html)
-            .not
-            .toContain('Venue occupancy:');
+          expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({ count: 0, matches: [] });
+          expect(html).not.toContain('Venue occupancy:');
         });
 
         test('a home championship without a season window skips the occupancy fetch, clashes still attach', async () => {
-          const session = occupancySession({homeTeamIdentity: {...identities.home, championship: 'Sommerliga'}});
+          const session = occupancySession({
+            homeTeamIdentity: { ...identities.home, championship: 'Sommerliga' },
+          });
           mockFetchMatches.mockResolvedValue([]);
           const app = editApp({
-            params: {id: session.id},
-            headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2026 08:00 pm'},
+            params: { id: session.id },
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: '09/01/2026 08:00 pm' },
           });
           await app.store.save(session, 0);
 
           const html = await (await handleEditProposedDatesPost(app)).text();
 
-          expect(mockFetchClubMeetings)
-            .not
-            .toHaveBeenCalled();
+          expect(mockFetchClubMeetings).not.toHaveBeenCalled();
           const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.proposedDates[0]?.venueOccupancy)
-            .toBeUndefined();
-          expect(stored?.proposedDates[0]?.clashes)
-            .toEqual({home: [], away: []});
-          expect(html)
-            .toContain('<span class="chip">Venue occupancy: not checked</span>');
+          expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
+          expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
+          expect(html).toContain('<span class="chip">Venue occupancy: not checked</span>');
         });
       });
     });
   });
 
   test('non-partial tuple submit with malformed body: redirects rather than rendering html', async () => {
-    const session = seedSession({originalMatchDateTime: '2026-09-02T16:00'});
+    const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
     const app = editApp({
-      params: {id: session.id},
+      params: { id: session.id },
       body: {
         generate: 'tuple',
         // deliberately omit 'time[]'
@@ -1758,374 +1648,374 @@ describe('edit handlers', () => {
 
     const response = await handleEditProposedDatesPost(app);
 
-    expect(response.status)
-      .toBe(302);
+    expect(response.status).toBe(302);
     const stored = (await app.store.get(session.id))?.session;
-    expect(stored?.proposedDates)
-      .toHaveLength(0);
+    expect(stored?.proposedDates).toHaveLength(0);
   });
 
   describe('generator date-window validation', () => {
     function windowSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-      return seedSession({originalMatchDateTime: '2026-09-02T16:00', proposedDates: [], status: 'Draft', ...overrides});
+      return seedSession({
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [],
+        status: 'Draft',
+        ...overrides,
+      });
     }
 
     test('fromDate before today: redraws the partial with the from-field error, no write', async () => {
       const session = windowSession();
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '08/01/2026', toDate: '09/15/2026'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: '08/01/2026',
+          toDate: '09/15/2026',
+        },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('Date must be today or later');
-      expect(html)
-        .toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
+      expect(html).toContain('Date must be today or later');
+      expect(html).toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(0);
+      expect(stored?.proposedDates).toHaveLength(0);
     });
 
     test('toDate on or before fromDate: redraws the partial with the to-field error', async () => {
       const session = windowSession();
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '09/01/2026', toDate: '09/01/2026'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: '09/01/2026',
+          toDate: '09/01/2026',
+        },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('Date must be after &#39;From&#39; and at most 4 weeks after the original match');
-      expect(html)
-        .toMatch(/id="toDate"[^>]*aria-invalid="true"/);
+      expect(html).toContain(
+        'Date must be after &#39;From&#39; and at most 4 weeks after the original match',
+      );
+      expect(html).toMatch(/id="toDate"[^>]*aria-invalid="true"/);
     });
 
     test('toDate beyond the anchor-based cap: redraws the partial with the to-field error', async () => {
       const session = windowSession();
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '09/01/2026', toDate: '10/15/2026'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: '09/01/2026',
+          toDate: '10/15/2026',
+        },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('Date must be after &#39;From&#39; and at most 4 weeks after the original match');
+      expect(html).toContain(
+        'Date must be after &#39;From&#39; and at most 4 weeks after the original match',
+      );
     });
 
     test('toDate beyond the today-based cap without an anchor: redraws with the no-anchor to-field error', async () => {
-      const {originalMatchDateTime: _anchor, ...session} = windowSession();
+      const { originalMatchDateTime: _anchor, ...session } = windowSession();
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '09/01/2026', toDate: '10/15/2026'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: '09/01/2026',
+          toDate: '10/15/2026',
+        },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
-      expect(html)
-        .toContain('Date must be after &#39;From&#39; and at most 4 weeks from today');
+      expect(html).toContain('Date must be after &#39;From&#39; and at most 4 weeks from today');
     });
 
     test('non-partial fromDate-before-today tuple submit: redirects via the render-partial seam', async () => {
       const session = windowSession();
       const app = editApp({
-        params: {id: session.id},
-        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: '08/01/2026', toDate: '09/15/2026'},
+        params: { id: session.id },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: '08/01/2026',
+          toDate: '09/15/2026',
+        },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
 
-      expect(response.status)
-        .toBe(302);
-      expect(response.headers.get('location'))
-        .toBe(`/edit/${session.id}`);
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe(`/edit/${session.id}`);
     });
   });
 
   describe('partial (HX-Request) fragment rendering', () => {
-    const partialHeaders = {'HX-Request': 'true'};
+    const partialHeaders = { 'HX-Request': 'true' };
 
     test('players: renders the team section with an empty error-container on success', async () => {
-      const session = seedSession({status: 'Voting'});
+      const session = seedSession({ status: 'Voting' });
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         headers: partialHeaders,
-        body: {playerName: 'Alice'},
+        body: { playerName: 'Alice' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleEditPlayersPost(app)).text();
 
-      expect(html)
-        .toContain('<div id="team-management"');
+      expect(html).toContain('<div id="team-management"');
       // The closed "Players" disclosure stays open on the response, so the new name is in view.
-      expect(html)
-        .toContain('<details id="players" class="edit-section" open="">');
-      expect(html)
-        .toContain('Alice');
-      expect(html)
-        .toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('<details id="players" class="edit-section" open="">');
+      expect(html).toContain('Alice');
+      expect(html).toContain('id="error-container" hx-swap-oob="true"');
       // No proposed dates → no vote-dots rail is rendered.
-      expect(html)
-        .not
-        .toContain('class="vote-dots"');
-      expect(html)
-        .not
-        .toContain('error padding white-text');
-      expect(html)
-        .not
-        .toContain('Your team votes');
+      expect(html).not.toContain('class="vote-dots"');
+      expect(html).not.toContain('error padding white-text');
+      expect(html).not.toContain('Your team votes');
       // The success outcome is announced once via the shared OOB status element.
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Player added</p>');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Player added</p>',
+      );
     });
 
     test('players: renders the error-container and keeps the invalid input on failure', async () => {
-      const session = seedSession({status: 'Voting'});
-      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: ''}});
+      const session = seedSession({ status: 'Voting' });
+      const app = editApp({
+        params: { id: session.id },
+        headers: partialHeaders,
+        body: { playerName: '' },
+      });
       await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
-      expect(html)
-        .toContain('id="error-container" hx-swap-oob="true"');
-      expect(html)
-        .toContain('Player name is required');
-      expect(html)
-        .toContain('invalid');
-      expect(html)
-        .toContain('<details id="players" class="edit-section" open="">');
+      expect(response.status).toBe(400);
+      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('Player name is required');
+      expect(html).toContain('invalid');
+      expect(html).toContain('<details id="players" class="edit-section" open="">');
       // Errors stay in the error container; the status element is not touched.
-      expect(html)
-        .not
-        .toContain('id="clipboard-status"');
+      expect(html).not.toContain('id="clipboard-status"');
     });
 
     test('players: shows the missing-name error on the away form when the name field is absent', async () => {
-      const session = seedSession({status: 'Voting'});
-      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {teamId: 'away'}});
+      const session = seedSession({ status: 'Voting' });
+      const app = editApp({
+        params: { id: session.id },
+        headers: partialHeaders,
+        body: { teamId: 'away' },
+      });
       await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
-      expect(html)
-        .toContain('id="playerNameAway-error"');
+      expect(response.status).toBe(400);
+      expect(html).toContain('id="playerNameAway-error"');
     });
 
     test('players: refuses a whitespace-only name and saves no player', async () => {
-      const session = seedSession({status: 'Voting'});
-      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: '   '}});
+      const session = seedSession({ status: 'Voting' });
+      const app = editApp({
+        params: { id: session.id },
+        headers: partialHeaders,
+        body: { playerName: '   ' },
+      });
       await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
-      expect(response.status)
-        .toBe(400);
-      expect(await response.text())
-        .toContain('Player name is required');
-      expect((await app.store.get(session.id))?.session.players)
-        .toEqual(session.players);
+      expect(response.status).toBe(400);
+      expect(await response.text()).toContain('Player name is required');
+      expect((await app.store.get(session.id))?.session.players).toEqual(session.players);
     });
 
     // Spec review 8 (story 69): the message follows the UI language.
     test('players: words the missing-name error in the UI language', async () => {
-      const session = seedSession({status: 'Voting'});
+      const session = seedSession({ status: 'Voting' });
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         headers: partialHeaders,
-        body: {playerName: ' '},
+        body: { playerName: ' ' },
         locale: 'de-CH',
       });
       await app.store.save(session, 0);
 
-      expect(await (await handleEditPlayersPost(app)).text())
-        .toContain('Spielername fehlt');
+      expect(await (await handleEditPlayersPost(app)).text()).toContain('Spielername fehlt');
     });
 
     test('players: a missing player name is rendered as an empty field on a partial failure', async () => {
-      const session = seedSession({status: 'Voting'});
-      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {}});
+      const session = seedSession({ status: 'Voting' });
+      const app = editApp({ params: { id: session.id }, headers: partialHeaders, body: {} });
       await app.store.save(session, 0);
 
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
-      expect(html)
-        .toContain('id="error-container" hx-swap-oob="true"');
-      expect(html)
-        .toContain('id="playerName-error"');
-      expect(html)
-        .toContain('id="playerName" name="playerName" value=""');
+      expect(response.status).toBe(400);
+      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('id="playerName-error"');
+      expect(html).toContain('id="playerName" name="playerName" value=""');
     });
 
     test('proposed dates: renders the section and a success toast on success', async () => {
       const session = seedSession();
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         headers: partialHeaders,
-        body: {proposedDateTime: '09/01/2026 08:00 pm'},
+        body: { proposedDateTime: '09/01/2026 08:00 pm' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
-      expect(html)
-        .toContain('<div id="proposed-dates-management"');
-      expect(html)
-        .toContain('<p class="mt-2">Proposed date added</p>');
-      expect(html)
-        .toContain('<article class="date-row');
+      expect(html).toContain('<div id="proposed-dates-management"');
+      expect(html).toContain('<p class="mt-2">Proposed date added</p>');
+      expect(html).toContain('<article class="date-row');
       // The success outcome is announced once via the shared OOB status element.
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date added</p>');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date added</p>',
+      );
       // The re-rendered generator keeps a populated (never empty) From/To
       // range formatted as locale tokens — today and today+4w for an anchorless
       // session under the fixed test clock.
-      expect(html)
-        .toContain('id="fromDate" type="text" name="fromDate" value="08/25/2026"');
-      expect(html)
-        .toContain('id="toDate" type="text" name="toDate" value="09/22/2026"');
+      expect(html).toContain('id="fromDate" type="text" name="fromDate" value="08/25/2026"');
+      expect(html).toContain('id="toDate" type="text" name="toDate" value="09/22/2026"');
     });
 
     test('proposed dates: renders the error-container on an invalid datetime', async () => {
       const session = seedSession();
       const app = editApp({
-        params: {id: session.id},
+        params: { id: session.id },
         headers: partialHeaders,
-        body: {proposedDateTime: 'not-a-date'},
+        body: { proposedDateTime: 'not-a-date' },
       });
       await app.store.save(session, 0);
 
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
-      expect(response.status)
-        .toBe(400);
-      expect(html)
-        .toContain('id="error-container" hx-swap-oob="true"');
-      expect(html)
-        .toContain('invalid');
-      expect(html)
-        .toContain('id="fromDate" type="text" name="fromDate" value="08/25/2026"');
-      expect(html)
-        .toContain('id="toDate" type="text" name="toDate" value="09/22/2026"');
+      expect(response.status).toBe(400);
+      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('invalid');
+      expect(html).toContain('id="fromDate" type="text" name="fromDate" value="08/25/2026"');
+      expect(html).toContain('id="toDate" type="text" name="toDate" value="09/22/2026"');
       // Errors stay in the error container; the status element is not touched.
-      expect(html)
-        .not
-        .toContain('id="clipboard-status"');
+      expect(html).not.toContain('id="clipboard-status"');
     });
 
     test.each([
       ['en-US', 'Enter the date and time as MM/DD/YYYY hh:mm am'],
       ['de-CH', 'Gib Datum und Uhrzeit als TT.MM.JJJJ HH:mm ein'],
-    ] as const)('proposed dates: an invalid datetime names the expected format (%s)', async (locale, message) => {
-      const session = seedSession();
-      const app = editApp({
-        params: {id: session.id},
-        headers: partialHeaders,
-        body: {proposedDateTime: 'not-a-date'},
-        locale,
-      });
-      await app.store.save(session, 0);
+    ] as const)(
+      'proposed dates: an invalid datetime names the expected format (%s)',
+      async (locale, message) => {
+        const session = seedSession();
+        const app = editApp({
+          params: { id: session.id },
+          headers: partialHeaders,
+          body: { proposedDateTime: 'not-a-date' },
+          locale,
+        });
+        await app.store.save(session, 0);
 
-      const html = await (await handleEditProposedDatesPost(app)).text();
+        const html = await (await handleEditProposedDatesPost(app)).text();
 
-      expect(html)
-        .toContain(`>${message}</`);
-    });
+        expect(html).toContain(`>${message}</`);
+      },
+    );
 
     test.each([
       ['en-US', 'Enter the date as MM/DD/YYYY'],
       ['de-CH', 'Gib das Datum als TT.MM.JJJJ ein'],
-    ] as const)('proposed dates: an invalid generator From date names the date format (%s)', async (locale, message) => {
-      const session = seedSession({originalMatchDateTime: '2026-09-02T16:00', status: 'Draft'});
-      const app = editApp({
-        params: {id: session.id},
-        headers: partialHeaders,
-        body: {generate: 'tuple', 'time[]': ['', '', '', '', '', '', ''], fromDate: 'not-a-date', toDate: 'not-a-date'},
-        locale,
-      });
-      await app.store.save(session, 0);
+    ] as const)(
+      'proposed dates: an invalid generator From date names the date format (%s)',
+      async (locale, message) => {
+        const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00', status: 'Draft' });
+        const app = editApp({
+          params: { id: session.id },
+          headers: partialHeaders,
+          body: {
+            generate: 'tuple',
+            'time[]': ['', '', '', '', '', '', ''],
+            fromDate: 'not-a-date',
+            toDate: 'not-a-date',
+          },
+          locale,
+        });
+        await app.store.save(session, 0);
 
-      const html = await (await handleEditProposedDatesPost(app)).text();
+        const html = await (await handleEditProposedDatesPost(app)).text();
 
-      expect(html)
-        .toContain('id="fromDate-error"');
-      expect(html)
-        .toContain(`>${message}</span>`);
-    });
+        expect(html).toContain('id="fromDate-error"');
+        expect(html).toContain(`>${message}</span>`);
+      },
+    );
   });
 
   describe('handleConfirmDatePost', () => {
     test('confirms a votable date and locks the session', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
       });
-      const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
+      const app = editApp({ params: { id: session.id }, queries: { proposedDateId: 'pd-1' } });
       await app.store.save(session, 0);
 
       await handleConfirmDatePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Confirmed');
-      expect(stored?.confirmedProposedDateId)
-        .toBe('pd-1');
+      expect(stored?.status).toBe('Confirmed');
+      expect(stored?.confirmedProposedDateId).toBe('pd-1');
     });
 
     test('is a no-op for a date that is not votable', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: false})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: false })],
       });
-      const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
+      const app = editApp({ params: { id: session.id }, queries: { proposedDateId: 'pd-1' } });
       await app.store.save(session, 0);
 
       await handleConfirmDatePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(stored?.confirmedProposedDateId)
-        .toBeUndefined();
+      expect(stored?.status).toBe('Voting');
+      expect(stored?.confirmedProposedDateId).toBeUndefined();
     });
 
     test('is idempotent: confirming the same date again keeps the locked state', async () => {
       const session = seedSession({
         status: 'Confirmed',
         confirmedProposedDateId: 'pd-1',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
       });
-      const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
+      const app = editApp({ params: { id: session.id }, queries: { proposedDateId: 'pd-1' } });
       await app.store.save(session, 0);
 
       await handleConfirmDatePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Confirmed');
-      expect(stored?.confirmedProposedDateId)
-        .toBe('pd-1');
+      expect(stored?.status).toBe('Confirmed');
+      expect(stored?.confirmedProposedDateId).toBe('pd-1');
     });
 
     test('confirming a clashing date renders the inline warning and moves to Confirmed', async () => {
@@ -2136,33 +2026,31 @@ describe('edit handlers', () => {
             id: 'pd-1',
             votable: true,
             accepted: true,
-            clashes: {home: [{opponent: 'Thun', start: '2025-09-01T18:00'}], away: []},
+            clashes: { home: [{ opponent: 'Thun', start: '2025-09-01T18:00' }], away: [] },
           }),
         ],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Confirmed');
-      expect(stored?.confirmedProposedDateId)
-        .toBe('pd-1');
-      expect(html)
-        .toContain('A scheduled game clashes with this date.');
+      expect(stored?.status).toBe('Confirmed');
+      expect(stored?.confirmedProposedDateId).toBe('pd-1');
+      expect(html).toContain('A scheduled game clashes with this date.');
       // The clash warning is the single polite status announcement; the plain
       // confirmation is not also announced.
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">A scheduled game clashes with this date.</p>');
-      expect(html)
-        .not
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">A scheduled game clashes with this date.</p>',
+      );
+      expect(html).not.toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
+      );
     });
 
     test('confirming a clash-free date renders no warning', async () => {
@@ -2173,24 +2061,23 @@ describe('edit handlers', () => {
             id: 'pd-1',
             votable: true,
             accepted: true,
-            clashes: {home: [], away: []},
+            clashes: { home: [], away: [] },
           }),
         ],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      expect(html)
-        .not
-        .toContain('A scheduled game clashes with this date.');
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>');
+      expect(html).not.toContain('A scheduled game clashes with this date.');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
+      );
     });
 
     test('judges the warning from the date found via confirmedProposedDateId, not the query', async () => {
@@ -2201,61 +2088,55 @@ describe('edit handlers', () => {
             id: 'pd-clashing',
             votable: true,
             accepted: true,
-            clashes: {home: [{opponent: 'Thun', start: '2025-09-01T18:00'}], away: []},
+            clashes: { home: [{ opponent: 'Thun', start: '2025-09-01T18:00' }], away: [] },
           }),
           aProposedDate({
             id: 'pd-clean',
             votable: true,
             accepted: true,
-            clashes: {home: [], away: []},
+            clashes: { home: [], away: [] },
           }),
         ],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-clean'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-clean' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.confirmedProposedDateId)
-        .toBe('pd-clean');
-      expect(html)
-        .not
-        .toContain('A scheduled game clashes with this date.');
+      expect(stored?.confirmedProposedDateId).toBe('pd-clean');
+      expect(html).not.toContain('A scheduled game clashes with this date.');
     });
 
     test('renders the partial with the reopen control and no confirm control when partial', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      expect(html)
-        .toContain(`hx-post="/edit/${session.id}/reopen?organizerPassword=${ORGANIZER_PASSWORD}"`);
-      expect(html)
-        .not
-        .toContain('proposed-date-confirm');
-      expect(html)
-        .toContain('id="status-chip"');
+      expect(html).toContain(
+        `hx-post="/edit/${session.id}/reopen?organizerPassword=${ORGANIZER_PASSWORD}"`,
+      );
+      expect(html).not.toContain('proposed-date-confirm');
+      expect(html).toContain('id="status-chip"');
       // The confirmed date leads as the h1; with no other date there is no date list.
-      expect(html)
-        .not
-        .toContain('<article class="date-row');
+      expect(html).not.toContain('<article class="date-row');
       // The confirmed outcome is announced via the shared OOB status element.
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
+      );
     });
 
     test('re-renders the page head out of band because the status changed', async () => {
@@ -2264,56 +2145,52 @@ describe('edit handlers', () => {
         homeTeam: 'Home Team',
         guestTeam: 'Guest Team',
         originalMatchDateTime: '2026-09-02T16:00',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      expect(html)
-        .toMatch(/<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/);
-      expect(html)
-        .not
-        .toContain('class="bookmark-line"');
+      expect(html).toMatch(
+        /<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/,
+      );
+      expect(html).not.toContain('class="bookmark-line"');
     });
 
     test('confirming with a missing proposedDateId is a no-op (no save, voting stays unlocked)', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleConfirmDatePost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(stored?.confirmedProposedDateId)
-        .toBeUndefined();
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
+      expect(stored?.status).toBe('Voting');
+      expect(stored?.confirmedProposedDateId).toBeUndefined();
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      );
     });
 
     test('is a no-op for a date that is not accepted and announces the feedback', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: false})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: false })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
@@ -2321,41 +2198,37 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(stored?.confirmedProposedDateId)
-        .toBeUndefined();
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
-      expect(html)
-        .not
-        .toContain('Date confirmed');
+      expect(stored?.status).toBe('Voting');
+      expect(stored?.confirmedProposedDateId).toBeUndefined();
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      );
+      expect(html).not.toContain('Date confirmed');
     });
 
     test('is a no-op for a date the opponent made non-votable and announces the feedback', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true, accepted: true, opponentVotable: false})],
+        proposedDates: [
+          aProposedDate({ id: 'pd-1', votable: true, accepted: true, opponentVotable: false }),
+        ],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleConfirmDatePost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(stored?.confirmedProposedDateId)
-        .toBeUndefined();
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
+      expect(stored?.status).toBe('Voting');
+      expect(stored?.confirmedProposedDateId).toBeUndefined();
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      );
     });
 
     test('does not replace a confirmed date when a direct request targets another eligible date', async () => {
@@ -2363,13 +2236,13 @@ describe('edit handlers', () => {
         status: 'Confirmed',
         confirmedProposedDateId: 'pd-1',
         proposedDates: [
-          aProposedDate({id: 'pd-1', votable: true, opponentVotable: true, accepted: true}),
-          aProposedDate({id: 'pd-2', votable: true, opponentVotable: true, accepted: true}),
+          aProposedDate({ id: 'pd-1', votable: true, opponentVotable: true, accepted: true }),
+          aProposedDate({ id: 'pd-2', votable: true, opponentVotable: true, accepted: true }),
         ],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-2'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-2' },
       });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
@@ -2378,20 +2251,14 @@ describe('edit handlers', () => {
       const html = await response.text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(response.status)
-        .toBe(200);
-      expect(stored?.status)
-        .toBe('Confirmed');
-      expect(stored?.confirmedProposedDateId)
-        .toBe('pd-1');
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>');
-      expect(html)
-        .not
-        .toContain('Date confirmed');
+      expect(response.status).toBe(200);
+      expect(stored?.status).toBe('Confirmed');
+      expect(stored?.confirmedProposedDateId).toBe('pd-1');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      );
+      expect(html).not.toContain('Date confirmed');
     });
   });
 
@@ -2399,193 +2266,180 @@ describe('edit handlers', () => {
     test('removes the date and its votes', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [
-          aProposedDate({id: 'pd-1'}),
-          aProposedDate({id: 'pd-2'}),
-        ],
-        votes: [aVote({proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes'})],
+        proposedDates: [aProposedDate({ id: 'pd-1' }), aProposedDate({ id: 'pd-2' })],
+        votes: [aVote({ proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes' })],
       });
-      const app = editApp({params: {id: session.id}, queries: {proposedDateId: 'pd-1'}});
+      const app = editApp({ params: { id: session.id }, queries: { proposedDateId: 'pd-1' } });
       await app.store.save(session, 0);
 
       await handleProposedDateDeletePost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates.map((pd) => pd.id))
-        .toEqual(['pd-2']);
-      expect(stored?.votes)
-        .toHaveLength(0);
+      expect(stored?.proposedDates.map((pd) => pd.id)).toEqual(['pd-2']);
+      expect(stored?.votes).toHaveLength(0);
     });
 
     test('renders the partial with the remaining date-management controls when partial', async () => {
       const session = seedSession({
         status: 'Voting',
         proposedDates: [
-          aProposedDate({id: 'pd-1', votable: true}),
-          aProposedDate({id: 'pd-2', votable: false}),
+          aProposedDate({ id: 'pd-1', votable: true }),
+          aProposedDate({ id: 'pd-2', votable: false }),
         ],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleProposedDateDeletePost(app)).text();
 
-      expect(html)
-        .toContain('<div id="proposed-dates-management"');
-      expect(html)
-        .not
-        .toContain('proposedDateId=pd-1');
-      expect(html)
-        .toContain('proposedDateId=pd-2');
+      expect(html).toContain('<div id="proposed-dates-management"');
+      expect(html).not.toContain('proposedDateId=pd-1');
+      expect(html).toContain('proposedDateId=pd-2');
       // The deleted outcome is announced via the shared OOB status element.
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>',
+      );
     });
 
     test('deleting the last date returns to the Draft view and re-sends the page head', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleProposedDateDeletePost(app)).text();
 
-      expect((await app.store.get(session.id))?.session.status)
-        .toBe('Draft');
-      expect(html)
-        .toContain('<p class="chip" id="status-chip">Status: Draft</p>');
-      expect(html)
-        .toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
-      expect(html)
-        .toContain('<h2>Generate proposed dates</h2>');
-      expect(html)
-        .not
-        .toContain('Sharing links');
+      expect((await app.store.get(session.id))?.session.status).toBe('Draft');
+      expect(html).toContain('<p class="chip" id="status-chip">Status: Draft</p>');
+      expect(html).toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
+      expect(html).toContain('<h2>Generate proposed dates</h2>');
+      expect(html).not.toContain('Sharing links');
     });
 
     test('deleting with a missing proposedDateId is a no-op', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleProposedDateDeletePost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates)
-        .toHaveLength(1);
-      expect(saveSpy)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>');
+      expect(stored?.proposedDates).toHaveLength(1);
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>',
+      );
     });
 
-    test.each(['confirmed-date', 'other-date'])('rejects deleting %s while Confirmed', async (proposedDateId) => {
-      await expectConfirmedChangeRejected(handleProposedDateDeletePost, {queries: {proposedDateId}});
-    });
+    test.each(['confirmed-date', 'other-date'])(
+      'rejects deleting %s while Confirmed',
+      async (proposedDateId) => {
+        await expectConfirmedChangeRejected(handleProposedDateDeletePost, {
+          queries: { proposedDateId },
+        });
+      },
+    );
   });
 
   describe('handleProposedDateVisibilityPost', () => {
     test('flips the votable flag on for a closed date', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: false})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: false })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1', votable: 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', votable: 'true' },
       });
       await app.store.save(session, 0);
 
       await handleProposedDateVisibilityPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.votable)
-        .toBe(true);
+      expect(stored?.proposedDates[0]?.votable).toBe(true);
     });
 
     test('flips the votable flag off for an open date', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1', votable: 'false'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', votable: 'false' },
       });
       await app.store.save(session, 0);
 
       await handleProposedDateVisibilityPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.votable)
-        .toBe(false);
+      expect(stored?.proposedDates[0]?.votable).toBe(false);
     });
 
     test('renders the partial with the updated switch state when partial', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: false})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: false })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {proposedDateId: 'pd-1', votable: 'true'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', votable: 'true' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
-      expect(html)
-        .toContain('<div id="proposed-dates-management"');
-      expect(html)
-        .toContain('proposed-date-visibility?proposedDateId=pd-1&amp;votable=false');
-      expect(html)
-        .toContain('proposed-date-confirm?proposedDateId=pd-1');
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date shown</p>');
+      expect(html).toContain('<div id="proposed-dates-management"');
+      expect(html).toContain('proposed-date-visibility?proposedDateId=pd-1&amp;votable=false');
+      expect(html).toContain('proposed-date-confirm?proposedDateId=pd-1');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date shown</p>',
+      );
     });
 
     test('updating visibility with a missing proposedDateId is a no-op', async () => {
       const session = seedSession({
         status: 'Voting',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
       const app = editApp({
-        params: {id: session.id},
-        queries: {votable: 'false'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { votable: 'false' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.votable)
-        .toBe(true);
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date hidden</p>');
+      expect(stored?.proposedDates[0]?.votable).toBe(true);
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date hidden</p>',
+      );
     });
 
     test.each([
       ['hiding', 'confirmed-date', 'false'],
       ['showing', 'other-date', 'true'],
     ])('rejects %s a date while Confirmed', async (_action, proposedDateId, votable) => {
-      await expectConfirmedChangeRejected(handleProposedDateVisibilityPost, {queries: {proposedDateId, votable}});
+      await expectConfirmedChangeRejected(handleProposedDateVisibilityPost, {
+        queries: { proposedDateId, votable },
+      });
     });
   });
 
@@ -2596,27 +2450,22 @@ describe('edit handlers', () => {
         reopenCount: 0,
         confirmedProposedDateId: 'pd-1',
         proposedDates: [
-          aProposedDate({id: 'pd-1', votable: true}),
-          aProposedDate({id: 'pd-2', votable: false}),
+          aProposedDate({ id: 'pd-1', votable: true }),
+          aProposedDate({ id: 'pd-2', votable: false }),
         ],
-        votes: [aVote({proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes'})],
+        votes: [aVote({ proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes' })],
       });
-      const app = editApp({params: {id: session.id}});
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       await handleReopenPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.status)
-        .toBe('Voting');
-      expect(stored?.reopenCount)
-        .toBe(1);
-      expect(stored?.confirmedProposedDateId)
-        .toBe('pd-1');
-      expect(stored?.proposedDates)
-        .toEqual(session.proposedDates);
-      expect(stored?.votes)
-        .toEqual(session.votes);
+      expect(stored?.status).toBe('Voting');
+      expect(stored?.reopenCount).toBe(1);
+      expect(stored?.confirmedProposedDateId).toBe('pd-1');
+      expect(stored?.proposedDates).toEqual(session.proposedDates);
+      expect(stored?.votes).toEqual(session.votes);
     });
 
     test('renders the partial with the date-management controls and reopen count when partial', async () => {
@@ -2624,31 +2473,29 @@ describe('edit handlers', () => {
         status: 'Confirmed',
         reopenCount: 0,
         confirmedProposedDateId: 'pd-1',
-        proposedDates: [aProposedDate({id: 'pd-1', votable: true})],
+        proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleReopenPost(app)).text();
 
-      expect(html)
-        .toContain(`hx-post="/edit/${session.id}/proposed-date-confirm?proposedDateId=pd-1&amp;organizerPassword=${ORGANIZER_PASSWORD}"`);
-      expect(html)
-        .toContain('Times reopened: 1');
-      expect(html)
-        .toContain('id="status-chip"');
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Postponement reopened</p>');
-      expect(html)
-        .not
-        .toContain(`hx-post="/edit/${session.id}/reopen"`);
+      expect(html).toContain(
+        `hx-post="/edit/${session.id}/proposed-date-confirm?proposedDateId=pd-1&amp;organizerPassword=${ORGANIZER_PASSWORD}"`,
+      );
+      expect(html).toContain('Times reopened: 1');
+      expect(html).toContain('id="status-chip"');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Postponement reopened</p>',
+      );
+      expect(html).not.toContain(`hx-post="/edit/${session.id}/reopen"`);
     });
   });
 
   describe('handleRefreshClashesPost', () => {
     const identities = {
-      home: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732195'},
-      away: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193'},
+      home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+      away: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
     };
 
     function checkedSession(): Postponement {
@@ -2660,7 +2507,7 @@ describe('edit handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-1',
-            clashes: {home: [{opponent: 'Old Opp', start: '2025-09-01T08:00'}], away: []},
+            clashes: { home: [{ opponent: 'Old Opp', start: '2025-09-01T08:00' }], away: [] },
           }),
         ],
       });
@@ -2669,110 +2516,101 @@ describe('edit handlers', () => {
     // Spec review 1: a stale Voting tab must not re-check (and close dates of) a Confirmed Postponement.
     test('rejects a re-check while Confirmed without scraping', async () => {
       await expectConfirmedChangeRejected(handleRefreshClashesPost, {});
-      expect(mockFetchMatches)
-        .not
-        .toHaveBeenCalled();
+      expect(mockFetchMatches).not.toHaveBeenCalled();
     });
 
     test('re-fetches both schedules, recomputes all clashes, replaces the stored snapshot, and saves once', async () => {
       const session = checkedSession();
       mockFetchMatches.mockResolvedValue([
-        {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+        {
+          day: 'Mo',
+          date: '01.09.2025',
+          time: '19:00',
+          homeTeam: 'Home Team',
+          guestTeam: 'Guest Team',
+        },
       ]);
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
-      expect(mockFetchMatches)
-        .toHaveBeenCalledTimes(2);
-      expect(mockFetchMatches)
-        .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
-      expect(mockFetchMatches)
-        .toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
+      expect(mockFetchMatches).toHaveBeenCalledTimes(2);
+      expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
+      expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.clashes)
-        .toEqual({
-          home: [{opponent: 'Guest Team', start: '2025-09-01T19:00'}],
-          away: [{opponent: 'Home Team', start: '2025-09-01T19:00'}],
-        });
+      expect(stored?.proposedDates[0]?.clashes).toEqual({
+        home: [{ opponent: 'Guest Team', start: '2025-09-01T19:00' }],
+        away: [{ opponent: 'Home Team', start: '2025-09-01T19:00' }],
+      });
       // The manual refresh re-attaches the clash snapshot but never touches votable.
-      expect(stored?.proposedDates[0]?.votable)
-        .toBe(true);
-      expect(saveSpy)
-        .toHaveBeenCalledTimes(1);
+      expect(stored?.proposedDates[0]?.votable).toBe(true);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
       // The refreshed rows render immediately, without a failure notice.
-      expect(html)
-        .toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
-      expect(html)
-        .not
-        .toContain('showing the previous results');
+      expect(html).toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
+      expect(html).not.toContain('showing the previous results');
       // A successful refresh announces a short polite status.
-      expect(html)
-        .toContain('<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>');
+      expect(html).toContain(
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>',
+      );
     });
 
     test('a failed refresh keeps the previous snapshot, marks the clash data stale, and renders the failure notice', async () => {
       const session = checkedSession();
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.clashes)
-        .toEqual({home: [{opponent: 'Old Opp', start: '2025-09-01T08:00'}], away: []});
+      expect(stored?.proposedDates[0]?.clashes).toEqual({
+        home: [{ opponent: 'Old Opp', start: '2025-09-01T08:00' }],
+        away: [],
+      });
       // The stale flag is the only change, so the session is written once.
-      expect(saveSpy)
-        .toHaveBeenCalledTimes(1);
-      expect(stored?.clashDataStale)
-        .toBe(true);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(stored?.clashDataStale).toBe(true);
       // The stale snapshot still renders, and the organizer sees the failure notice.
-      expect(html)
-        .toContain('Team schedule clash (home): 8:00 AM vs Old Opp');
-      expect(html)
-        .toContain('showing the previous results');
+      expect(html).toContain('Team schedule clash (home): 8:00 AM vs Old Opp');
+      expect(html).toContain('showing the previous results');
       // The failure notice already explains the state, so the stale notice is suppressed.
-      expect(html)
-        .not
-        .toContain('without clash data');
+      expect(html).not.toContain('without clash data');
     });
 
     test('a successful refresh clears a previously stale flag', async () => {
       const session = checkedSession();
       session.clashDataStale = true;
       mockFetchMatches.mockResolvedValue([
-        {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+        {
+          day: 'Mo',
+          date: '01.09.2025',
+          time: '19:00',
+          homeTeam: 'Home Team',
+          guestTeam: 'Guest Team',
+        },
       ]);
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.clashDataStale)
-        .toBeUndefined();
-      expect(html)
-        .not
-        .toContain('without clash data');
+      expect(stored?.clashDataStale).toBeUndefined();
+      expect(html).not.toContain('without clash data');
     });
 
     test('hand-entered session: never fetches and renders no failure notice', async () => {
-      const session = seedSession({proposedDates: [aProposedDate()]});
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const session = seedSession({ proposedDates: [aProposedDate()] });
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
-      expect(mockFetchMatches)
-        .not
-        .toHaveBeenCalled();
-      expect(html)
-        .not
-        .toContain('showing the previous results');
+      expect(mockFetchMatches).not.toHaveBeenCalled();
+      expect(html).not.toContain('showing the previous results');
     });
 
     test('first check fails: no snapshot existed, so no "previous results" notice renders', async () => {
@@ -2781,17 +2619,15 @@ describe('edit handlers', () => {
         guestTeam: 'Guest Team',
         homeTeamIdentity: identities.home,
         guestTeamIdentity: identities.away,
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
       });
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
-      expect(html)
-        .not
-        .toContain('showing the previous results');
+      expect(html).not.toContain('showing the previous results');
     });
 
     test('re-fetches the club meetings and replaces the stored occupancy snapshot alongside the clashes', async () => {
@@ -2804,9 +2640,9 @@ describe('edit handlers', () => {
         proposedDates: [
           aProposedDate({
             id: 'pd-1',
-            clashes: {home: [], away: []},
+            clashes: { home: [], away: [] },
             venueOccupancyLimit: 1,
-            venueOccupancy: {count: 0, matches: []},
+            venueOccupancy: { count: 0, matches: [] },
           }),
         ],
       });
@@ -2821,90 +2657,81 @@ describe('edit handlers', () => {
           venueNumber: 1,
         },
       ]);
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
       const html = await (await handleRefreshClashesPost(app)).text();
 
-      expect(mockFetchClubMeetings)
-        .toHaveBeenCalledTimes(1);
-      expect(mockFetchClubMeetings)
-        .toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
+      expect(mockFetchClubMeetings).toHaveBeenCalledTimes(1);
+      expect(mockFetchClubMeetings).toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
       const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy)
-        .toEqual({
-          count: 1,
-          matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30'}],
-        });
-      expect(stored?.proposedDates[0]?.clashes)
-        .toEqual({home: [], away: []});
-      expect(html)
-        .toContain('Venue occupancy: 1 other home match at this venue');
+      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
+        count: 1,
+        matches: [{ homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30' }],
+      });
+      expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
+      expect(html).toContain('Venue occupancy: 1 other home match at this venue');
     });
   });
 
   describe('buildTeamVotesView', () => {
-    test('returns the organizer team\'s per-date results with a localized display', () => {
+    test("returns the organizer team's per-date results with a localized display", () => {
       const session = seedSession({
         organizerTeam: 'home',
         players: [
-          aPlayer({id: 'p1', name: 'Voter', teamId: 'home'}),
-          aPlayer({id: 'p2', name: 'SitsOut', teamId: 'home'}),
-          aPlayer({id: 'a1', name: 'Away', teamId: 'away'}),
+          aPlayer({ id: 'p1', name: 'Voter', teamId: 'home' }),
+          aPlayer({ id: 'p2', name: 'SitsOut', teamId: 'home' }),
+          aPlayer({ id: 'a1', name: 'Away', teamId: 'away' }),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
-        votes: [aVote({proposedDateId: 'pd-1', participantId: 'p1', type: 'Yes'})],
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
+        votes: [aVote({ proposedDateId: 'pd-1', participantId: 'p1', type: 'Yes' })],
       });
 
       const view = buildTeamVotesView(session, 'en-US');
 
-      expect(view.ownTeamResults)
-        .toHaveLength(1);
-      expect(view.ownTeamResults[0])
-        .toMatchObject({
-          dateId: 'pd-1',
-          display: expect.stringContaining('2025'),
-          voted: 1,
-          total: 2,
-          votes: [
-            {playerId: 'p1', playerName: 'Voter', vote: 'Yes'},
-            {playerId: 'p2', playerName: 'SitsOut', vote: null},
-          ],
-          nonVoters: [{playerId: 'p2', playerName: 'SitsOut', joined: false}],
-        });
+      expect(view.ownTeamResults).toHaveLength(1);
+      expect(view.ownTeamResults[0]).toMatchObject({
+        dateId: 'pd-1',
+        display: expect.stringContaining('2025'),
+        voted: 1,
+        total: 2,
+        votes: [
+          { playerId: 'p1', playerName: 'Voter', vote: 'Yes' },
+          { playerId: 'p2', playerName: 'SitsOut', vote: null },
+        ],
+        nonVoters: [{ playerId: 'p2', playerName: 'SitsOut', joined: false }],
+      });
     });
 
     test('uses the organizer team even when it is the away side', () => {
       const session = seedSession({
         organizerTeam: 'away',
         players: [
-          aPlayer({id: 'h1', name: 'Home', teamId: 'home'}),
-          aPlayer({id: 'a1', name: 'AwayPlayer', teamId: 'away'}),
+          aPlayer({ id: 'h1', name: 'Home', teamId: 'home' }),
+          aPlayer({ id: 'a1', name: 'AwayPlayer', teamId: 'away' }),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
-        votes: [aVote({proposedDateId: 'pd-1', participantId: 'a1', type: 'No'})],
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
+        votes: [aVote({ proposedDateId: 'pd-1', participantId: 'a1', type: 'No' })],
       });
 
       const view = buildTeamVotesView(session, 'en-US');
 
-      expect(view.ownTeamResults[0])
-        .toMatchObject({
-          voted: 1,
-          total: 1,
-          votes: [{playerId: 'a1', playerName: 'AwayPlayer', vote: 'No'}],
-        });
+      expect(view.ownTeamResults[0]).toMatchObject({
+        voted: 1,
+        total: 1,
+        votes: [{ playerId: 'a1', playerName: 'AwayPlayer', vote: 'No' }],
+      });
     });
 
     test('returns no dates when the organizer team has no proposed dates', () => {
       const session = seedSession({
         organizerTeam: 'home',
-        players: [aPlayer({id: 'p1', name: 'Voter', teamId: 'home'})],
+        players: [aPlayer({ id: 'p1', name: 'Voter', teamId: 'home' })],
       });
 
       const view = buildTeamVotesView(session, 'en-US');
 
-      expect(view.ownTeamResults)
-        .toEqual([]);
+      expect(view.ownTeamResults).toEqual([]);
     });
   });
 
@@ -2912,155 +2739,145 @@ describe('edit handlers', () => {
     const sortDates = [
       aProposedDate({
         id: 'pd-a',
-        dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
         votable: true,
         venueNumber: 1,
       }),
       aProposedDate({
         id: 'pd-b',
-        dateTimeRange: {start: '2026-09-08T20:00', end: '2026-09-08T22:00'},
+        dateTimeRange: { start: '2026-09-08T20:00', end: '2026-09-08T22:00' },
         votable: true,
         venueNumber: 1,
       }),
     ];
 
     test('handleEditGet defaults to date grouping without a sort query', async () => {
-      const session = seedSession({proposedDates: sortDates});
-      const app = editApp({params: {id: session.id}});
+      const session = seedSession({ proposedDates: sortDates });
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
-      expect(html)
-        .toContain('value="date" checked');
-      expect(html)
-        .toContain('Week 36');
+      expect(html).toContain('value="date" checked');
+      expect(html).toContain('Week 36');
     });
 
     test('handleEditGet renders availability grouping when ?sort=availability', async () => {
-      const session = seedSession({proposedDates: sortDates});
-      const app = editApp({params: {id: session.id}, queries: {sort: 'availability'}});
+      const session = seedSession({ proposedDates: sortDates });
+      const app = editApp({ params: { id: session.id }, queries: { sort: 'availability' } });
       await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
-      expect(html)
-        .toContain('value="availability" checked');
-      expect(html)
-        .toContain('<span>Not playable (2)</span>');
+      expect(html).toContain('value="availability" checked');
+      expect(html).toContain('<span>Not playable (2)</span>');
     });
 
     test('handleEditGet answers an HTMX sort request with the bare grid fragment', async () => {
-      const session = seedSession({proposedDates: sortDates});
+      const session = seedSession({ proposedDates: sortDates });
       const app = editApp({
-        params: {id: session.id},
-        queries: {sort: 'availability'},
-        headers: {'HX-Request': 'true'},
+        params: { id: session.id },
+        queries: { sort: 'availability' },
+        headers: { 'HX-Request': 'true' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
-      expect(html)
-        .toContain('<div id="edit-grid" class="edit-grid" data-focus-heading="#proposed-dates-management h2">');
-      expect(html)
-        .not
-        .toContain('<main id="main-content"');
-      expect(html)
-        .not
-        .toContain('<!DOCTYPE html>');
+      expect(html).toContain(
+        '<div id="edit-grid" class="edit-grid" data-focus-heading="#proposed-dates-management h2">',
+      );
+      expect(html).not.toContain('<main id="main-content"');
+      expect(html).not.toContain('<!DOCTYPE html>');
     });
 
     test('renderEditPartials keeps the availability sort from the HX-Current-URL header', () => {
-      const session = seedSession({proposedDates: sortDates});
+      const session = seedSession({ proposedDates: sortDates });
       const app = editApp({
-        headers: {'HX-Current-URL': 'https://game-scheduler.localhost:3000/edit/test-session?sort=availability'},
+        headers: {
+          'HX-Current-URL':
+            'https://game-scheduler.localhost:3000/edit/test-session?sort=availability',
+        },
       });
 
       const html = renderEditPartials(app, session);
 
-      expect(html)
-        .toContain('value="availability" checked');
-      expect(html)
-        .toContain('<span>Not playable (2)</span>');
+      expect(html).toContain('value="availability" checked');
+      expect(html).toContain('<span>Not playable (2)</span>');
     });
 
     test('renderEditPartials re-sends "How it works" out of band with the new status default', () => {
-      const app = editApp({headers: {'HX-Request': 'true'}});
+      const app = editApp({ headers: { 'HX-Request': 'true' } });
 
-      const voting = renderEditPartials(app, seedSession({proposedDates: [aProposedDate()]}), {statusChanged: true});
-      const draft = renderEditPartials(app, seedSession(), {statusChanged: true});
+      const voting = renderEditPartials(app, seedSession({ proposedDates: [aProposedDate()] }), {
+        statusChanged: true,
+      });
+      const draft = renderEditPartials(app, seedSession(), { statusChanged: true });
 
-      expect(voting)
-        .toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true">/);
-      expect(draft)
-        .toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true" open="">/);
+      expect(voting).toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true">/);
+      expect(draft).toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true" open="">/);
     });
 
     test('renderEditPartials leaves the page head alone when the status did not change', () => {
       const session = seedSession();
-      const app = editApp({headers: {'HX-Request': 'true'}});
+      const app = editApp({ headers: { 'HX-Request': 'true' } });
 
       const html = renderEditPartials(app, session);
 
-      expect(html)
-        .not
-        .toContain('id="edit-head"');
-      expect(html)
-        .not
-        .toContain('id="organizer-workflow"');
+      expect(html).not.toContain('id="edit-head"');
+      expect(html).not.toContain('id="organizer-workflow"');
     });
 
     test('renderEditPartials defaults to date grouping without the header', () => {
-      const session = seedSession({proposedDates: sortDates});
+      const session = seedSession({ proposedDates: sortDates });
       const app = editApp();
 
       const html = renderEditPartials(app, session);
 
-      expect(html)
-        .toContain('value="date" checked');
-      expect(html)
-        .toContain('Week 36');
+      expect(html).toContain('value="date" checked');
+      expect(html).toContain('Week 36');
     });
 
     test('renderEditPartials falls back to date grouping when the header URL is invalid', () => {
-      const session = seedSession({proposedDates: sortDates});
-      const app = editApp({headers: {'HX-Current-URL': 'not a url'}});
+      const session = seedSession({ proposedDates: sortDates });
+      const app = editApp({ headers: { 'HX-Current-URL': 'not a url' } });
 
       const html = renderEditPartials(app, session);
 
-      expect(html)
-        .toContain('value="date" checked');
+      expect(html).toContain('value="date" checked');
     });
 
     test('renderEditPartials treats an unknown sort value as date', () => {
-      const session = seedSession({proposedDates: sortDates});
+      const session = seedSession({ proposedDates: sortDates });
       const app = editApp({
-        headers: {'HX-Current-URL': 'https://game-scheduler.localhost:3000/edit/test-session?sort=bogus'},
+        headers: {
+          'HX-Current-URL': 'https://game-scheduler.localhost:3000/edit/test-session?sort=bogus',
+        },
       });
 
       const html = renderEditPartials(app, session);
 
-      expect(html)
-        .toContain('value="date" checked');
+      expect(html).toContain('value="date" checked');
     });
 
     test('handleEditGet renders the original match datetime when the session has one', async () => {
-      const session = seedSession({proposedDates: sortDates, originalMatchDateTime: '2026-09-01T20:00'});
-      const app = editApp({params: {id: session.id}});
+      const session = seedSession({
+        proposedDates: sortDates,
+        originalMatchDateTime: '2026-09-01T20:00',
+      });
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
-      expect(html)
-        .toContain('Tu, Sep 1, 2026, 8:00 PM');
+      expect(html).toContain('Tu, Sep 1, 2026, 8:00 PM');
     });
   });
 
   describe('organizer-captain authorization', () => {
     test('a bare edit GET without the password is refused with a 403', async () => {
       const session = seedSession();
-      const app = createApp({params: {id: session.id}});
+      const app = createApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       await expectForbidden(handleEditGet(app));
@@ -3068,7 +2885,10 @@ describe('edit handlers', () => {
 
     test('an edit GET with a wrong password is refused with a 403', async () => {
       const session = seedSession();
-      const app = createApp({params: {id: session.id}, queries: {organizerPassword: 'wrong'}});
+      const app = createApp({
+        params: { id: session.id },
+        queries: { organizerPassword: 'wrong' },
+      });
       await app.store.save(session, 0);
 
       await expectForbidden(handleEditGet(app));
@@ -3076,7 +2896,7 @@ describe('edit handlers', () => {
 
     test('a bare edit POST without the password is refused with a 403', async () => {
       const session = seedSession();
-      const app = createApp({params: {id: session.id}, body: {playerName: 'Alice'}});
+      const app = createApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
       await app.store.save(session, 0);
 
       await expectForbidden(handleEditPlayersPost(app));
@@ -3084,23 +2904,28 @@ describe('edit handlers', () => {
 
     test('an edit GET with the correct password renders the edit page', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}});
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const response = await handleEditGet(app);
 
-      expect(response.status)
-        .toBe(200);
+      expect(response.status).toBe(200);
     });
   });
 
   describe('"Add dates" open state in the edit-grid partial', () => {
     const OPEN = 'aria-expanded="true" aria-controls="add-dates-panel"';
     const CLOSED = 'aria-expanded="false" aria-controls="add-dates-panel"';
-    const votingSession = (): Postponement => seedSession({
-      originalMatchDateTime: '2026-09-02T16:00',
-      proposedDates: [aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-10T20:00', end: '2026-09-10T22:00'}})],
-    });
+    const votingSession = (): Postponement =>
+      seedSession({
+        originalMatchDateTime: '2026-09-02T16:00',
+        proposedDates: [
+          aProposedDate({
+            id: 'pd-1',
+            dateTimeRange: { start: '2026-09-10T20:00', end: '2026-09-10T22:00' },
+          }),
+        ],
+      });
     const generate = (times: string[]): Record<string, unknown> => ({
       generate: 'tuple',
       'time[]': times,
@@ -3109,36 +2934,34 @@ describe('edit handlers', () => {
     });
 
     test.each([
-      ['a single date is added', {proposedDateTime: '09/01/2026 08:00 pm'}],
-      ['the single date is invalid', {proposedDateTime: 'not a date'}],
+      ['a single date is added', { proposedDateTime: '09/01/2026 08:00 pm' }],
+      ['the single date is invalid', { proposedDateTime: 'not a date' }],
       ['the generator adds dates', generate(['8:00 pm'])],
       ['a generator row is invalid', generate(['nonsense'])],
       ['the generator has no time', generate([''])],
-      ['the generator range is invalid', {...generate(['8:00 pm']), fromDate: ''}],
+      ['the generator range is invalid', { ...generate(['8:00 pm']), fromDate: '' }],
     ])('keeps the forms open when %s', async (_case, body) => {
       const session = votingSession();
-      const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, body});
+      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' }, body });
       await app.store.save(session, 0);
 
       const html = await (await handleEditProposedDatesPost(app)).text();
 
-      expect(html)
-        .toContain(OPEN);
+      expect(html).toContain(OPEN);
     });
 
     test('renders the forms closed after any other edit', async () => {
       const session = votingSession();
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        queries: {proposedDateId: 'pd-1', votable: 'false'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        queries: { proposedDateId: 'pd-1', votable: 'false' },
       });
       await app.store.save(session, 0);
 
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
-      expect(html)
-        .toContain(CLOSED);
+      expect(html).toContain(CLOSED);
     });
   });
 
@@ -3147,34 +2970,29 @@ describe('edit handlers', () => {
     // the original match + 4 weeks; from that day on no generator range passes.
     const ENDED = '2026-07-28T19:00';
     const LAST_VALID_DAY = '2026-07-29T19:00';
-    const NOTE = 'The 4-week window after the original match ran until Tu August 25 2026, so you can&#39;t add more dates.';
+    const NOTE =
+      'The 4-week window after the original match ran until Tu August 25 2026, so you can&#39;t add more dates.';
     const GENERATE = 'id="generate-submit"';
     const ADD_ONE = 'id="add-proposed-date-submit"';
-    const aDate = (): ReturnType<typeof aProposedDate> => aProposedDate({
-      id: 'pd-1',
-      dateTimeRange: {start: '2026-08-20T20:00', end: '2026-08-20T20:00'},
-    });
+    const aDate = (): ReturnType<typeof aProposedDate> =>
+      aProposedDate({
+        id: 'pd-1',
+        dateTimeRange: { start: '2026-08-20T20:00', end: '2026-08-20T20:00' },
+      });
 
     function expectAddFormsHidden(html: string): void {
-      expect(html)
-        .toContain(NOTE);
-      expect(html)
-        .not
-        .toContain(GENERATE);
-      expect(html)
-        .not
-        .toContain(ADD_ONE);
-      expect(html)
-        .not
-        .toContain('add-dates-toggle');
+      expect(html).toContain(NOTE);
+      expect(html).not.toContain(GENERATE);
+      expect(html).not.toContain(ADD_ONE);
+      expect(html).not.toContain('add-dates-toggle');
     }
 
     test.each([
       ['Draft', []],
       ['Voting', [aDate()]],
     ])('the %s page shows the note instead of the add forms', async (_status, proposedDates) => {
-      const session = seedSession({originalMatchDateTime: ENDED, proposedDates});
-      const app = editApp({params: {id: session.id}});
+      const session = seedSession({ originalMatchDateTime: ENDED, proposedDates });
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       expectAddFormsHidden(await (await handleEditGet(app)).text());
@@ -3184,45 +3002,49 @@ describe('edit handlers', () => {
       ['Draft', [], true],
       ['Voting', [aDate()], false],
     ])('the %s page hides "How it works": %s', async (_status, proposedDates, hidden) => {
-      const session = seedSession({originalMatchDateTime: ENDED, proposedDates});
-      const app = editApp({params: {id: session.id}});
+      const session = seedSession({ originalMatchDateTime: ENDED, proposedDates });
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
-      expect(/<details id="organizer-workflow"[^>]* hidden/.test(html))
-        .toBe(hidden);
+      expect(/<details id="organizer-workflow"[^>]* hidden/.test(html)).toBe(hidden);
     });
 
-    test('the note names the last day in the page\'s date format', async () => {
-      const session = seedSession({originalMatchDateTime: ENDED});
-      const app = editApp({params: {id: session.id}, locale: 'de-CH'});
+    test("the note names the last day in the page's date format", async () => {
+      const session = seedSession({ originalMatchDateTime: ENDED });
+      const app = editApp({ params: { id: session.id }, locale: 'de-CH' });
       await app.store.save(session, 0);
 
-      expect(await (await handleEditGet(app)).text())
-        .toContain('Das 4-Wochen-Fenster nach dem Originalspiel lief bis Di 25. August 2026, du kannst keine Termine mehr hinzufügen.');
+      expect(await (await handleEditGet(app)).text()).toContain(
+        'Das 4-Wochen-Fenster nach dem Originalspiel lief bis Di 25. August 2026, du kannst keine Termine mehr hinzufügen.',
+      );
     });
 
     test.each([
       ['Draft', ENDED, false, []],
       ['Voting', ENDED, true, [aDate()]],
       ['Draft', LAST_VALID_DAY, true, []],
-    ])('the %s page (original match %s) shows the bookmark line: %s', async (_status, anchor, shown, proposedDates) => {
-      // In an ended Draft there is nothing left to come back for.
-      const session = seedSession({originalMatchDateTime: anchor, proposedDates});
-      const app = editApp({params: {id: session.id}});
-      await app.store.save(session, 0);
+    ])(
+      'the %s page (original match %s) shows the bookmark line: %s',
+      async (_status, anchor, shown, proposedDates) => {
+        // In an ended Draft there is nothing left to come back for.
+        const session = seedSession({ originalMatchDateTime: anchor, proposedDates });
+        const app = editApp({ params: { id: session.id } });
+        await app.store.save(session, 0);
 
-      expect((await (await handleEditGet(app)).text()).includes('class="bookmark-line"'))
-        .toBe(shown);
-    });
+        expect((await (await handleEditGet(app)).text()).includes('class="bookmark-line"')).toBe(
+          shown,
+        );
+      },
+    );
 
     test('a partial re-render shows the note instead of the add forms', async () => {
-      const session = seedSession({originalMatchDateTime: ENDED, proposedDates: [aDate()]});
+      const session = seedSession({ originalMatchDateTime: ENDED, proposedDates: [aDate()] });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        queries: {proposedDateId: 'pd-1', votable: 'false'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        queries: { proposedDateId: 'pd-1', votable: 'false' },
       });
       await app.store.save(session, 0);
 
@@ -3230,36 +3052,38 @@ describe('edit handlers', () => {
     });
 
     test('a late Generate is still refused and answers with the note', async () => {
-      const session = seedSession({originalMatchDateTime: ENDED});
+      const session = seedSession({ originalMatchDateTime: ENDED });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: FROM_TOKEN, toDate: '09/01/2026'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: FROM_TOKEN,
+          toDate: '09/01/2026',
+        },
       });
       await app.store.save(session, 0);
 
       expectAddFormsHidden(await (await handleEditProposedDatesPost(app)).text());
-      expect((await app.store.get(session.id))?.session.proposedDates)
-        .toHaveLength(0);
+      expect((await app.store.get(session.id))?.session.proposedDates).toHaveLength(0);
     });
 
     test('a late single date is refused', async () => {
-      const session = seedSession({originalMatchDateTime: ENDED});
+      const session = seedSession({ originalMatchDateTime: ENDED });
       const app = editApp({
-        params: {id: session.id},
-        headers: {'HX-Request': 'true'},
-        body: {proposedDateTime: '09/01/2026 08:00 pm'},
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: { proposedDateTime: '09/01/2026 08:00 pm' },
       });
       await app.store.save(session, 0);
 
-      await expect(handleEditProposedDatesPost(app))
-        .rejects
-        .toMatchObject({
-          status: 409,
-          message: 'The 4-week window after the original match ran until Tu August 25 2026, so you can\'t add more dates.',
-        });
-      expect((await app.store.get(session.id))?.session.proposedDates)
-        .toHaveLength(0);
+      await expect(handleEditProposedDatesPost(app)).rejects.toMatchObject({
+        status: 409,
+        message:
+          "The 4-week window after the original match ran until Tu August 25 2026, so you can't add more dates.",
+      });
+      expect((await app.store.get(session.id))?.session.proposedDates).toHaveLength(0);
     });
 
     describe('a single date while the window is open', () => {
@@ -3267,77 +3091,89 @@ describe('edit handlers', () => {
       // an original match it is today + 4 weeks: 2026-09-22.
       const ANCHOR = '2026-09-02T19:00';
 
-      async function postSingleDate(originalMatchDateTime: string | undefined, proposedDateTime: string): Promise<{
+      async function postSingleDate(
+        originalMatchDateTime: string | undefined,
+        proposedDateTime: string,
+      ): Promise<{
         response: Response;
-        saved: number
-      }>
-      {
-        const session = seedSession(originalMatchDateTime === undefined ? {} : {originalMatchDateTime});
-        const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, body: {proposedDateTime}});
+        saved: number;
+      }> {
+        const session = seedSession(
+          originalMatchDateTime === undefined ? {} : { originalMatchDateTime },
+        );
+        const app = editApp({
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime },
+        });
         await app.store.save(session, 0);
         const response = await handleEditProposedDatesPost(app);
-        return {response, saved: (await app.store.get(session.id))?.session.proposedDates.length ?? -1};
+        return {
+          response,
+          saved: (await app.store.get(session.id))?.session.proposedDates.length ?? -1,
+        };
       }
 
       test.each([
         [ANCHOR, '10/01/2026 08:00 pm', 'Date must be at most 4 weeks after the original match'],
         [undefined, '09/23/2026 08:00 pm', 'Date must be at most 4 weeks from today'],
-      ])('after the last day (original match %s) is refused next to the field', async (anchor, date, error) => {
-        const {response, saved} = await postSingleDate(anchor, date);
+      ])(
+        'after the last day (original match %s) is refused next to the field',
+        async (anchor, date, error) => {
+          const { response, saved } = await postSingleDate(anchor, date);
 
-        expect(response.status)
-          .toBe(400);
-        expect(await response.text())
-          .toContain(`<span id="proposedDateTime-error" class="error" role="alert">${error}</span>`);
-        expect(saved)
-          .toBe(0);
-      });
+          expect(response.status).toBe(400);
+          expect(await response.text()).toContain(
+            `<span id="proposedDateTime-error" class="error" role="alert">${error}</span>`,
+          );
+          expect(saved).toBe(0);
+        },
+      );
 
       test('the date picker offers no day after the last day', async () => {
-        const session = seedSession({originalMatchDateTime: ANCHOR});
-        const app = editApp({params: {id: session.id}});
+        const session = seedSession({ originalMatchDateTime: ANCHOR });
+        const app = editApp({ params: { id: session.id } });
         await app.store.save(session, 0);
 
-        expect(await (await handleEditGet(app)).text())
-          .toMatch(/<input[^>]* id="proposedDateTime"[^>]* data-max-date="2026-09-30"/);
+        expect(await (await handleEditGet(app)).text()).toMatch(
+          /<input[^>]* id="proposedDateTime"[^>]* data-max-date="2026-09-30"/,
+        );
       });
 
       test('the date picker offers no day before today', async () => {
-        const session = seedSession({originalMatchDateTime: ANCHOR});
-        const app = editApp({params: {id: session.id}});
+        const session = seedSession({ originalMatchDateTime: ANCHOR });
+        const app = editApp({ params: { id: session.id } });
         await app.store.save(session, 0);
 
-        expect(await (await handleEditGet(app)).text())
-          .toMatch(/<input[^>]* id="proposedDateTime"[^>]* data-min-date="2026-08-25"/);
+        expect(await (await handleEditGet(app)).text()).toMatch(
+          /<input[^>]* id="proposedDateTime"[^>]* data-min-date="2026-08-25"/,
+        );
       });
 
       test.each([
         [ANCHOR, '09/30/2026 11:30 pm'],
         [undefined, '09/22/2026 11:30 pm'],
       ])('on the last day (original match %s) is added', async (anchor, date) => {
-        const {saved} = await postSingleDate(anchor, date);
+        const { saved } = await postSingleDate(anchor, date);
 
-        expect(saved)
-          .toBe(1);
+        expect(saved).toBe(1);
       });
 
-      test('before today is refused next to the field, like Generate\'s From', async () => {
-        const {response, saved} = await postSingleDate(ANCHOR, '08/24/2026 11:30 pm');
+      test("before today is refused next to the field, like Generate's From", async () => {
+        const { response, saved } = await postSingleDate(ANCHOR, '08/24/2026 11:30 pm');
 
-        expect(response.status)
-          .toBe(400);
-        expect(await response.text())
-          .toContain('<span id="proposedDateTime-error" class="error" role="alert">Date must be today or later</span>');
-        expect(saved)
-          .toBe(0);
+        expect(response.status).toBe(400);
+        expect(await response.text()).toContain(
+          '<span id="proposedDateTime-error" class="error" role="alert">Date must be today or later</span>',
+        );
+        expect(saved).toBe(0);
       });
 
-      test('today is added, even at a time already past (the rule compares days, like Generate\'s From)', async () => {
+      test("today is added, even at a time already past (the rule compares days, like Generate's From)", async () => {
         // The pinned clock reads 08:00 today.
-        const {saved} = await postSingleDate(ANCHOR, '08/25/2026 07:00 am');
+        const { saved } = await postSingleDate(ANCHOR, '08/25/2026 07:00 am');
 
-        expect(saved)
-          .toBe(1);
+        expect(saved).toBe(1);
       });
     });
 
@@ -3345,41 +3181,36 @@ describe('edit handlers', () => {
       ['Draft', []],
       ['Voting', [aDate()]],
     ])('on the last valid day the %s page keeps the add forms', async (_status, proposedDates) => {
-      const session = seedSession({originalMatchDateTime: LAST_VALID_DAY, proposedDates});
-      const app = editApp({params: {id: session.id}});
+      const session = seedSession({ originalMatchDateTime: LAST_VALID_DAY, proposedDates });
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
       const html = await (await handleEditGet(app)).text();
 
-      expect(html)
-        .toContain(GENERATE);
-      expect(html)
-        .toContain(ADD_ONE);
-      expect(html)
-        .not
-        .toContain(NOTE);
+      expect(html).toContain(GENERATE);
+      expect(html).toContain(ADD_ONE);
+      expect(html).not.toContain(NOTE);
     });
 
     test('the Confirmed page shows no note', async () => {
-      const confirmedDate = aProposedDate({id: 'confirmed-date', votable: true, accepted: true});
+      const confirmedDate = aProposedDate({ id: 'confirmed-date', votable: true, accepted: true });
       const session = seedSession({
         originalMatchDateTime: ENDED,
         status: 'Confirmed',
         confirmedProposedDateId: confirmedDate.id,
         proposedDates: [confirmedDate],
       });
-      const app = editApp({params: {id: session.id}});
+      const app = editApp({ params: { id: session.id } });
       await app.store.save(session, 0);
 
-      expect(await (await handleEditGet(app)).text())
-        .not
-        .toContain(NOTE);
+      expect(await (await handleEditGet(app)).text()).not.toContain(NOTE);
     });
   });
 
   test('addFormDefaults leaves the single date empty when the original match has no time yet, so the placeholder shows the format', () => {
-    expect(addFormDefaults(aSession({originalMatchDateTime: '2027-01-14'}), 'de-CH').proposedDateTime)
-      .toBe('');
+    expect(
+      addFormDefaults(aSession({ originalMatchDateTime: '2027-01-14' }), 'de-CH').proposedDateTime,
+    ).toBe('');
   });
 
   describe('addFormDefaults generator range', () => {
@@ -3390,17 +3221,14 @@ describe('edit handlers', () => {
       ['original match in the future', '2027-01-10T19:00', '02/07/2027'],
       ['no original match', undefined, '01/17/2027'],
     ])('%s', (_case, originalMatchDateTime, expectedTo) => {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
-        .mockReturnValue('2026-12-20T08:00');
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue('2026-12-20T08:00');
 
-      const {fromDate, toDate} = addFormDefaults(
-        aSession(originalMatchDateTime === undefined ? {} : {originalMatchDateTime}),
+      const { fromDate, toDate } = addFormDefaults(
+        aSession(originalMatchDateTime === undefined ? {} : { originalMatchDateTime }),
         'en-US',
       );
 
-      expect({fromDate, toDate})
-        .toEqual({fromDate: '12/20/2026', toDate: expectedTo});
+      expect({ fromDate, toDate }).toEqual({ fromDate: '12/20/2026', toDate: expectedTo });
     });
   });
-
 });

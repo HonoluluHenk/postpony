@@ -11,13 +11,13 @@ export const handleScrapeMatchesGet = async (app: App): Promise<Response> => {
   const group = app.query('group');
   const teamtable = app.query('teamtable');
   if (!championship) {
-    app.failure(app.t('missing_param', {name: 'championship'}));
+    app.failure(app.t('missing_param', { name: 'championship' }));
   }
   if (!group) {
-    app.failure(app.t('missing_param', {name: 'group'}));
+    app.failure(app.t('missing_param', { name: 'group' }));
   }
   if (!teamtable) {
-    app.failure(app.t('missing_param', {name: 'teamtable'}));
+    app.failure(app.t('missing_param', { name: 'teamtable' }));
   }
   const leagueName = app.query('leagueName') ?? '';
   const groupName = app.query('groupName') ?? '';

@@ -35,17 +35,17 @@ export function localeFromAcceptLanguageHeader(acceptLanguage: string | undefine
   if (!acceptLanguage) {
     return defaultLocale;
   }
-  const tag = acceptLanguage.split(',')
+  const tag = acceptLanguage
+    .split(',')
     .map((part) => {
-      const [rawTag = '', ...rawParams] = part.trim()
-        .split(';');
+      const [rawTag = '', ...rawParams] = part.trim().split(';');
       const qMatch = /q=([\d.]+)/.exec(rawParams.join(';'));
       return {
-        tag: rawTag.trim()
-          .toLowerCase(), q: qMatch ? Number(qMatch[1]) : 1,
+        tag: rawTag.trim().toLowerCase(),
+        q: qMatch ? Number(qMatch[1]) : 1,
       };
     })
-    .filter(({tag}) => tag.length > 0)
+    .filter(({ tag }) => tag.length > 0)
     .sort((a, b) => b.q - a.q)[0]?.tag;
   if (tag?.startsWith('de')) {
     return 'de-CH';
@@ -66,7 +66,7 @@ export const languageMiddleware = factory.createMiddleware(async (c: Context, ne
   const queryLocale = c.req.query('lang');
 
   if (isLocale(queryLocale)) {
-    setCookie(c, 'lang', queryLocale, {maxAge: 365 * 24 * 60 * 60, path: '/'});
+    setCookie(c, 'lang', queryLocale, { maxAge: 365 * 24 * 60 * 60, path: '/' });
 
     const url = new URL(c.req.url);
     url.searchParams.delete('lang');

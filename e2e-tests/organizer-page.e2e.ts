@@ -28,66 +28,65 @@ async function box(locator: Locator): Promise<{ x: number; y: number; height: nu
  * the only h1, date and status sit beneath it, the bookmark reminder follows,
  * the sections stack in one column, and nothing scrolls sideways.
  */
-async function expectSingleColumnPage(page: Page, editPage: EditPage, status: PostponementStatus): Promise<void> {
+async function expectSingleColumnPage(
+  page: Page,
+  editPage: EditPage,
+  status: PostponementStatus,
+): Promise<void> {
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
-  await expect(editPage.heading)
-    .toHaveText(status === 'Confirmed' ? CONFIRMED_DATE : MATCHUP);
+  await expect(editPage.heading).toHaveText(status === 'Confirmed' ? CONFIRMED_DATE : MATCHUP);
   if (status === 'Confirmed') {
-    const matchUp = page.getByText(MATCHUP, {exact: true});
-    expect((await box(matchUp)).y)
-      .toBeGreaterThanOrEqual((await box(editPage.heading)).y + (await box(editPage.heading)).height - 1);
+    const matchUp = page.getByText(MATCHUP, { exact: true });
+    expect((await box(matchUp)).y).toBeGreaterThanOrEqual(
+      (await box(editPage.heading)).y + (await box(editPage.heading)).height - 1,
+    );
   }
   const date = page.getByText(ORIGINAL_DATE);
-  await expect(date)
-    .toBeVisible();
-  await expect(editPage.status)
-    .toHaveText(`Status: ${status}`);
-  await expect(editPage.bookmarkReminder)
-    .toBeVisible();
-  await expect(editPage.bookmarkCopyButton)
-    .toBeVisible();
+  await expect(date).toBeVisible();
+  await expect(editPage.status).toHaveText(`Status: ${status}`);
+  await expect(editPage.bookmarkReminder).toBeVisible();
+  await expect(editPage.bookmarkCopyButton).toBeVisible();
 
   const heading = await box(editPage.heading);
   const dateBox = await box(date);
   const statusBox = await box(editPage.status);
   const reminder = await box(editPage.bookmarkReminder);
-  expect(dateBox.y)
-    .toBeGreaterThanOrEqual(heading.y + heading.height - 1);
-  expect(statusBox.y)
-    .toBeGreaterThanOrEqual(heading.y + heading.height - 1);
-  expect(reminder.y)
-    .toBeGreaterThan(dateBox.y);
+  expect(dateBox.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+  expect(statusBox.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+  expect(reminder.y).toBeGreaterThan(dateBox.y);
 
   // One column: every section starts at the same left edge, each below the last.
   // Draft has nothing that needs a date: only the two add forms.
-  const sections = status === 'Draft'
-                   ? [
-      page.getByRole('heading', {name: 'Generate proposed dates', exact: true, level: 2}),
-      page.getByRole('heading', {name: 'Add one date', exact: true, level: 2}),
-    ]
-                   : [
-      page.getByRole('heading', {name: 'Sharing links', exact: true, level: 2}),
-      // Confirmed: the other dates are history in a closed disclosure.
-      status === 'Confirmed'
-      ? editPage.otherProposedDates
-      : page.getByRole('heading', {name: 'Proposed dates', exact: true, level: 2}),
-      // The closed disclosures; their h2 sits after the disclosure chevron.
-      editPage.votesByPlayer,
-      // Confirmed has no "Players": "Votes by player" names everyone.
-      ...(status === 'Confirmed' ? [] : [editPage.playersDisclosure]),
-    ];
+  const sections =
+    status === 'Draft'
+      ? [
+          page.getByRole('heading', { name: 'Generate proposed dates', exact: true, level: 2 }),
+          page.getByRole('heading', { name: 'Add one date', exact: true, level: 2 }),
+        ]
+      : [
+          page.getByRole('heading', { name: 'Sharing links', exact: true, level: 2 }),
+          // Confirmed: the other dates are history in a closed disclosure.
+          status === 'Confirmed'
+            ? editPage.otherProposedDates
+            : page.getByRole('heading', { name: 'Proposed dates', exact: true, level: 2 }),
+          // The closed disclosures; their h2 sits after the disclosure chevron.
+          editPage.votesByPlayer,
+          // Confirmed has no "Players": "Votes by player" names everyone.
+          ...(status === 'Confirmed' ? [] : [editPage.playersDisclosure]),
+        ];
   const boxes = await Promise.all(sections.map(box));
   for (const [index, current] of boxes.entries()) {
-    expect(Math.abs(current.x - heading.x))
-      .toBeLessThanOrEqual(1);
+    expect(Math.abs(current.x - heading.x)).toBeLessThanOrEqual(1);
     if (index > 0) {
-      expect(current.y)
-        .toBeGreaterThan((boxes[index - 1] ?? current).y);
+      expect(current.y).toBeGreaterThan((boxes[index - 1] ?? current).y);
     }
   }
 
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
-    .toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
   await expectNoSkippedHeadings(page);
 }
 
@@ -103,28 +102,31 @@ async function expectAtBothWidths(
     await page.reload();
     await expectSingleColumnPage(page, editPage, status);
     await waitForIdle(page);
-    await expect(page)
-      .toHaveScreenshot(`${baseline}-${width}.png`, {fullPage: true});
+    await expect(page).toHaveScreenshot(`${baseline}-${width}.png`, { fullPage: true });
   }
-  await expect(page)
-    .toBeAccessible();
+  await expect(page).toBeAccessible();
 }
 
 test.describe('Organizer page: one column', () => {
-  test('Draft', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page);
+  test('Draft', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page);
 
     await expectAtBothWidths(page, editPage, 'Draft', 'organizer-draft');
   });
 
-  test('Voting', async ({page}) => {
-    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  test('Voting', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await expectAtBothWidths(page, editPage, 'Voting', 'organizer-voting');
   });
 
-  test('Confirmed, reached by an HTMX update that also re-renders the page head', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2027-01-21T20:00', '2027-01-28T20:00']);
+  test('Confirmed, reached by an HTMX update that also re-renders the page head', async ({
+    page,
+  }) => {
+    const { session, editPage } = await EditPage.createSession(page, [
+      '2027-01-21T20:00',
+      '2027-01-28T20:00',
+    ]);
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -133,10 +135,8 @@ test.describe('Organizer page: one column', () => {
     await editPage.confirmDate(0);
 
     // No reload: the status beneath the title follows the swap.
-    await expect(editPage.status)
-      .toHaveText('Status: Confirmed');
-    await expect(editPage.bookmarkReminder)
-      .toBeVisible();
+    await expect(editPage.status).toHaveText('Status: Confirmed');
+    await expect(editPage.bookmarkReminder).toBeVisible();
     await expectAtBothWidths(page, editPage, 'Confirmed', 'organizer-confirmed');
   });
 });

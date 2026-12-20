@@ -4,8 +4,7 @@ export class AppError extends Error {
   constructor(
     message: string,
     public readonly status: ContentfulStatusCode = 400,
-  )
-  {
+  ) {
     super(message);
     this.name = 'AppError';
   }
@@ -15,10 +14,7 @@ export class AppError extends Error {
  * programmer errors
  */
 export class InternalError extends AppError {
-  constructor(
-    message = 'Internal Server Error',
-  )
-  {
+  constructor(message = 'Internal Server Error') {
     super(message, 500);
     this.name = 'InternalError';
   }
@@ -28,11 +24,7 @@ export class InternalError extends AppError {
  * Hard errors when the application state is invalid (e.g.: url params for session point to a non-existing session)
  */
 export class StateError extends AppError {
-  constructor(
-    message: string,
-    status: ContentfulStatusCode = 404,
-  )
-  {
+  constructor(message: string, status: ContentfulStatusCode = 404) {
     super(message, status);
     this.name = 'StateError';
   }
@@ -42,10 +34,7 @@ export class StateError extends AppError {
  * Errors when an external service (e.g. click-tt.ch) returns a 5xx error.
  */
 export class ClickTTError extends AppError {
-  constructor(
-    message: string,
-  )
-  {
+  constructor(message: string) {
     super(message, 200);
     this.name = 'ClickTTError';
   }
@@ -58,25 +47,18 @@ export class ClickTTError extends AppError {
  * on partials, the 409 error page on full requests).
  */
 export class ConflictError extends AppError {
-  constructor(
-    message = 'Concurrent change; reload and retry',
-  )
-  {
+  constructor(message = 'Concurrent change; reload and retry') {
     super(message, 409);
     this.name = 'ConflictError';
   }
 }
-
 
 /**
  * A change the Confirmed lock forbids (a stale tab or a hand-made request). The
  * domain throws it; each role's command pipeline rewords it for its page.
  */
 export class ConfirmedLockError extends AppError {
-  constructor(
-    message = 'Postponement is Confirmed; reopen it first',
-  )
-  {
+  constructor(message = 'Postponement is Confirmed; reopen it first') {
     super(message, 409);
     this.name = 'ConfirmedLockError';
   }

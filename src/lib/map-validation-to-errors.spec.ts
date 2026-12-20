@@ -9,7 +9,6 @@ describe('mapValidationToErrors', () => {
       field2: v.pipe(v.number(), v.minValue(10, 'Field2 must be at least 10')),
     });
 
-
     it('should map validation errors for a schema with expected issues', () => {
       const result = v.safeParse(simpleSchema, {
         field1: 'abc', // Too short
@@ -18,13 +17,12 @@ describe('mapValidationToErrors', () => {
 
       const errors = mapValidationToErrors(result);
 
-      expect(errors)
-        .toEqual({
-          fields: {
-            field1: 'Field1 must be at least 5 characters long',
-            field2: 'Field2 must be at least 10',
-          },
-        });
+      expect(errors).toEqual({
+        fields: {
+          field1: 'Field1 must be at least 5 characters long',
+          field2: 'Field2 must be at least 10',
+        },
+      });
     });
 
     it('should return an empty object if there are no validation issues', () => {
@@ -35,17 +33,15 @@ describe('mapValidationToErrors', () => {
 
       const errors = mapValidationToErrors(result);
 
-      expect(errors)
-        .toEqual({fields: {}});
+      expect(errors).toEqual({ fields: {} });
     });
 
     it('should handle undefined issues without throwing', () => {
-      const result = {success: false, issues: undefined} as any;
+      const result = { success: false, issues: undefined } as any;
 
       const errors = mapValidationToErrors(result);
 
-      expect(errors)
-        .toEqual({fields: {}});
+      expect(errors).toEqual({ fields: {} });
     });
   });
 
@@ -65,12 +61,11 @@ describe('mapValidationToErrors', () => {
 
       const errors = mapValidationToErrors(result);
 
-      expect(errors)
-        .toEqual({
-          fields: {
-            nested: 'SubField must be at least 3 characters long', // Simpler paths only map top-level keys
-          },
-        });
+      expect(errors).toEqual({
+        fields: {
+          nested: 'SubField must be at least 3 characters long', // Simpler paths only map top-level keys
+        },
+      });
     });
   });
 
@@ -83,14 +78,13 @@ describe('mapValidationToErrors', () => {
         v.check(() => false, 'Global validation failed'),
       );
 
-      const result = v.safeParse(schema, {field1: 'test'});
+      const result = v.safeParse(schema, { field1: 'test' });
       const errors = mapValidationToErrors(result);
 
-      expect(errors)
-        .toEqual({
-          fields: {},
-          global: 'Global validation failed',
-        });
+      expect(errors).toEqual({
+        fields: {},
+        global: 'Global validation failed',
+      });
     });
   });
 });

@@ -19,24 +19,15 @@
     "esModuleInterop": true,
     "outDir": "dist",
     "rootDir": ".",
-    "lib": [
-      "ES2024"
-    ],
+    "lib": ["ES2024"],
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx"
   },
-  "include": [
-    "src/**/*",
-    "worker.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "e2e-tests"
-  ],
+  "include": ["src/**/*", "worker.ts"],
+  "exclude": ["node_modules", "e2e-tests"],
   "references": [
     {
       "path": "./tsconfig.e2e.json"
     }
   ]
 }
-

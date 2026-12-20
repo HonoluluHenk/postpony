@@ -12,7 +12,7 @@ export type DateSort = 'date' | 'availability';
 export interface DateSortableRow {
   id: string;
   dateTimeRange: {
-    start: string
+    start: string;
   };
 }
 
@@ -25,17 +25,15 @@ interface RailGroup<T extends DateSortableRow> {
 
 function isoWeekKey(isoStart: string): string {
   const dt = parseIsoToPlainDateTime(isoStart);
-  return `${dt.yearOfWeek}-W${String(dt.weekOfYear)
-    .padStart(2, '0')}`;
+  return `${dt.yearOfWeek}-W${String(dt.weekOfYear).padStart(2, '0')}`;
 }
 
 function isoWeekRange(isoStart: string, locale: AppLocale): string {
-  const date = parseIsoToPlainDateTime(isoStart)
-    .toPlainDate();
-  const monday = date.subtract({days: date.dayOfWeek - 1});
-  const sunday = monday.add({days: 6});
-  const a = formatLocalizedDateTime(monday, locale, {month: 'short', day: 'numeric'});
-  const b = formatLocalizedDateTime(sunday, locale, {month: 'short', day: 'numeric'});
+  const date = parseIsoToPlainDateTime(isoStart).toPlainDate();
+  const monday = date.subtract({ days: date.dayOfWeek - 1 });
+  const sunday = monday.add({ days: 6 });
+  const a = formatLocalizedDateTime(monday, locale, { month: 'short', day: 'numeric' });
+  const b = formatLocalizedDateTime(sunday, locale, { month: 'short', day: 'numeric' });
   return `${a} – ${b}`;
 }
 
@@ -52,7 +50,7 @@ export function groupByWeek<T extends DateSortableRow>(
       const dt = parseIsoToPlainDateTime(row.dateTimeRange.start);
       groups.push({
         key,
-        label: t('week_label', {week: String(dt.weekOfYear)}),
+        label: t('week_label', { week: String(dt.weekOfYear) }),
         range: isoWeekRange(row.dateTimeRange.start, locale),
         rows: [row],
       });
@@ -82,8 +80,12 @@ const AVAILABILITY_LABEL_KEYS: Record<AvailabilityGroupKind, TranslationKeys> = 
 };
 
 /** The translated group header for one availability band kind, with its date count. */
-export function availabilityGroupLabel(kind: AvailabilityGroupKind, count: number, t: TranslateFn): string {
-  return t(AVAILABILITY_LABEL_KEYS[kind], {count: String(count)});
+export function availabilityGroupLabel(
+  kind: AvailabilityGroupKind,
+  count: number,
+  t: TranslateFn,
+): string {
+  return t(AVAILABILITY_LABEL_KEYS[kind], { count: String(count) });
 }
 
 /** The localized playable player-count range below full strength. */
@@ -92,13 +94,15 @@ export function reducedStrengthPlayerRange(
   t: TranslateFn,
 ): string {
   const maxReducedStrengthPlayers = matchFormat.maxPlayers - 1;
-  const count = matchFormat.minPlayers === maxReducedStrengthPlayers
-                ? String(matchFormat.minPlayers)
-                : `${matchFormat.minPlayers}-${maxReducedStrengthPlayers}`;
-  const countKey = matchFormat.minPlayers === 1 && matchFormat.minPlayers === maxReducedStrengthPlayers
-                   ? 'player_count_singular'
-                   : 'player_count_plural';
-  return t(countKey, {count});
+  const count =
+    matchFormat.minPlayers === maxReducedStrengthPlayers
+      ? String(matchFormat.minPlayers)
+      : `${matchFormat.minPlayers}-${maxReducedStrengthPlayers}`;
+  const countKey =
+    matchFormat.minPlayers === 1 && matchFormat.minPlayers === maxReducedStrengthPlayers
+      ? 'player_count_singular'
+      : 'player_count_plural';
+  return t(countKey, { count });
 }
 
 /** The locale key for one availability band's explanatory tooltip. */
@@ -177,7 +181,7 @@ export function RailGroupHeading(props: {
   group: {
     key: string;
     label: string;
-    range?: string
+    range?: string;
   };
   t: TranslateFn;
   matchFormat?: Pick<MatchFormat, 'minPlayers' | 'maxPlayers'>;
@@ -189,8 +193,11 @@ export function RailGroupHeading(props: {
   const tooltipId = kind ? `rail-group-${props.group.key}-tooltip` : undefined;
   return (
     <h3 class="week-head">
-      <span class="week-head-label" tabindex={kind ? 0 : undefined}
-            aria-describedby={kind ? tooltipId : undefined}>
+      <span
+        class="week-head-label"
+        tabindex={kind ? 0 : undefined}
+        aria-describedby={kind ? tooltipId : undefined}
+      >
         <span>{props.group.label}</span>
         {kind ? (
           <span class="tooltip" role="tooltip" id={tooltipId}>

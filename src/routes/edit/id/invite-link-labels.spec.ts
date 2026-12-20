@@ -10,23 +10,21 @@ const t = (key: TranslationKeys, params?: Record<string, string>): string =>
 
 describe('inviteLinkLabels', () => {
   it('labels the organizer side as own team and the other side as opponent captain when the organizer is home', () => {
-    const session: Postponement = aSession({organizerTeam: 'home'});
+    const session: Postponement = aSession({ organizerTeam: 'home' });
 
-    expect(inviteLinkLabels(session, t))
-      .toEqual({
-        own: 'My team invitation link (Home Team)',
-        opponentCaptain: 'Opponent captain link (Guest Team)',
-      });
+    expect(inviteLinkLabels(session, t)).toEqual({
+      own: 'My team invitation link (Home Team)',
+      opponentCaptain: 'Opponent captain link (Guest Team)',
+    });
   });
 
   it('swaps the perspective when the organizer is on the away side', () => {
-    const session: Postponement = aSession({organizerTeam: 'away'});
+    const session: Postponement = aSession({ organizerTeam: 'away' });
 
-    expect(inviteLinkLabels(session, t))
-      .toEqual({
-        own: 'My team invitation link (Guest Team)',
-        opponentCaptain: 'Opponent captain link (Home Team)',
-      });
+    expect(inviteLinkLabels(session, t)).toEqual({
+      own: 'My team invitation link (Guest Team)',
+      opponentCaptain: 'Opponent captain link (Home Team)',
+    });
   });
 
   it('renders the plain label without parentheses when a side has no team name', () => {
@@ -35,11 +33,10 @@ describe('inviteLinkLabels', () => {
     session.homeTeam = '';
     session.guestTeam = '';
 
-    expect(inviteLinkLabels(session, t))
-      .toEqual({
-        own: 'My team invitation link',
-        opponentCaptain: 'Opponent captain link',
-      });
+    expect(inviteLinkLabels(session, t)).toEqual({
+      own: 'My team invitation link',
+      opponentCaptain: 'Opponent captain link',
+    });
   });
 
   it('renders each side independently when only one name is missing', () => {
@@ -47,20 +44,18 @@ describe('inviteLinkLabels', () => {
 
     session.homeTeam = '';
 
-    expect(inviteLinkLabels(session, t))
-      .toEqual({
-        own: 'My team invitation link',
-        opponentCaptain: 'Opponent captain link (Guest Team)',
-      });
+    expect(inviteLinkLabels(session, t)).toEqual({
+      own: 'My team invitation link',
+      opponentCaptain: 'Opponent captain link (Guest Team)',
+    });
   });
 
   it('interpolates arbitrary team names verbatim', () => {
-    const session: Postponement = aSession({homeTeam: 'TT Zürich 1', guestTeam: 'SV Bern A'});
+    const session: Postponement = aSession({ homeTeam: 'TT Zürich 1', guestTeam: 'SV Bern A' });
 
-    expect(inviteLinkLabels(session, t))
-      .toEqual({
-        own: 'My team invitation link (TT Zürich 1)',
-        opponentCaptain: 'Opponent captain link (SV Bern A)',
-      });
+    expect(inviteLinkLabels(session, t)).toEqual({
+      own: 'My team invitation link (TT Zürich 1)',
+      opponentCaptain: 'Opponent captain link (SV Bern A)',
+    });
   });
 });

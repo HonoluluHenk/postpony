@@ -13,7 +13,10 @@ const editRouter = factory.createApp();
 
 editRouter.post('/:id/players', handleAppRequest(handleEditPlayersPost));
 editRouter.post('/:id/proposed-dates', handleAppRequest(handleEditProposedDatesPost));
-editRouter.post('/:id/proposed-date-visibility', handleAppRequest(handleProposedDateVisibilityPost));
+editRouter.post(
+  '/:id/proposed-date-visibility',
+  handleAppRequest(handleProposedDateVisibilityPost),
+);
 editRouter.post('/:id/proposed-date-confirm', handleAppRequest(handleConfirmDatePost));
 editRouter.post('/:id/proposed-date-delete', handleAppRequest(handleProposedDateDeletePost));
 editRouter.post('/:id/refresh-clashes', handleAppRequest(handleRefreshClashesPost));

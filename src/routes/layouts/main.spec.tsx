@@ -20,34 +20,31 @@ function renderToString(node: unknown): string {
   if (node === null || node === undefined) {
     return '';
   }
-  return (node as {
-    toString(): string
-  }).toString();
+  return (
+    node as {
+      toString(): string;
+    }
+  ).toString();
 }
 
 describe('Layout page shell', () => {
   it('renders the theme-color meta without a hardcoded hex (sourced from the design token at runtime)', () => {
     const html = renderToString(Layout(baseProps()));
 
-    expect(html)
-      .toContain('<meta name="theme-color"/>');
-    expect(html)
-      .not
-      .toContain('#fdf8fd');
+    expect(html).toContain('<meta name="theme-color"/>');
+    expect(html).not.toContain('#fdf8fd');
   });
 
   it('sizes the logo image from the SVG aspect ratio at height 40', () => {
     const html = renderToString(Layout(baseProps()));
 
-    expect(html)
-      .toContain('height="40" width="155"');
+    expect(html).toContain('height="40" width="155"');
   });
 
   it('shows the given year in the footer', () => {
-    const html = renderToString(Layout({...baseProps(), year: 2031}));
+    const html = renderToString(Layout({ ...baseProps(), year: 2031 }));
 
-    expect(html)
-      .toContain('\u00a9 2031 PostPony');
+    expect(html).toContain('\u00a9 2031 PostPony');
   });
 });
 
@@ -55,56 +52,56 @@ describe('pageLayout', () => {
   it('falls back to the translated app title when no title is given', () => {
     const html = renderToString(pageLayout(baseProps(), <p>content</p>));
 
-    expect(html)
-      .toContain('<title>PostPony</title>');
-    expect(html)
-      .toContain('<p>content</p>');
+    expect(html).toContain('<title>PostPony</title>');
+    expect(html).toContain('<p>content</p>');
   });
 
   it('renders a bare fragment without the document shell for partial views', () => {
-    const html = renderToString(pageLayout({...baseProps(), isPartial: true}, <p>content</p>));
+    const html = renderToString(pageLayout({ ...baseProps(), isPartial: true }, <p>content</p>));
 
-    expect(html)
-      .toContain('<main id="main-content" class="responsive">');
-    expect(html)
-      .toContain('<article>');
-    expect(html)
-      .toContain('<p>content</p>');
-    expect(html)
-      .not
-      .toContain('<!DOCTYPE html>');
+    expect(html).toContain('<main id="main-content" class="responsive">');
+    expect(html).toContain('<article>');
+    expect(html).toContain('<p>content</p>');
+    expect(html).not.toContain('<!DOCTYPE html>');
   });
 });
 
 describe('pageLayout title on partial renders', () => {
-  it('sends the page title out of band, so a boosted swap replaces the previous page\'s header h1', () => {
-    const html = renderToString(pageLayout({...baseProps(), isPartial: true}, <p>content</p>, 'Choose your group'));
+  it("sends the page title out of band, so a boosted swap replaces the previous page's header h1", () => {
+    const html = renderToString(
+      pageLayout({ ...baseProps(), isPartial: true }, <p>content</p>, 'Choose your group'),
+    );
 
-    expect(html)
-      .toContain('<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Choose your group</h1>');
-    expect(html)
-      .toContain('<title>Choose your group</title>');
+    expect(html).toContain(
+      '<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Choose your group</h1>',
+    );
+    expect(html).toContain('<title>Choose your group</title>');
   });
 
   it('sends an empty title slot for a page whose h1 lives in the content', () => {
-    const html = renderToString(pageLayout({...baseProps(), isPartial: true}, <h1>Thun vs
-      Bern</h1>, 'Edit', undefined, HEADING_IN_CONTENT));
+    const html = renderToString(
+      pageLayout(
+        { ...baseProps(), isPartial: true },
+        <h1>Thun vs Bern</h1>,
+        'Edit',
+        undefined,
+        HEADING_IN_CONTENT,
+      ),
+    );
 
-    expect(html)
-      .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
-    expect(html)
-      .not
-      .toContain('site-header__title');
+    expect(html).toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+    expect(html).not.toContain('site-header__title');
   });
 
   it('names the logo link in the page language', () => {
-    const html = renderToString(Layout({
-      ...baseProps(),
-      locale: 'de-CH',
-      t: (key: any, params?: any): string => getTranslation('de-CH', key, params),
-    }));
+    const html = renderToString(
+      Layout({
+        ...baseProps(),
+        locale: 'de-CH',
+        t: (key: any, params?: any): string => getTranslation('de-CH', key, params),
+      }),
+    );
 
-    expect(html)
-      .toContain('aria-label="PostPony Startseite"');
+    expect(html).toContain('aria-label="PostPony Startseite"');
   });
 });

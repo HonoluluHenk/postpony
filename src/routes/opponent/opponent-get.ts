@@ -8,7 +8,7 @@ export const handleOpponentGet = async (app: App): Promise<Response> => {
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const {session} = stored;
+  const { session } = stored;
   await requireOpponentCaptain(app, session);
 
   return app.html(renderOpponent(app, session));

@@ -17,47 +17,42 @@ function aVenue(overrides: Partial<Venue> = {}): Venue {
 describe('venues', () => {
   describe('defaultVenueNumber', () => {
     it('treats an absent venue number as venue 1', () => {
-      expect(defaultVenueNumber(undefined))
-        .toBe(1);
+      expect(defaultVenueNumber(undefined)).toBe(1);
     });
 
     it('keeps a stored venue number', () => {
-      expect(defaultVenueNumber(3))
-        .toBe(3);
+      expect(defaultVenueNumber(3)).toBe(3);
     });
   });
 
   describe('venueLine', () => {
     it('names the venue in one line: full name, address, postal code and city', () => {
-      expect(venueLine(aVenue()))
-        .toBe('Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen');
+      expect(venueLine(aVenue())).toBe(
+        'Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen',
+      );
     });
   });
 
   describe('resolveVenue', () => {
     const venues = [
       aVenue(),
-      aVenue({venueNumber: 2, name: 'Turnhalle grün', shortName: 'Turnhalle grün'}),
+      aVenue({ venueNumber: 2, name: 'Turnhalle grün', shortName: 'Turnhalle grün' }),
     ];
 
     it('looks a venue up by its number', () => {
-      expect(resolveVenue(2, venues)?.name)
-        .toBe('Turnhalle grün');
+      expect(resolveVenue(2, venues)?.name).toBe('Turnhalle grün');
     });
 
     it('resolves an absent venue number to venue 1', () => {
-      expect(resolveVenue(undefined, venues)?.shortName)
-        .toBe('Turnhalle orange');
+      expect(resolveVenue(undefined, venues)?.shortName).toBe('Turnhalle orange');
     });
 
     it('returns undefined when no venue matches', () => {
-      expect(resolveVenue(4, venues))
-        .toBeUndefined();
+      expect(resolveVenue(4, venues)).toBeUndefined();
     });
 
     it('returns undefined for an absent venue number when venue 1 is unknown', () => {
-      expect(resolveVenue(undefined, [aVenue({venueNumber: 2})]))
-        .toBeUndefined();
+      expect(resolveVenue(undefined, [aVenue({ venueNumber: 2 })])).toBeUndefined();
     });
   });
 });

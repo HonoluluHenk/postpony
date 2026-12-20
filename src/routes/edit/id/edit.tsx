@@ -37,13 +37,13 @@ interface InviteLinksProps {
 }
 
 function InviteLinks(props: InviteLinksProps): JSX.Element {
-  const {session, baseUrl, t} = props;
+  const { session, baseUrl, t } = props;
   const labels = inviteLinkLabels(session, t);
 
   return (
     <SharingLinks
       links={[
-        {href: joinPageUrl(baseUrl, session, session.organizerTeam), label: labels.own},
+        { href: joinPageUrl(baseUrl, session, session.organizerTeam), label: labels.own },
         {
           href: `${baseUrl}/opponent/${session.id}?opponentCaptainPassword=${session.opponentCaptainPassword}`,
           label: labels.opponentCaptain,
@@ -60,18 +60,29 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * venue and the own team's votes by name. Outside `#edit-grid`, so
  * status-changing swaps re-render it out of band (`statusChanged`).
  */
-export function EditHead(props: EditPageProps & {
-  isOob?: boolean
-}): JSX.Element {
+export function EditHead(
+  props: EditPageProps & {
+    isOob?: boolean;
+  },
+): JSX.Element {
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   const confirmedDate = confirmedRow(props);
   return (
     <header id="edit-head" class="edit-head" hx-swap-oob={props.isOob ? 'true' : undefined}>
-      <HeadTitle session={props.session} confirmedStart={confirmedDate?.dateTimeRange.start} locale={props.locale}/>
-      {confirmedDate ? <HeadVenue venueNumber={confirmedDate.venueNumber} venues={props.venues}/> : null}
+      <HeadTitle
+        session={props.session}
+        confirmedStart={confirmedDate?.dateTimeRange.start}
+        locale={props.locale}
+      />
       {confirmedDate ? (
-        <HeadVotes result={props.ownTeamResults.find((result) => result.dateId === confirmedDate.id)}
-                   label={props.t('own_team_votes')} t={props.t}/>
+        <HeadVenue venueNumber={confirmedDate.venueNumber} venues={props.venues} />
+      ) : null}
+      {confirmedDate ? (
+        <HeadVotes
+          result={props.ownTeamResults.find((result) => result.dateId === confirmedDate.id)}
+          label={props.t('own_team_votes')}
+          t={props.t}
+        />
       ) : null}
       <HeadMeta
         originalDisplay={props.originalMatchDateTimeDisplay}
@@ -92,7 +103,11 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       return (
         // The forms a stale tab used are gone: focus falls back to the h1.
         <div id="edit-grid" class="edit-grid" data-focus-heading="#edit-head h1">
-          <PlanningWindowEndedNote t={props.t} locale={props.locale} lastDay={props.planningWindowLastDay}/>
+          <PlanningWindowEndedNote
+            t={props.t}
+            locale={props.locale}
+            lastDay={props.planningWindowLastDay}
+          />
         </div>
       );
     }
@@ -100,11 +115,11 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       <div id="edit-grid" class="edit-grid">
         <section class="edit-section">
           <h2>{props.t('proposed_dates_generate_section')}</h2>
-          <EditGenerateForm {...props}/>
+          <EditGenerateForm {...props} />
         </section>
         <section class="edit-section">
           <h2>{props.t('add_one_date')}</h2>
-          <EditAddDateForm {...props}/>
+          <EditAddDateForm {...props} />
         </section>
       </div>
     );
@@ -112,16 +127,27 @@ export function EditGrid(props: EditPageProps): JSX.Element {
 
   const confirmed = props.status === 'Confirmed';
   return (
-    <div id="edit-grid" class="edit-grid"
-         data-focus-heading={confirmed ? '#edit-head h1' : '#proposed-dates-management h2'}>
+    <div
+      id="edit-grid"
+      class="edit-grid"
+      data-focus-heading={confirmed ? '#edit-head h1' : '#proposed-dates-management h2'}
+    >
       {confirmed ? (
         // The result's actions: put it in the calendar (the one filled button), or go back to Voting.
         <div class="row wrap confirmed-actions">
-          {confirmedRow(props)?.votable
-           ? <ExportCalendarLink href={organizerCalendarHref(props)} t={props.t} primary/> : null}
-          <form hx-post={withOrganizerPassword(`/edit/${props.sessionId}/reopen`, props.organizerPassword)}
-                hx-target="#edit-grid">
-            <button type="submit" class="button border">{props.t('reopen')}</button>
+          {confirmedRow(props)?.votable ? (
+            <ExportCalendarLink href={organizerCalendarHref(props)} t={props.t} primary />
+          ) : null}
+          <form
+            hx-post={withOrganizerPassword(
+              `/edit/${props.sessionId}/reopen`,
+              props.organizerPassword,
+            )}
+            hx-target="#edit-grid"
+          >
+            <button type="submit" class="button border">
+              {props.t('reopen')}
+            </button>
           </form>
         </div>
       ) : null}
@@ -133,14 +159,16 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       ) : null}
       <section class="edit-section">
         <h2>{props.t('sharing_links')}</h2>
-        <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t}/>
+        <InviteLinks baseUrl={props.baseUrl} session={props.session} t={props.t} />
       </section>
       <ProposedDates {...props} />
-      <VotesByPlayer {...props}/>
+      <VotesByPlayer {...props} />
       {/* Confirmed: "Votes by player" already names everyone, and players can no longer be added. */}
       {confirmed ? null : (
         <details id="players" class="edit-section" open={props.playersOpen === true}>
-          <summary><h2>{props.t('players')}</h2></summary>
+          <summary>
+            <h2>{props.t('players')}</h2>
+          </summary>
           <TeamSection
             sessionId={props.sessionId}
             players={props.session.players}
@@ -165,7 +193,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
 
   const content = (
     <div class="organizer-page">
-      <EditHead {...props}/>
+      <EditHead {...props} />
       {/* Initial render only: a partial's request URL is not the page to bookmark.
        An ended Draft has nothing left to come back for. */}
       {!props.isPartial && !(props.status === 'Draft' && props.planningWindowEnded) ? (
@@ -186,7 +214,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
         </p>
       ) : null}
 
-      <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
+      <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial} />
 
       <OrganizerWorkflowInstructions
         t={props.t}

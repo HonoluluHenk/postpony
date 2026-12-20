@@ -14,7 +14,9 @@ export function planningWindowEnd(
   originalMatchDateTime: string | undefined,
   today: Temporal.PlainDate,
 ): Temporal.PlainDate {
-  return Temporal.PlainDate.from(originalMatchDateTime ?? today).add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL});
+  return Temporal.PlainDate.from(originalMatchDateTime ?? today).add({
+    weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL,
+  });
 }
 
 /**
@@ -22,7 +24,10 @@ export function planningWindowEnd(
  * server needs From >= today, To > From and To <= the last day, so no range
  * passes any more. Without an original match it never ends.
  */
-export function planningWindowEnded(originalMatchDateTime: string | undefined, today: Temporal.PlainDate): boolean {
+export function planningWindowEnded(
+  originalMatchDateTime: string | undefined,
+  today: Temporal.PlainDate,
+): boolean {
   return Temporal.PlainDate.compare(planningWindowEnd(originalMatchDateTime, today), today) <= 0;
 }
 
@@ -87,8 +92,10 @@ export interface GenerateProposedDatesResult {
  * DST zones (e.g. Sun 02:30 round-trips fine). DST narrowing happens at the
  * handler boundary; this module only filters calendar impossibles.
  */
-export function generateProposedDates(input: GenerateProposedDatesInput): GenerateProposedDatesResult {
-  const {fromIso, toIso, todayIso, existingStarts} = input;
+export function generateProposedDates(
+  input: GenerateProposedDatesInput,
+): GenerateProposedDatesResult {
+  const { fromIso, toIso, todayIso, existingStarts } = input;
   // ponytail: server enforces the canonical cap of 14; this matches the spec-aligned contract.
   const tuples = input.tuples.slice(0, MAX_TUPLES);
 
@@ -115,17 +122,17 @@ export function generateProposedDates(input: GenerateProposedDatesInput): Genera
 
     let cursor = first;
     while (Temporal.PlainDateTime.compare(cursor, upper) <= 0) {
-      const key = cursor.toString({smallestUnit: 'minutes'});
+      const key = cursor.toString({ smallestUnit: 'minutes' });
       if (isExistingDuplicate(existingSet, key)) {
         skipped++;
       } else if (Temporal.PlainDateTime.compare(cursor, today) > 0) {
         added.push(key);
       }
-      cursor = cursor.add({days: 7});
+      cursor = cursor.add({ days: 7 });
     }
   }
 
-  return {added, skipped};
+  return { added, skipped };
 }
 
 function firstCandidateOnOrAfter(
@@ -134,7 +141,7 @@ function firstCandidateOnOrAfter(
   tuple: ProposedDateTuple,
 ): Temporal.PlainDateTime | undefined {
   const diff = (tuple.weekday - lower.dayOfWeek + 7) % 7;
-  const date = lower.add({days: diff});
+  const date = lower.add({ days: diff });
   if (Temporal.PlainDateTime.compare(date, upper) > 0) {
     return undefined;
   }
@@ -143,14 +150,13 @@ function firstCandidateOnOrAfter(
   const iso = `${pad(date.year, 4)}-${pad(date.month, 2)}-${pad(date.day, 2)}T${pad(tuple.hour, 2)}:${pad(tuple.minute, 2)}`;
   try {
     return Temporal.PlainDateTime.from(iso);
-  }
-  catch {
+  } catch {
     return undefined;
   }
 }
 
 function canonicalMinuteKey(iso: string): string {
-  return Temporal.PlainDateTime.from(iso).toString({smallestUnit: 'minutes'});
+  return Temporal.PlainDateTime.from(iso).toString({ smallestUnit: 'minutes' });
 }
 
 /**

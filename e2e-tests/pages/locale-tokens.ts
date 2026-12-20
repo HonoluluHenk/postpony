@@ -13,8 +13,7 @@ export function isoToLocaleTokens(lang: string | null, iso: string): string {
   if (lang === 'en-US') {
     const hour12 = Number(hour) % 12 || 12;
     const ampm = Number(hour) < 12 ? 'am' : 'pm';
-    return `${month}/${day}/${year} ${String(hour12)
-      .padStart(2, '0')}:${minute} ${ampm}`;
+    return `${month}/${day}/${year} ${String(hour12).padStart(2, '0')}:${minute} ${ampm}`;
   }
   return `${day}.${month}.${year} ${hour}:${minute}`;
 }

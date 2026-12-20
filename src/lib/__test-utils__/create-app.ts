@@ -33,7 +33,7 @@ export function createApp(options: MockOptions = {}): App {
     store = new MemorySessionStore(),
   } = options;
   const responseHeaders: Record<string, string> = {};
-  const variables: Record<string, string> = {[LOCALE_KEY]: locale};
+  const variables: Record<string, string> = { [LOCALE_KEY]: locale };
   // A fake implementing only the members App reads; the full Hono Context is far wider.
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   const context = {
@@ -50,10 +50,12 @@ export function createApp(options: MockOptions = {}): App {
       for (const [name, value] of Object.entries(responseHeaders)) {
         headers.set(name, value);
       }
-      return new Response(content, {...init, headers});
+      return new Response(content, { ...init, headers });
     },
-    redirect: (location: string): Response => new Response(null, {status: 302, headers: {Location: location}}),
-    text: (content: string, status = 200): Response => new Response(content, {status, headers: responseHeaders}),
+    redirect: (location: string): Response =>
+      new Response(null, { status: 302, headers: { Location: location } }),
+    text: (content: string, status = 200): Response =>
+      new Response(content, { status, headers: responseHeaders }),
     header: (name: string, value: string): void => {
       responseHeaders[name] = value;
     },

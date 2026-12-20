@@ -34,7 +34,7 @@ export function readPendingVotes(
   for (const pd of rules.pollDates(session, team)) {
     const value = lookup(`vote-${pd.id}`);
     if (isVoteType(value)) {
-      pending.push({dateId: pd.id, value});
+      pending.push({ dateId: pd.id, value });
     }
   }
   return pending;
@@ -47,7 +47,7 @@ export function readPendingVotes(
  */
 export function pendingVoteQuery(pending: readonly PendingVote[]): string {
   return pending
-    .map(({dateId, value}) => `vote-${encodeURIComponent(dateId)}=${value}`)
+    .map(({ dateId, value }) => `vote-${encodeURIComponent(dateId)}=${value}`)
     .join('&');
 }
 
@@ -72,16 +72,17 @@ export async function requireSessionAndToken(app: App, team: Team): Promise<Join
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const {session, version} = stored;
+  const { session, version } = stored;
 
   const token = app.query('token') ?? '';
   const ownHash = team === 'home' ? session.homePlayerPasswordHash : session.awayPlayerPasswordHash;
-  const otherHash = team === 'home' ? session.awayPlayerPasswordHash : session.homePlayerPasswordHash;
+  const otherHash =
+    team === 'home' ? session.awayPlayerPasswordHash : session.homePlayerPasswordHash;
 
-  if (token && await comparePassword(token, ownHash)) {
-    return {id, session, version, token};
+  if (token && (await comparePassword(token, ownHash))) {
+    return { id, session, version, token };
   }
-  if (token && await comparePassword(token, otherHash)) {
+  if (token && (await comparePassword(token, otherHash))) {
     app.failure(app.t('join_wrong_team_token'), 403);
   }
   app.failure(app.t('join_invalid_token'), 403);

@@ -18,16 +18,23 @@ export function takeBlockedRequests(): string[] {
 
 function isLoopbackHost(host: string): boolean {
   const name = host.replace(/^\[|\]$/g, '').toLowerCase();
-  return name === 'localhost' || name.endsWith('.localhost') || name === '::1' || name.startsWith('127.');
+  return (
+    name === 'localhost' || name.endsWith('.localhost') || name === '::1' || name.startsWith('127.')
+  );
 }
 
 function blockedError(target: string): Error {
   blocked.push(target);
-  return new Error(`Blocked network access to ${target}: tests never reach the network; use the click-tt fixtures or a stub (CODING_STANDARDS.md, Testing)`);
+  return new Error(
+    `Blocked network access to ${target}: tests never reach the network; use the click-tt fixtures or a stub (CODING_STANDARDS.md, Testing)`,
+  );
 }
 
 const realFetch = globalThis.fetch;
-globalThis.fetch = function guardedFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+globalThis.fetch = function guardedFetch(
+  input: string | URL | Request,
+  init?: RequestInit,
+): Promise<Response> {
   // A relative URL means the page's own (loopback) origin.
   const url = new URL(input instanceof Request ? input.url : input, 'http://localhost/');
   if (!isLoopbackHost(url.hostname)) {
@@ -69,6 +76,8 @@ if (typeof process !== 'undefined') {
 afterEach(() => {
   const attempts = takeBlockedRequests();
   if (attempts.length > 0) {
-    throw new Error(`Test tried to reach the network: ${attempts.join(', ')}. Tests never fetch external resources; use the click-tt fixtures or a stub (CODING_STANDARDS.md, Testing).`);
+    throw new Error(
+      `Test tried to reach the network: ${attempts.join(', ')}. Tests never fetch external resources; use the click-tt fixtures or a stub (CODING_STANDARDS.md, Testing).`,
+    );
   }
 });

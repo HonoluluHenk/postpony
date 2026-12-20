@@ -1,6 +1,6 @@
-import {readdirSync, readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
-import {describe, expect, it} from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
 
 // Every class a route component puts in `class=` must be defined by a stylesheet
 // the page loads, be a deliberate unstyled hook, or be a recorded dead class.
@@ -53,14 +53,16 @@ function attributeMatcher(operator: string, value: string): (name: string) => bo
  * their attribute operator.
  */
 function definitions(): Definitions {
-  const result: Definitions = {classes: new Set(), attributeMatchers: []};
+  const result: Definitions = { classes: new Set(), attributeMatchers: [] };
   for (const sheet of stylesheets) {
     const css = read(sheet).replace(/\/\*[\s\S]*?\*\//g, '');
     for (const [, prelude = ''] of css.matchAll(/([^{};]*)\{/g)) {
       for (const [, name = ''] of prelude.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
         result.classes.add(name);
       }
-      for (const [, operator = '', value = ''] of prelude.matchAll(/\[class([*^$~|]?)=["']?([^"'\]]+)["']?\]/g)) {
+      for (const [, operator = '', value = ''] of prelude.matchAll(
+        /\[class([*^$~|]?)=["']?([^"'\]]+)["']?\]/g,
+      )) {
         result.attributeMatchers.push(attributeMatcher(operator, value));
       }
     }
@@ -73,7 +75,7 @@ function isDefined(name: string, defs: Definitions): boolean {
 }
 
 function routeComponents(dir = 'routes'): string[] {
-  return readdirSync(`${srcDir}${dir}`, {withFileTypes: true}).flatMap((entry) => {
+  return readdirSync(`${srcDir}${dir}`, { withFileTypes: true }).flatMap((entry) => {
     const path = `${dir}/${entry.name}`;
     if (entry.isDirectory()) {
       return routeComponents(path);
@@ -83,7 +85,9 @@ function routeComponents(dir = 'routes'): string[] {
 }
 
 function stringLiterals(code: string): string {
-  return [...code.matchAll(/'([^']*)'|"([^"]*)"/g)].map(([, single, double]) => single ?? double).join(' ');
+  return [...code.matchAll(/'([^']*)'|"([^"]*)"/g)]
+    .map(([, single, double]) => single ?? double)
+    .join(' ');
 }
 
 /** The static text of a `class="…"`, ``class={`…`}`` or `class={expr}` attribute. */
@@ -92,7 +96,10 @@ function staticClassText([, quoted, template, expression]: RegExpExecArray): str
     return quoted;
   }
   if (template !== undefined) {
-    return template.replace(/\$\{([^}]*)\}/g, (_match, inner: string) => ` ${stringLiterals(inner)} `);
+    return template.replace(
+      /\$\{([^}]*)\}/g,
+      (_match, inner: string) => ` ${stringLiterals(inner)} `,
+    );
   }
   return stringLiterals(expression ?? '');
 }
@@ -105,7 +112,7 @@ function usedClasses(): Map<string, string[]> {
     for (const match of source.matchAll(/class=(?:"([^"]*)"|\{`([^`]*)`\}|\{([^`}][^}]*)\})/g)) {
       const line = source.slice(0, match.index).split('\n').length;
       for (const name of staticClassText(match).split(/\s+/).filter(Boolean)) {
-        used.set(name, [...used.get(name) ?? [], `src/${file}:${line}`]);
+        used.set(name, [...(used.get(name) ?? []), `src/${file}:${line}`]);
       }
     }
   }
@@ -139,7 +146,10 @@ describe('route component classes', () => {
   it('keeps ALLOWED_HOOKS current', () => {
     const stale = Object.keys(ALLOWED_HOOKS)
       .filter((name) => !used.has(name) || isDefined(name, defs))
-      .map((name) => `${name}: ${used.has(name) ? 'now defined by a stylesheet' : 'no longer used'}, remove it`);
+      .map(
+        (name) =>
+          `${name}: ${used.has(name) ? 'now defined by a stylesheet' : 'no longer used'}, remove it`,
+      );
 
     expect(stale).toEqual([]);
   });
@@ -147,6 +157,8 @@ describe('route component classes', () => {
   // Native CSS nesting does not join names, so the browser drops `&--x` / `&__x`
   // rules; this catches what the class scan cannot (classes built in helpers).
   it('has no nested `&--x` / `&__x` rules', () => {
-    expect(droppedRules(), 'the browser drops these; write `.block--x` or `&.block--x`').toEqual([]);
+    expect(droppedRules(), 'the browser drops these; write `.block--x` or `&.block--x`').toEqual(
+      [],
+    );
   });
 });

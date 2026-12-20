@@ -24,10 +24,12 @@ export interface AppLogger {
  */
 export function logEntry(fields: LogFields, msg?: string): LogFields {
   const flat = Object.fromEntries(
-    Object.entries(fields)
-      .map(([key, value]) => [key, value instanceof Error ? value.stack ?? String(value) : value]),
+    Object.entries(fields).map(([key, value]) => [
+      key,
+      value instanceof Error ? (value.stack ?? String(value)) : value,
+    ]),
   );
-  return {...flat, msg};
+  return { ...flat, msg };
 }
 
 export const consoleLogger: AppLogger = {
@@ -47,20 +49,18 @@ export const consoleLogger: AppLogger = {
  * and transport selection can be unit-tested without waiting for the dynamic
  * `pino` import to resolve.
  */
-export function buildPinoLogger(pinoModule: {
-  default: typeof Pino
-}): AppLogger {
+export function buildPinoLogger(pinoModule: { default: typeof Pino }): AppLogger {
   const pino = pinoModule.default;
   const isDev = config.get('env') === 'development';
   return pino({
     level: isDev ? 'debug' : 'info',
-    ...(isDev ? {transport: {target: 'pino/file', options: {destination: 1}}} : {}),
+    ...(isDev ? { transport: { target: 'pino/file', options: { destination: 1 } } } : {}),
   });
 }
 
 // The app tsconfig has no DOM lib; Workers and recent Node expose this global.
 declare const navigator: {
-  readonly userAgent: string
+  readonly userAgent: string;
 };
 const isWorkerd = 'navigator' in globalThis && navigator.userAgent === 'Cloudflare-Workers';
 const isNode = typeof process !== 'undefined' && !!process.versions.node && !isWorkerd;
@@ -78,11 +78,14 @@ export function installLogger(loggerImpl: AppLogger): void {
 
 if (isNode) {
   const pinoModule = 'pino';
-  import(pinoModule).then((m) => {
-    // A non-literal import() is typed `any`; the specifier above names the module.
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-    current = buildPinoLogger(m as { default: typeof Pino });
-  }, () => undefined);
+  import(pinoModule).then(
+    (m) => {
+      // A non-literal import() is typed `any`; the specifier above names the module.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
+      current = buildPinoLogger(m as { default: typeof Pino });
+    },
+    () => undefined,
+  );
 }
 
 export const logger: AppLogger = {

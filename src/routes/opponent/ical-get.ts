@@ -17,7 +17,7 @@ export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const {session} = stored;
+  const { session } = stored;
   await requireOpponentCaptain(app, session);
   // The page's condition for the link: a confirmed date that is still offered.
   if (!confirmedDate(session)?.votable) {
@@ -28,8 +28,11 @@ export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
-    link: {kind: 'joinPage', team: opponentTeam(session)},
-    linkLabels: {open: app.t('ical_open_postponement')},
+    link: { kind: 'joinPage', team: opponentTeam(session) },
+    linkLabels: { open: app.t('ical_open_postponement') },
   });
-  return new Response(body, {status: 200, headers: icalResponseHeaders(icalFilename(session.name))});
+  return new Response(body, {
+    status: 200,
+    headers: icalResponseHeaders(icalFilename(session.name)),
+  });
 };

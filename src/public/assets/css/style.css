@@ -66,7 +66,7 @@
 
   /* Escape dismissed this control's tooltip (initTooltipDismiss in ui.js).
      !important so it wins over every page's :hover / :focus-within reveal. */
-  [data-tooltip-dismissed] > [role="tooltip"] {
+  [data-tooltip-dismissed] > [role='tooltip'] {
     visibility: hidden !important;
     opacity: 0 !important;
   }
@@ -119,7 +119,7 @@
   }
 
   /* The app's alert box: rounded like the controls, the text alone (no icon). */
-  .error.padding[role="alert"] {
+  .error.padding[role='alert'] {
     border-radius: var(--radius-control);
 
     > p {
@@ -241,7 +241,7 @@
     padding-block-start: var(--space-3);
 
     &::after {
-      content: "";
+      content: '';
       flex-basis: 100%;
       order: 2;
       border-block-start: 1px solid var(--line);
@@ -260,7 +260,7 @@
   }
 
   /* The page error sits under the header title, not on it. */
-  #error-container > [role="alert"] {
+  #error-container > [role='alert'] {
     margin-block-start: var(--space-3);
   }
 
@@ -407,7 +407,7 @@
 
     /* Row headers (player names) stack the same way, so the name sits above
        its votes instead of staying an orphaned table-cell. */
-    table:has(td[data-label]) th[scope="row"] {
+    table:has(td[data-label]) th[scope='row'] {
       display: block;
     }
   }
@@ -449,7 +449,7 @@
 
       /* A zero-height full-width item: the line break before the teams. */
       & > tbody > tr::after {
-        content: "";
+        content: '';
         flex-basis: 100%;
         order: 1;
       }
@@ -473,7 +473,7 @@
          accessible name, which reads the two cells as home and guest. Its
          margin matches the row gap after it. */
       &::after {
-        content: "–" / "";
+        content: '–' / '';
         margin-inline-start: var(--space-1-5);
       }
     }
@@ -503,7 +503,7 @@
      (empty alt text): the cell's visually hidden text names it. CSS content,
      not a span: beer's span vertical-align would make the line taller. */
   .match-picker__time--unset::before {
-    content: "–" / "";
+    content: '–' / '';
 
     /* No dash on a phone: after the date it would read as an open range, and
        the same dash separates the teams below. */
@@ -679,11 +679,11 @@
      Alice"). The empty alt text after "/" keeps the icon and drops it from the
      name. Only .radio is used; checkbox/switch would need the same. */
   .radio > span::before {
-    content: "radio_button_unchecked" / "";
+    content: 'radio_button_unchecked' / '';
   }
 
   .radio > input:checked + span::before {
-    content: "radio_button_checked" / "";
+    content: 'radio_button_checked' / '';
   }
 
   /* ------------------------------------------------------------------

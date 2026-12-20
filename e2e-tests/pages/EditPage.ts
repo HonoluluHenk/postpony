@@ -15,8 +15,7 @@ const SCRAPE_TEAM = 'Ostermundigen';
 const SCRAPE_MATCH = '14.01.2027';
 
 export class EditPage {
-  constructor(private readonly page: Page) {
-  }
+  constructor(private readonly page: Page) {}
 
   async goto(url?: string): Promise<EditPage> {
     await this.page.goto(url ?? this.page.url());
@@ -37,27 +36,23 @@ export class EditPage {
     page: Page,
     dates: readonly string[] = [],
   ): Promise<{ session?: SessionFixture; editPage: EditPage }> {
-    const scrapePage = await new ScrapePage(page)
-      .goto();
+    const scrapePage = await new ScrapePage(page).goto();
     await scrapePage.pickLeague(SCRAPE_LEAGUE);
     await scrapePage.pickGroup(SCRAPE_GROUP);
     await scrapePage.pickTeam(SCRAPE_TEAM);
-    await expect(scrapePage.matchesHeading)
-      .toBeVisible();
+    await expect(scrapePage.matchesHeading).toBeVisible();
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton(SCRAPE_MATCH)
-        .click(),
+      scrapePage.selectButton(SCRAPE_MATCH).click(),
     ]);
     const editPage = new EditPage(page);
 
     for (const [i, dt] of dates.entries()) {
       await editPage.addProposedDate(dt);
-      await expect(editPage.proposedDateRows)
-        .toHaveCount(i + 1);
+      await expect(editPage.proposedDateRows).toHaveCount(i + 1);
     }
 
-    return dates.length > 0 ? {session: await editPage.readSession(), editPage} : {editPage};
+    return dates.length > 0 ? { session: await editPage.readSession(), editPage } : { editPage };
   }
 
   /**
@@ -66,17 +61,17 @@ export class EditPage {
    * Occupancy is never checked. Adds one Proposed Date.
    */
   static async createSessionWithUncheckedVenue(page: Page, date: string): Promise<EditPage> {
-    await page.goto('/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
-                    + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga');
+    await page.goto(
+      '/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
+        + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga',
+    );
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      new ScrapePage(page).selectButton('14.01.2027')
-        .click(),
+      new ScrapePage(page).selectButton('14.01.2027').click(),
     ]);
     const editPage = new EditPage(page);
     await editPage.addProposedDate(date);
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    await expect(editPage.proposedDateRows).toHaveCount(1);
     return editPage;
   }
 
@@ -111,13 +106,13 @@ export class EditPage {
     const awayUrl = new URL(awayHref);
     const awayToken = awayUrl.searchParams.get('token') ?? '';
 
-    return {id, homeToken, awayToken, opponentCaptainHref, homeHref, awayHref, editUrl};
+    return { id, homeToken, awayToken, opponentCaptainHref, homeHref, awayHref, editUrl };
   }
 
   // The page h1 is the match-up; the original date and the status sit on the
   // line beneath it.
   get heading(): Locator {
-    return this.page.getByRole('heading', {level: 1});
+    return this.page.getByRole('heading', { level: 1 });
   }
 
   get spinner(): Locator {
@@ -134,7 +129,7 @@ export class EditPage {
   }
 
   get changeMatchDetailsLink(): Locator {
-    return this.page.getByRole('link', {name: 'Change match details'});
+    return this.page.getByRole('link', { name: 'Change match details' });
   }
 
   // The one-line bookmark reminder under the page head.
@@ -144,11 +139,11 @@ export class EditPage {
 
   // The link to the page itself, inside the bookmark reminder.
   get bookmarkLink(): Locator {
-    return this.bookmarkReminder.getByRole('link', {name: 'My organizer link'});
+    return this.bookmarkReminder.getByRole('link', { name: 'My organizer link' });
   }
 
   get bookmarkCopyButton(): Locator {
-    return this.bookmarkReminder.getByRole('button', {name: 'Copy the page address'});
+    return this.bookmarkReminder.getByRole('button', { name: 'Copy the page address' });
   }
 
   get playerItems(): Locator {
@@ -157,14 +152,14 @@ export class EditPage {
 
   // A team's roster list, named after the team ("Ostermundigen").
   playerList(team: string): Locator {
-    return this.page.getByRole('list', {name: team});
+    return this.page.getByRole('list', { name: team });
   }
 
   playerItem(name: string): Locator {
     // ponytail: scope to the roster list — the restored own-team vote table also
     // renders player names (as column headers inside a closed disclosure), so a
     // bare getByText would match a hidden table header first.
-    return this.playerItems.filter({hasText: name});
+    return this.playerItems.filter({ hasText: name });
   }
 
   // "Players": the closed disclosure at the bottom with both rosters and the add forms.
@@ -175,24 +170,21 @@ export class EditPage {
   // Each add-player form is named after its team's heading ("Ostermundigen", the fixtures' organizer team).
   async addPlayer(name: string, team = 'Ostermundigen'): Promise<void> {
     await this.openDisclosure(this.playersDisclosure);
-    const form = this.playersDisclosure.getByRole('form', {name: team});
-    await form.getByLabel('New player name')
-      .fill(name);
-    await form.getByRole('button', {name: 'Add player'})
-      .click();
+    const form = this.playersDisclosure.getByRole('form', { name: team });
+    await form.getByLabel('New player name').fill(name);
+    await form.getByRole('button', { name: 'Add player' }).click();
   }
 
   // A page-level disclosure (`<details>`) by its summary's h2.
   disclosure(title: string): Locator {
-    return this.page.getByRole('group')
-      .filter({has: this.page.getByRole('heading', {name: title, exact: true, level: 2})});
+    return this.page
+      .getByRole('group')
+      .filter({ has: this.page.getByRole('heading', { name: title, exact: true, level: 2 }) });
   }
 
   async openDisclosure(details: Locator): Promise<void> {
-    if (await details.getAttribute('open') === null) {
-      await details.locator('summary')
-        .first()
-        .click();
+    if ((await details.getAttribute('open')) === null) {
+      await details.locator('summary').first().click();
     }
   }
 
@@ -201,18 +193,19 @@ export class EditPage {
   }
 
   get addProposedDateButton(): Locator {
-    return this.page.getByRole('button', {name: 'Add proposed date'});
+    return this.page.getByRole('button', { name: 'Add proposed date' });
   }
 
   // The single-date form's venue; the generator has a second "Venue" select.
   get addDateVenueSelect(): Locator {
-    return this.page.locator('form')
-      .filter({has: this.proposedDateTimeInput})
-      .getByRole('combobox', {name: 'Venue'});
+    return this.page
+      .locator('form')
+      .filter({ has: this.proposedDateTimeInput })
+      .getByRole('combobox', { name: 'Venue' });
   }
 
   get pickerButton(): Locator {
-    return this.page.getByRole('button', {name: 'Open calendar', exact: true});
+    return this.page.getByRole('button', { name: 'Open calendar', exact: true });
   }
 
   // The redesigned rail carries the week-grouped date list in a single section;
@@ -233,44 +226,49 @@ export class EditPage {
   }
 
   get generateForm(): Locator {
-    return this.page.getByRole('form', {name: /^(Generate proposed dates|Mehrere Termine vorschlagen)$/});
+    return this.page.getByRole('form', {
+      name: /^(Generate proposed dates|Mehrere Termine vorschlagen)$/,
+    });
   }
 
   // The date-cell is split across `.date-day/.date-num/.date-time/.date-year`
   // spans, so reconstruct a single parseable datetime string per row
   // (e.g. "January 14 2027 8:00 PM").
   async proposedDateDisplays(): Promise<string[]> {
-    return this.proposedDateRows.locator('.date-cell')
-      .evaluateAll((els) => els.map((el) => {
+    return this.proposedDateRows.locator('.date-cell').evaluateAll((els) =>
+      els.map((el) => {
         const num = el.querySelector('.date-num')?.textContent ?? '';
         const year = el.querySelector('.date-year')?.textContent ?? '';
         const time = el.querySelector('.date-time')?.textContent ?? '';
         return `${num} ${year} ${time}`.trim();
-      }));
+      }),
+    );
   }
 
   // From Voting on, both add forms sit behind the "Add dates" button at the
   // "Proposed dates" heading. In Draft they are plain sections and there is no button.
   get addDatesButton(): Locator {
-    return this.page.getByRole('button', {name: /^(Add dates|Termine hinzufügen)$/});
+    return this.page.getByRole('button', { name: /^(Add dates|Termine hinzufügen)$/ });
   }
 
   async openAddDates(): Promise<void> {
-    if (await this.addDatesButton.count() === 0) {
+    if ((await this.addDatesButton.count()) === 0) {
       return;
     }
-    if (await this.addDatesButton.getAttribute('aria-expanded') !== 'true') {
+    if ((await this.addDatesButton.getAttribute('aria-expanded')) !== 'true') {
       await this.addDatesButton.click();
     }
   }
 
   // One time and one venue-limit control per weekday row, named "Time (Mo)" / "Venue occupancy limit (Mo)".
   get generateTimeInputs(): Locator {
-    return this.generateForm.getByRole('textbox', {name: /^(Time|Uhrzeit) \(/});
+    return this.generateForm.getByRole('textbox', { name: /^(Time|Uhrzeit) \(/ });
   }
 
   get generateVenueLimitSelects(): Locator {
-    return this.generateForm.getByRole('combobox', {name: /^(Venue occupancy limit|Hallenbelegungslimit) \(/});
+    return this.generateForm.getByRole('combobox', {
+      name: /^(Venue occupancy limit|Hallenbelegungslimit) \(/,
+    });
   }
 
   generateTimeInput(index: number): Locator {
@@ -279,7 +277,7 @@ export class EditPage {
 
   // One time-only picker trigger per weekday row (aria-label set per locale).
   get generateTimePickerButtons(): Locator {
-    return this.generateForm.getByRole('button', {name: /^Open time picker \(/});
+    return this.generateForm.getByRole('button', { name: /^Open time picker \(/ });
   }
 
   generateTimePickerButton(index: number): Locator {
@@ -289,23 +287,23 @@ export class EditPage {
   get generateSubmitButton(): Locator {
     // ponytail: "Generate" matches two buttons (the submit and a future nav
     // breadcrumb) — scope to the generator form to disambiguate.
-    return this.generateForm.getByRole('button', {name: 'Generate', exact: true});
+    return this.generateForm.getByRole('button', { name: 'Generate', exact: true });
   }
 
   get fromDateInput(): Locator {
-    return this.generateForm.getByLabel('From', {exact: true});
+    return this.generateForm.getByLabel('From', { exact: true });
   }
 
   get toDateInput(): Locator {
-    return this.generateForm.getByLabel('To', {exact: true});
+    return this.generateForm.getByLabel('To', { exact: true });
   }
 
   get fromDatePickerButton(): Locator {
-    return this.generateForm.getByRole('button', {name: 'Open calendar for the From date'});
+    return this.generateForm.getByRole('button', { name: 'Open calendar for the From date' });
   }
 
   get toDatePickerButton(): Locator {
-    return this.generateForm.getByRole('button', {name: 'Open calendar for the To date'});
+    return this.generateForm.getByRole('button', { name: 'Open calendar for the To date' });
   }
 
   get fromDateError(): Locator {
@@ -320,8 +318,7 @@ export class EditPage {
   // argument to the page's date tokens (en-US month-first default) before
   // filling, so callers keep passing plain ISO dates.
   private async dateTokens(isoDate: string): Promise<string> {
-    const lang = await this.page.locator('html')
-      .getAttribute('lang');
+    const lang = await this.page.locator('html').getAttribute('lang');
     return isoToLocaleDateTokens(lang, isoDate);
   }
 
@@ -339,14 +336,15 @@ export class EditPage {
     return this.generateForm.getByLabel(/^(Venue|Halle)$/);
   }
 
-  async generateProposedDates(rows: {
-    weekday: number;
-    time: string
-  }[]): Promise<void> {
+  async generateProposedDates(
+    rows: {
+      weekday: number;
+      time: string;
+    }[],
+  ): Promise<void> {
     // Fixed Monday-Sunday grid: weekday N maps to row index N-1.
     for (const row of rows) {
-      await this.generateTimeInput(row.weekday - 1)
-        .fill(row.time);
+      await this.generateTimeInput(row.weekday - 1).fill(row.time);
     }
     await this.generateSubmitButton.click();
   }
@@ -360,7 +358,7 @@ export class EditPage {
   }
 
   get exportCalendarLink(): Locator {
-    return this.page.getByRole('link', {name: 'Export as calendar (.ics)'});
+    return this.page.getByRole('link', { name: 'Export as calendar (.ics)' });
   }
 
   get clipboardStatus(): Locator {
@@ -369,9 +367,7 @@ export class EditPage {
 
   // ---- Vote dots: the own team's votes on a date row, expandable to names. ----
   voteDotCount(dateIndex: number): Locator {
-    return this.proposedDateRows
-      .nth(dateIndex)
-      .getByText(/^\d+\/\d+ voted$/);
+    return this.proposedDateRows.nth(dateIndex).getByText(/^\d+\/\d+ voted$/);
   }
 
   // The dots line is the summary of a disclosure listing the own team's players and votes.
@@ -379,17 +375,15 @@ export class EditPage {
     return this.proposedDateRows
       .nth(dateIndex)
       .getByRole('group')
-      .filter({has: this.page.locator('summary', {hasText: 'Your team votes'})});
+      .filter({ has: this.page.locator('summary', { hasText: 'Your team votes' }) });
   }
 
   ownTeamVotesSummary(dateIndex: number): Locator {
-    return this.ownTeamVotes(dateIndex)
-      .locator('summary');
+    return this.ownTeamVotes(dateIndex).locator('summary');
   }
 
   ownTeamVoteItems(dateIndex: number): Locator {
-    return this.ownTeamVotes(dateIndex)
-      .getByRole('listitem');
+    return this.ownTeamVotes(dateIndex).getByRole('listitem');
   }
 
   // Venue Occupancy at its limit: the chip is the summary of a disclosure listing the conflicting matches.
@@ -397,12 +391,12 @@ export class EditPage {
     return this.proposedDateRows
       .nth(dateIndex)
       .getByRole('group')
-      .filter({has: this.page.locator('summary', {hasText: 'Venue occupancy'})});
+      .filter({ has: this.page.locator('summary', { hasText: 'Venue occupancy' }) });
   }
 
   occupancyConflictItems(dateIndex: number): Locator {
     return this.occupancyMatches(dateIndex)
-      .getByRole('list', {name: 'Matches at this venue'})
+      .getByRole('list', { name: 'Matches at this venue' })
       .getByRole('listitem');
   }
 
@@ -417,21 +411,20 @@ export class EditPage {
   }
 
   votesTable(team: string): Locator {
-    return this.votesByPlayer.getByRole('table', {name: team});
+    return this.votesByPlayer.getByRole('table', { name: team });
   }
 
   get sortControl(): Locator {
-    return this.page.getByRole('radiogroup', {name: 'Sort by'});
+    return this.page.getByRole('radiogroup', { name: 'Sort by' });
   }
 
   sortRadio(name: 'Date' | 'Availability'): Locator {
-    return this.sortControl.getByRole('radio', {name});
+    return this.sortControl.getByRole('radio', { name });
   }
 
   async sortBy(name: 'Date' | 'Availability'): Promise<void> {
     // beer.css hides native radios; toggle via the visible label text.
-    await this.sortControl.getByText(name, {exact: true})
-      .click();
+    await this.sortControl.getByText(name, { exact: true }).click();
   }
 
   // Availability bands ("Full strength (2)") and ISO-week groups share `.week-head`.
@@ -440,8 +433,9 @@ export class EditPage {
   }
 
   homeCopyButton(): Locator {
-    return this.page.locator('.invite span')
-      .filter({has: this.homeInviteLink})
+    return this.page
+      .locator('.invite span')
+      .filter({ has: this.homeInviteLink })
       .locator('button.copy-btn');
   }
 
@@ -450,74 +444,61 @@ export class EditPage {
   hideButton(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
-      .getByRole('button', {name: /^(Hide|Ausblenden) · /});
+      .getByRole('button', { name: /^(Hide|Ausblenden) · / });
   }
 
   showButton(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
-      .getByRole('button', {name: /^(Show|Einblenden) · /});
+      .getByRole('button', { name: /^(Show|Einblenden) · / });
   }
 
   /** Hide on a votable date, Show on a hidden one. */
   visibilityButton(dateIndex: number): Locator {
-    return this.hideButton(dateIndex)
-      .or(this.showButton(dateIndex));
+    return this.hideButton(dateIndex).or(this.showButton(dateIndex));
   }
 
   async addProposedDate(dt: string): Promise<void> {
-    const lang = await this.page.locator('html')
-      .getAttribute('lang');
+    const lang = await this.page.locator('html').getAttribute('lang');
     await this.openAddDates();
     await this.proposedDateTimeInput.fill(isoToLocaleTokens(lang, dt));
     await this.addProposedDateButton.click();
   }
 
   async toggleVotable(dateIndex: number): Promise<void> {
-    await this.visibilityButton(dateIndex)
-      .click();
+    await this.visibilityButton(dateIndex).click();
   }
 
   confirmButton(dateIndex: number): Locator {
     // The accessible name carries the row's date ("Confirm date · Tu, Sep 1,
     // …"), so match on the control substring rather than the full name.
-    return this.proposedDateRows
-      .nth(dateIndex)
-      .getByRole('button', {name: 'Confirm date'});
+    return this.proposedDateRows.nth(dateIndex).getByRole('button', { name: 'Confirm date' });
   }
 
   deleteButton(dateIndex: number): Locator {
     // The opener names its date; the dialog's own "Delete" does not.
-    return this.proposedDateRows
-      .nth(dateIndex)
-      .getByRole('button', {name: /^Delete · /});
+    return this.proposedDateRows.nth(dateIndex).getByRole('button', { name: /^Delete · / });
   }
 
   deleteDialog(dateIndex: number): Locator {
-    return this.proposedDateRows
-      .nth(dateIndex)
-      .getByRole('dialog');
+    return this.proposedDateRows.nth(dateIndex).getByRole('dialog');
   }
 
   deleteConfirmButton(dateIndex: number): Locator {
-    return this.deleteDialog(dateIndex)
-      .getByRole('button', {name: 'Delete'});
+    return this.deleteDialog(dateIndex).getByRole('button', { name: 'Delete' });
   }
 
   deleteCancelButton(dateIndex: number): Locator {
-    return this.deleteDialog(dateIndex)
-      .getByRole('button', {name: 'Cancel'});
+    return this.deleteDialog(dateIndex).getByRole('button', { name: 'Cancel' });
   }
 
   async deleteProposedDate(dateIndex: number): Promise<void> {
-    await this.deleteButton(dateIndex)
-      .click();
-    await this.deleteConfirmButton(dateIndex)
-      .click();
+    await this.deleteButton(dateIndex).click();
+    await this.deleteConfirmButton(dateIndex).click();
   }
 
   reopenButton(): Locator {
-    return this.page.getByRole('button', {name: 'Reopen'});
+    return this.page.getByRole('button', { name: 'Reopen' });
   }
 
   reopenedCountNote(): Locator {
@@ -525,13 +506,11 @@ export class EditPage {
   }
 
   async confirmDate(dateIndex: number): Promise<void> {
-    await this.confirmButton(dateIndex)
-      .click();
+    await this.confirmButton(dateIndex).click();
   }
 
   async reopen(): Promise<void> {
-    await this.reopenButton()
-      .click();
+    await this.reopenButton().click();
   }
 
   async getOpponentTeamInviteHref(): Promise<string> {
