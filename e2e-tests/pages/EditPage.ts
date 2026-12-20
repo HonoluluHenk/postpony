@@ -61,6 +61,26 @@ export class EditPage {
   }
 
   /**
+   * Mints a Postponement in a championship without a season ("Sommerliga"):
+   * there is no window to scrape the home club's matches in, so Venue
+   * Occupancy is never checked. Adds one Proposed Date.
+   */
+  static async createSessionWithUncheckedVenue(page: Page, date: string): Promise<EditPage> {
+    await page.goto('/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
+                    + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga');
+    await Promise.all([
+      page.waitForURL(/\/edit\/.+/),
+      new ScrapePage(page).selectButton('14.01.2027')
+        .click(),
+    ]);
+    const editPage = new EditPage(page);
+    await editPage.addProposedDate(date);
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(1);
+    return editPage;
+  }
+
+  /**
    * Reads the sharing links (rendered once a Proposed Date exists) and the
    * opponent team's link from the opponent captain page, then returns to the
    * edit page.

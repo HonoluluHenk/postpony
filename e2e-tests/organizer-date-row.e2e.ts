@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { EditPage, OpponentPage, ScrapePage } from './pages';
+import { EditPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 
@@ -145,20 +145,7 @@ test.describe('Organizer page: Proposed Date row', () => {
   });
 
   test('a date whose venue could not be checked keeps its "not checked" chip', async ({page}) => {
-    // A championship without a season ("Sommerliga") has no window to scrape
-    // the home club's matches in, so Venue Occupancy is never checked.
-    const scrapePage = new ScrapePage(page);
-    await page.goto('/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
-                    + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga');
-    await Promise.all([
-      page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('14.01.2027')
-        .click(),
-    ]);
-    const editPage = new EditPage(page);
-    await editPage.addProposedDate('2027-01-23T18:00');
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(1);
+    const editPage = await EditPage.createSessionWithUncheckedVenue(page, '2027-01-23T18:00');
 
     await expect(editPage.proposedDateRows.nth(0)
       .getByText(CHECK_CHIP))

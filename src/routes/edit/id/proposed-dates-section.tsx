@@ -322,12 +322,12 @@ function DateChips(props: {
   const chips: JSX.Element[] = [];
   if (row.clashes === undefined) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
-  } else if (!isDateClashing(row.clashes)) {
-    chips.push(<ClashCheckCleanChip t={t}/>);
-  } else {
+  } else if (isDateClashing(row.clashes)) {
     for (const team of TEAMS) {
       chips.push(...row.clashes[team].map((clash) => <ClashChip team={team} clash={clash} t={t} locale={locale}/>));
     }
+  } else {
+    chips.push(<ClashCheckCleanChip t={t}/>);
   }
   if (row.venueOccupancy === undefined) {
     chips.push(<span class="chip">{t('venue_occupancy_not_checked')}</span>);

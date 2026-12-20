@@ -32,7 +32,7 @@ The Organizer's edit page showed every block in every status: bookmark box, work
 
 - The "Organizer actions" dialog from the `organizer-edit-ux` spec is removed; inline "Add dates" replaces it.
 - Check chips are shown for exceptions only. "Not checked" keeps a chip, so no chip means checked and clear. This changes issue 04 of that spec.
-  - **Reversed in part (2026-12-20, ticket 41):** a checked and clear team schedule now shows one neutral "No other games" chip on the Organizer's date rows, the chip the Opponent Captain page already showed. Reason (user decision, grilling ticket 30): without it the Organizer cannot tell a checked date from a date the system never looked at; the chip says the check ran. Venue Occupancy keeps the exceptions-only rule.
+  - **Reversed in part (2026-12-20, ticket 41):** a checked and clear team schedule now shows one neutral "No other games" chip on the Organizer's date rows, the chip the Opponent Captain page already showed. Reason (user decision, grilling ticket 30): the chip tells the Organizer that the system ran the check. Venue Occupancy keeps the exceptions-only rule.
 - Confirm stays disabled until the Opponent Captain accepts, as in issue 03, but the reason is stated once above the list instead of under every date.
 - The restyle changes every screenshot baseline once, including the captain and participant views before their layout is redone.
 - Voting with no Proposed Date no longer arises from a delete, so the Voting view has no empty state.
