@@ -15,7 +15,7 @@ import {
   VOTE_TYPES,
   type VoteType,
 } from './models';
-import { formatIsoToLocaleTokens } from './temporal-utils';
+import { formatIsoToLocaleTokens, nowInstant } from './temporal-utils';
 
 // tsx resolves 'thenby' to its CJS build, whose named export (firstBy)
 // the ESM loader doesn't detect; the real function always hangs off the default,
@@ -170,10 +170,10 @@ export class PostponementRules {
     return generateId();
   }
 
-  // The clock seam: creation and any future timestamped operation read the current
-  // time through here so tests can override it.
+  // Creation and any future timestamped operation read the current time through here so
+  // tests can override it; it derives from the one server clock, `nowInstant()`.
   now(): string {
-    return new Date().toISOString();
+    return new Date(nowInstant().epochMilliseconds).toISOString();
   }
 
   /**

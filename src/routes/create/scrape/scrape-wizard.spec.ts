@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createApp } from '../../../lib/__test-utils__/create-app';
 import { ClickTTError } from '../../../lib/errors';
+import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleScrapeGroupsGet } from './groups-get';
 import { handleScrapeLeaguesGet } from './leagues-get';
 import { handleScrapeMatchesGet } from './matches-get';
@@ -62,6 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('scrape wizard GET handlers', () => {
@@ -258,6 +260,30 @@ describe('scrape wizard GET handlers', () => {
         .toMatch(/Thu\.|Tue\./);
     });
 
+    test('warns on the matches whose 4-week window has ended; they stay selectable', async () => {
+      // 23.11.2026 + 4 weeks = 21.12.2026: the window ends on its last day.
+      async function rowsWithNote(today: string): Promise<string[]> {
+        vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
+          .mockReturnValue(today);
+        const app = createApp({
+          queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+        });
+        const html = await (await handleScrapeMatchesGet(app)).text();
+        const rows = html.split('<tr>')
+          .filter((row) => row.includes('role="tooltip"'));
+        for (const row of rows) {
+          expect(row)
+            .toContain('<button type="submit"');
+        }
+        return rows.map((row) => /\d{2}\.\d{2}\.\d{4}/.exec(row)?.[0] ?? '');
+      }
+
+      expect(await rowsWithNote('2026-12-20T23:59:00'))
+        .toEqual(['29.08.2026', '07.09.2026', '28.09.2026', '26.10.2026', '09.11.2026']);
+      expect(await rowsWithNote('2026-12-21T00:00:00'))
+        .toContain('23.11.2026');
+    });
+
     test('lists the team matches with one select form per match and opponent teamtables', async () => {
       const app = createApp({
         queries: {
@@ -348,6 +374,27 @@ describe('scrape wizard GET handlers', () => {
       // Mint back link is threaded as before.
       expect(html)
         .toContain('href="/create/scrape/teams');
+    });
+
+    test('leaves the opponent teamtable empty when the opponent is missing from the group table', async () => {
+      vi.stubGlobal('fetch', vi.fn((input: string | URL) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        const html = url.includes('groupPage') ? '<html><body></body></html>' : fixtureForUrl(url);
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          text: () => Promise.resolve(html),
+        } as Response);
+      }));
+      const app = createApp({
+        queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+      });
+
+      const html = await (await handleScrapeMatchesGet(app)).text();
+
+      expect((html.match(/name="opponentTeamtable" value=""/g) ?? []).length)
+        .toBe(14);
     });
 
     test('shows the empty message when the team has no matches', async () => {

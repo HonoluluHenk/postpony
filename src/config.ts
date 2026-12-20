@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill';
 import convict from 'convict';
 
 // ponytail: .env loading is Node-only. It is kept out of the static import graph
@@ -73,6 +74,15 @@ const config = convict({
     format: String,
     default: 'developer-local-settings/conf/certs',
     env: 'APP_TLS_CERT_DIR',
+  },
+  'fixed-now': {
+    doc: 'Pins the server clock to this ISO instant (e.g. 2026-12-20T08:00:00Z). e2e only, so the suite gives the same result on any day; production leaves it empty.',
+    format: (value: unknown): void => {
+      // Throws on anything but an instant with Z or an offset; convict reports it under the key.
+      if (value !== '') Temporal.Instant.from(String(value));
+    },
+    default: '',
+    env: 'APP_FIXED_NOW',
   },
 });
 

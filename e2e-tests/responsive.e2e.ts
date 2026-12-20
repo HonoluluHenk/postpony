@@ -56,7 +56,7 @@ async function expectNotHorizontallyTruncated(locator: Locator): Promise<void> {
 test.describe('Responsive Layout', () => {
   test('phone viewport: no horizontal overflow, wrapped header, vote dots, reachable invite links', async ({page}) => {
     await page.setViewportSize(PHONE_VIEWPORT);
-    const {editPage, session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage, session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await page.evaluate(() => {
       window.scrollTo(0, 0);
     });
@@ -107,7 +107,7 @@ test.describe('Responsive Layout', () => {
 
   test('phone viewport: vote-dot page stays accessible', async ({page}) => {
     await page.setViewportSize(PHONE_VIEWPORT);
-    await EditPage.createSession(page, ['2026-03-05T20:00']);
+    await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await expect(page)
       .toBeAccessible();
@@ -120,7 +120,7 @@ test.describe('Edit page horizontal overflow', () => {
   for (const name of viewportNames) {
     test(`edit page has no horizontal overflow at the ${name} viewport`, async ({page}) => {
       await setViewport(page, name);
-      await EditPage.createSession(page, ['2026-03-05T20:00', '2026-03-12T18:30']);
+      await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
 
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
         .toBe(true);
@@ -140,7 +140,7 @@ test.describe('Vote-dot count on phone', () => {
 
                                                                                                   }) => {
     await setViewport(page, 'phone');
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const count = editPage.voteDotCount(0);
     await expect(count)
@@ -163,7 +163,7 @@ test.describe('Proposed date row full visibility', () => {
   for (const name of ['tablet', 'phone'] as const) {
     test(`proposed date row shows the full date and all chips at the ${name} viewport`, async ({page}) => {
       await setViewport(page, name);
-      const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-12-04T18:00']);
+      const {editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T12:00']);
 
       // Full date text of the first Proposed Date is visible, not truncated to
       // an ellipsis and not clipped at the row edge.
@@ -184,9 +184,9 @@ test.describe('Proposed date row full visibility', () => {
       const clashRow = editPage.proposedDateRows.nth(1);
       await expect(clashRow)
         .toHaveClass(/clash-row/);
-      await expect(clashRow.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
+      await expect(clashRow.getByText('Team schedule clash (away): 1:00 PM vs Bern', {exact: true}))
         .toBeVisible();
-      await expectFullyWithin(clashRow, clashRow.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}));
+      await expectFullyWithin(clashRow, clashRow.getByText('Team schedule clash (away): 1:00 PM vs Bern', {exact: true}));
 
       await expect(page)
         .toBeAccessible();
@@ -201,7 +201,7 @@ test.describe('Proposed date row full visibility', () => {
 test.describe('Invitation link row on phone', () => {
   test('copy buttons stay reachable and nothing overflows the viewport', async ({page}) => {
     await setViewport(page, 'phone');
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     for (const linkAndBtn of [
       [editPage.homeInviteLink, editPage.homeCopyButton()],
@@ -274,7 +274,7 @@ test.describe('One left edge', () => {
 
   test('organizer page: header, title, content and footer share the content column', async ({page}) => {
     await setViewport(page, 'desktop');
-    const {editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await expectOneLeftEdge(page, editPage.heading, editPage.bookmarkReminder);
 

@@ -1,14 +1,14 @@
 import type { App } from '../../app';
 import { computeOwnSideCheck } from '../../lib/clash-check';
-import { mergeOwnSideClashes } from '../../lib/clashes';
-import { opponentTeam } from '../../lib/postponement';
+import { mergeOwnSideClashes, withVenueOccupancy } from '../../lib/clashes';
+import { opponentTeam, requireChangesOpen } from '../../lib/postponement';
 import { runOpponentCommand } from './run-opponent-command';
 
 /**
  * The opponent captain's schedule re-check: scrapes only the opponent side's
  * schedule and merges the fresh lines into the shared snapshot, preserving
  * the organizer side's stored lines byte-identical and never touching the
- * symmetric votable switch. Venue Occupancy is replaced only when the home
+ * symmetric votable switch. Refused (409) while Confirmed. Venue Occupancy is replaced only when the home
  * side's re-fetch succeeds; otherwise the previous snapshot is preserved. A
  * failed check saves nothing: the previous snapshot keeps rendering with the
  * refresh-failed warning, or the plain nothing state when no snapshot exists.
@@ -19,6 +19,8 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
 
   return runOpponentCommand(app, {
     apply: async (_rules, session) => {
+      // A stale Voting tab must not re-check a Confirmed Postponement (same lock as the Organizer's re-check).
+      requireChangesOpen(session);
       const side = opponentTeam(session);
       // Only claim "showing the previous results" when a previous snapshot
       // actually exists; a first check that fails renders the plain nothing state.
@@ -33,13 +35,7 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
       if (occupancy === undefined) {
         return merged;
       }
-      return {
-        ...merged,
-        proposedDates: merged.proposedDates.map((pd) => {
-          const fresh = occupancy[pd.id];
-          return fresh === undefined ? pd : {...pd, venueOccupancy: fresh};
-        }),
-      };
+      return withVenueOccupancy(merged, occupancy);
     },
     message: () => refreshed ? app.t('clash_check_refreshed') : undefined,
     extras: () => (!refreshed && hadSnapshot ? {refreshError: true} : {}),

@@ -1,10 +1,11 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
 
 test.describe('Opponent Captain', () => {
   test('manages the own roster, votable and accepted flags within the scoped view', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
@@ -59,7 +60,7 @@ test.describe('Opponent Captain', () => {
   });
 
   test('keeps the roster read-only once the postponement is confirmed', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2026-10-10T18:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00']);
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
     await opponentPage.addPlayer('Opponent Alice');
@@ -87,7 +88,7 @@ test.describe('Opponent Captain', () => {
   });
 
   test('shows the workflow instructions and remembers their collapsed state across reloads', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
 
@@ -132,7 +133,7 @@ test.describe('Opponent Captain', () => {
 
   // User decision: once the Organizer confirms, the Opponent Captain's toggles go and "How it works" closes on its note.
   test('locks the toggles and closes "How it works" once a date is confirmed', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -156,7 +157,7 @@ test.describe('Opponent Captain', () => {
 
   // User decision (ticket 19): in Confirmed the page leads with the result, like the Organizer page.
   test('leads with the confirmed date as the page heading once confirmed', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2026-10-10T18:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00']);
     const opponentPage = await new OpponentPage(page)
       .goto(session.opponentCaptainHref);
     // While voting the heading is the own team's name.
@@ -172,7 +173,7 @@ test.describe('Opponent Captain', () => {
 
     await expect(page.getByRole('heading', {level: 1}))
       .toHaveCount(1);
-    await expect(page.getByRole('heading', {level: 1, name: 'Sa October 10 6:00 PM 2026', exact: true}))
+    await expect(page.getByRole('heading', {level: 1, name: 'Sa January 23 6:00 PM 2027', exact: true}))
       .toBeVisible();
     await expect(page.getByText('Ostermundigen vs Thun', {exact: true}))
       .toBeVisible();
@@ -180,11 +181,90 @@ test.describe('Opponent Captain', () => {
       .toBeAccessible();
   });
 
+  // User decision (ticket 27): the Confirmed Opponent page follows the Organizer page's Confirmed view.
+  test('shows the confirmed result as the Organizer page does', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await opponentPage.toggleAccepted(0);
+    await editPage.goto(session.editUrl);
+    await editPage.confirmDate(0);
+    await expect(editPage.status)
+      .toHaveText('Status: Confirmed');
+    const fontSize = (heading: Locator): Promise<string> => heading.evaluate((el) => getComputedStyle(el).fontSize);
+    const organizerH1 = await fontSize(page.getByRole('heading', {level: 1}));
+    const organizerH2 = await fontSize(page.getByRole('heading', {level: 2, name: 'Other proposed dates'}));
+
+    await opponentPage.goto(session.opponentCaptainHref);
+
+    // The date h1 leads with the Organizer page's weight: same h1 and section heading sizes.
+    const otherDates = page.getByRole('heading', {level: 2, name: 'Other proposed dates'});
+    expect(await fontSize(page.getByRole('heading', {level: 1, name: 'Sa January 23 6:00 PM 2027'})))
+      .toBe(organizerH1);
+    expect(await fontSize(otherDates))
+      .toBe(organizerH2);
+    expect(await fontSize(page.getByRole('heading', {level: 2, name: 'Your team roster'})))
+      .toBe(organizerH2);
+    // The team's tally for the confirmed date sits with the result (the history rows' tallies are still closed).
+    await expect(page.getByText('Votes team Thun: 0 (0/0/0)', {exact: true})
+      .filter({visible: true}))
+      .toHaveCount(1);
+    // The confirmed date left the list; the other one is history behind a closed disclosure.
+    await expect(page.getByRole('heading', {level: 2, name: 'Proposed dates', exact: true}))
+      .toHaveCount(0);
+    await expect(page.getByText('January 30', {exact: true}))
+      .toBeHidden();
+    await otherDates.click();
+    await expect(page.getByText('January 30', {exact: true}))
+      .toBeVisible();
+    await expect(page.getByText('January 23', {exact: true}))
+      .toHaveCount(0);
+    // Nothing left to change: no schedule re-check, no sort.
+    await expect(opponentPage.refreshButton)
+      .toHaveCount(0);
+    await expect(opponentPage.sortControl)
+      .toHaveCount(0);
+    await expect(page)
+      .toBeAccessible();
+
+    // Phones keep the year, as on the Organizer page.
+    await page.setViewportSize({width: 390, height: 844});
+    await expect(opponentPage.dateRows.first()
+      .getByText('2027', {exact: true}))
+      .toBeVisible();
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  // Ticket 27: a tab opened while voting picks up the Confirmed head and note on its next swap.
+  test('replaces the Voting steps in a stale tab once the Organizer confirms', async ({page, context}) => {
+    const {session} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await opponentPage.toggleAccepted(0);
+    const organizerTab = await context.newPage();
+    const organizerPage = new EditPage(organizerTab);
+    await organizerPage.goto(session.editUrl);
+    await organizerPage.confirmDate(0);
+    await expect(organizerPage.status)
+      .toHaveText('Status: Confirmed');
+    await organizerTab.close();
+
+    await opponentPage.sortBy('Availability');
+
+    await expect(page.getByRole('heading', {level: 1, name: 'Sa January 23 6:00 PM 2027'}))
+      .toBeVisible();
+    await expect(opponentPage.workflowInstructions)
+      .toContainText('The organizer has confirmed a date. Voting and the roster are closed.');
+    await expect(opponentPage.workflowInstructions.getByRole('listitem'))
+      .toHaveCount(0);
+  });
+
   test('sorts the proposed dates by availability and keeps the sort across a mutation', async ({page}) => {
     const {session} = await EditPage.createSession(page, [
-      '2026-03-05T20:00',
-      '2026-03-12T20:00',
-      '2026-03-19T20:00',
+      '2027-01-14T20:00',
+      '2027-01-21T20:00',
+      '2027-01-28T20:00',
     ]);
 
     // Two opponent-side players vote so the default format (2–3 players) has
@@ -257,7 +337,7 @@ test.describe('Opponent Captain', () => {
   });
 
   test('takes a date out of the opponent team\'s vote view and restores it', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     // The opponent player joins and sees the date in their vote view.
     const joinPage = new JoinPage(page);
@@ -298,23 +378,23 @@ test.describe('Opponent Captain', () => {
   test('shows the own clash lines and clean chip while hiding organizer-side info', async ({page}) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
-    // Organizer-only clash: Ostermundigen hosts Port on 07.09.2026 00:00, Thun
-    // is free that night. Both-sides clash: Ostermundigen hosts Heimberg and
-    // Aarberg hosts Thun, both on 26.10.2026 00:00. Opponent-only clash:
-    // Burgdorf hosts Thun on 04.12.2026 19:30. Clean: nothing on 10.10.2026.
+    // Organizer-only clash: Port hosts Ostermundigen on 25.01.2027 00:00, Thun
+    // is free that night. Both-sides clash: Ostermundigen hosts Burgdorf and
+    // Solothurn hosts Thun, both on 08.02.2027 00:00. Opponent-only clash:
+    // Thun hosts Bern on 30.01.2027 13:00. Clean: nothing on 23.01.2027.
     const {session, editPage} = await EditPage.createSession(page, [
-      '2026-09-07T01:00',
-      '2026-10-10T18:00',
-      '2026-10-26T01:00',
-      '2026-12-04T18:00',
+      '2027-01-25T01:00',
+      '2027-01-23T18:00',
+      '2027-02-08T01:00',
+      '2027-01-30T12:00',
     ]);
 
     // Clashing dates arrive auto-deselected; re-enable them so they reach the
-    // opponent poll. Chronological rows: 07.09 (0), 10.10 (1), 26.10 (2), 04.12 (3).
+    // opponent poll. Chronological rows: 23.01 (0), 25.01 (1), 30.01 (2), 08.02 (3).
     // Each toggle waits for the server-rendered row to offer Hide again, so
     // concurrent full-session saves cannot clobber each other last-write-wins
     // style.
-    for (const index of [0, 2, 3]) {
+    for (const index of [1, 2, 3]) {
       await editPage.toggleVotable(index);
       await expect(editPage.hideButton(index))
         .toBeVisible();
@@ -322,13 +402,13 @@ test.describe('Opponent Captain', () => {
 
     // The edit page shows both sides: the both-sides date carries a Home and
     // an Away line, the organizer-only date its Home line.
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Heimberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Burgdorf'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Aarberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Solothurn'))
       .toBeVisible();
     await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Port'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern'))
       .toBeVisible();
 
     const opponentPage = await new OpponentPage(page)
@@ -337,40 +417,40 @@ test.describe('Opponent Captain', () => {
       .toHaveCount(4);
 
     // Four-part date cell on the opponent row.
-    await expect(opponentPage.dateCell(3)
+    await expect(opponentPage.dateCell(2)
       .locator('.date-day'))
-      .toContainText('Fr');
-    await expect(opponentPage.dateCell(3)
+      .toContainText('Sa');
+    await expect(opponentPage.dateCell(2)
       .locator('.date-num'))
-      .toContainText('December 4');
-    await expect(opponentPage.dateCell(3)
+      .toContainText('January 30');
+    await expect(opponentPage.dateCell(2)
       .locator('.date-time'))
-      .toContainText('6:00 PM');
-    await expect(opponentPage.dateCell(3)
+      .toContainText('12:00 PM');
+    await expect(opponentPage.dateCell(2)
       .locator('.date-year'))
-      .toContainText('2026');
+      .toContainText('2027');
 
     // Opponent-only clash: the neutral line without a home/away prefix.
-    await expect(opponentPage.clashChips(3))
-      .toContainText('7:30 PM vs Burgdorf');
-    await expect(page.getByText('Away: 7:30 PM vs Burgdorf'))
+    await expect(opponentPage.clashChips(2))
+      .toContainText('1:00 PM vs Bern');
+    await expect(page.getByText('Away: 1:00 PM vs Bern'))
       .toHaveCount(0);
 
     // Clean date: the clean chip.
-    await expect(opponentPage.dateChips(1))
+    await expect(opponentPage.dateChips(0))
       .toContainText('No other games');
 
     // Both-sides date: exactly the opponent side's line.
-    await expect(opponentPage.clashChips(2))
+    await expect(opponentPage.clashChips(3))
       .toHaveCount(1);
-    await expect(opponentPage.clashChips(2))
-      .toContainText('12:00 AM vs Aarberg');
-    await expect(page.getByText('vs Heimberg'))
+    await expect(opponentPage.clashChips(3))
+      .toContainText('12:00 AM vs Solothurn');
+    await expect(page.getByText('vs Burgdorf'))
       .toHaveCount(0);
 
     // Organizer-only date: the opponent side is checked-clean, so it shows
     // the clean chip — and none of the organizer side's clash info.
-    await expect(opponentPage.dateChips(0))
+    await expect(opponentPage.dateChips(1))
       .toContainText('No other games');
     await expect(page.getByText('vs Port'))
       .toHaveCount(0);
@@ -396,18 +476,18 @@ test.describe('Opponent Captain', () => {
   test('refreshes the own clash snapshot without touching the organizer side', async ({page}) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
-    // Organizer-only clash (07.09), clean (10.10), both-sides (26.10),
-    // opponent-only (04.12) — the same verified candidate dates as above.
+    // Clean (23.01), organizer-only clash (25.01), opponent-only (30.01),
+    // both-sides (08.02) — the same verified candidate dates as above.
     const {session, editPage} = await EditPage.createSession(page, [
-      '2026-09-07T01:00',
-      '2026-10-10T18:00',
-      '2026-10-26T01:00',
-      '2026-12-04T18:00',
+      '2027-01-25T01:00',
+      '2027-01-23T18:00',
+      '2027-02-08T01:00',
+      '2027-01-30T12:00',
     ]);
 
     // Clashing dates arrive auto-deselected; re-enable them so they reach the
     // opponent poll, waiting for each server-rendered row to offer Hide.
-    for (const index of [0, 2, 3]) {
+    for (const index of [1, 2, 3]) {
       await editPage.toggleVotable(index);
       await expect(editPage.hideButton(index))
         .toBeVisible();
@@ -430,14 +510,14 @@ test.describe('Opponent Captain', () => {
     // The refreshed snapshot keeps the scoping: the both-sides date shows
     // exactly the opponent side's line, the clean date its clean chip, and no
     // failure notice renders.
-    await expect(opponentPage.clashChips(2))
-      .toHaveCount(1);
-    await expect(opponentPage.clashChips(2))
-      .toContainText('12:00 AM vs Aarberg');
-    await expect(opponentPage.dateChips(1))
-      .toContainText('No other games');
     await expect(opponentPage.clashChips(3))
-      .toContainText('7:30 PM vs Burgdorf');
+      .toHaveCount(1);
+    await expect(opponentPage.clashChips(3))
+      .toContainText('12:00 AM vs Solothurn');
+    await expect(opponentPage.dateChips(0))
+      .toContainText('No other games');
+    await expect(opponentPage.clashChips(2))
+      .toContainText('1:00 PM vs Bern');
     await expect(page.getByText('showing the previous results'))
       .toHaveCount(0);
 
@@ -445,11 +525,11 @@ test.describe('Opponent Captain', () => {
     // byte-identical: the edit page still shows both lines, and the symmetric
     // votable switch never flipped.
     await editPage.goto(session.editUrl);
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Heimberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Burgdorf'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Aarberg'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Solothurn'))
       .toBeVisible();
-    for (const index of [0, 2, 3]) {
+    for (const index of [1, 2, 3]) {
       await expect(editPage.hideButton(index))
         .toBeVisible();
     }

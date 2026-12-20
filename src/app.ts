@@ -3,7 +3,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
 import { AppError, InternalError, StateError } from './lib/errors';
-import { PostponementRules } from './lib/postponement';
+import { nowInstant } from './lib/temporal-utils';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
 import {
   type AppLocale,
@@ -97,7 +97,7 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
-      year: new Date(new PostponementRules().now()).getFullYear(),
+      year: nowInstant().toZonedDateTimeISO('Europe/Zurich').year,
     };
   }
 

@@ -4,11 +4,11 @@ import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 
 const MATCHUP = 'Ostermundigen vs Thun';
-const CONFIRMED_DATE = 'Sa October 10 6:00 PM 2026';
+const CONFIRMED_DATE = 'Sa January 23 6:00 PM 2027';
 
 test.describe('Organizer page: Confirmed', () => {
   test('confirming leads with the date, offers the calendar, and Reopen returns to Voting', async ({page}) => {
-    const {session, editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+    const {session, editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T18:00']);
     const opponentPage = new OpponentPage(page);
     await opponentPage.goto(session.opponentCaptainHref);
     await opponentPage.toggleAccepted(0);
@@ -57,7 +57,7 @@ test.describe('Organizer page: Confirmed', () => {
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
     await expect(editPage.proposedDateRows.getByRole('heading', {level: 4}))
-      .toHaveText('Sa, Oct 17, 2026, 6:00 PM');
+      .toHaveText('Sa, Jan 30, 2027, 6:00 PM');
     // History is read-only: no Hide/Show, no Delete, and it reads final ("not accepted", no "yet").
     await expect(editPage.proposedDateRows.getByRole('button', {name: /^(Hide|Show|Delete)\b/}))
       .toHaveCount(0);
@@ -75,7 +75,7 @@ test.describe('Organizer page: Confirmed', () => {
     expect(ics.match(/BEGIN:VEVENT/g))
       .toHaveLength(1);
     expect(ics)
-      .toContain('DTSTART;TZID=Europe/Zurich:20261010T180000');
+      .toContain('DTSTART;TZID=Europe/Zurich:20270123T180000');
     expect(ics)
       .toContain('STATUS:CONFIRMED');
 

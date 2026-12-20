@@ -1,9 +1,14 @@
 import type { App } from '../../app';
 import { comparePassword } from '../../lib/crypto-utils';
 import type { Postponement, Vote } from '../../lib/models';
-import { isVoteType, PostponementRules } from '../../lib/postponement';
+import { isVoteType, matchUpLine, PostponementRules } from '../../lib/postponement';
 
 export type Team = 'home' | 'away';
+
+/** Every join view's tab title: the match, named as on the Organizer page (the join head's h1 outside Confirmed). */
+export function joinTitle(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>): string {
+  return matchUpLine(session.homeTeam, session.guestTeam);
+}
 
 export interface PendingVote {
   dateId: string;

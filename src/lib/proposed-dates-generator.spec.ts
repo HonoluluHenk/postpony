@@ -121,6 +121,20 @@ describe('generateProposedDates', () => {
         .toBe(0);
     });
 
+    test('drops a candidate that falls exactly on today', () => {
+      // Today: Tue 8/25T08:00 and the tuple is Tue 08:00, so the first candidate is "now", not the future.
+      const result = generateProposedDates({
+        fromIso: '2026-08-18T00:00',
+        toIso: '2026-09-01T23:00',
+        todayIso: TODAY_TUE_25_AUG,
+        tuples: [{weekday: 2, hour: 8, minute: 0}],
+        existingStarts: [],
+      });
+
+      expect(result)
+        .toEqual({added: ['2026-09-01T08:00'], skipped: 0});
+    });
+
     test('drops all candidates when the upper bound has already elapsed', () => {
       const result = generateProposedDates({
         fromIso: '2020-01-15T16:00',

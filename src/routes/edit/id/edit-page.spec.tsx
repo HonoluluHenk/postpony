@@ -211,7 +211,12 @@ describe('EditPage Confirmed view', () => {
   it('leaves the other proposed dates out when the confirmed date is the only one', () => {
     // lodash merge cannot shorten an array, so drop the second date by spreading.
     const session = confirmed();
-    const html = renderToString(EditGrid(baseProps({session: {...session, proposedDates: session.proposedDates.slice(0, 1)}})));
+    const html = renderToString(EditGrid(baseProps({
+      session: {
+        ...session,
+        proposedDates: session.proposedDates.slice(0, 1),
+      },
+    })));
 
     expect(html)
       .not
@@ -233,11 +238,17 @@ describe('EditPage Confirmed view', () => {
   });
 
   it('keeps the history rows plain: no sort control, no schedule refresh', () => {
-    const html = renderToString(EditGrid(baseProps({session: confirmed({
-      homeTeamIdentity: {championship: 'c', group: 'g', teamtable: 'h'},
-      guestTeamIdentity: {championship: 'c', group: 'g', teamtable: 'a'},
-      proposedDates: [{}, {}, aProposedDate({id: 'pd-3', dateTimeRange: {start: '2026-09-15T20:00', end: '2026-09-15T22:00'}})],
-    })})));
+    const html = renderToString(EditGrid(baseProps({
+      session: confirmed({
+        homeTeamIdentity: {championship: 'c', group: 'g', teamtable: 'h'},
+        guestTeamIdentity: {championship: 'c', group: 'g', teamtable: 'a'},
+        proposedDates: [
+          {},
+          {},
+          aProposedDate({id: 'pd-3', dateTimeRange: {start: '2026-09-15T20:00', end: '2026-09-15T22:00'}}),
+        ],
+      }),
+    })));
 
     expect(html)
       .toContain('Other proposed dates');
@@ -281,6 +292,16 @@ describe('EditPage reduced-strength player range', () => {
 });
 
 describe('EditPage bookmark reminder', () => {
+  it('copies the base URL when no current URL is known', () => {
+    const props = baseProps();
+    delete props.currentUrl;
+
+    const html = renderToString(EditPage(props));
+
+    expect(html)
+      .toContain(`<button class="copy-btn" data-copy="${BASE_URL}"`);
+  });
+
   it('is one plain line under the head with a copy button for the current URL', () => {
     const html = renderToString(EditPage(baseProps({organizerPassword: 'pw-123'})));
 
@@ -361,6 +382,16 @@ describe('EditPage single column', () => {
       .toContain('Opponent team invitation link (Guest Team)');
   });
 
+  it('links the away invitation when the organizer plays away', () => {
+    const html = renderToString(EditPage(baseProps({session: buildSession({organizerTeam: 'away'})})));
+
+    expect(html)
+      .toContain(`href="${BASE_URL}/join/test-session/away?token=away-player-pw"`);
+    expect(html)
+      .not
+      .toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
+  });
+
   it('orders the two invite links my-team then opponent captain', () => {
     const html = renderToString(EditPage(baseProps()));
 
@@ -392,7 +423,11 @@ describe('EditPage "How it works"', () => {
   it.each([
     {status: 'Draft', session: draft, open: true},
     {status: 'Voting', session: (): Postponement => buildSession(), open: false},
-    {status: 'Confirmed', session: (): Postponement => buildSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}), open: false},
+    {
+      status: 'Confirmed',
+      session: (): Postponement => buildSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}),
+      open: false,
+    },
   ])('sits under the bookmark line with the steps, $status default open=$open', ({session, open}) => {
     const html = renderToString(EditPage(baseProps({session: session()})));
 
@@ -569,9 +604,12 @@ describe('EditPage Draft view', () => {
   it('renders nothing that needs a proposed date', () => {
     const html = renderToString(EditGrid(baseProps({session: draft()})));
 
-    for (const absent of ['Sharing links', 'class="invite"', 'team-management', 'Players', 'Organizer actions',
+    for (const absent of [
+      'Sharing links', 'class="invite"', 'team-management', 'Players', 'Organizer actions',
       'proposed-dates-management', 'No dates have been proposed yet', 'calendar.ics', 'refresh-clashes',
-      'own-team-votes', 'vote-summary']) {
+      'own-team-votes', 'vote-summary',
+    ])
+    {
       expect(html)
         .not
         .toContain(absent);

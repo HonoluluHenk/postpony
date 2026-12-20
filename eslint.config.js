@@ -2,6 +2,37 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
+const CLOCK_MESSAGE = 'Read the clock through its seam: nowInstant() in temporal-utils.ts.';
+const RANDOM_MESSAGE = 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
+const clockProperties = [{object: 'Date', property: 'now', message: CLOCK_MESSAGE}];
+const randomProperties = [{object: 'Math', property: 'random', message: RANDOM_MESSAGE}];
+const clockSyntax = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: `${CLOCK_MESSAGE} Pass a fixed date to new Date(...).`,
+  },
+  // `Date()` without `new` ignores its arguments and returns the current time.
+  {selector: "CallExpression[callee.name='Date']", message: CLOCK_MESSAGE},
+  {selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: CLOCK_MESSAGE},
+];
+const randomSyntax = [
+  {
+    // Any receiver: `crypto.`, `globalThis.crypto.`, `webcrypto.`, a `node:crypto`
+    // namespace import, a computed `['randomUUID']`, or a destructured binding.
+    selector: [
+      'MemberExpression[property.name=/^(randomUUID|getRandomValues)$/]',
+      'MemberExpression[property.value=/^(randomUUID|getRandomValues)$/]',
+      'ObjectPattern > Property[key.name=/^(randomUUID|getRandomValues)$/]',
+    ].join(', '),
+    message: RANDOM_MESSAGE,
+  },
+];
+const randomImports = ['crypto', 'node:crypto'].map((name) => ({
+  name,
+  importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
+  message: RANDOM_MESSAGE,
+}));
+
 export default tseslint.config(
   {
     ignores: [
@@ -89,48 +120,12 @@ export default tseslint.config(
       'no-lonely-if': 'error',
       // A rethrown error keeps its cause, so the log shows the root of the failure.
       'preserve-caught-error': 'error',
-      // Clock, randomness and ids go through their seams (`PostponementRules.now()`/`newId()`,
-      // `crypto-utils.ts`, `temporal-utils.ts`), so tests stay deterministic. The seam files
-      // are exempt below.
-      'no-restricted-properties': [
-        'error',
-        {object: 'Date', property: 'now', message: 'Read the clock through a seam (e.g. PostponementRules.now()).'},
-        {object: 'Math', property: 'random', message: 'Use the random/id seam in crypto-utils.ts.'},
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message: 'Read the clock through a seam (e.g. PostponementRules.now()); pass a fixed date to new Date(...).',
-        },
-        {
-          // `Date()` without `new` ignores its arguments and returns the current time.
-          selector: "CallExpression[callee.name='Date']",
-          message: 'Read the clock through a seam (e.g. PostponementRules.now()).',
-        },
-        {
-          selector: "MemberExpression[object.name='Temporal'][property.name='Now']",
-          message: 'Read the clock through a seam (e.g. nowPlainDateTimeIso() in temporal-utils.ts).',
-        },
-        {
-          // Any receiver: `crypto.`, `globalThis.crypto.`, `webcrypto.`, a `node:crypto`
-          // namespace import, a computed `['randomUUID']`, or a destructured binding.
-          selector: [
-            'MemberExpression[property.name=/^(randomUUID|getRandomValues)$/]',
-            'MemberExpression[property.value=/^(randomUUID|getRandomValues)$/]',
-            'ObjectPattern > Property[key.name=/^(randomUUID|getRandomValues)$/]',
-          ].join(', '),
-          message: 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).',
-        },
-      ],
-      'no-restricted-imports': [
-        'error',
-        ...['crypto', 'node:crypto'].map((name) => ({
-          name,
-          importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
-          message: 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).',
-        })),
-      ],
+      // Clock, randomness and ids go through their seams (`nowInstant()` in `temporal-utils.ts`,
+      // `PostponementRules.newId()`, `crypto-utils.ts`), so tests stay deterministic. Each seam
+      // file is exempt below from its own ban only.
+      'no-restricted-properties': ['error', ...clockProperties, ...randomProperties],
+      'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax],
+      'no-restricted-imports': ['error', ...randomImports],
     },
   },
   {
@@ -202,12 +197,20 @@ export default tseslint.config(
     },
   },
   {
-    // The seams for clock, randomness and ids (`CODING_STANDARDS.md`, *Seams for system
-    // resources*): the only files that may read them directly.
-    files: ['src/lib/postponement.ts', 'src/lib/crypto-utils.ts', 'src/lib/temporal-utils.ts'],
+    // The clock seam (`CODING_STANDARDS.md`, *Seams for system resources*): `nowInstant()`
+    // is the only reader of the clock, so the `APP_FIXED_NOW` pin reaches every caller.
+    files: ['src/lib/temporal-utils.ts'],
     rules: {
-      'no-restricted-properties': 'off',
-      'no-restricted-syntax': 'off',
+      'no-restricted-properties': ['error', ...randomProperties],
+      'no-restricted-syntax': ['error', ...randomSyntax],
+    },
+  },
+  {
+    // The random/id seam: the only file that may read randomness directly.
+    files: ['src/lib/crypto-utils.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...clockProperties],
+      'no-restricted-syntax': ['error', ...clockSyntax],
       'no-restricted-imports': 'off',
     },
   },

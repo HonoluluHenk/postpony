@@ -7,6 +7,7 @@ import {
   initDisclosureButtons,
   initFocusManagement,
   initGeneratorDatePickers,
+  initGeneratorMemory,
   initGeneratorTimePickers,
   initHtmx,
   initLanguage,
@@ -15,7 +16,6 @@ import {
   initSortRadios,
   initThemeColor,
   initVoteForm,
-  initGeneratorMemory,
   parseTimeToken,
   readGeneratorSlate,
   resyncSortRadios,
@@ -502,6 +502,25 @@ describe('initSortRadios', () => {
 
     expect(document.querySelector('input[value="date"]').checked).toBe(true);
   });
+
+  it.each([
+    ['window load', () => window.dispatchEvent(new Event('load'))],
+    ['htmx:load', () => document.dispatchEvent(new Event('htmx:load'))],
+  ])('re-syncs the radios on %s', (_name, fire) => {
+    document.body.innerHTML = '<div class="sort-control">'
+      + '<input type="radio" name="sort" value="date">'
+      + '<input type="radio" name="sort" value="availability">'
+      + '</div>';
+    initSortRadios();
+    document.querySelectorAll('input[name="sort"]')
+      .forEach((radio) => {
+        radio.checked = false;
+      });
+
+    fire();
+
+    expect(document.querySelector('input[value="date"]').checked).toBe(true);
+  });
 });
 
 describe('initVoteForm', () => {
@@ -840,6 +859,18 @@ describe('initVoteForm', () => {
     expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
   });
 
+  it('restores focus when the swap event names the region as its target', () => {
+    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({value: 'No'}));
+    const region = document.createElement('div');
+    region.id = 'vote-region';
+    document.body.appendChild(region);
+
+    region.dispatchEvent(new CustomEvent('htmx:afterSwap', {bubbles: true}));
+
+    expect(document.activeElement).toBe(noButton);
+    region.remove();
+  });
+
   it('ignores a swap outside the vote region', () => {
     sessionStorage.setItem('postpony-vote-focus', JSON.stringify({name: 'vote-date-1', value: 'No'}));
     const radio = valueByName('date-1', 'No');
@@ -1059,7 +1090,12 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
   });
 
   it('selects a day-first German value as that day, not as a month (11.02.2027 is 11 February)', () => {
-    window.AirDatepickerLocale['de-CH'] = {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'Stunden', minutes: 'Minuten'};
+    window.AirDatepickerLocale['de-CH'] = {
+      dateFormat: 'dd.MM.yyyy',
+      timeFormat: 'HH:mm',
+      hours: 'Stunden',
+      minutes: 'Minuten'
+    };
     document.documentElement.lang = 'de-CH';
     const {input, button} = installPickerDom();
     input.value = '11.02.2027';
@@ -1085,6 +1121,20 @@ describe('initDatePicker with a recording AirDatepicker fake', () => {
     input.value = '02/31/2027';
 
     initDatePicker(input, button);
+
+    expect(fakeInstances[0].opts.selectedDates).toEqual([]);
+  });
+
+  it.each([
+    ['before the min date', '01/05/2026 08:00 pm'],
+    ['after the max date', '02/12/2027 08:00 pm'],
+  ])('selects nothing for a refused value %s, so the calendar opens on a pickable month', (_case, value) => {
+    const {input, button} = installPickerDom();
+    input.value = value;
+    input.dataset.minDate = '2026-12-20';
+    input.dataset.maxDate = '2027-02-11';
+
+    initDatePicker(input, button, {showTime: true});
 
     expect(fakeInstances[0].opts.selectedDates).toEqual([]);
   });
@@ -1148,6 +1198,35 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
     document.body.appendChild(button);
     return {input, button};
   }
+
+  it('caps the single-date picker at the last day of the Planning Window', () => {
+    const {input} = installSinglePickerDom();
+    input.dataset.maxDate = '2027-02-11';
+    initProposedDateTimePicker();
+    // The whole last day stays pickable, up to its last minute.
+    expect(fakeInstances[0].opts.maxDate).toEqual(new Date(2027, 1, 11, 23, 59));
+  });
+
+  it('starts the single-date picker at today', () => {
+    const {input} = installSinglePickerDom();
+    input.dataset.minDate = '2026-08-25';
+    initProposedDateTimePicker();
+    // The whole first day stays pickable, from its first minute.
+    expect(fakeInstances[0].opts.minDate).toEqual(new Date(2026, 7, 25));
+  });
+
+  it('titles the calendar with plain text, not the vendor <i> year (BeerCSS draws <i> as an icon)', () => {
+    installSinglePickerDom();
+    initProposedDateTimePicker();
+    expect(fakeInstances[0].opts.navTitles).toEqual({days: 'MMMM yyyy'});
+  });
+
+  it('leaves the picker unbounded without a min or max date', () => {
+    installSinglePickerDom();
+    initProposedDateTimePicker();
+    expect(fakeInstances[0].opts.maxDate).toBeUndefined();
+    expect(fakeInstances[0].opts.minDate).toBeUndefined();
+  });
 
   let realAirDatepicker;
   let realLocale;
@@ -1619,6 +1698,19 @@ describe('additional branch coverage', () => {
 
       expect(() => initDatePicker(input, null)).not.toThrow();
     });
+
+    it('no-ops when the locale bundle is not loaded', () => {
+      window.AirDatepicker = class {
+        constructor() {
+          throw new Error('should not mount');
+        }
+      };
+      window.AirDatepickerLocale = undefined;
+      const input = document.createElement('input');
+      document.body.append(input);
+
+      expect(() => initDatePicker(input, null)).not.toThrow();
+    });
   });
 
   describe('mountPicker recovery from an unparseable echoed value', () => {
@@ -1655,6 +1747,62 @@ describe('additional branch coverage', () => {
       window.AirDatepicker = realAirDatepicker;
       window.AirDatepickerLocale = realLocale;
       document.body.innerHTML = '';
+    });
+  });
+
+  describe('mountPicker with an echoed date whose time does not parse', () => {
+    let realAirDatepicker;
+    let realLocale;
+
+    beforeEach(() => {
+      realAirDatepicker = window.AirDatepicker;
+      realLocale = window.AirDatepickerLocale;
+      window.AirDatepickerLocale = {
+        'de-CH': {dateFormat: 'dd.MM.yyyy', timeFormat: 'HH:mm', hours: 'H', minutes: 'M'},
+      };
+      document.documentElement.lang = 'de-CH';
+    });
+
+    afterEach(() => {
+      window.AirDatepicker = realAirDatepicker;
+      window.AirDatepickerLocale = realLocale;
+      document.body.innerHTML = '';
+    });
+
+    it('opens without a selection', () => {
+      const created = [];
+      window.AirDatepicker = class {
+        constructor(_input, options) {
+          created.push(options.selectedDates);
+        }
+
+        destroy() {
+        }
+      };
+      const input = document.createElement('input');
+      input.id = 'proposedDateTime';
+      input.value = '11.02.2027 25:99';
+      document.body.append(input);
+
+      initProposedDateTimePicker();
+
+      expect(created).toEqual([[]]);
+    });
+
+    it('tolerates the picker showing before it is constructed', () => {
+      window.AirDatepicker = class {
+        constructor(_input, options) {
+          options.onShow();
+        }
+
+        destroy() {
+        }
+      };
+      const input = document.createElement('input');
+      input.id = 'proposedDateTime';
+      document.body.append(input);
+
+      expect(() => initProposedDateTimePicker()).not.toThrow();
     });
   });
 
@@ -1781,6 +1929,7 @@ describe('parseTimeToken', () => {
     expect(parseTimeToken('06:00 pm', false)).toEqual({h: 18, m: 0});
     expect(parseTimeToken('12:30 am', false)).toEqual({h: 0, m: 30});
     expect(parseTimeToken('12:00 pm', false)).toEqual({h: 12, m: 0});
+    expect(parseTimeToken('11:15 am', false)).toEqual({h: 11, m: 15});
   });
 
   it('rejects empty, unparseable, and out-of-range input', () => {
@@ -1947,6 +2096,57 @@ describe('initGeneratorMemory', () => {
     document.dispatchEvent(new Event('htmx:afterSettle'));
 
     expect(form.querySelector('#generateVenueNumber').value).toBe('1');
+    expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('06:00 pm');
+  });
+
+  it('reads times on a 24-hour clock when the locale bundle is not loaded', () => {
+    window.AirDatepickerLocale = undefined;
+    const form = installGeneratorForm();
+    form.querySelectorAll('input[name="time[]"]')[0].value = '18:30';
+    form.dispatchEvent(new Event('submit', {bubbles: true}));
+
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test')))
+      .toEqual({times: {'0': {h: 18, m: 30}}});
+  });
+
+  it('neither saves nor prefills a form with an empty memory key', () => {
+    localStorage.setItem('', JSON.stringify({times: {'0': {h: 18, m: 0}}}));
+    const form = installGeneratorForm('');
+    form.querySelectorAll('input[name="time[]"]')[1].value = '07:00 pm';
+    form.dispatchEvent(new Event('submit', {bubbles: true}));
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    expect(localStorage.length).toBe(1);
+    expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('');
+  });
+
+  it('leaves the form untouched when no slate is stored', () => {
+    const form = installGeneratorForm();
+    form.querySelector('#generateVenueNumber').value = '3';
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('');
+    expect(form.querySelector('#generateVenueNumber').value).toBe('3');
+  });
+
+  it('prefills only the venue from a slate without times', () => {
+    localStorage.setItem('postpony-generator-test', JSON.stringify({venue: 3}));
+    const form = installGeneratorForm();
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('');
+    expect(form.querySelector('#generateVenueNumber').value).toBe('3');
+  });
+
+  it('prefills the times of a form without a venue picker', () => {
+    localStorage.setItem(
+      'postpony-generator-test',
+      JSON.stringify({times: {'0': {h: 18, m: 0}}, venue: 2}),
+    );
+    const form = installGeneratorForm();
+    form.querySelector('#generateVenueNumber').remove();
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('06:00 pm');
   });
 });

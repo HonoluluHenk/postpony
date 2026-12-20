@@ -44,7 +44,7 @@ async function assertCalendarDownload(
 
 test.describe('Calendar export', () => {
   test('edit page serves a downloadable .ics when dates are votable', async ({page}) => {
-    await EditPage.createSession(page, ['2026-03-05T20:00']);
+    await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const editPage = new EditPage(page);
     await expect(editPage.exportCalendarLink)
@@ -67,7 +67,7 @@ test.describe('Calendar export', () => {
   });
 
   test('join vote page serves the same downloadable .ics', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -84,7 +84,7 @@ test.describe('Calendar export', () => {
   });
 
   test('join calendar export rejects a bad invitation token', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const response = await page.goto(`/join/${session.id}/home/calendar.ics?token=WRONG`);
     expect(response?.status())

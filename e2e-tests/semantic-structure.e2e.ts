@@ -34,7 +34,7 @@ test.describe('Semantic structure', () => {
   });
 
   test('edit page (organizer)', async ({page}) => {
-    await EditPage.createSession(page, ['2026-03-05T20:00']);
+    await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
@@ -43,7 +43,7 @@ test.describe('Semantic structure', () => {
   });
 
   test('edit page with votes', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-06-01T20:00', '2026-06-15T18:30']);
+    const {session} = await EditPage.createSession(page, ['2027-01-11T20:00', '2027-01-25T18:30']);
 
     const editPage = new EditPage(page);
     await editPage.goto(session.editUrl);
@@ -74,7 +74,7 @@ test.describe('Semantic structure', () => {
   });
 
   test('join page', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
@@ -89,7 +89,7 @@ test.describe('Semantic structure', () => {
   });
 
   test('vote page', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);

@@ -293,6 +293,13 @@ describe('submit listener', () => {
 
     document.body.removeChild(form);
   });
+
+  it('does not show spinner for a submit event whose target is not an element', () => {
+    new Spinner();
+
+    document.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    expect(spinnerEl.classList.contains('is-active')).toBe(false);
+  });
 });
 
 describe('click listener', () => {
@@ -336,5 +343,16 @@ describe('click listener', () => {
     expect(spinnerEl.classList.contains('is-active')).toBe(false);
 
     document.body.removeChild(btn);
+  });
+
+  it('does not show spinner for a click outside any button or button link', () => {
+    new Spinner();
+    const span = document.createElement('span');
+    document.body.appendChild(span);
+
+    span.click();
+    expect(spinnerEl.classList.contains('is-active')).toBe(false);
+
+    document.body.removeChild(span);
   });
 });

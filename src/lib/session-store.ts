@@ -407,14 +407,15 @@ export class SqliteSessionStore implements SessionStore {
       sql: 'SELECT data, version, schema_version FROM sessions WHERE id = ?',
       args: [id],
     });
-    if (result.rows.length === 0) {
+    const [row] = result.rows;
+    if (!row) {
       return undefined;
     }
-    const row = result.rows[0];
-    const blob = row?.['data'];
+    const blob = row['data'];
     const data: unknown = typeof blob === 'string' ? JSON.parse(blob) : undefined;
-    const version = Number(row?.['version'] ?? 0);
-    const storedSchema = Number(row?.['schema_version'] ?? 0);
+    // Both columns are NOT NULL DEFAULT 0, so libSQL always returns a number.
+    const version = Number(row['version']);
+    const storedSchema = Number(row['schema_version']);
     const migrated = migrateStoredData(id, data, storedSchema);
     if (!migrated) {
       return undefined;

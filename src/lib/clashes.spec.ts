@@ -8,6 +8,7 @@ import {
   computeClashes,
   isDateClashing,
   mergeOwnSideClashes,
+  withVenueOccupancy,
 } from './clashes';
 import type { Match } from './click-tt-scraper';
 
@@ -393,6 +394,25 @@ describe('applyClashCheckResult', () => {
         {id: 'pd-below-limit', votable: false},
         {id: 'pd-unchecked', votable: true},
       ]);
+  });
+});
+
+describe('withVenueOccupancy', () => {
+  const previous = {count: 1, matches: [{opponent: 'Old Hall Opp', start: '2026-09-05T17:00'}]};
+  const fresh = {count: 0, matches: []};
+
+  test('replaces a counted date\'s snapshot and keeps an uncounted date\'s previous one', () => {
+    const session = aSession({
+      proposedDates: [
+        aProposedDate({id: 'pd-1', venueOccupancy: previous}),
+        aProposedDate({id: 'pd-2', venueOccupancy: previous}),
+      ],
+    });
+
+    const updated = withVenueOccupancy(session, {'pd-1': fresh});
+
+    expect(updated.proposedDates.map((pd) => pd.venueOccupancy))
+      .toEqual([fresh, previous]);
   });
 });
 

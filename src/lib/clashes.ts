@@ -217,6 +217,20 @@ export function mergeOwnSideClashes(
 }
 
 /**
+ * Replaces each Proposed Date's Venue Occupancy snapshot with its fresh count; a
+ * date the fresh count does not name keeps its previous snapshot.
+ */
+export function withVenueOccupancy(session: Postponement, occupancy: VenueOccupancyByProposedDate): Postponement {
+  return {
+    ...session,
+    proposedDates: session.proposedDates.map((pd) => {
+      const fresh = occupancy[pd.id];
+      return fresh === undefined ? pd : {...pd, venueOccupancy: fresh};
+    }),
+  };
+}
+
+/**
  * True when the game is the postponed match itself (same date plus home and
  * guest names); a hand-entered match (no identity) matches nothing.
  */

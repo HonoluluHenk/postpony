@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { describe, expect, it, test } from 'vitest';
+import { afterEach, describe, expect, it, test, vi } from 'vitest';
+import config from '../config';
 import { weekdayLabels } from '../locales';
 import {
   DateTimeRange,
@@ -11,6 +12,7 @@ import {
   formatProposedDateDisplayShort,
   intersectDateTimeRanges,
   intersectRanges,
+  nowInstant,
   nowPlainDateTimeIso,
   parseClickTtDateTime,
   parseLocaleDateOnly,
@@ -95,6 +97,35 @@ describe('Temporal Utils', () => {
     expect(Temporal.PlainDateTime.from(iso)
       .equals(Temporal.PlainDateTime.from(iso)))
       .toBe(true);
+  });
+
+  describe('pinned clock (APP_FIXED_NOW)', () => {
+    afterEach(() => {
+      config.set('fixed-now', '');
+    });
+
+    test('every "now" reads the pinned instant', () => {
+      config.set('fixed-now', '2027-01-04T22:30:00Z');
+
+      expect(nowInstant()
+        .toString())
+        .toBe('2027-01-04T22:30:00Z');
+      // Wall clock in Europe/Zurich: 23:30 the same day (CET, UTC+1).
+      expect(nowPlainDateTimeIso())
+        .toBe('2027-01-04T23:30:00');
+    });
+
+    test('without a pin, now follows the system clock', () => {
+      vi.useFakeTimers({toFake: ['Date']});
+      vi.setSystemTime(new Date('2030-05-06T07:08:09Z'));
+      try {
+        // The polyfill adds sub-millisecond nanoseconds, so compare at millisecond precision.
+        expect(nowInstant().epochMilliseconds)
+          .toBe(Date.parse('2030-05-06T07:08:09Z'));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   test('intersectRanges intersects ZonedDateTime ranges', () => {

@@ -189,7 +189,7 @@ describe('edit handlers', () => {
   describe('handleEditProposedDatesPost', () => {
     test('adds a proposed date to the session', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2025 08:00 pm'}});
+      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2026 08:00 pm'}});
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
@@ -205,12 +205,12 @@ describe('edit handlers', () => {
       expect(proposedDate?.dateTimeRange.start)
         .toBe(proposedDate?.dateTimeRange.end);
       expect(proposedDate?.dateTimeRange.start.toString())
-        .toBe('2025-09-01T20:00:00');
+        .toBe('2026-09-01T20:00:00');
     });
 
     test('accepts a tolerant en-US input (no leading zeros, no space before pm) and normalizes to ISO on save', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '9/1/2025 8:00pm'}});
+      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '9/1/2026 8:00pm'}});
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
@@ -219,24 +219,24 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates)
         .toHaveLength(1);
       expect(stored?.proposedDates[0]?.dateTimeRange.start.toString())
-        .toBe('2025-09-01T20:00:00');
+        .toBe('2026-09-01T20:00:00');
     });
 
     test('appends to the existing proposed dates', async () => {
       const session = seedSession({proposedDates: [aProposedDate()]});
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/02/2025 06:30 pm'}});
+      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/02/2026 06:30 pm'}});
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start))
-        .toEqual(['2025-09-01T20:00:00', '2025-09-02T18:30:00']);
+        .toEqual(['2025-09-01T20:00:00', '2026-09-02T18:30:00']);
     });
 
     test('moves a Draft session to Voting when the first date is added', async () => {
       const session = seedSession();
-      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2025 08:00 pm'}});
+      const app = editApp({params: {id: session.id}, body: {proposedDateTime: '09/01/2026 08:00 pm'}});
       await app.store.save(session, 0);
 
       await handleEditProposedDatesPost(app);
@@ -262,8 +262,24 @@ describe('edit handlers', () => {
         .toBe(302);
     });
 
+    test('redirects without adding when the datetime is missing and the password only travels in HX-Current-URL', async () => {
+      const session = seedSession();
+      const app = createApp({
+        params: {id: session.id},
+        headers: {'HX-Current-URL': `https://example.test/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`},
+      });
+      await app.store.save(session, 0);
+
+      const response = await handleEditProposedDatesPost(app);
+
+      expect((await app.store.get(session.id))?.session.proposedDates)
+        .toHaveLength(0);
+      expect(response.headers.get('Location'))
+        .toBe(`/edit/${session.id}?organizerPassword=`);
+    });
+
     test('rejects a single-date submission while Confirmed without changing the session', async () => {
-      await expectConfirmedDateCreationRejected({proposedDateTime: '09/01/2025 08:00 pm'});
+      await expectConfirmedDateCreationRejected({proposedDateTime: '09/01/2026 08:00 pm'});
     });
 
     test('rejects a generator submission while Confirmed without changing the session', async () => {
@@ -299,7 +315,7 @@ describe('edit handlers', () => {
         const session = seedSession({venues: twoVenues});
         const app = editApp({
           params: {id: session.id},
-          body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '2'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '2'},
         });
         await app.store.save(session, 0);
 
@@ -317,7 +333,7 @@ describe('edit handlers', () => {
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '3'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '3'},
         });
         await app.store.save(session, 0);
 
@@ -334,14 +350,14 @@ describe('edit handlers', () => {
           .toContain('Please select a valid venue number');
         // the datetime round-trips so the organizer only fixes the venue
         expect(html)
-          .toContain('value="09/01/2025 08:00 pm"');
+          .toContain('value="09/01/2026 08:00 pm"');
       });
 
       test('single add with no venues accepts any venue number in 1..10', async () => {
         const session = seedSession();
         const app = editApp({
           params: {id: session.id},
-          body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '10'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '10'},
         });
         await app.store.save(session, 0);
 
@@ -359,7 +375,7 @@ describe('edit handlers', () => {
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '11'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '11'},
         });
         await app.store.save(session, 0);
 
@@ -375,7 +391,7 @@ describe('edit handlers', () => {
         const session = seedSession({venues: twoVenues});
         const app = editApp({
           params: {id: session.id},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -393,7 +409,7 @@ describe('edit handlers', () => {
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm', venueNumber: '2'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm', venueNumber: '2'},
         });
         await app.store.save(session, 0);
 
@@ -1192,7 +1208,7 @@ describe('edit handlers', () => {
         body: {
           generate: 'tuple',
           'time[]': ['8:00 pm', '9:00 pm'],
-          proposedDateTime: '09/05/2025 08:00 pm',
+          proposedDateTime: '09/05/2026 08:00 pm',
         },
       });
       await app.store.save(session, 0);
@@ -1229,12 +1245,12 @@ describe('edit handlers', () => {
       test('single add: fetches each team\'s schedule once, attaches the clash data, saves once, and renders the clash line', async () => {
         const session = clashSession();
         mockFetchMatches.mockResolvedValue([
-          {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
         ]);
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
@@ -1250,8 +1266,8 @@ describe('edit handlers', () => {
         const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates[0]?.clashes)
           .toEqual({
-            home: [{opponent: 'Guest Team', start: '2025-09-01T19:00'}],
-            away: [{opponent: 'Home Team', start: '2025-09-01T19:00'}],
+            home: [{opponent: 'Guest Team', start: '2026-09-01T19:00'}],
+            away: [{opponent: 'Home Team', start: '2026-09-01T19:00'}],
           });
         expect(saveSpy)
           .toHaveBeenCalledTimes(1);
@@ -1315,12 +1331,12 @@ describe('edit handlers', () => {
       test('single add: a newly added clashing date is auto-deselected but still persisted with its clash data', async () => {
         const session = clashSession();
         mockFetchMatches.mockResolvedValue([
-          {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
         ]);
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -1333,20 +1349,20 @@ describe('edit handlers', () => {
           .toBe(false);
         expect(stored?.proposedDates[0]?.clashes)
           .toEqual({
-            home: [{opponent: 'Guest Team', start: '2025-09-01T19:00'}],
-            away: [{opponent: 'Home Team', start: '2025-09-01T19:00'}],
+            home: [{opponent: 'Guest Team', start: '2026-09-01T19:00'}],
+            away: [{opponent: 'Home Team', start: '2026-09-01T19:00'}],
           });
       });
 
       test('single add: a clean date stays votable', async () => {
         const session = clashSession();
         mockFetchMatches.mockResolvedValue([
-          {day: 'Fr', date: '05.09.2025', time: '10:00', homeTeam: 'Some Team', guestTeam: 'Other Team'},
+          {day: 'Sa', date: '05.09.2026', time: '10:00', homeTeam: 'Some Team', guestTeam: 'Other Team'},
         ]);
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -1425,12 +1441,12 @@ describe('edit handlers', () => {
           ],
         });
         mockFetchMatches.mockResolvedValue([
-          {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
         ]);
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -1454,7 +1470,7 @@ describe('edit handlers', () => {
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
@@ -1482,7 +1498,7 @@ describe('edit handlers', () => {
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -1500,12 +1516,12 @@ describe('edit handlers', () => {
       test('single add: a successful check clears a previous stale flag', async () => {
         const session = clashSession({clashDataStale: true});
         mockFetchMatches.mockResolvedValue([
-          {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+          {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
         ]);
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -1549,7 +1565,7 @@ describe('edit handlers', () => {
         const app = editApp({
           params: {id: session.id},
           headers: {'HX-Request': 'true'},
-          body: {proposedDateTime: '09/01/2025 08:00 pm'},
+          body: {proposedDateTime: '09/01/2026 08:00 pm'},
         });
         await app.store.save(session, 0);
 
@@ -1578,7 +1594,7 @@ describe('edit handlers', () => {
           mockFetchClubMeetings.mockResolvedValue([
             {
               day: 'Di',
-              date: '01.09.2025',
+              date: '01.09.2026',
               time: '19:30',
               homeTeam: 'Ostermundigen',
               guestTeam: 'Köniz II',
@@ -1588,7 +1604,7 @@ describe('edit handlers', () => {
           const app = editApp({
             params: {id: session.id},
             headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2025 08:00 pm'},
+            body: {proposedDateTime: '09/01/2026 08:00 pm'},
           });
           await app.store.save(session, 0);
 
@@ -1606,7 +1622,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toEqual({
               count: 1,
-              matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30'}],
+              matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2026-09-01T19:30'}],
             });
           // The clash snapshot still attaches in the same pass.
           expect(stored?.proposedDates[0]?.clashes)
@@ -1620,13 +1636,13 @@ describe('edit handlers', () => {
         test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
           const session = occupancySession();
           mockFetchMatches.mockResolvedValue([
-            {day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
+            {day: 'Di', date: '01.09.2026', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Guest Team'},
           ]);
           mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
           const app = editApp({
             params: {id: session.id},
             headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2025 08:00 pm'},
+            body: {proposedDateTime: '09/01/2026 08:00 pm'},
           });
           await app.store.save(session, 0);
           const saveSpy = vi.spyOn(app.store, 'save');
@@ -1640,8 +1656,8 @@ describe('edit handlers', () => {
             .toBeUndefined();
           expect(stored?.proposedDates[0]?.clashes)
             .toEqual({
-              home: [{opponent: 'Guest Team', start: '2025-09-01T19:00'}],
-              away: [{opponent: 'Home Team', start: '2025-09-01T19:00'}],
+              home: [{opponent: 'Guest Team', start: '2026-09-01T19:00'}],
+              away: [{opponent: 'Home Team', start: '2026-09-01T19:00'}],
             });
           expect(saveSpy)
             .toHaveBeenCalledTimes(1);
@@ -1653,7 +1669,7 @@ describe('edit handlers', () => {
           const app = editApp({
             params: {id: session.id},
             headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2025 08:00 pm'},
+            body: {proposedDateTime: '09/01/2026 08:00 pm'},
           });
           await app.store.save(session, 0);
 
@@ -1678,7 +1694,7 @@ describe('edit handlers', () => {
           mockFetchClubMeetings.mockResolvedValue([
             {
               day: 'Fr',
-              date: '05.09.2025',
+              date: '05.09.2026',
               time: '10:00',
               homeTeam: 'Ostermundigen',
               guestTeam: 'Bern',
@@ -1688,7 +1704,7 @@ describe('edit handlers', () => {
           const app = editApp({
             params: {id: session.id},
             headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2025 08:00 pm'},
+            body: {proposedDateTime: '09/01/2026 08:00 pm'},
           });
           await app.store.save(session, 0);
 
@@ -1708,7 +1724,7 @@ describe('edit handlers', () => {
           const app = editApp({
             params: {id: session.id},
             headers: {'HX-Request': 'true'},
-            body: {proposedDateTime: '09/01/2025 08:00 pm'},
+            body: {proposedDateTime: '09/01/2026 08:00 pm'},
           });
           await app.store.save(session, 0);
 
@@ -1933,7 +1949,12 @@ describe('edit handlers', () => {
     // Spec review 8 (story 69): the message follows the UI language.
     test('players: words the missing-name error in the UI language', async () => {
       const session = seedSession({status: 'Voting'});
-      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: ' '}, locale: 'de-CH'});
+      const app = editApp({
+        params: {id: session.id},
+        headers: partialHeaders,
+        body: {playerName: ' '},
+        locale: 'de-CH',
+      });
       await app.store.save(session, 0);
 
       expect(await (await handleEditPlayersPost(app)).text())
@@ -1962,7 +1983,7 @@ describe('edit handlers', () => {
       const app = editApp({
         params: {id: session.id},
         headers: partialHeaders,
-        body: {proposedDateTime: '09/01/2025 08:00 pm'},
+        body: {proposedDateTime: '09/01/2026 08:00 pm'},
       });
       await app.store.save(session, 0);
 
@@ -3086,7 +3107,7 @@ describe('edit handlers', () => {
     // the original match + 4 weeks; from that day on no generator range passes.
     const ENDED = '2026-07-28T19:00';
     const LAST_VALID_DAY = '2026-07-29T19:00';
-    const NOTE = 'The 4-week window after the original match has ended, so you can&#39;t add more dates.';
+    const NOTE = 'The 4-week window after the original match ran until Tu August 25 2026, so you can&#39;t add more dates.';
     const GENERATE = 'id="generate-submit"';
     const ADD_ONE = 'id="add-proposed-date-submit"';
     const aDate = (): ReturnType<typeof aProposedDate> => aProposedDate({
@@ -3133,6 +3154,29 @@ describe('edit handlers', () => {
         .toBe(hidden);
     });
 
+    test('the note names the last day in the page\'s date format', async () => {
+      const session = seedSession({originalMatchDateTime: ENDED});
+      const app = editApp({params: {id: session.id}, locale: 'de-CH'});
+      await app.store.save(session, 0);
+
+      expect(await (await handleEditGet(app)).text())
+        .toContain('Das 4-Wochen-Fenster nach dem Originalspiel lief bis Di 25. August 2026, du kannst keine Termine mehr hinzufügen.');
+    });
+
+    test.each([
+      ['Draft', ENDED, false, []],
+      ['Voting', ENDED, true, [aDate()]],
+      ['Draft', LAST_VALID_DAY, true, []],
+    ])('the %s page (original match %s) shows the bookmark line: %s', async (_status, anchor, shown, proposedDates) => {
+      // In an ended Draft there is nothing left to come back for.
+      const session = seedSession({originalMatchDateTime: anchor, proposedDates});
+      const app = editApp({params: {id: session.id}});
+      await app.store.save(session, 0);
+
+      expect((await (await handleEditGet(app)).text()).includes('class="bookmark-line"'))
+        .toBe(shown);
+    });
+
     test('a partial re-render shows the note instead of the add forms', async () => {
       const session = seedSession({originalMatchDateTime: ENDED, proposedDates: [aDate()]});
       const app = editApp({
@@ -3170,9 +3214,90 @@ describe('edit handlers', () => {
 
       await expect(handleEditProposedDatesPost(app))
         .rejects
-        .toMatchObject({status: 409, message: "The 4-week window after the original match has ended, so you can't add more dates."});
+        .toMatchObject({
+          status: 409,
+          message: "The 4-week window after the original match ran until Tu August 25 2026, so you can't add more dates.",
+        });
       expect((await app.store.get(session.id))?.session.proposedDates)
         .toHaveLength(0);
+    });
+
+    describe('a single date while the window is open', () => {
+      // Original match 2026-09-02: the window's last day is 2026-09-30. Without
+      // an original match it is today + 4 weeks: 2026-09-22.
+      const ANCHOR = '2026-09-02T19:00';
+
+      async function postSingleDate(originalMatchDateTime: string | undefined, proposedDateTime: string): Promise<{
+        response: Response;
+        saved: number
+      }> {
+        const session = seedSession(originalMatchDateTime === undefined ? {} : {originalMatchDateTime});
+        const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, body: {proposedDateTime}});
+        await app.store.save(session, 0);
+        const response = await handleEditProposedDatesPost(app);
+        return {response, saved: (await app.store.get(session.id))?.session.proposedDates.length ?? -1};
+      }
+
+      test.each([
+        [ANCHOR, '10/01/2026 08:00 pm', 'Date must be at most 4 weeks after the original match'],
+        [undefined, '09/23/2026 08:00 pm', 'Date must be at most 4 weeks from today'],
+      ])('after the last day (original match %s) is refused next to the field', async (anchor, date, error) => {
+        const {response, saved} = await postSingleDate(anchor, date);
+
+        expect(response.status)
+          .toBe(400);
+        expect(await response.text())
+          .toContain(`<span id="proposedDateTime-error" class="error" role="alert">${error}</span>`);
+        expect(saved)
+          .toBe(0);
+      });
+
+      test('the date picker offers no day after the last day', async () => {
+        const session = seedSession({originalMatchDateTime: ANCHOR});
+        const app = editApp({params: {id: session.id}});
+        await app.store.save(session, 0);
+
+        expect(await (await handleEditGet(app)).text())
+          .toMatch(/<input[^>]* id="proposedDateTime"[^>]* data-max-date="2026-09-30"/);
+      });
+
+      test('the date picker offers no day before today', async () => {
+        const session = seedSession({originalMatchDateTime: ANCHOR});
+        const app = editApp({params: {id: session.id}});
+        await app.store.save(session, 0);
+
+        expect(await (await handleEditGet(app)).text())
+          .toMatch(/<input[^>]* id="proposedDateTime"[^>]* data-min-date="2026-08-25"/);
+      });
+
+      test.each([
+        [ANCHOR, '09/30/2026 11:30 pm'],
+        [undefined, '09/22/2026 11:30 pm'],
+      ])('on the last day (original match %s) is added', async (anchor, date) => {
+        const {saved} = await postSingleDate(anchor, date);
+
+        expect(saved)
+          .toBe(1);
+      });
+
+      test('before today is refused next to the field, like Generate\'s From', async () => {
+        const {response, saved} = await postSingleDate(ANCHOR, '08/24/2026 11:30 pm');
+
+        expect(response.status)
+          .toBe(400);
+        expect(await response.text())
+          .toContain('<span id="proposedDateTime-error" class="error" role="alert">Date must be today or later</span>');
+        expect(saved)
+          .toBe(0);
+      });
+
+      test('today is added, even at a time already past (the rule compares days, like Generate\'s From)', async () => {
+        // The pinned clock reads 08:00 today.
+        const {saved} = await postSingleDate(ANCHOR, '08/25/2026 07:00 am');
+
+        expect(saved)
+          .toBe(1);
+      });
     });
 
     test.each([

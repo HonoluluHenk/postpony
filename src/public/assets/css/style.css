@@ -397,6 +397,153 @@
   }
 
   /* ------------------------------------------------------------------
+     Match picker (scrape wizard). Below 993px each match takes two lines,
+     "date time [Postponed]" over "home – guest … Select" (a third for the
+     ended-window warning), with no
+     per-field labels; the header row is visually hidden but keeps the
+     table semantics. Select shares the teams' line, not the date's: the
+     date's line has to fit the Postponed chip at 360 px.
+     ------------------------------------------------------------------ */
+  @media (max-width: 992px) {
+    .match-picker {
+      & > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+
+      & > tbody {
+        display: block;
+      }
+
+      & > tbody > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-1-5);
+        padding-block: var(--space-2);
+      }
+
+      & > tbody > tr:not(:last-child) {
+        border-block-end: 0.0625rem solid var(--outline-variant);
+      }
+
+      /* A zero-height full-width item: the line break before the teams. */
+      & > tbody > tr::after {
+        content: "";
+        flex-basis: 100%;
+        order: 1;
+      }
+
+      & > tbody > tr > td {
+        display: block;
+        padding: 0;
+        border: 0;
+      }
+    }
+
+    .match-picker__action {
+      order: 2;
+      margin-inline-start: auto;
+    }
+
+    .match-picker__home {
+      order: 2;
+
+      /* The dash is decoration: its empty alt text keeps it out of the
+         accessible name, which reads the two cells as home and guest. Its
+         margin matches the row gap after it. */
+      &::after {
+        content: "–" / "";
+        margin-inline-start: var(--space-1-5);
+      }
+    }
+
+    .match-picker__guest {
+      order: 2;
+    }
+
+    /* The ended-window warning takes a third line; rows without one have
+       an empty note cell, which takes no space. */
+    .match-picker__note {
+      order: 3;
+      flex-basis: 100%;
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+
+  .match-picker__date,
+  .match-picker__time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The note column must not squeeze the date, or the time and its
+     Postponed chip, onto two lines. */
+  .match-picker__date,
+  .match-picker__time {
+    white-space: nowrap;
+  }
+
+  /* The chip brings its own padding; the column takes no more than it. */
+  .match-picker__note {
+    padding-inline: 0;
+  }
+
+  /* Narrow side padding: on a phone it keeps Select on the teams' line at
+     360 px for most names (longer ones push it to a third line); on desktop
+     it leaves room for the note column in German. */
+  .match-picker__action > form > button {
+    padding-inline: var(--space-3);
+  }
+
+  /* The ended-window label: the vote tooltips' pattern. The chip is the
+     positioned trigger; beer reveals .tooltip on :hover of it, and
+     :focus-within reveals it for keyboard users who tab to it. */
+  .match-picker__warning {
+    position: relative;
+
+    > .tooltip {
+      white-space: normal;
+      inline-size: max-content;
+      max-inline-size: min(16rem, 80vw);
+    }
+
+    &:focus-within > .tooltip {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+    }
+
+    /* On a phone the chip sits on the row's start edge: a centred tooltip
+       would run off the screen, so it opens from the chip's start. */
+    @media (max-width: 992px) {
+      > .tooltip,
+      &:hover > .tooltip,
+      &:focus-within > .tooltip {
+        inset-inline-start: 0;
+        transform: translate(0, -100%);
+      }
+    }
+  }
+
+  /* Same compact chip as a date row's exception chips. */
+  .match-picker .chip {
+    height: auto;
+    margin: 0;
+    padding: var(--space-0-5) var(--space-2);
+    font-size: var(--font-size-xs);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--surface-container-lowest);
+  }
+
+  /* ------------------------------------------------------------------
      Global loading spinner
      ------------------------------------------------------------------ */
   .global-spinner {
@@ -481,6 +628,18 @@
     height: auto;
   }
 
+  /* BeerCSS draws the radio as an icon ligature in span::before, and generated
+     content counts toward the label's accessible name ("radio_button_unchecked
+     Alice"). The empty alt text after "/" keeps the icon and drops it from the
+     name. Only .radio is used; checkbox/switch would need the same. */
+  .radio > span::before {
+    content: "radio_button_unchecked" / "";
+  }
+
+  .radio > input:checked + span::before {
+    content: "radio_button_checked" / "";
+  }
+
   /* ------------------------------------------------------------------
      BeerCSS floating-label fields: hide the placeholder when empty and
      unfocused so it doesn't overlap the label. Shows while typing/focused.
@@ -563,6 +722,11 @@
     --adp-time-track-color: var(--outline);
     --adp-time-track-color-hover: var(--primary);
     --adp-time-day-period-color: var(--on-surface-variant);
+  }
+
+  /* Disabled days share the other-month colour; the strike tells them apart. */
+  .air-datepicker-cell.-disabled- {
+    text-decoration: line-through;
   }
 
   .air-datepicker--pointer:after {

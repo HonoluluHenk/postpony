@@ -18,7 +18,7 @@ test.describe('Edit page viewport smoke', () => {
   for (const name of viewportNames) {
     test(`edit page is accessible at the ${name} viewport`, async ({page}) => {
       await setViewport(page, name);
-      await EditPage.createSession(page, ['2026-03-05T20:00']);
+      await EditPage.createSession(page, ['2027-01-14T20:00']);
       await expect(page)
         .toBeAccessible();
     });
@@ -28,7 +28,7 @@ test.describe('Edit page viewport smoke', () => {
 test.describe('Vote page viewport smoke', () => {
   test('vote page is accessible at the phoneSmall viewport', async ({page}) => {
     await setViewport(page, 'phoneSmall');
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
@@ -38,7 +38,7 @@ test.describe('Vote page viewport smoke', () => {
 
   test('set-all row wraps and every radio label is a 44px target on a 360px phone', async ({page}) => {
     await setViewport(page, 'phoneSmall');
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 
@@ -71,7 +71,7 @@ test.describe('Vote page viewport smoke', () => {
 
   test('longer German radio labels stay inside a 360px phone', async ({page}) => {
     await setViewport(page, 'phoneSmall');
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
     await joinPage.switchLanguage('de-CH');
@@ -91,7 +91,7 @@ test.describe('Vote page viewport smoke', () => {
 
   test('desktop keeps each date\'s Yes / if necessary / No on one row', async ({page}) => {
     await setViewport(page, 'desktop');
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
 

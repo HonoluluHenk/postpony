@@ -25,7 +25,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 
 ## Actions
 
-- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. The one exception: Confirm is filled on each confirmable row; a disabled Confirm is outlined, never a filled block.
+- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. Two exceptions, both a list of equal choices where picking any row is the next step: Confirm is filled on each confirmable row (a disabled Confirm is outlined, never a filled block), and Select is filled on every match of the match-finding wizard's matches step (no match is preferred, so every row carries one).
 - **Secondary actions use the bordered button.** Actions on a row are text buttons.
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
 - **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row. An action that can never come back for this postponement (adding dates once the Planning Window has ended) is removed and replaced by its reason.
@@ -58,7 +58,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **No exclamation marks**, no "please" or "sorry" as filler.
 - **No helper text by default.** Add one short sentence only when a field fails without it, such as an input format.
 - **Labels are not secondary text.** Every field keeps a visible label and every control an accessible name.
-- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear. Venue Occupancy below its limit is not an exception: its chip appears only at the limit. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown.
+- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear. Venue Occupancy below its limit is not an exception: its chip appears only at the limit. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown (join Confirmed view aside, see Head).
 - **One word per concept** across pages and roles. German: the Opponent Captain's acceptance is "angenommen" everywhere, reopening is "wieder öffnen".
 - **Status feedback stays**, short: "Votes saved".
 - **English is read by French and Italian speakers too.** Keep it short and plain.
@@ -74,7 +74,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 
 Built on the Organizer page; reuse them when another page needs the same job done.
 
-- **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count.
+- **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count. The join page's Confirmed view leaves the status out (user decision, ticket 29): its `h1` already is the result.
 - **Bookmark line:** one sentence with an icon copy button, under the head.
 - **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link.
 - **Section heading with its action:** the `h2` and its secondary action share a line ("Proposed dates" + "Add dates"); where both don't fit (German at 390 px), the action wraps under the heading. List actions follow under it.
@@ -95,7 +95,7 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 
 ## Checklist
 
-1. One filled button in the view, and it is the next step (Confirm: one per confirmable row).
+1. One filled button in the view, and it is the next step (exceptions: Confirm on each confirmable row, Select on each match in the wizard).
 2. Nothing on the page is unusable in the current state.
 3. The order matches the order of work.
 4. Every remaining heading, helper line and paragraph survives the removal test.

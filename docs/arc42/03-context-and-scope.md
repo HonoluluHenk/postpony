@@ -17,13 +17,13 @@ flowchart LR
 
 | External system                 | Purpose                                                                     | Interface                                                                                  | Code                                   |
 |---------------------------------|-----------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|----------------------------------------|
-| **click-tt.ch**                 | scrape leagues, groups, teams, matches, rosters, club venues, home meetings | HTTPS GET + HTML parse (`node-html-parser`), `User-Agent: PostPony/1.0 (game rescheduler)` | `src/lib/click-tt-scraper.ts`          |
+| **click-tt.ch**                 | scrape leagues, groups, teams, matches, rosters, club venues, home meetings | HTTPS GET + HTML parse (`node-html-parser`), `User-Agent: PostPony/1.0 (+https://spielverlegung.date)` | `src/lib/click-tt-scraper.ts`          |
 | **Turso / libSQL**              | durable versioned session persistence (JSON blob + optimistic-lock / schema columns) | `@libsql/client` (node) / `@libsql/client/web` (Worker)                                    | `src/lib/session-store.ts`             |
 | **Cloudflare Workers + Assets** | production compute + static assets, edge TLS                                | `worker.ts` `fetch` handler; assets served before the Worker                               | `worker.ts`, `cloudflare.config.ts`    |
 | **Calendar clients**            | iCal subscription/download                                                  | `text/calendar` RFC 5545                                                                   | `src/lib/ical.ts`                      |
 | **Browser storage**             | clipboard (copy links) + per-postponement identity                          | client JS, `localStorage`                                                                  | `src/public/assets/js/ui.js`, ADR-0013 |
 
-click-tt URL surface (`src/lib/click-tt-scraper.ts`): leagues → groups → teams → matches/roster → club id → venues → club home meetings. When `click-tt-fixtures-dir` is set, `fetchHtml` reads local HTML instead of the network (offline fixture mode; e2e always runs in this mode).
+click-tt URL surface (`src/lib/click-tt-scraper.ts`): leagues → groups → teams → matches/roster → club id → venues → club home meetings. When `click-tt-fixtures-dir` is set, `fetchHtml` reads local HTML instead of the network (offline fixture mode; e2e always runs in this mode). A schedule row's time cell can carry markers after the time: `v` rescheduled ("verschoben"), `t` home right exchanged, both as `t/v`. The scraper keeps the bare `HH:MM` as the time; `fetchMatches` turns `v` into `Match.postponed` (shown on the wizard's matches step) and drops `t`.
 
 ## 3.3 Inbound interfaces
 

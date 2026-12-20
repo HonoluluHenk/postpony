@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
+import config from '../config';
 import { aPlayer, aProposedDate, aSession, aVote } from './__test-utils__/builders';
 import { ConfirmedLockError } from './errors';
 import {
@@ -1657,6 +1658,16 @@ describe('postponement', () => {
         .toBe(rules.newId());
       expect(rules.now())
         .toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    });
+
+    test('now reads the pinned server clock', () => {
+      config.set('fixed-now', '2027-01-04T22:30:00Z');
+      try {
+        expect(new PostponementRules().now())
+          .toBe('2027-01-04T22:30:00.000Z');
+      } finally {
+        config.set('fixed-now', '');
+      }
     });
   });
 

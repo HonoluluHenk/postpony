@@ -94,6 +94,27 @@ describe('config required-field validation', () => {
       .toBe('developer-local-settings/conf/certs');
   });
 
+  it('leaves the clock unpinned by default', async () => {
+    vi.stubEnv('APP_FIXED_NOW', undefined);
+    const {default: config} = await freshConfig();
+    expect(config.get('fixed-now'))
+      .toBe('');
+  });
+
+  it('accepts an ISO instant as the pinned clock', async () => {
+    vi.stubEnv('APP_FIXED_NOW', '2026-12-20T08:00:00Z');
+    const {default: config} = await freshConfig();
+    expect(config.get('fixed-now'))
+      .toBe('2026-12-20T08:00:00Z');
+  });
+
+  it('refuses a pinned clock that is not an ISO instant', async () => {
+    vi.stubEnv('APP_FIXED_NOW', '2026-12-20T08:00:00');
+    await expect(freshConfig())
+      .rejects
+      .toThrow('fixed-now');
+  });
+
   it('uses the configured absolute TLS certificate directory', async () => {
     vi.stubEnv('APP_TLS_CERT_DIR', '/container/certs');
     const {default: config} = await freshConfig();

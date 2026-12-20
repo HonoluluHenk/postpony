@@ -31,6 +31,7 @@ Red means broken, every time. A flaky test teaches everyone to re-run and ignore
 - **Determinism at the source**: fixed clock and ids through the seams (`CODING_STANDARDS.md`, *Seams*); fixed test data; no expectation derived from the real `now()` or a random value.
 - **Await the condition, never time.** Auto-retrying assertions (`expect(locator)`, `expect.element()`) and explicit signals (`await`, `page.waitForURL`, `waitForIdle` from `e2e-tests/wait-for-idle.ts` before screenshots). `page.waitForTimeout`/`setTimeout` in a test is a defect.
 - **One run is conclusive.** Prove a new or changed test by running it alone and in the full suite (`npx vitest run --sequence.shuffle` for unit tests). Sole exception: a test whose subject is a race (the optimistic lock in `SessionStore.save`); there repetition is the method (`--repeat-each n`) and every iteration must pass.
+- **Cause unknown**: a test that fails intermittently, or in the full suite but passes isolated, goes to the `app-debug-hard-problems` agent.
 
 ## Isolated tests
 
@@ -186,6 +187,12 @@ Prefer writing semantic HTML instead of sprinkling `aria-*` attributes everywher
 e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 `npm run lint` validates them (see the `app-npm-scripts` skill).
 
+### Today in e2e (pinned clock)
+
+- The e2e server's clock is pinned (`APP_FIXED_NOW`, set in `playwright.config.ts`) to `E2E_FIXED_NOW` from `e2e-tests/fixed-now.ts`: "today" is 20.12.2026 on every run. Use fixed dates from the fixtures; when a test needs "today", read `E2E_FIXED_NOW`, never `new Date()`. No masks or hide-styles for dates in baselines.
+- Server code reads the time only through `nowInstant()` / `nowPlainDateTimeIso()` (`src/lib/temporal-utils.ts`); unit tests pin it with `config.set('fixed-now', …)` or spy on `nowPlainDateTimeIso`.
+- The browser clock stays real; don't add `page.clock.setFixedTime` (a frozen `Date` made HTMX tests flaky).
+
 ### Locale & `Accept-Language` in e2e
 
 - Playwright navigations send `Accept-Language: en-US` by default, so pages default to `en-US` UI in tests — that is what most assertions expect.
@@ -198,7 +205,7 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 
 ### Coverage report gotcha
 
-- The coverage gate is **>= 90% for all metrics** (statements, branches, functions, lines) on a full `npm run test`. When a change drops a metric below the gate, close the gap with tests for the changed code before committing — not by chasing unrelated legacy files.
+- The coverage gate is **>= 95% for all metrics** (statements, branches, functions, lines) on a full `npm run test`. When a change drops a metric below the gate, close the gap with tests for the changed code before committing — not by chasing unrelated legacy files.
 - Judge per-file coverage from a **full** `npm run test` (v8/lcov/HTML report). The istanbul **text** reporter silently drops subdirectory groups that are fully covered in a single file (e.g. `src/lib/middleware/language.ts` at 100% vanished from the text table but shows in `coverage/lcov.info` and the HTML report). The `lcov` and `html` reporters are authoritative.
 - A `--coverage` run limited to one spec reports a misleading global percentage (coverage `all` semantics) — don't infer per-file coverage from it.
 

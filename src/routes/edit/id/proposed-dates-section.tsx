@@ -13,6 +13,7 @@ import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/t
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
+import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
   type AvailabilityBand,
@@ -82,6 +83,10 @@ export type EditPartialsData = TeamVotesView & {
   generatorMemoryKey?: string | undefined;
   /** No date can be added any more: the add forms give way to a note (Draft and Voting). */
   planningWindowEnded: boolean;
+  /** The Planning Window's last day (ISO date): named in the note, the single-date picker's max. */
+  planningWindowLastDay: string;
+  /** Today (ISO date): the single-date picker's min, like the server's "today or later" rule. */
+  today: string;
 };
 
 /** The edit view interface: the data builder's output plus the view/extra fields the page and its partials take. */
@@ -205,6 +210,12 @@ export function dateParts(iso: string, locale: AppLocale): { day: string; date: 
 export function datePartsLine(iso: string, locale: AppLocale): string {
   return Object.values(dateParts(iso, locale))
     .join(' ');
+}
+
+/** A day without its time in the page's one date format, e.g. "Sa September 26 2026". */
+export function dayLine(isoDate: string, locale: AppLocale): string {
+  const {day, date, year} = dateParts(isoDate, locale);
+  return `${day} ${date} ${year}`;
 }
 
 /** The confirmed date's row while Confirmed; undefined otherwise (a reopen keeps the id as history). */
@@ -541,6 +552,8 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
       proposedDateTime={props.proposedDateTime}
       error={props.error}
       organizerPassword={props.organizerPassword}
+      minDate={props.today}
+      maxDate={props.planningWindowLastDay}
     />
   );
 }
@@ -555,8 +568,13 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
  * when it is the Draft page's only content, in Voting styled like the other
  * unavailable reason above the list.
  */
-export function PlanningWindowEndedNote(props: { t: TranslateFn; class?: string }): JSX.Element {
-  return <p class={props.class}>{props.t('planning_window_ended')}</p>;
+export function PlanningWindowEndedNote(props: {
+  t: TranslateFn;
+  locale: AppLocale;
+  lastDay: string;
+  class?: string
+}): JSX.Element {
+  return <p class={props.class}>{props.t('planning_window_ended', {date: dayLine(props.lastDay, props.locale)})}</p>;
 }
 
 /** The venue `<option>`s both add forms offer: the scraped venues, or 1..FALLBACK_VENUE_COUNT without them. */
@@ -579,7 +597,11 @@ export function AddDateForm(props: {
   venueOptions: JSX.Element[];
   proposedDateTime?: string | undefined;
   error?: string | undefined;
-  organizerPassword?: string | undefined
+  organizerPassword?: string | undefined;
+  /** ISO date: the date picker offers no earlier day (the server enforces it). */
+  minDate?: string | undefined;
+  /** ISO date: the date picker offers no later day (the server enforces it). */
+  maxDate?: string | undefined;
 }): JSX.Element {
   const {sessionId, t, locale, venueOptions} = props;
   return (
@@ -598,6 +620,8 @@ export function AddDateForm(props: {
             placeholder={inputHint(locale)}
             lang={locale}
             autocomplete="off"
+            data-min-date={props.minDate}
+            data-max-date={props.maxDate}
           />
           <label for="proposedDateTime">{t('proposed_date_time_label')}</label>
           {props.error ? <span id="proposedDateTime-error" class="error" role="alert">{props.error}</span> : null}
@@ -723,7 +747,8 @@ function VotingDates(props: EditGridProps): JSX.Element {
           </button>
         )}
       </div>
-      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} class="confirm-unavailable"/> : (
+      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} locale={props.locale} lastDay={props.planningWindowLastDay}
+                                                                   class="confirm-unavailable"/> : (
         <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
           <h3>{props.t('proposed_dates_generate_section')}</h3>
           <EditGenerateForm {...props}/>
@@ -768,26 +793,16 @@ function VotingDates(props: EditGridProps): JSX.Element {
   );
 }
 
-/**
- * Confirmed: the other dates are history in a closed disclosure, by date
- * (no sort, no checks, no actions); none when only the confirmed date exists.
- * The export moved to the page's main action.
- */
-function ConfirmedHistory(props: EditGridProps): JSX.Element | null {
-  const confirmedId = confirmedRow(props)?.id;
-  const otherDates = props.proposedDates.filter((row) => row.id !== confirmedId);
-  if (otherDates.length === 0) {
-    return null;
-  }
+/** Confirmed: the other dates as history, by date (no sort, no checks, no actions); the export moved to the page's main action. */
+function OrganizerConfirmedHistory(props: EditGridProps): JSX.Element | null {
   return (
-    <details id="proposed-dates-management" class="edit-section dates-list">
-      <summary><h2>{props.t('other_proposed_dates')}</h2></summary>
-      <DateGroups {...props} rows={otherDates} sort="date" confirmed={true}/>
-    </details>
+    <ConfirmedHistory id="proposed-dates-management" t={props.t} rows={props.proposedDates}
+                      confirmedId={confirmedRow(props)?.id}
+                      renderRows={(rows) => <DateGroups {...props} rows={rows} sort="date" confirmed={true}/>}/>
   );
 }
 
 /** The Proposed Dates: the voting list, or the history once Confirmed. */
 export function ProposedDates(props: EditGridProps): JSX.Element | null {
-  return props.status === 'Confirmed' ? <ConfirmedHistory {...props}/> : <VotingDates {...props}/>;
+  return props.status === 'Confirmed' ? <OrganizerConfirmedHistory {...props}/> : <VotingDates {...props}/>;
 }

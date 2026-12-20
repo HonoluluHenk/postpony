@@ -100,26 +100,25 @@ test.describe('Localization', () => {
   });
 
   test('should preserve query parameters when switching language on join page', async ({page}) => {
-    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
 
     // Verify the join page loaded successfully with token present
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
 
     // Switch to German
     await joinPage.switchLanguage('de-CH');
 
     // Token must be preserved — page should still show the join form (not error page)
-    const germanHeading = page.getByRole('heading', {name: 'Der Verschiebung beitreten', level: 1});
-    await expect(germanHeading)
+    await expect(page.getByLabel('Oder gib deinen Namen ein'))
       .toBeVisible();
 
     // Switch back to English
     await joinPage.switchLanguage('en-US');
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
   });
 });

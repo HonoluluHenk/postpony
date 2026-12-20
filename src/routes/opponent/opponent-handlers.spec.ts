@@ -263,6 +263,21 @@ describe('opponent handlers', () => {
       expect(html)
         .toContain('<span id="opponent-head" hidden="" hx-swap-oob="true"></span>');
     });
+
+    // Ticket 27: a tab opened while voting must not keep listing the Voting steps after a confirm.
+    test('swaps in the confirmed note for "How it works" when Confirmed', async () => {
+      const html = await partialHtml(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-1'}));
+
+      expect(html)
+        .toMatch(/<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><p class="mt-2">The organizer has confirmed a date\./);
+    });
+
+    test('swaps the steps back into "How it works" while voting', async () => {
+      const html = await partialHtml(headSession({status: 'Voting'}));
+
+      expect(html)
+        .toMatch(/<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><ol/);
+    });
   });
 
   describe('handleOpponentPlayersPost', () => {
@@ -587,6 +602,14 @@ describe('opponent handlers', () => {
       await app.store.save(session, 0);
 
       await expectForbidden(handleOpponentRefreshPost(app));
+    });
+
+    // Ticket 27: a stale Voting tab must not re-check (and so change) a Confirmed Postponement.
+    test('rejects the re-check while Confirmed without scraping', async () => {
+      await expectOpponentConfirmedRejected(handleOpponentRefreshPost, {});
+      expect(mockFetchMatches)
+        .not
+        .toHaveBeenCalled();
     });
 
     test('scrapes only the opponent side, replaces its lines, and preserves the organizer side byte-identical', async () => {

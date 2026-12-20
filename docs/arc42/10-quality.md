@@ -30,7 +30,7 @@ This section records only the quality goals that are **evidenced** by code and A
 
 ### Code coverage
 
-- **Goal (policy):** ≥ 90 % for all metrics (`AGENTS.md`).
+- **Goal (policy):** ≥ 95 % for all metrics (`AGENTS.md`).
 - **Status:** **machine-enforced** — via vitest `thresholds` block.
 
 ## 10.2 Not specified

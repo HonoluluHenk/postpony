@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_FIXED_NOW } from './e2e-tests/fixed-now';
 
 // Centralises env reads for this config file; keeps a single place to add
 // defaults or validation if needed later.
@@ -87,6 +88,8 @@ export default defineConfig({
       // Serve downloaded HTML fixtures instead of hitting the live click-tt.ch
       // site so the scraping flow can be tested offline and deterministically.
       APP_CLICK_TT_FIXTURES_DIR: './src/lib/__fixtures__',
+      // Pin the server clock: the fixture dates are fixed, so "today" must be too.
+      APP_FIXED_NOW: E2E_FIXED_NOW,
     },
     ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
     command: 'npm run start',

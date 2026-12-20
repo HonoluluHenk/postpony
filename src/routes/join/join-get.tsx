@@ -17,7 +17,7 @@ export const handleJoinGet = async (app: App): Promise<Response> => {
   const html = app.render(
     <JoinPage
       {...app.view}
-      title={app.t('join_title')}
+      session={session}
       sessionId={session.id}
       team={team}
       token={token}

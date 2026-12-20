@@ -74,8 +74,6 @@ describe('join handlers', () => {
       expect(response.status)
         .toBe(200);
       expect(body)
-        .toContain('Join the postponement');
-      expect(body)
         .toContain('Select your name');
       expect(body)
         .toContain('name="playerId" value="player-1"');
@@ -184,11 +182,27 @@ describe('join handlers', () => {
       expect(response.status)
         .toBe(200);
       expect(body)
-        .toContain('Please select your name or enter a new one.');
+        .toContain('<p>Select your name or enter a new one.</p>');
       expect(body)
         .toContain('role="alert"');
       expect(body)
         .toContain('aria-invalid="true"');
+    });
+
+    test('says what to fix in German, informal and without "bitte"', async () => {
+      const session = await seedSession();
+      const app = createApp({
+        params: {id: session.id, team: 'home'},
+        queries: {token: TOKEN},
+        body: {},
+        locale: 'de-CH',
+      });
+      await app.store.save(session, 0);
+
+      const body = await (await handleJoinRegisterPost(app)).text();
+
+      expect(body)
+        .toContain('<p>Wähle deinen Namen oder gib einen neuen ein.</p>');
     });
 
     test('blocks registration when the session is Confirmed and redirects to the confirmed view', async () => {
@@ -314,6 +328,20 @@ describe('join handlers', () => {
         .toBe(302);
       expect(response.headers.get('Location') ?? '')
         .toContain(`/join/${session.id}/home`);
+    });
+
+    test('redirects to step 1 when no player id is given', async () => {
+      const session = await seedSession({players: [aPlayer()], proposedDates: [aProposedDate()]});
+      const app = createApp({
+        params: {id: session.id, team: 'home'},
+        queries: {token: TOKEN},
+      });
+      await app.store.save(session, 0);
+
+      const response = await handleJoinVoteGet(app);
+
+      expect(response.headers.get('Location'))
+        .toBe(`/join/${session.id}/home?token=${TOKEN}`);
     });
 
     test('preserves the pending vote in the redirect when the player is unknown', async () => {
@@ -621,7 +649,7 @@ describe('join handlers', () => {
       expect(body)
         .toContain('Voting is closed');
       expect(body)
-        .toContain('Sep 1, 2025');
+        .toMatch(/<h1>Mo September 1 8:00\sPM 2025<\/h1>/);
       expect(body)
         .toContain('Times reopened');
       expect(body)
@@ -902,6 +930,167 @@ describe('join handlers', () => {
     });
   });
 
+  describe('page head', () => {
+    const TITLE = '<title>Thun vs Ostermundigen</title>';
+    const HEADER_H1 = '<h1 id="site-title" class="site-header__title">Thun vs Ostermundigen</h1>';
+    const CONTENT_H1 = '<h1>Thun vs Ostermundigen</h1>';
+    // The Organizer head's format (datePartsLine): weekday, date, time, year.
+    const CONFIRMED_H1 = /<h1>Mo September 1 8:00\sPM 2025<\/h1>\s*<p class="edit-head-matchup">Thun vs Ostermundigen<\/p>/;
+    const META = /<div class="edit-head-meta"><span>We August 20 7:30\sPM 2025<\/span><p class="chip" id="status-chip">Status: Voting<\/p><\/div>/;
+    const match = {homeTeam: 'Thun', guestTeam: 'Ostermundigen', originalMatchDateTime: '2025-08-20T19:30'};
+    const confirmed = {
+      ...match,
+      status: 'Confirmed' as const,
+      proposedDates: [aProposedDate()],
+      confirmedProposedDateId: 'proposed-date-1',
+    };
+
+    // One page title (ticket 21): one h1, and nothing else repeats it.
+    function onlyH1(body: string): void {
+      expect(body.match(/<h1/g))
+        .toHaveLength(1);
+      expect(body)
+        .not
+        .toMatch(/<h[2-6][^>]*>Thun vs Ostermundigen/);
+    }
+
+    async function joinGet(session: Postponement, headers: Record<string, string> = {}): Promise<string> {
+      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}, headers});
+      await app.store.save(session, 0);
+      return (await handleJoinGet(app)).text();
+    }
+
+    test('pick/add player view: the match as the h1, the original date and the status beneath', async () => {
+      const body = await joinGet(await seedSession({...match, status: 'Voting'}));
+
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toContain(`<header class="edit-head">${CONTENT_H1}`);
+      expect(body)
+        .toMatch(META);
+      expect(body)
+        .toContain('<span id="site-title" hidden=""></span>');
+      onlyH1(body);
+    });
+
+    test('pick/add player view re-rendered with an error keeps the head', async () => {
+      const session = await seedSession({...match, status: 'Voting'});
+      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN}, body: {}});
+      await app.store.save(session, 0);
+
+      const body = await (await handleJoinRegisterPost(app)).text();
+
+      expect(body)
+        .toContain('Select your name or enter a new one');
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toContain(CONTENT_H1);
+      expect(body)
+        .toMatch(META);
+      onlyH1(body);
+    });
+
+    test('pick/add player view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
+      const body = await joinGet(await seedSession({...match, status: 'Voting'}), {'HX-Request': 'true'});
+
+      expect(body)
+        .not
+        .toContain('<!DOCTYPE html>');
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(body)
+        .toContain(CONTENT_H1);
+      expect(body)
+        .toMatch(META);
+      onlyH1(body);
+    });
+
+    async function voteGet(headers: Record<string, string> = {}): Promise<string> {
+      const session = await seedSession({
+        ...match,
+        status: 'Voting',
+        players: [aPlayer()],
+        proposedDates: [aProposedDate()],
+      });
+      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN, playerId: 'player-1'}, headers});
+      await app.store.save(session, 0);
+      return (await handleJoinVoteGet(app)).text();
+    }
+
+    test('vote view: the same head as pick/add, the match as the h1, the original date and the status beneath', async () => {
+      const body = await voteGet();
+
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toContain(`<header class="edit-head">${CONTENT_H1}`);
+      expect(body)
+        .toMatch(META);
+      expect(body)
+        .toContain('<span id="site-title" hidden=""></span>');
+      expect(body)
+        .not
+        .toContain(HEADER_H1);
+      expect(body)
+        .toContain('<h2>Your availability</h2>');
+      onlyH1(body);
+    });
+
+    test('vote view, HTMX save: only the vote region, the head stays untouched', async () => {
+      const body = await voteGet({'HX-Request': 'true'});
+
+      expect(body)
+        .toMatch(/^<div id="vote-region">/);
+      expect(body)
+        .not
+        .toContain('<h1');
+      expect(body)
+        .not
+        .toContain('edit-head');
+    });
+
+    test('Confirmed view: the confirmed date as the h1, the match beneath, no chip', async () => {
+      const body = await joinGet(await seedSession({...confirmed, reopenCount: 1}));
+
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toMatch(CONFIRMED_H1);
+      expect(body)
+        .toContain('<span>Originally We August 20 7:30');
+      expect(body)
+        .toContain('<span class="muted">Times reopened: 1</span>');
+      expect(body)
+        .not
+        .toContain('class="chip"');
+      expect(body)
+        .not
+        .toContain('Confirmed date:');
+      expect(body)
+        .toContain('<span id="site-title" hidden=""></span>');
+      onlyH1(body);
+    });
+
+    test('Confirmed view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
+      const body = await joinGet(await seedSession(confirmed), {'HX-Request': 'true'});
+
+      expect(body)
+        .not
+        .toContain('<!DOCTYPE html>');
+      expect(body)
+        .toContain(TITLE);
+      expect(body)
+        .toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(body)
+        .toMatch(CONFIRMED_H1);
+      onlyH1(body);
+    });
+  });
+
   describe('JoinPage direct render', () => {
     function joinPageProps(overrides: Partial<JoinPageProps> = {}): JoinPageProps {
       return {
@@ -913,24 +1102,12 @@ describe('join handlers', () => {
         year: 2026,
         sessionId: 'session-1',
         team: 'home',
+        session: aSession({homeTeam: 'Thun', guestTeam: 'Ostermundigen'}),
         token: TOKEN,
         players: [aPlayer({id: 'player-1', name: 'Alice'})],
         ...overrides,
       };
     }
-
-    test('falls back to the translated title when no title is provided', () => {
-      const html = (JoinPage(joinPageProps()) as {
-        toString(): string
-      })
-        .toString();
-
-      expect(html)
-        .toContain('class="site-header__title">Join the postponement</h1>');
-      expect(html)
-        .not
-        .toContain('<h2');
-    });
 
     test('defaults pending votes to empty, leaving the register action unpolluted', () => {
       const html = (JoinPage(joinPageProps()) as {
@@ -940,6 +1117,18 @@ describe('join handlers', () => {
 
       expect(html)
         .toContain(`action="/join/session-1/home/register?token=${TOKEN}"`);
+    });
+
+    test('the name list goes straight to the name field: its label carries the "or"', () => {
+      const html = (JoinPage(joinPageProps()) as {
+        toString(): string
+      })
+        .toString();
+
+      expect(html)
+        .toMatch(/<\/fieldset><div class="field label border"><input type="text" id="newPlayerName"/);
+      expect(html)
+        .toContain('<label for="newPlayerName">Or enter your name</label>');
     });
   });
 
