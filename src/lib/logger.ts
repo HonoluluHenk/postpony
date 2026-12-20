@@ -1,12 +1,12 @@
 import config from '../config';
 import type { pino as Pino } from 'pino';
 
-// ponytail: pino pulls in node:stream, so it must never be statically imported
-// into the Cloudflare Worker bundle. Under Node we load it dynamically via a
-// non-literal specifier (esbuild leaves it as a runtime import). workerd also
-// reports `process.versions.node`, so the import is attempted there too and its
-// rejection is swallowed. A console-based logger backs the export until pino
-// resolves, and remains the only logger on Workers.
+// ponytail: pino pulls in node:stream, so it must never run on Cloudflare
+// Workers: the Worker build marks it external (vite.config.ts) and workerd is
+// recognised by its user agent, since it also reports `process.versions.node`.
+// Under Node pino loads dynamically; a failed import is swallowed. A
+// console-based logger backs the export until pino resolves, and remains the
+// only logger on Workers.
 export interface AppLogger {
   info(obj: unknown, msg?: string): void;
   warn(obj: unknown, msg?: string): void;
@@ -41,7 +41,8 @@ export function buildPinoLogger(pinoModule: { default: typeof Pino }): AppLogger
   });
 }
 
-const isNode = typeof process !== 'undefined' && !!process.versions.node;
+const isWorkerd = (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent === 'Cloudflare-Workers';
+const isNode = typeof process !== 'undefined' && !!process.versions.node && !isWorkerd;
 
 let current: AppLogger = consoleLogger;
 

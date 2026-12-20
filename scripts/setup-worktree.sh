@@ -25,6 +25,8 @@ HASH="$(printf '%s' "${REF}" | cksum | cut -d' ' -f1)"
 OFFSET=$((10#${HASH} % 100))
 APP_PORT=$((3000 + OFFSET))
 E2E_APP_PORT=$((3100 + OFFSET))
+WORKER_DEV_PORT=$((8800 + OFFSET))
+WORKER_DEV_DB_PORT=$((8900 + OFFSET))
 
 if [[ "${QUICK}" == "true" ]]; then
   TLS_ENABLED=false
@@ -58,6 +60,10 @@ APP_PORT=${APP_PORT}
 # so 'npm run e2e:host' picks this up; an exported shell value wins. The canonical
 # 'npm run e2e' container always uses its own port 3001.
 E2E_APP_PORT=${E2E_APP_PORT}
+# Local Cloudflare Worker (npm run worker:dev / worker:smoke) and its local
+# turso dev DB (npm run db:dev); read by vite.config.ts and scripts/worker-local.sh.
+WORKER_DEV_PORT=${WORKER_DEV_PORT}
+WORKER_DEV_DB_PORT=${WORKER_DEV_DB_PORT}
 EOF
 
 if [[ "${QUICK}" == "false" ]]; then
@@ -72,3 +78,4 @@ echo "Worktree configured for '${REF}'."
 echo "  app:  $([ "${QUICK}" == "true" ] && echo "http://localhost:${APP_PORT}" || echo "https://${APP_HOSTNAME}:${APP_PORT}")"
 echo "  db:   developer-local-settings/data/postpony-${SAFE_REF}.db"
 echo "  e2e:  E2E_APP_PORT=${E2E_APP_PORT}   (used by 'npm run e2e:host'; the 'npm run e2e' container ignores it)"
+echo "  worker: WORKER_DEV_PORT=${WORKER_DEV_PORT}, local DB WORKER_DEV_DB_PORT=${WORKER_DEV_DB_PORT}"

@@ -1,0 +1,106 @@
+#!/bin/bash
+set -euo pipefail
+
+# Local Cloudflare Worker helpers. Ports come from the environment, then .env
+# (per worktree, see scripts/setup-worktree.sh), then the defaults below.
+#   db     run an ephemeral `turso dev` on WORKER_DEV_DB_PORT (npm run db:dev)
+#   smoke  build the Worker in development mode, run it with `vite preview`
+#          against an ephemeral `turso dev`, and check what visitors get
+#          (npm run worker:smoke; CI runs it before every deploy)
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+env_or_dotenv() {
+  local value="${!1:-}"
+  [[ -n "${value}" ]] || value="$(sed -n "s/^$1=//p" .env 2>/dev/null | tail -n1)"
+  printf '%s' "${value:-$2}"
+}
+
+export WORKER_DEV_PORT WORKER_DEV_DB_PORT
+WORKER_DEV_PORT="$(env_or_dotenv WORKER_DEV_PORT 8787)"
+WORKER_DEV_DB_PORT="$(env_or_dotenv WORKER_DEV_DB_PORT 8080)"
+
+port_busy() {
+  (echo >"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+smoke() {
+  local port
+  for port in "${WORKER_DEV_PORT}" "${WORKER_DEV_DB_PORT}"; do
+    if port_busy "${port}"; then
+      echo "error: port ${port} is in use; stop that server or export another WORKER_DEV_PORT / WORKER_DEV_DB_PORT" >&2
+      exit 1
+    fi
+  done
+
+  # Globals, not locals: the EXIT trap runs after smoke() has returned.
+  logs="$(mktemp -d)"
+  pids=()
+  # Each server runs in its own process group so the whole tree stops.
+  trap 'for pid in "${pids[@]}"; do kill -- "-${pid}" 2>/dev/null || true; done; rm -rf "${logs}"' EXIT
+
+  node_modules/.bin/cf build --mode development >"${logs}/build.log" 2>&1 || {
+    cat "${logs}/build.log" >&2
+    exit 1
+  }
+
+  setsid turso dev --port "${WORKER_DEV_DB_PORT}" >"${logs}/db.log" 2>&1 &
+  pids+=($!)
+  # Empty token: the local sqld takes none (and this silences the missing-secret warning).
+  TURSO_DB_AUTH_TOKEN='' setsid node_modules/.bin/vite preview --mode development >"${logs}/preview.log" 2>&1 &
+  pids+=($!)
+
+  local base="http://127.0.0.1:${WORKER_DEV_PORT}" i
+  for i in $(seq 1 60); do
+    curl -s -o /dev/null "${base}/robots.txt" && break
+    if [[ "${i}" == 60 ]]; then
+      echo "error: Worker preview did not answer on ${base}" >&2
+      cat "${logs}/preview.log" "${logs}/db.log" >&2
+      exit 1
+    fi
+    sleep 1
+  done
+
+  local failures=0
+  check() {
+    local path="$1" status="$2" type="$3" got
+    got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "${base}${path}")"
+    if [[ "${got}" == "${status} ${type}"* ]]; then
+      echo "ok    ${path} -> ${got}"
+    else
+      echo "FAIL  ${path} -> ${got} (want ${status} ${type})" >&2
+      failures=$((failures + 1))
+    fi
+  }
+
+  check / 200 text/html
+  check /robots.txt 200 text/plain
+  check /assets/css/style.css 200 text/css
+  # Spec files stay out of Workers Assets (src/public/.assetsignore).
+  check /assets/js/ui.spec.js 404 text/plain
+  # The app renders its own 404 page; Workers Assets must not replace it.
+  check '/join/does-not-exist/home?token=x' 404 text/html
+
+  # pino is Node-only and must stay external (vite.config.ts).
+  if compgen -G '.cloudflare/output/v1/workers/default/bundle/assets/pino-*' >/dev/null; then
+    echo "FAIL  pino is bundled into the Worker" >&2
+    failures=$((failures + 1))
+  else
+    echo "ok    pino not bundled"
+  fi
+
+  if ((failures > 0)); then
+    echo "--- preview log ---" >&2
+    cat "${logs}/preview.log" >&2
+    exit 1
+  fi
+}
+
+case "${1:-}" in
+  db) exec turso dev --port "${WORKER_DEV_DB_PORT}" ;;
+  smoke) smoke ;;
+  *)
+    echo "usage: $0 db|smoke" >&2
+    exit 2
+    ;;
+esac
