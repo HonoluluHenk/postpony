@@ -120,7 +120,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
       return (
         // The forms a stale tab used are gone: focus falls back to the h1.
         <div id="edit-grid" class="edit-grid" data-focus-heading="#edit-head h1">
-          <PlanningWindowEndedNote t={props.t}/>
+          <PlanningWindowEndedNote t={props.t} locale={props.locale} lastDay={props.planningWindowLastDay}/>
         </div>
       );
     }
@@ -191,8 +191,9 @@ export function EditPage(props: EditPageProps): JSX.Element {
   const content = (
     <div class="organizer-page">
       <EditHead {...props}/>
-      {/* Initial render only: a partial's request URL is not the page to bookmark. */}
-      {!props.isPartial ? (
+      {/* Initial render only: a partial's request URL is not the page to bookmark.
+          An ended Draft has nothing left to come back for. */}
+      {!props.isPartial && !(props.status === 'Draft' && props.planningWindowEnded) ? (
         <p class="bookmark-line">
           {props.t('bookmark_edit_hint')}
           <button

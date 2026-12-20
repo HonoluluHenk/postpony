@@ -234,6 +234,8 @@ export function initDatePicker(input, button, config) {
   if (!input || !locale) return;
   pruneDetachedPickers();
   const showTime = config?.showTime ?? false;
+  // `data-max-date` (ISO date) caps the calendar; the whole last day stays pickable.
+  const [maxYear, maxMonth, maxDay] = (input.dataset.maxDate ?? '').split('-').map(Number);
 
   mountPicker(
     input,
@@ -248,6 +250,7 @@ export function initDatePicker(input, button, config) {
       // button calls show(); `''` would also work but the string event is clearer.
       showEvent: 'adp-never-fire',
       position: 'top center',
+      ...(maxDay ? {maxDate: new Date(maxYear, maxMonth - 1, maxDay, 23, 59)} : {}),
     },
   );
 }

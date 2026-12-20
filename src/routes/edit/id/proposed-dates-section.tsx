@@ -9,7 +9,7 @@ import type {
   Vote,
   VoteTallyItem,
 } from '../../../lib/models';
-import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
+import { formatIsoToDateOnlyLocaleTokens, formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
@@ -82,6 +82,8 @@ export type EditPartialsData = TeamVotesView & {
   generatorMemoryKey?: string;
   /** No date can be added any more: the add forms give way to a note (Draft and Voting). */
   planningWindowEnded: boolean;
+  /** The Planning Window's last day (ISO date): named in the note, the single-date picker's max. */
+  planningWindowLastDay: string;
 };
 
 /** The edit view interface: the data builder's output plus the view/extra fields the page and its partials take. */
@@ -541,6 +543,7 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
       proposedDateTime={props.proposedDateTime}
       error={props.error}
       organizerPassword={props.organizerPassword}
+      maxDate={props.planningWindowLastDay}
     />
   );
 }
@@ -555,8 +558,13 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
  * when it is the Draft page's only content, in Voting styled like the other
  * unavailable reason above the list.
  */
-export function PlanningWindowEndedNote(props: { t: TranslateFn; class?: string }): JSX.Element {
-  return <p class={props.class}>{props.t('planning_window_ended')}</p>;
+export function PlanningWindowEndedNote(props: {
+  t: TranslateFn;
+  locale: AppLocale;
+  lastDay: string;
+  class?: string
+}): JSX.Element {
+  return <p class={props.class}>{props.t('planning_window_ended', {date: formatIsoToDateOnlyLocaleTokens(props.lastDay, props.locale)})}</p>;
 }
 
 /** The venue `<option>`s both add forms offer: the scraped venues, or 1..FALLBACK_VENUE_COUNT without them. */
@@ -579,7 +587,9 @@ export function AddDateForm(props: {
   venueOptions: JSX.Element[];
   proposedDateTime?: string;
   error?: string;
-  organizerPassword?: string
+  organizerPassword?: string;
+  /** ISO date: the date picker offers no later day (the server enforces it). */
+  maxDate?: string;
 }): JSX.Element {
   const {sessionId, t, locale, venueOptions} = props;
   return (
@@ -598,6 +608,7 @@ export function AddDateForm(props: {
             placeholder={inputHint(locale)}
             lang={locale}
             autocomplete="off"
+            data-max-date={props.maxDate}
           />
           <label for="proposedDateTime">{t('proposed_date_time_label')}</label>
           {props.error ? <span id="proposedDateTime-error" class="error" role="alert">{props.error}</span> : null}
@@ -723,7 +734,8 @@ function VotingDates(props: EditGridProps): JSX.Element {
           </button>
         )}
       </div>
-      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} class="confirm-unavailable"/> : (
+      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} locale={props.locale} lastDay={props.planningWindowLastDay}
+                                                                   class="confirm-unavailable"/> : (
         <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
           <h3>{props.t('proposed_dates_generate_section')}</h3>
           <EditGenerateForm {...props}/>

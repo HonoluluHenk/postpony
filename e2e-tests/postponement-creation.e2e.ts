@@ -24,19 +24,19 @@ test.describe('Postponement Creation', () => {
     await expect(scrapePage.matchesHeading)
       .toBeVisible();
 
-    // 3. Select the first fixture match (Thun hosts Ostermundigen): a
-    // Postponement is minted and we land on its edit page.
+    // 3. Select a match whose Planning Window is still open (Ostermundigen
+    // hosts Thun): a Postponement is minted and we land on its edit page.
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('29.08.2026')
+      scrapePage.selectButton('14.01.2027')
         .click(),
     ]);
     const editPage = new EditPage(page);
 
     // 4. The name is derived from the scraped match details in the creator's locale.
     await expect(editPage.heading)
-      .toHaveText('Thun vs Ostermundigen');
-    await expect(page.getByText('Sa August 29 4:00 PM 2026', {exact: true}))
+      .toHaveText('Ostermundigen vs Thun');
+    await expect(page.getByText('Th January 14 12:00 AM 2027', {exact: true}))
       .toBeVisible();
 
     // 5. Verify the bookmark hint is displayed.

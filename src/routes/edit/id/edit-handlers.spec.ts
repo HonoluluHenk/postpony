@@ -3075,7 +3075,7 @@ describe('edit handlers', () => {
     // the original match + 4 weeks; from that day on no generator range passes.
     const ENDED = '2026-07-28T19:00';
     const LAST_VALID_DAY = '2026-07-29T19:00';
-    const NOTE = 'The 4-week window after the original match has ended, so you can&#39;t add more dates.';
+    const NOTE = 'The 4-week window after the original match ran until 08/25/2026, so you can&#39;t add more dates.';
     const GENERATE = 'id="generate-submit"';
     const ADD_ONE = 'id="add-proposed-date-submit"';
     const aDate = (): ReturnType<typeof aProposedDate> => aProposedDate({
@@ -3122,6 +3122,29 @@ describe('edit handlers', () => {
         .toBe(hidden);
     });
 
+    test('the note names the last day in the locale\'s date format', async () => {
+      const session = seedSession({originalMatchDateTime: ENDED});
+      const app = editApp({params: {id: session.id}, locale: 'de-CH'});
+      await app.store.save(session, 0);
+
+      expect(await (await handleEditGet(app)).text())
+        .toContain('Das 4-Wochen-Fenster nach dem Originalspiel lief bis zum 25.08.2026, du kannst keine Termine mehr hinzufügen.');
+    });
+
+    test.each([
+      ['Draft', ENDED, false, []],
+      ['Voting', ENDED, true, [aDate()]],
+      ['Draft', LAST_VALID_DAY, true, []],
+    ])('the %s page (original match %s) shows the bookmark line: %s', async (_status, anchor, shown, proposedDates) => {
+      // In an ended Draft there is nothing left to come back for.
+      const session = seedSession({originalMatchDateTime: anchor, proposedDates});
+      const app = editApp({params: {id: session.id}});
+      await app.store.save(session, 0);
+
+      expect((await (await handleEditGet(app)).text()).includes('class="bookmark-line"'))
+        .toBe(shown);
+    });
+
     test('a partial re-render shows the note instead of the add forms', async () => {
       const session = seedSession({originalMatchDateTime: ENDED, proposedDates: [aDate()]});
       const app = editApp({
@@ -3159,9 +3182,59 @@ describe('edit handlers', () => {
 
       await expect(handleEditProposedDatesPost(app))
         .rejects
-        .toMatchObject({status: 409, message: "The 4-week window after the original match has ended, so you can't add more dates."});
+        .toMatchObject({status: 409, message: "The 4-week window after the original match ran until 08/25/2026, so you can't add more dates."});
       expect((await app.store.get(session.id))?.session.proposedDates)
         .toHaveLength(0);
+    });
+
+    describe('a single date while the window is open', () => {
+      // Original match 2026-09-02: the window's last day is 2026-09-30. Without
+      // an original match it is today + 4 weeks: 2026-09-22.
+      const ANCHOR = '2026-09-02T19:00';
+
+      async function postSingleDate(originalMatchDateTime: string | undefined, proposedDateTime: string): Promise<{
+        response: Response;
+        saved: number
+      }> {
+        const session = seedSession({originalMatchDateTime});
+        const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, body: {proposedDateTime}});
+        await app.store.save(session, 0);
+        const response = await handleEditProposedDatesPost(app);
+        return {response, saved: (await app.store.get(session.id))?.session.proposedDates.length ?? -1};
+      }
+
+      test.each([
+        [ANCHOR, '10/01/2026 08:00 pm', 'Date must be at most 4 weeks after the original match'],
+        [undefined, '09/23/2026 08:00 pm', 'Date must be at most 4 weeks from today'],
+      ])('after the last day (original match %s) is refused next to the field', async (anchor, date, error) => {
+        const {response, saved} = await postSingleDate(anchor, date);
+
+        expect(response.status)
+          .toBe(400);
+        expect(await response.text())
+          .toContain(`<span id="proposedDateTime-error" class="error" role="alert">${error}</span>`);
+        expect(saved)
+          .toBe(0);
+      });
+
+      test('the date picker offers no day after the last day', async () => {
+        const session = seedSession({originalMatchDateTime: ANCHOR});
+        const app = editApp({params: {id: session.id}});
+        await app.store.save(session, 0);
+
+        expect(await (await handleEditGet(app)).text())
+          .toMatch(/<input[^>]* id="proposedDateTime"[^>]* data-max-date="2026-09-30"/);
+      });
+
+      test.each([
+        [ANCHOR, '09/30/2026 11:30 pm'],
+        [undefined, '09/22/2026 11:30 pm'],
+      ])('on the last day (original match %s) is added', async (anchor, date) => {
+        const {saved} = await postSingleDate(anchor, date);
+
+        expect(saved)
+          .toBe(1);
+      });
     });
 
     test.each([

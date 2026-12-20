@@ -120,17 +120,11 @@ test.describe('Organizer page: Proposed Date row', () => {
       .toHaveText('Status: Confirmed');
   });
 
-  test('chips only for exceptions: a Clash has one, a clear date and a venue below its limit have none', async ({page}) => {
-    // 10.10.2026 is clear; 04.12.2026 clashes with Burgdorf vs Thun; 30.03.2027
-    // at venue 3 overlaps another Ostermundigen home match, but a single date
-    // has no Venue Occupancy Limit, so that is no exception.
+  test('chips only for exceptions: a Clash has one, a clear date has none', async ({page}) => {
+    // 10.10.2026 is clear; 04.12.2026 clashes with Burgdorf vs Thun. A venue
+    // below its limit has no chip either: that needs the 30.03.2027 club
+    // meeting, outside this match's Planning Window (clash-checks.e2e.ts).
     const {editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-12-04T18:00']);
-    await editPage.openAddDates();
-    await editPage.proposedDateTimeInput.fill('03/30/2027 08:00 pm');
-    await editPage.addDateVenueSelect.selectOption('3');
-    await editPage.addProposedDateButton.click();
-    await expect(editPage.proposedDateRows)
-      .toHaveCount(3);
 
     for (const width of ['phone', 'desktop'] as const) {
       await setViewport(page, width);
@@ -138,15 +132,12 @@ test.describe('Organizer page: Proposed Date row', () => {
 
       const clear = editPage.proposedDateRows.nth(0);
       const clash = editPage.proposedDateRows.nth(1);
-      const busy = editPage.proposedDateRows.nth(2);
       await expect(clear.getByText(CHECK_CHIP))
         .toHaveCount(0);
       await expect(clear.getByText('(1) Turnhalle orange'))
         .toBeVisible();
       await expect(clash.getByText(CHECK_CHIP))
         .toHaveText(['Team schedule clash (away): 7:30 PM vs Burgdorf']);
-      await expect(busy.getByText(CHECK_CHIP))
-        .toHaveCount(0);
     }
 
     await expect(page)
