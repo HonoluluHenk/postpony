@@ -416,6 +416,19 @@ describe('OpponentPage head', () => {
       .toContain('Sort by');
   });
 
+  // ux-reviewer (ticket 27): the confirmed date's row left the list, so its tally moves to the head.
+  it('shows the own team\'s tally for the confirmed date under the match-up when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+      players: [aPlayer({id: 'ap', teamId: 'away'})],
+      votes: [aVote({id: 'v1', proposedDateId: 'pd-a', participantId: 'ap', type: 'Yes'})],
+    }))));
+
+    expect(html)
+      .toContain('<p class="edit-head-matchup">Ostermundigen vs Thun</p><span class="team-tally">Votes team Thun: 1 (1/0/0)</span>');
+  });
+
   it('renders no date list when the confirmed date is the only one', () => {
     const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
 

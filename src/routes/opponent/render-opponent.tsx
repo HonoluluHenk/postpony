@@ -88,7 +88,7 @@ export function renderOpponent(
     <>
       <ErrorContainer globalError={extra.globalError} isOob={true}/>
       <SiteTitle headingTitle={opponentHeadingTitle(props)} isOob={true}/>
-      <OpponentHead session={session} locale={app.locale} isOob={true}/>
+      <OpponentHead {...props} isOob={true}/>
       <OpponentWorkflowInstructions session={session} t={props.t} isOob={true}/>
       <StatusAnnouncement message={extra.statusMessage} isOob={true}/>
       <OpponentView {...props}/>

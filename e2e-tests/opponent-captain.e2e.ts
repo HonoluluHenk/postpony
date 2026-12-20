@@ -205,6 +205,10 @@ test.describe('Opponent Captain', () => {
       .toBe(organizerH2);
     expect(await fontSize(page.getByRole('heading', {level: 2, name: 'Your team roster'})))
       .toBe(organizerH2);
+    // The team's tally for the confirmed date sits with the result (the history rows' tallies are still closed).
+    await expect(page.getByText('Votes team Thun: 0 (0/0/0)', {exact: true})
+      .filter({visible: true}))
+      .toHaveCount(1);
     // The confirmed date left the list; the other one is history behind a closed disclosure.
     await expect(page.getByRole('heading', {level: 2, name: 'Proposed dates', exact: true}))
       .toHaveCount(0);

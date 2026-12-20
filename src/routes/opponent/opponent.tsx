@@ -107,6 +107,16 @@ function OpponentDateChips(props: {
   );
 }
 
+/** The opponent team's tally for one date: available (yes + if necessary), then yes/if necessary/no. */
+function TeamTally(props: { date: OpponentDateItem; teamName: string; t: TranslateFn }): JSX.Element {
+  const {date} = props;
+  return (
+    <span class="team-tally">
+      {props.t('opponent_team_votes', {team: props.teamName})}: {date.yes + date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
+    </span>
+  );
+}
+
 function DateActions(props: {
   session: Postponement;
   date: OpponentDateItem;
@@ -163,13 +173,16 @@ export function opponentHeadingTitle(props: Pick<OpponentPageProps, 'session' | 
  * is the h1, the match-up the line beneath. Outside `#opponent-view`, so
  * partials re-send it out of band; otherwise an empty slot with the same id.
  */
-export function OpponentHead(props: { session: Postponement; locale: AppLocale; isOob?: boolean }): JSX.Element {
+export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale' | 't' | 'opponentTeamName' | 'dates'> & { isOob?: boolean }): JSX.Element {
   const date = confirmedDate(props.session);
   const oob = props.isOob ? 'true' : undefined;
+  // The confirmed date's row left the list (history), so its tally sits with the result, as the Organizer's vote dots do.
+  const tallied = props.dates.find((item) => item.id === date?.id);
   return date ? (
     <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
       <h1>{datePartsLine(date.dateTimeRange.start, props.locale)}</h1>
       <p class="edit-head-matchup">{matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '')}</p>
+      {tallied ? <TeamTally date={tallied} teamName={props.opponentTeamName} t={props.t}/> : null}
     </header>
   ) : <span id="opponent-head" hidden hx-swap-oob={oob}/>;
 }
@@ -208,7 +221,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
 
   const content = (
     <>
-      <OpponentHead session={props.session} locale={props.locale}/>
+      <OpponentHead {...props}/>
       <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
       <OpponentWorkflowInstructions session={props.session} t={props.t}/>
       <OpponentView {...props}/>
@@ -363,10 +376,7 @@ function OpponentDateGroups(props: OpponentPageProps & { rows: OpponentDateItem[
                 </div>
                 <div class="date-main">
                   <OpponentDateChips date={date} t={props.t} locale={props.locale}/>
-                  <span class="team-tally">
-                    {props.t('opponent_team_votes', {team: props.opponentTeamName})}: {date.yes +
-                    date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
-                  </span>
+                  <TeamTally date={date} teamName={props.opponentTeamName} t={props.t}/>
                   {props.changesOpen ? (
                     <DateActions
                       session={props.session}
