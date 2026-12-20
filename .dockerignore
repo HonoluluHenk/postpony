@@ -15,7 +15,7 @@ worktrees
 node_modules
 coverage
 dist
-dist-worker
+.cloudflare
 data
 playwright-report
 test-results

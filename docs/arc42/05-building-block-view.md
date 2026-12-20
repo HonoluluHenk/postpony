@@ -23,8 +23,7 @@ flowchart TB
 |-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `src/index.ts`          | Node entry: `loadDotEnv()`, ensure `./data` dir, construct + `migrate()` store, `buildApp(store)`, mount `serveStatic('/assets/*')`, start HTTP/HTTPS, graceful shutdown |
 | `src/build-app.tsx`     | platform-neutral assembly: language middleware, store injection, `.spec.` asset blocker, route mounting, global `onError`                                                |
-| `worker.ts`             | Cloudflare Worker entry: `applyWorkerEnv`, memoized store+app, `env.ASSETS.fetch` 404 fallback                                                                           |
-| `src/worker-runtime.ts` | `process`/`process.env` shim so convict loads on Workers                                                                                                                 |
+| `worker.ts`             | Cloudflare Worker entry: memoized store+app, every request goes to the app (Workers Assets serves static files first)                                                    |
 | `src/app.ts`            | `App` façade over Hono `Context`: `isPartial` (`HX-Request`), `store`, `locale`, `t()`, `render()`, `requireParam()`, throw helpers `notFound()/internal()/failure()`    |
 | `src/config.ts`         | convict schema + strict validation; Node-only `loadDotEnv()`                                                                                                             |
 
@@ -86,7 +85,7 @@ Routers mounted in `src/build-app.tsx`: `/create`, `/edit`, `/join`, `/opponent`
 | POST   | `/opponent/:id/votable`              | `handleOpponentVotablePost` (own-side Votable toggle)          |
 | POST   | `/opponent/:id/accepted`             | `handleOpponentAcceptedPost`                                   |
 | POST   | `/opponent/:id/refresh-clashes`      | `handleOpponentRefreshPost` (own-side-only re-check, ADR-0026) |
-| —      | `/assets/*`                          | `serveStatic` (Node) / Workers Assets; `.spec.` paths blocked  |
+| —      | `/assets/*`                          | `serveStatic` (Node) / Workers Assets; `.spec.` paths blocked (Hono guard / `.assetsignore`) |
 
 ## 5.4 View components and partials
 

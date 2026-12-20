@@ -17,7 +17,7 @@ The availability sort interpolates the localized reduced-strength player range (
 ## 8.4 Persistence / Session store seam
 
 `SessionStore` interface (`migrate`/`get`/`save`) with `MemorySessionStore` (tests) and `SqliteSessionStore` (dev/prod). Injected once into Hono context in `buildApp`. `get(id)` returns `{session, version}`; `save(session, version)` is a guarded upsert that throws `ConflictError` (409) when the stored `version` moved on — the two concurrent-writer case (organizer edits vs opponent captain accepts) becomes a visible, retryable conflict instead of a silent last-write-wins (ADR-0028). The whole `Postponement` stays JSON in `sessions(id, club_id, version, schema_version, data)`: `version` is the lock, `schema_version` drives a migrate-once forward migration on read (`normalize()` becomes the v0 → current step, applied once and persisted; the write never bumps `version`). The optional Proposed Date Venue Occupancy Limit is stored in that JSON; older dates without it mean no limit. Both stores share the same contract, exercised by `session-store-contract.spec.ts`. The libSQL client is chosen
-lazily by URL scheme (non-literal import) to keep the node client out of the Worker bundle.
+lazily by URL scheme (dynamic import); the Worker build resolves it to the web client.
 
 ## 8.5 HTMX / partial rendering
 
@@ -44,7 +44,7 @@ Each weekday row in the Proposed Dates Generator puts its time input and its Ven
 
 ## 8.8 Observability
 
-`AppLogger` façade; console logger always, upgraded to pino on Node only (non-literal import). Structured `{status, path, message}` warn/error in `onError`; transient scrape failures, which never reach `onError`, are warned with their cause in `transientScrapeErrorKey`. Cloudflare observability enabled (`head_sampling_rate: 1`). Reduced observability on Workers (console only) is a known trade-off.
+`AppLogger` façade; console logger always, upgraded to pino on Node only (dynamic import; `external` in the Worker build, where the failed import is swallowed). Structured `{status, path, message}` warn/error in `onError`; transient scrape failures, which never reach `onError`, are warned with their cause in `transientScrapeErrorKey`. Cloudflare observability enabled (`head_sampling_rate: 1`). Reduced observability on Workers (console only) is a known trade-off.
 
 ## 8.9 Testing architecture
 

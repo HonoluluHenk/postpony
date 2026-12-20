@@ -41,8 +41,8 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | README drift                          | Eta, `npm run certs`, `npm run test:e2e`, stale multi-tenancy claims | fixed this pass         |
 | Stale ADR statuses                    | 0003/0009/0010/0011 were `Proposed` and described Firestore/Docker   | fixed this pass         |
 | Worker observability                  | console logger only (pino can't bundle)                              | accepted                |
-| `.spec.` files under asset root       | blocked by a path filter instead of moved out                        | accepted                |
-| libSQL node client kept out of bundle | lazy non-literal import (`session-store.ts`)                         | accepted                |
+| `.spec.` files under asset root       | blocked by a path filter (Node) and `.assetsignore` (Workers) instead of moved out | accepted  |
+| libSQL node client kept out of bundle | lazy import (`session-store.ts`); Worker build resolves the web client | accepted              |
 | Pre-redesign look on other pages      | Weight 600 left on Opponent Captain and Participant pages; out of the Organizer redesign's scope (header titles are left-aligned on every page since the review fixes) | second redesign phase |
 
 ## 11.3 Known ceilings (ponytail markers)

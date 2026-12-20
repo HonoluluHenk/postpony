@@ -12,7 +12,7 @@ The system is a server-rendered, hypermedia-driven web app with a deliberately s
 
 4. **Four-secret security model.** Four per-postponement secrets replace the old dual-password model (ADR-0025): an organizer-captain password (full edit, hashed, plaintext shown once), an opponent-captain password (scoped to the side opposite `organizerTeam`), and a home/away player password each (per-team vote access). No accounts, no recovery, no cookies for auth; the three shareable plaintexts (opponent-captain, home-player, away-player) are persisted so the share links render — the organizer team's link on the edit page, the opponent team's link on the opponent-captain page.
 
-5. **Worker/Node parity.** One codebase runs under `@hono/node-server` (dev) and Cloudflare Workers (prod). Node-only modules (`node:fs`, `node:path`, `node:process`, pino, the libSQL node client) are imported via non-literal dynamic `import()` so they are excluded from the Worker bundle. A `process` shim (`src/worker-runtime.ts`) lets convict load on Workers.
+5. **Worker/Node parity.** One codebase runs under `@hono/node-server` (dev) and Cloudflare Workers (prod). Node-only modules (`node:fs`, `node:path`, `node:process`, pino, the libSQL node client) are imported via dynamic `import()` on Node-only code paths; the Worker build (Vite/Rolldown, ADR-0032) marks `pino` external and resolves `@libsql/client` to its web build. workerd's global `process` lets convict load on Workers.
 
 6. **Scrape-only creation.** The click-tt scrape wizard is the only way to create a postponement (ADR-0024). The Match and team identities are bound permanently; there is no manual match entry.
 

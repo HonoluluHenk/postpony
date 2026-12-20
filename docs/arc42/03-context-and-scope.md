@@ -19,7 +19,7 @@ flowchart LR
 |---------------------------------|-----------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|----------------------------------------|
 | **click-tt.ch**                 | scrape leagues, groups, teams, matches, rosters, club venues, home meetings | HTTPS GET + HTML parse (`node-html-parser`), `User-Agent: PostPony/1.0 (game rescheduler)` | `src/lib/click-tt-scraper.ts`          |
 | **Turso / libSQL**              | durable versioned session persistence (JSON blob + optimistic-lock / schema columns) | `@libsql/client` (node) / `@libsql/client/web` (Worker)                                    | `src/lib/session-store.ts`             |
-| **Cloudflare Workers + Assets** | production compute + static assets, edge TLS                                | `worker.ts` `fetch` handler; `env.ASSETS.fetch` 404 fallback                               | `worker.ts`, `wrangler.jsonc`          |
+| **Cloudflare Workers + Assets** | production compute + static assets, edge TLS                                | `worker.ts` `fetch` handler; assets served before the Worker                               | `worker.ts`, `cloudflare.config.ts`    |
 | **Calendar clients**            | iCal subscription/download                                                  | `text/calendar` RFC 5545                                                                   | `src/lib/ical.ts`                      |
 | **Browser storage**             | clipboard (copy links) + per-postponement identity                          | client JS, `localStorage`                                                                  | `src/public/assets/js/ui.js`, ADR-0013 |
 

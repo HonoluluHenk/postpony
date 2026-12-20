@@ -15,7 +15,7 @@ The architecture documentation lives in `docs/arc42/` — 12 numbered section fi
 | a runtime flow or interaction sequence                                       | `06-runtime-view.md`                                           |
 | a new external system or interface (scraper target, API, storage)            | `03-context-and-scope.md`                                      |
 | a dependency, toolchain, or lint/TS constraint                               | `02-constraints.md`                                            |
-| deployment/infra (wrangler, Docker, Turso, TLS, config keys)                 | `07-deployment-view.md`                                        |
+| deployment/infra (cf/cloudflare.config.ts, Docker, Turso, TLS, config keys)                 | `07-deployment-view.md`                                        |
 | a cross-cutting concern (validation, i18n, security, a11y, logging, testing) | `08-concepts.md`                                               |
 | an ADR (add, accept, supersede, withdraw)                                    | `09-decisions.md` (pointer only — never duplicate ADR content) |
 | a new domain term                                                            | `CONTEXT.md` and the `12-glossary.md` pointer                  |
