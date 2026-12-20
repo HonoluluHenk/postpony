@@ -18,7 +18,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * In E2E-Tests: test what the user or screenreader sees. Test behavior. Avoid CSS selectors if alternatives exist.
 * Whe implementing issues: use subagents and commit after each issue
 * **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`).
-* **Stop what you start**: before you report back or finish, stop every dev server, watcher and background process you started (by its own PID or task id, never by name). This applies to subagents too.
+* **Stop what you start**: start servers through their npm script (table below) as `setsid npm run <script> &`; that PID heads a process group. Stop it with `kill -- -<PID>`: killing the npm PID alone leaves the server running. Done when the port no longer listens (`ss -ltn`). Never kill by name. This applies to subagents too.
 * htmx `defaultSwapStyle` is 'outerHTML'
 * **Always** ask questions using the `question` or `ask_user` tool (whichever is available).
 * When writing instructions for users, be informal (esp. in german: use "du" instead of "sie").
@@ -29,6 +29,9 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 |------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | `npm run dev`          | Dev server with fixtures on port 3000                                                                                      |
 | `npm run dev:live`     | Dev server against live click-tt.ch                                                                                        |
+| `npm run db:dev`       | Ephemeral local Turso (`turso dev`) on `WORKER_DEV_DB_PORT`; needed by `worker:dev`                                        |
+| `npm run worker:dev`   | Cloudflare Worker dev server on `WORKER_DEV_PORT`, against `db:dev` (never a real DB)                                      |
+| `npm run worker:smoke` | Build the Worker, run it against an ephemeral local DB, check key responses (CI runs it before every deploy)               |
 | `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                                        |
 | `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                           |
 | `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host` |
@@ -63,6 +66,8 @@ Work in the `ponytail` skill's lazy senior dev mode (level full) on every coding
 ## Project structure
 
 ```
+worker.ts             — Cloudflare Worker entry; config in cloudflare.config.ts (cf CLI, ADR-0032)
+vite.config.ts        — Worker build (cf build); vite.node.config.ts builds the Node server
 src/
   index.ts            — Node server entry (SQLite store, static assets, HTTP/HTTPS); Hono app wiring in build-app.tsx
   app.ts              — App class wrapping Hono Context (render, t, store, isPartial, requireParam, failure, notFound)
@@ -92,20 +97,14 @@ docs/adr/             — ADRs
 - **Rendering**: `app.render(component)` takes a `JSX.Element` (not a template name). Components are `.tsx` functions with typed `interface` props. Use `pageLayout(view, content, title?)` from `src/routes/layouts/main.tsx` to branch on `view.isPartial` for full-page vs fragment rendering. Translation function (`t`) and `locale` are passed as props (see `ViewContext` in `src/app.ts`). See [ADR 0019](docs/adr/0019-jsx-templates.md).
 - **Locale**: `AppLocale = 'de-CH' | 'fr-CH' | 'it-CH' | 'en-US'` (default `de-CH`), resolved by `languageMiddleware` from `?lang=` → `lang` cookie → `Accept-Language` prefix mapping. fr-CH/it-CH reuse the English UI text (ADR-0016). Input formats and resolution order: see the `app-localization` skill.
 - **Validation**: Valibot schemas → `mapValidationToErrors()` for UI.
-- **Error handling**: throw `AppError | StateError` in handlers; caught by `onError` in `src/index.ts`.
+- **Error handling**: throw `AppError | StateError` in handlers; caught by `onError` in `src/build-app.tsx`.
 - **Sessions**: `SessionStore` seam (`src/lib/session-store.ts`) with `MemorySessionStore` (tests) and `SqliteSessionStore` (dev/prod). Access via `app.store.get()` / `app.store.save()`. Upgrade path: Turso/SQLite (ADR-0014).
 - **Join routes**: `/join/:id/:team?token=<invitationPassword>`. Guards in `src/routes/join/join-utils.ts`: `requireTeam`, `requireSessionAndToken`.
 - **Player identity**: per-postponement per-team in `localStorage` key `postpony-player-<sessionId>-<team>`, no cookies/auth. ADR-0013.
 
 ## Linting
 
-- ESLint flat config (`eslint.config.js`) — type-aware via `projectService`. All rules at `error` severity (no `warn` level).
-- `strictTypeChecked` + `stylisticTypeChecked` on `.ts` files. JS files use `disableTypeChecked`.
-- Root `*.config.ts` files in `allowDefaultProject`.
-- `**/*.spec.ts` relaxes `no-unsafe-*` and `no-explicit-any`.
-- Unused identifiers prefixed `_`.
-- `explicit-function-return-type` enforced (except IIFEs and const arrow assertions).
-- `function` declarations preferred; lambdas only as parameters.
+`eslint.config.js` (type-aware, every rule at `error`) is the source of truth. One convention it does not enforce: `function` declarations preferred; lambdas only as parameters.
 
 ## Testing
 
