@@ -119,7 +119,7 @@
   "proposed_date_time_invalid": "Enter the date and time as <%= it.format %>",
   "proposed_date_time_label": "Proposed date & time",
   "proposed_date_time_picker_label": "Open calendar",
-  "proposed_date_venue_invalid": "Please select a valid venue number",
+  "proposed_date_venue_invalid": "Choose a venue from the list",
   "proposed_date_venue_label": "Venue",
   "proposed_date_venue_occupancy_limit_invalid": "Please select a valid venue occupancy limit",
   "proposed_dates_generate_from_label": "From",

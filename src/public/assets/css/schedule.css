@@ -343,7 +343,10 @@
       align-items: center;
       gap: var(--space-1);
       font-size: var(--font-size-xs);
-      padding: var(--space-0-5) var(--space-2);
+      /* beer's fixed chip height would let a wrapped (German) line touch the border. */
+      block-size: auto;
+      min-block-size: 2rem;
+      padding: var(--space-1) var(--space-2);
       border-radius: var(--radius-control);
       border: 1px solid var(--line);
       color: var(--ink);

@@ -347,7 +347,7 @@ describe('edit handlers', () => {
         expect(html)
           .toContain('id="error-container" hx-swap-oob="true"');
         expect(html)
-          .toContain('Please select a valid venue number');
+          .toContain('Choose a venue from the list');
         // the datetime round-trips so the organizer only fixes the venue
         expect(html)
           .toContain('value="09/01/2026 08:00 pm"');
@@ -501,7 +501,7 @@ describe('edit handlers', () => {
         expect(stored?.status)
           .toBe('Draft');
         expect(html)
-          .toContain('Please select a valid venue number');
+          .toContain('Choose a venue from the list');
         // the submitted times round-trip so the organizer only fixes the venue
         expect(html)
           .toContain('value="8:00 pm"');
