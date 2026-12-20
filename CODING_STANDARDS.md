@@ -43,6 +43,12 @@ Lint caps nesting at depth 3, callbacks at 3 levels in production code (specs an
 - **Fail closed.** A missing or wrong token denies access (ADR-0002).
 - **Signals of over-defence:** a null check on every line, `try`/`catch` "just in case", the same validation in every layer.
 
+## Testing
+
+How to write tests: the `app-testing` skill. The reviewer checks:
+
+- **Tests run offline.** No test of any kind (unit, browser, e2e) fetches an external resource: click-tt.ch pages come from the fixtures in `src/lib/__fixtures__` or a stub that serves one, everything else from the app on loopback. The guards (Vitest setup file `src/lib/__test-utils__/no-network.ts`, Playwright's `context` fixture in `e2e-tests/fixtures.ts`) fail a test that tries; a test that trips one gets a fixture or stub, and the guard stays as it is.
+
 ## Change-proof types
 
 A change to a type breaks the build at every place that must react: a forgotten spot is a compile error, not a runtime surprise. `tsc` strict mode and `switch-exhaustiveness-check` enforce the mechanics; the reviewer checks the escape hatches that silence them.

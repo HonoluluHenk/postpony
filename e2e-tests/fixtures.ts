@@ -7,7 +7,24 @@ import {
   test as base,
 } from '@playwright/test';
 
-export const test = base;
+/** Matches every URL outside `origin`. A regex, unlike a predicate, leaves app requests uninterrupted. */
+function outside(origin: string): RegExp {
+  return new RegExp(`^(?!${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/)`);
+}
+
+export const test = base.extend({
+  // Tests never fetch external resources (CODING_STANDARDS.md, Testing): a request to any
+  // host but the app's is aborted and fails the test, even if the page shrugs it off.
+  context: async ({context, baseURL}, use) => {
+    const blocked: string[] = [];
+    await context.route(outside(new URL(baseURL ?? '').origin), (route) => {
+      blocked.push(route.request().url());
+      return route.abort('blockedbyclient');
+    });
+    await use(context);
+    baseExpect(blocked, 'external requests (tests never fetch external resources)').toEqual([]);
+  },
+});
 
 export const expect = baseExpect.extend({
   toBeAccessible: async function (this: ExpectMatcherState, page: Page): Promise<MatcherReturnType> {

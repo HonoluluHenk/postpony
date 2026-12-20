@@ -38,6 +38,8 @@ export default defineConfig({
           environment: 'node',
           include: ['src/**/*.{test,spec}.{ts,tsx}'],
           exclude: ['node_modules'],
+          // Tests never reach the network: blocks fetch and sockets to non-loopback hosts.
+          setupFiles: ['src/lib/__test-utils__/no-network.ts'],
         },
       },
       {
@@ -46,11 +48,17 @@ export default defineConfig({
           globals: true,
           browser: {
             enabled: true,
-            provider: playwright(),
+            // Chromium resolves no host but localhost, so nothing on the page (img, script,
+            // XHR) reaches the network. ponytail: IP literals skip DNS; the fetch guard
+            // in the setup file covers those for fetch.
+            provider: playwright({
+              launchOptions: {args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost']},
+            }),
             headless: true,
             instances: [{browser: 'chromium'}],
           },
           include: ['src/public/assets/js/*.spec.js'],
+          setupFiles: ['src/lib/__test-utils__/no-network.ts'],
         },
       },
     ],

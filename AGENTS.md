@@ -117,6 +117,7 @@ docs/adr/             — ADRs
 Unit and e2e conventions live in the `app-testing` skill: Page Objects and `createSession`, beer.css radio/checkbox toggling, heading levels, fixture builders, `toMatchObject` vs `toEqual`, a11y via `expect(page).toBeAccessible()`, screenshot baselines. Facts not covered there:
 
 - **Two Vitest projects** run under one `vitest run`: `unit` (node environment, TypeScript specs) and `browser` (headless Chromium, client-side JS specs). No separate npm script.
+- **Tests run offline**: no test (unit, browser, e2e) ever fetches an external resource; guards fail any that tries (the `app-testing` skill, *Offline tests*).
 - `npm run e2e-baseline` regenerates all screenshot baselines locally; it is intentionally excluded from `npm run verify` and CI, which compare against committed baselines.
 - **`<section>` must have a heading** (`<h1>`–`<h6>`) as first child; layout wrappers use `<div>`. Don't nest `<section>` inside `<section>` unless the inner one is a true subsection.
 

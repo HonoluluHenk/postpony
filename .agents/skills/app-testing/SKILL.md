@@ -1,6 +1,6 @@
 ---
 name: app-testing
-description: Use when writing, updating, or debugging any test in this repo — unit, browser, e2e, or visual. Covers the test-first cycle, flaky or order-dependent tests, choosing unit vs browser level, fixture builders and locations, e2e setup, locators and assertions, a11y checks, and the beer.css/heading gotchas.
+description: Use when writing, updating, or debugging any test in this repo — unit, browser, e2e, or visual. Covers the test-first cycle, flaky or order-dependent tests, tests blocked for reaching the network, choosing unit vs browser level, fixture builders and locations, e2e setup, locators and assertions, a11y checks, and the beer.css/heading gotchas.
 ---
 
 # PostPony Testing
@@ -32,6 +32,20 @@ Red means broken, every time. A flaky test teaches everyone to re-run and ignore
 - **Await the condition, never time.** Auto-retrying assertions (`expect(locator)`, `expect.element()`) and explicit signals (`await`, `page.waitForURL`, `waitForIdle` from `e2e-tests/wait-for-idle.ts` before screenshots). `page.waitForTimeout`/`setTimeout` in a test is a defect.
 - **One run is conclusive.** Prove a new or changed test by running it alone and in the full suite (`npx vitest run --sequence.shuffle` for unit tests). Sole exception: a test whose subject is a race (the optimistic lock in `SessionStore.save`); there repetition is the method (`--repeat-each n`) and every iteration must pass.
 - **Cause unknown**: a test that fails intermittently, or in the full suite but passes isolated, goes to the `app-debug-hard-problems` agent.
+
+## Offline tests
+
+Every test runs offline: unit, browser and e2e reach only loopback (the app, the Vitest server). click-tt.ch comes from the fixtures in `src/lib/__fixtures__`:
+
+- Unit: switch the scraper to fixture mode with `config.set('click-tt-fixtures-dir', …)` and reset it in `afterEach` (`build-app.spec.ts`), or `vi.stubGlobal('fetch', …)` serving a fixture (`scrape-wizard.spec.ts`).
+- e2e: the server runs with `APP_CLICK_TT_FIXTURES_DIR`; assets are self-hosted.
+
+Guards fail a test that tries the network, even when the code under test swallows the error:
+
+- Vitest: the setup file `src/lib/__test-utils__/no-network.ts` (both projects) blocks `fetch` and every Node socket to a non-loopback host; the browser project's Chromium resolves only `localhost` (`vitest.config.ts`). Self-check: `no-network.spec.ts`.
+- Playwright: the `context` fixture in `e2e-tests/fixtures.ts` aborts every request off the app's origin and fails the test with the blocked URLs.
+
+A test that trips a guard gets a fixture or a stub; the guard stays as it is.
 
 ## Isolated tests
 
