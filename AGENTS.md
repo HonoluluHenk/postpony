@@ -21,6 +21,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`).
 * **Quality gates narrow to wide**: run the spec file covering the change and lint on the changed files first (`npx vitest run <path>`, `npx eslint <file>`); widen to the feature folder, then the full `npm run verify` once green. Stop at the first red and fix it. The full gate runs once, before finishing.
 * **Stop what you start**: start servers through their npm script (table below) as `setsid npm run <script> &`; that PID heads a process group. Stop it with `kill -- -<PID>`: killing the npm PID alone leaves the server running. Done when the port no longer listens (`ss -ltn`). Never kill by name. This applies to subagents too.
+* **Stuck on a bug**: after two refuted hypotheses or two fixes that left the symptom red, hand it to the `app-debug-hard-problems` agent.
 * htmx `defaultSwapStyle` is 'outerHTML'
 * **Always** ask questions using the `question` or `ask_user` tool (whichever is available).
 * When writing instructions for users, be informal (esp. in german: use "du" instead of "sie").
