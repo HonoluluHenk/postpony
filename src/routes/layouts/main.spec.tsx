@@ -42,14 +42,11 @@ describe('Layout page shell', () => {
       .toContain('height="40" width="155"');
   });
 
-  it('computes the footer year at render time', () => {
-    const html = renderToString(Layout(baseProps()));
+  it('takes the footer year from the injected clock', () => {
+    const html = renderToString(Layout({...baseProps(), now: new Date('2031-06-15T12:00:00Z')}));
 
     expect(html)
-      .toContain(`\u00a9 ${String(new Date().getFullYear())} PostPony`);
-    expect(html)
-      .not
-      .toContain('2024');
+      .toContain('\u00a9 2031 PostPony');
   });
 });
 
