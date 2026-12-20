@@ -5,9 +5,9 @@ import { MemorySessionStore, type SessionStore } from '../session-store';
 
 export interface MockOptions {
   params?: Record<string, string>;
-  queries?: Record<string, string>;
+  queries?: Record<string, string> | undefined;
   headers?: Record<string, string>;
-  body?: Record<string, unknown>;
+  body?: Record<string, unknown> | undefined;
   locale?: AppLocale;
   url?: string;
   store?: SessionStore;

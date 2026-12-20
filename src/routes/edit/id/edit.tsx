@@ -28,7 +28,7 @@ export interface EditPageProps extends ViewContext, EditGridProps {
   session: Postponement;
   /** The URL the organizer should bookmark to get back to this page. */
   currentUrl?: string;
-  globalError?: string;
+  globalError?: string | undefined;
 }
 
 interface InviteLinksProps {

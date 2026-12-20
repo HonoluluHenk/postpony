@@ -4,10 +4,10 @@
 
 **Blocked by:** None.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Enable the flag; on 2026-12-20 it raised 83 `tsc` errors (most in `src/routes/edit/id/proposed-dates-post.ts`, `src/routes/opponent/`, `src/routes/layouts/main.tsx`, `src/lib/session-store.ts`).
-- [ ] Fix each site by omitting the property, widening the type to `T | undefined` where `undefined` is a real value, or making the field required.
-- [ ] `npm run verify` green.
+- [x] Enable the flag; on 2026-12-20 it raised 83 `tsc` errors (most in `src/routes/edit/id/proposed-dates-post.ts`, `src/routes/opponent/`, `src/routes/layouts/main.tsx`, `src/lib/session-store.ts`).
+- [x] Fix each site by omitting the property, widening the type to `T | undefined` where `undefined` is a real value, or making the field required.
+- [x] `npm run verify` green.
 
 ## Comments

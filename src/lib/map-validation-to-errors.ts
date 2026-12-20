@@ -2,7 +2,7 @@ import type { BaseIssue, BaseSchema, SafeParseResult } from 'valibot';
 
 export interface MappedErrors {
   fields: Record<string, string>;
-  global?: string;
+  global?: string | undefined;
 }
 
 export function mapValidationToErrors(

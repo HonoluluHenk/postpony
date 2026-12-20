@@ -63,7 +63,7 @@ export interface Match {
   homeTeam: string;
   guestTeam: string;
   /** Venue number of the home hall, from the row's `Ort` cell link (`(n)`); undefined when the league assigns no hall. */
-  venueNumber?: number;
+  venueNumber?: number | undefined;
 }
 
 /**

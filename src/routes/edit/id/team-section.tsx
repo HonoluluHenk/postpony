@@ -8,14 +8,14 @@ import { withOrganizerPassword } from './edit-auth';
 export interface TeamSectionProps {
   sessionId: string;
   organizerTeam: Team;
-  homeTeam?: string;
-  guestTeam?: string;
+  homeTeam?: string | undefined;
+  guestTeam?: string | undefined;
   players: Player[];
   t: TranslateFn;
-  playerName?: string;
-  teamId?: Team;
-  error?: string;
-  organizerPassword?: string;
+  playerName?: string | undefined;
+  teamId?: Team | undefined;
+  error?: string | undefined;
+  organizerPassword?: string | undefined;
 }
 
 const INPUT_IDS: Record<Team, string> = {home: 'playerName', away: 'playerNameAway'};

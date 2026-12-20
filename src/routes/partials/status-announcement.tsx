@@ -1,7 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 
 export interface StatusAnnouncementProps {
-  message?: string;
+  message?: string | undefined;
   isOob?: boolean;
 }
 

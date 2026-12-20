@@ -142,12 +142,12 @@ export function requireChangesOpen(session: Postponement): void {
 export interface CreatePostponementInput {
   homeTeam: string;
   guestTeam: string;
-  originalMatchDateTime?: string;
+  originalMatchDateTime?: string | undefined;
   locale: AppLocale;
-  clubId?: string;
+  clubId?: string | undefined;
   organizerTeam: Team;
-  homeTeamIdentity?: ClickTtTeamIdentity;
-  guestTeamIdentity?: ClickTtTeamIdentity;
+  homeTeamIdentity?: ClickTtTeamIdentity | undefined;
+  guestTeamIdentity?: ClickTtTeamIdentity | undefined;
   players: readonly Player[];
   venues: readonly Venue[];
   organizerCaptainPasswordHash: string;
@@ -221,8 +221,8 @@ export class PostponementRules {
     session: Postponement,
     team: Team,
     input: {
-      name?: string;
-      playerId?: string
+      name?: string | undefined;
+      playerId?: string | undefined
     },
   ): {
     session: Postponement;

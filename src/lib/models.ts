@@ -52,10 +52,10 @@ export interface Postponement {
   clubId: string;
   name: string;
   matchFormat: MatchFormat;
-  homeTeam?: string;
-  guestTeam?: string;
-  homeTeamIdentity?: ClickTtTeamIdentity;
-  guestTeamIdentity?: ClickTtTeamIdentity;
+  homeTeam?: string | undefined;
+  guestTeam?: string | undefined;
+  homeTeamIdentity?: ClickTtTeamIdentity | undefined;
+  guestTeamIdentity?: ClickTtTeamIdentity | undefined;
   organizerCaptainPasswordHash: string;
   opponentCaptainPasswordHash: string;
   homePlayerPasswordHash: string;
@@ -66,14 +66,14 @@ export interface Postponement {
   status: PostponementStatus;
   organizerTeam: Team;
   reopenCount: number;
-  confirmedProposedDateId?: string;
+  confirmedProposedDateId?: string | undefined;
   /** True when the last schedule check failed transiently, so dates saved around then may lack fresh clash data. Cleared by the next successful check. */
-  clashDataStale?: boolean;
+  clashDataStale?: boolean | undefined;
   players: Player[];
   venues: Venue[];
   proposedDates: ProposedDate[];
   votes: Vote[];
-  originalMatchDateTime?: string; // format YYYY-MM-DDTHH:mm, ISO storage form
+  originalMatchDateTime?: string | undefined; // format YYYY-MM-DDTHH:mm, ISO storage form
   createdAt: string;
 }
 
@@ -86,7 +86,7 @@ export interface ProposedDate {
   };
   proposerId: string;
   /** venue number this date applies to; absent means venue 1 (legacy dates predate venues). */
-  venueNumber?: number;
+  venueNumber?: number | undefined;
   /** Maximum other home Matches at this venue in the buffered window; absent means unlimited (legacy and manually added dates). */
   venueOccupancyLimit?: VenueOccupancyLimit;
   /** whether either team may vote on this date; closed dates are hidden from all polls and cannot be confirmed. */
@@ -96,9 +96,9 @@ export interface ProposedDate {
   /** whether the opponent captain accepted this date; a date must be accepted to be confirmed. */
   accepted: boolean;
   /** per-team schedule Clashes from the last check that ran on this date; absent when never checked or the scrape failed. */
-  clashes?: DateClashes;
+  clashes?: DateClashes | undefined;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the occupancy scrape failed, or the session has no club id. */
-  venueOccupancy?: VenueOccupancy;
+  venueOccupancy?: VenueOccupancy | undefined;
 }
 
 export type VenueOccupancyLimit = 1 | 2 | 3 | 4;

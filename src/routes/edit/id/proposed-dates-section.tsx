@@ -39,12 +39,12 @@ export interface ProposedDateTallyItem extends VoteTallyItem {
     start: string;
     end: string
   };
-  clashes?: DateClashes;
+  clashes?: DateClashes | undefined;
   /** venue number the date applies to; absent means venue 1 (legacy dates predate venues). */
-  venueNumber?: number;
-  venueOccupancyLimit?: VenueOccupancyLimit;
+  venueNumber?: number | undefined;
+  venueOccupancyLimit?: VenueOccupancyLimit | undefined;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the scrape failed, or the session has no club id. */
-  venueOccupancy?: VenueOccupancy;
+  venueOccupancy?: VenueOccupancy | undefined;
   /** Compact date+time for the card header (weekday prefix retained), e.g. `Sa, 8/29/26, 4:00 PM`. */
   shortDisplay?: string;
 }
@@ -62,11 +62,11 @@ export type EditPartialsData = TeamVotesView & {
   status: PostponementStatus;
   reopenCount: number;
   /** The date the Postponement is (or was, before a reopen) confirmed on. */
-  confirmedProposedDateId?: string;
+  confirmedProposedDateId?: string | undefined;
   /** Which team the organizer belongs to; drives the "Available" sort. */
   organizerTeam: Team;
-  homeTeam?: string;
-  guestTeam?: string;
+  homeTeam?: string | undefined;
+  guestTeam?: string | undefined;
   /** Original match datetime in the page's one date format (`dateParts`, page head); empty when unknown. */
   originalMatchDateTimeDisplay: string;
   /** Rail ordering; `date` is week-grouped, `availability` renders the domain bands. */
@@ -79,7 +79,7 @@ export type EditPartialsData = TeamVotesView & {
   clashDataStale: boolean;
   venues: Venue[];
   /** Storage key the generator's "slate memory" uses; absent when the organizer team has no click-tt identity. */
-  generatorMemoryKey?: string;
+  generatorMemoryKey?: string | undefined;
   /** No date can be added any more: the add forms give way to a note (Draft and Voting). */
   planningWindowEnded: boolean;
 };
@@ -92,25 +92,25 @@ export interface EditGridProps extends EditPartialsData {
   baseUrl: string;
   /** Original match datetime in the locale's input token format (add-date prefill). */
   proposedDateTime?: string;
-  error?: string;
+  error?: string | undefined;
   success?: boolean;
   times?: readonly string[];
   venueOccupancyLimits?: readonly string[];
   generatorInvalidRow?: number;
-  generatorError?: string;
+  generatorError?: string | undefined;
   generatorSuccessCount?: number;
-  generatorFromError?: string;
-  generatorToError?: string;
+  generatorFromError?: string | undefined;
+  generatorToError?: string | undefined;
   refreshError?: boolean;
   confirmClashWarning?: boolean;
-  fromDate?: string;
-  toDate?: string;
+  fromDate?: string | undefined;
+  toDate?: string | undefined;
   playerName?: string;
   teamId?: 'home' | 'away';
-  playerError?: string;
+  playerError?: string | undefined;
   statusMessage?: string;
   /** Organizer-captain password, appended to every edit-mutation URL so the guard passes. */
-  organizerPassword?: string;
+  organizerPassword?: string | undefined;
   /** Render "Add dates" open: the response to an add-form submit keeps its result (and HTMX's focus target) visible. */
   addDatesOpen?: boolean;
   /** Render "Players" open: the response to an add-player submit keeps its result (and HTMX's focus target) visible. */
@@ -299,7 +299,7 @@ function DateActions(props: {
   row: ProposedDateTallyItem;
   sessionId: string;
   t: TranslateFn;
-  organizerPassword?: string
+  organizerPassword?: string | undefined
 }): JSX.Element {
   const {row, sessionId, t, organizerPassword} = props;
   const visibilityKey = row.votable ? 'hide_date' : 'show_date';
@@ -357,17 +357,17 @@ export interface GenerateFormProps {
   t: TranslateFn;
   locale: AppLocale;
   venueOptions: JSX.Element[];
-  times?: readonly string[];
-  invalidRow?: number;
-  error?: string;
-  successCount?: number;
-  fromError?: string;
-  toError?: string;
-  fromDate?: string;
-  toDate?: string;
-  organizerPassword?: string;
-  generatorMemoryKey?: string;
-  venueOccupancyLimits?: readonly string[];
+  times?: readonly string[] | undefined;
+  invalidRow?: number | undefined;
+  error?: string | undefined;
+  successCount?: number | undefined;
+  fromError?: string | undefined;
+  toError?: string | undefined;
+  fromDate?: string | undefined;
+  toDate?: string | undefined;
+  organizerPassword?: string | undefined;
+  generatorMemoryKey?: string | undefined;
+  venueOccupancyLimits?: readonly string[] | undefined;
   /** Generate is the view's one filled button (Draft); otherwise bordered. */
   primary?: boolean;
 }
@@ -577,9 +577,9 @@ export function AddDateForm(props: {
   t: TranslateFn;
   locale: AppLocale;
   venueOptions: JSX.Element[];
-  proposedDateTime?: string;
-  error?: string;
-  organizerPassword?: string
+  proposedDateTime?: string | undefined;
+  error?: string | undefined;
+  organizerPassword?: string | undefined
 }): JSX.Element {
   const {sessionId, t, locale, venueOptions} = props;
   return (

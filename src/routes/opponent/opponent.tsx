@@ -35,7 +35,7 @@ export interface OpponentDateItem {
    * The opponent side's own clash lines only: undefined when never checked
    * (the date renders no clash UI at all), empty when checked clean.
    */
-  ownClashes?: Clash[];
+  ownClashes?: Clash[] | undefined;
   opponentVotable: boolean;
   accepted: boolean;
   yes: number;
@@ -63,11 +63,11 @@ export interface OpponentPageProps extends ViewContext, OpponentViewData {
   session: Postponement;
   opponentCaptainPassword?: string;
   playerName?: string;
-  playerError?: string;
+  playerError?: string | undefined;
   statusMessage?: string;
   /** Failed re-check with a previous snapshot: keep the chips, show the warning. */
   refreshError?: boolean;
-  globalError?: string;
+  globalError?: string | undefined;
 }
 
 /**
@@ -110,7 +110,7 @@ function DateActions(props: {
   session: Postponement;
   date: OpponentDateItem;
   t: TranslateFn;
-  opponentCaptainPassword?: string;
+  opponentCaptainPassword?: string | undefined;
 }): JSX.Element {
   const {session, date, t, opponentCaptainPassword} = props;
   return (

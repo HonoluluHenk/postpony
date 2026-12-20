@@ -49,9 +49,7 @@ export function buildPinoLogger(pinoModule: { default: typeof Pino }): AppLogger
   const isDev = config.get('env') === 'development';
   return pino({
     level: isDev ? 'debug' : 'info',
-    transport: isDev
-      ? {target: 'pino/file', options: {destination: 1}}
-      : undefined,
+    ...(isDev ? {transport: {target: 'pino/file', options: {destination: 1}}} : {}),
   });
 }
 
