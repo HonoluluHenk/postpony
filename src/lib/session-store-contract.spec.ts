@@ -123,6 +123,18 @@ function runStoreContract(name: string, makeHarness: () => Promise<Harness>): vo
         .toBe(1);
     });
 
+    test('rejects a stored row that does not have the Postponement shape, naming the session and field', async () => {
+      const harness = await makeHarness();
+      await harness.seedStale('broken-1', {...staleSession('broken-1'), players: 'not a list'});
+
+      await expect(harness.store.get('broken-1'))
+        .rejects
+        .toMatchObject({
+          name: 'InternalError',
+          message: expect.stringMatching(/broken-1.*players/),
+        });
+    });
+
     test('a missing id reads as undefined', async () => {
       const {store} = await makeHarness();
       await expect(store.get('missing'))
