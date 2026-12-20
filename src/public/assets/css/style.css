@@ -638,6 +638,11 @@
     height: auto;
   }
 
+  /* An invalid name list is red like the invalid field beside it. */
+  .radio-group.invalid {
+    border-color: var(--error);
+  }
+
   /* BeerCSS's focus halo spreads past the radio icon into a 4px gap and over
      the name's first letter; a wider gap keeps the name clear. */
   .radio-group .radio > span {

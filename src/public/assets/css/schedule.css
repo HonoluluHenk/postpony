@@ -216,6 +216,8 @@
     color: var(--ink-soft);
 
     .week-range {
+      /* The range ends the label's line whether a venue chip follows or not. */
+      margin-inline-start: auto;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
@@ -1156,6 +1158,11 @@
         transform: translate(0, -100%);
       }
     }
+
+    /* The Set-all legend sits higher above its buttons than a date's. */
+    .vote-set-all .vote-option > .tooltip {
+      inset-block-start: calc(-1 * (var(--space-4-5) + var(--space-2)));
+    }
   }
 
   /* Vote summary: a card with a clean, aligned table. Numeric columns are
@@ -1191,13 +1198,16 @@
       color: var(--ink-soft);
     }
 
-    /* Compact on a phone: one row per date, the counts in narrow columns. */
+    /* Compact on a phone: one row per date, the counts in narrow columns. A
+       balanced date breaks between day and time ("Th January 14 / 8:00 PM
+       2027"), not inside the time. */
     @media (max-width: 599px) {
       padding: var(--space-3);
 
       th,
       td {
         padding: var(--space-1-5) var(--space-2);
+        text-wrap: balance;
       }
     }
   }
