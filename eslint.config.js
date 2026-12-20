@@ -6,16 +6,30 @@ const CLOCK_MESSAGE = 'Read the clock through its seam: nowInstant() in temporal
 const RANDOM_MESSAGE = 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
 const clockProperties = [{object: 'Date', property: 'now', message: CLOCK_MESSAGE}];
 const randomProperties = [{object: 'Math', property: 'random', message: RANDOM_MESSAGE}];
+// Each global is banned bare (`Date`) and through a receiver (`globalThis.Date`, `window.Date`).
 const clockSyntax = [
   {
-    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    selector: [
+      "NewExpression[callee.name='Date'][arguments.length=0]",
+      "NewExpression[callee.property.name='Date'][arguments.length=0]",
+    ].join(', '),
     message: `${CLOCK_MESSAGE} Pass a fixed date to new Date(...).`,
   },
   // `Date()` without `new` ignores its arguments and returns the current time.
-  {selector: "CallExpression[callee.name='Date']", message: CLOCK_MESSAGE},
-  {selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: CLOCK_MESSAGE},
+  {selector: "CallExpression[callee.name='Date'], CallExpression[callee.property.name='Date']", message: CLOCK_MESSAGE},
+  // The bare `Date.now` is in `clockProperties`.
+  {selector: "MemberExpression[object.property.name='Date'][property.name='now']", message: CLOCK_MESSAGE},
+  {
+    selector: [
+      "MemberExpression[object.name='Temporal'][property.name='Now']",
+      "MemberExpression[object.property.name='Temporal'][property.name='Now']",
+    ].join(', '),
+    message: CLOCK_MESSAGE,
+  },
 ];
 const randomSyntax = [
+  // The bare `Math.random` is in `randomProperties`.
+  {selector: "MemberExpression[object.property.name='Math'][property.name='random']", message: RANDOM_MESSAGE},
   {
     // Any receiver: `crypto.`, `globalThis.crypto.`, `webcrypto.`, a `node:crypto`
     // namespace import, a computed `['randomUUID']`, or a destructured binding.
