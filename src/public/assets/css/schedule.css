@@ -1077,15 +1077,25 @@
     }
   }
 
-  /* Vote tooltips: beer.css shows .tooltip only on :hover of its parent. Each
-     .vote-option wrapper sits in the vote form; a positioned ancestor is
-     required because .tooltip is absolutely placed. Radio wrappers stay
-     inline so the horizontal row is kept. */
+  /* Vote tooltips: beer.css shows .tooltip only on :hover of its parent;
+     :focus-within shows it for keyboard users too. Each tooltip opens below
+     its own option: above it would cover the card's legend (the date, or the
+     Set-all label) and run off the top of the pinned Set-all bar. It starts at
+     the option's start edge, and the last option's ends at its end edge, so
+     a tooltip never leaves the card at 360 px. The option's block padding
+     (.radio, the button's height) keeps it clear of the focus ring; below the
+     card it fits in the gap before the next date. */
   .vote-option {
     position: relative;
     display: inline-block;
 
-    > .tooltip {
+    > .tooltip,
+    &:hover > .tooltip,
+    &:focus-within > .tooltip {
+      inset: 100% auto auto 0;
+      /* beer's margin-block-start (an !important in an earlier layer). */
+      ---space: var(--space-1);
+      transform: translateY(calc(-1 * var(--space-1)));
       white-space: normal;
       inline-size: max-content;
       max-inline-size: min(16rem, 80vw);
@@ -1093,10 +1103,27 @@
       color: var(--inverse-on-surface);
     }
 
+    &:last-child > .tooltip {
+      inset: 100% 0 auto auto;
+    }
+
+    /* A Set-all button has no block padding around it: clear its focus ring. */
+    .vote-set-all & > .tooltip {
+      ---space: var(--space-2);
+    }
+
+    &:hover > .tooltip,
     &:focus-within > .tooltip {
       visibility: visible;
       opacity: 1;
-      transform: translate(-50%, -100%) scale(1);
+      transform: none;
+    }
+
+    /* One tooltip per card: the pointer's option wins over the focused one,
+       whose tooltip would otherwise sit under it. */
+    :is(.vote-radio-group, .vote-set-all):has(.vote-option:hover) &:not(:hover) > .tooltip {
+      visibility: hidden;
+      opacity: 0;
     }
   }
 
@@ -1132,40 +1159,22 @@
 
     > .row {
       flex: 1 1 auto;
+
+      /* "Yes / If necessary / No" wrapped "No" to a second line at 360 px,
+         which pushed its end-anchored tooltip off the screen's start. */
+      @media (max-width: 399px) {
+        gap: var(--space-2);
+
+        .button {
+          padding-inline: var(--space-4);
+        }
+      }
     }
 
     /* BeerCSS's button margin on top of the row gap wrapped "Nein" to a second
        line in German at 390 px. */
     .button {
       margin: 0;
-    }
-  }
-
-  /* On a phone a tooltip centred on its option runs off the screen's edge, so
-     it opens from the card's start instead: the options stop being the
-     positioned ancestor and the card (the date's fieldset, the sticky Set-all
-     bar) takes over. */
-  @media (max-width: 599px) {
-    .vote-radio-group {
-      position: relative;
-    }
-
-    :is(.vote-radio-group, .vote-set-all) .vote-option {
-      position: static;
-
-      > .tooltip,
-      &:hover > .tooltip,
-      &:focus-within > .tooltip {
-        /* Above the card's legend (the date), not over it. */
-        inset-block-start: calc(-1 * var(--space-4-5));
-        inset-inline-start: var(--space-3);
-        transform: translate(0, -100%);
-      }
-    }
-
-    /* The Set-all legend sits higher above its buttons than a date's. */
-    .vote-set-all .vote-option > .tooltip {
-      inset-block-start: calc(-1 * (var(--space-4-5) + var(--space-2)));
     }
   }
 

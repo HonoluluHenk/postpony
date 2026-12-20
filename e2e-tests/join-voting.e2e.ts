@@ -337,6 +337,25 @@ test.describe('Join and Voting', () => {
       .toBeHidden();
   });
 
+  test('the hovered choice\'s tooltip replaces the focused one\'s, never both at once', async ({page}) => {
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page)
+      .goto(session.homeHref);
+    await joinPage.join('Alice');
+
+    const group = joinPage.voteGroup(0);
+    await group.getByRole('radio', {name: 'Yes'})
+      .focus();
+    await expect(group.getByRole('tooltip', {name: 'Yes, I have time'}))
+      .toHaveCSS('opacity', '1');
+    await group.getByText('No', {exact: true})
+      .hover();
+    await expect(group.getByRole('tooltip', {name: 'I don\'t have time'}))
+      .toHaveCSS('opacity', '1');
+    await expect(group.getByRole('tooltip', {name: 'Yes, I have time'}))
+      .toBeHidden();
+  });
+
   test('remembers the player on return visits via localStorage', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
@@ -969,4 +988,115 @@ test.describe('Scriptless vote submission', () => {
 
     await context.close();
   });
+});
+
+// Ticket 35: each vote option's tooltip opens next to its own option, stays on
+// screen, and leaves its date (the card's legend) readable.
+interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+const TOOLTIP_TEXTS = {
+  'de-CH': {
+    date: 'Do 14. Januar 20:00 2027', next: 'Fr 15. Januar 20:00 2027', setAll: 'Alle Termine umstellen', all: 'Alle',
+    name: 'Oder gib deinen Namen ein', go: 'Weiter',
+    options: [['Ja', 'Ja, ich habe Zeit'], ['Notfalls', 'Falls sonst niemand kann'], ['Nein', 'Ich habe keine Zeit']],
+  },
+  'en-US': {
+    date: 'Th January 14 8:00 PM 2027', next: 'Fr January 15 8:00 PM 2027', setAll: 'Set all', all: 'Set all',
+    name: 'Or enter your name', go: 'Continue',
+    options: [['Yes', 'Yes, I have time'], ['If necessary', 'I\'ll make it work if needed'], ['No', 'I don\'t have time']],
+  },
+} as const;
+
+test.describe('Vote tooltips sit by their option', () => {
+  const cases = [
+    {width: 360, locale: 'de-CH'},
+    {width: 360, locale: 'en-US'},
+    {width: 390, locale: 'de-CH'},
+    {width: 390, locale: 'en-US'},
+    {width: 1280, locale: 'de-CH'},
+    {width: 1280, locale: 'en-US'},
+  ] as const;
+
+  for (const c of cases) {
+    test(`${String(c.width)} px, ${c.locale}: a focused option's tooltip opens by it, on screen, clear of its date`, async ({page}) => {
+      const text = TOOLTIP_TEXTS[c.locale];
+      await page.setViewportSize({width: c.width, height: 800});
+      const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-15T20:00']);
+      const joinPage = await new JoinPage(page)
+        .goto(session.homeHref);
+      await joinPage.switchLanguage(c.locale);
+      await page.getByLabel(text.name)
+        .fill('Dora');
+      await page.getByRole('button', {name: text.go})
+        .click();
+      const card = page.getByRole('group', {name: text.date});
+      const date = card.getByText(text.date, {exact: true});
+      await expect(date)
+        .toBeVisible();
+      const nextBox = await page.getByRole('group', {name: text.next})
+        .getByText(text.next, {exact: true})
+        .boundingBox();
+      const setAll = page.getByRole('group', {name: text.setAll, exact: true});
+      const setAllBox = await setAll.getByText(text.setAll, {exact: true})
+        .boundingBox();
+      if (!nextBox || !setAllBox) {
+        throw new Error('no box for the next date or the Set-all label');
+      }
+
+      for (const [option, tipText] of text.options) {
+        const radio = card.getByRole('radio', {name: option, exact: true});
+        // Keyboard and screen-reader users get the tooltip text too.
+        await expect(radio)
+          .toHaveAccessibleDescription(tipText);
+        await radio.focus();
+        const tooltip = card.getByRole('tooltip', {name: tipText});
+        await expect(tooltip)
+          .toHaveCSS('opacity', '1');
+        const tip = await tooltip.boundingBox();
+        const label = await card.getByText(option, {exact: true})
+          .boundingBox();
+        const dateBox = await date.boundingBox();
+        if (!tip || !label || !dateBox) {
+          throw new Error(`no box for ${option}`);
+        }
+        expect(tip.x, `${option} tooltip starts on screen`)
+          .toBeGreaterThanOrEqual(0);
+        expect(tip.x + tip.width, `${option} tooltip ends on screen`)
+          .toBeLessThanOrEqual(c.width);
+        expect(tip.x < label.x + label.width && label.x < tip.x + tip.width, `${option} tooltip opens by its option`)
+          .toBe(true);
+        expect(overlaps(tip, dateBox), `${option} tooltip covers its date`)
+          .toBe(false);
+        expect(overlaps(tip, label), `${option} tooltip covers its option`)
+          .toBe(false);
+        expect(overlaps(tip, nextBox), `${option} tooltip covers the next date`)
+          .toBe(false);
+
+        // The Set-all button's tooltip: on screen and clear of its label.
+        const button = setAll.getByRole('button', {name: `${text.all}: ${option}`, exact: true});
+        await expect(button)
+          .toHaveAccessibleDescription(tipText);
+        await button.focus();
+        const allTooltip = setAll.getByRole('tooltip', {name: tipText});
+        await expect(allTooltip)
+          .toHaveCSS('opacity', '1');
+        const allTip = await allTooltip.boundingBox();
+        if (!allTip) {
+          throw new Error(`no box for set-all ${option}`);
+        }
+        expect(allTip.x, `set-all ${option} tooltip starts on screen`)
+          .toBeGreaterThanOrEqual(0);
+        expect(allTip.x + allTip.width, `set-all ${option} tooltip ends on screen`)
+          .toBeLessThanOrEqual(c.width);
+        expect(overlaps(allTip, setAllBox), `set-all ${option} tooltip covers its label`)
+          .toBe(false);
+      }
+      await expect(page)
+        .toBeAccessible();
+    });
+  }
 });
