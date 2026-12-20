@@ -67,6 +67,7 @@ function stripWeekdayPrefix(displayText: string): string {
 // ISO string rots the day the wall clock passes it (2026-09-01 did). Build the
 // fill values relative to today, anchored at local noon to dodge UTC day-roll.
 function isoDate(offsetDays: number): string {
+  // eslint-disable-next-line no-restricted-syntax -- the e2e server runs on the real clock, so the window must too
   const d = new Date();
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + offsetDays);

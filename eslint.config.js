@@ -90,12 +90,27 @@ export default tseslint.config(
       // A rethrown error keeps its cause, so the log shows the root of the failure.
       'preserve-caught-error': 'error',
       // Clock, randomness and ids go through their seams (`PostponementRules.now()`/`newId()`,
-      // `crypto-utils.ts`), so tests stay deterministic.
+      // `crypto-utils.ts`, `temporal-utils.ts`), so tests stay deterministic. The seam files
+      // are exempt below.
       'no-restricted-properties': [
         'error',
         {object: 'Date', property: 'now', message: 'Read the clock through a seam (e.g. PostponementRules.now()).'},
         {object: 'Math', property: 'random', message: 'Use the random/id seam in crypto-utils.ts.'},
         {object: 'crypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
+        {object: 'crypto', property: 'getRandomValues', message: 'Use the random/id seam in crypto-utils.ts.'},
+        {object: 'webcrypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
+        {object: 'webcrypto', property: 'getRandomValues', message: 'Use the random/id seam in crypto-utils.ts.'},
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: 'Read the clock through a seam (e.g. PostponementRules.now()); pass a fixed date to new Date(...) in tests.',
+        },
+        {
+          selector: "MemberExpression[object.name='Temporal'][property.name='Now']",
+          message: 'Read the clock through a seam (e.g. nowPlainDateTimeIso() in temporal-utils.ts).',
+        },
       ],
     },
   },
@@ -156,6 +171,15 @@ export default tseslint.config(
       globals: {
         ...globals.node,
       },
+    },
+  },
+  {
+    // The seams for clock, randomness and ids (`CODING_STANDARDS.md`, *Seams for system
+    // resources*): the only files that may read them directly.
+    files: ['src/lib/postponement.ts', 'src/lib/crypto-utils.ts', 'src/lib/temporal-utils.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+      'no-restricted-syntax': 'off',
     },
   },
 );
