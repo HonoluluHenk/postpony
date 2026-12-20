@@ -130,6 +130,15 @@ export default tseslint.config(
     },
   },
   {
+    // Flat callbacks in production code. Test suites nest describe/it by design,
+    // so specs and e2e tests are exempt.
+    name: 'app/max-nested-callbacks',
+    ignores: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', 'e2e-tests/**'],
+    rules: {
+      'max-nested-callbacks': ['error', 3],
+    },
+  },
+  {
     files: ['e2e-tests/**/*.ts'],
     languageOptions: {
       globals: {

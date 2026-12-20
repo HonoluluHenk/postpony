@@ -4,11 +4,11 @@
 
 **Blocked by:** None.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Choose: enable for production code only, enable with a higher limit for `*.spec.ts`/`*.e2e.ts`, or drop the rule.
-- [ ] Flatten the deepest test suites if the chosen limit requires it.
-- [ ] `npm run verify` green.
+- [x] Choose: enable for production code only, enable with a higher limit for `*.spec.ts`/`*.e2e.ts`, or drop the rule.
+- [x] Flatten the deepest test suites if the chosen limit requires it. (n/a: specs are exempt)
+- [x] `npm run verify` green.
 
 ## Comments
 

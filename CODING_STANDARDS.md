@@ -26,7 +26,7 @@ Goal: code that is easy to understand and cheap to change. Each rule below is a 
 
 ## Flat control flow
 
-Lint caps nesting at depth 3 and forbids `else` after `return`. The reviewer checks what lint cannot see:
+Lint caps nesting at depth 3, callbacks at 3 levels in production code (specs and e2e tests exempt), and forbids `else` after `return`. The reviewer checks what lint cannot see:
 
 - **Guard clauses come first.** Preconditions, missing values and error cases `return` or `throw` at the top; the happy path runs unindented below them. Invert the condition instead of wrapping the body.
 - **Loops filter, then act.** A `continue` guard or a `filter`/`map` chain replaces an `if` nested in the loop body.
