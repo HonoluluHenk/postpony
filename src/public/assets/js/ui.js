@@ -250,6 +250,8 @@ export function initDatePicker(input, button, config) {
       // button calls show(); `''` would also work but the string event is clearer.
       showEvent: 'adp-never-fire',
       position: 'top center',
+      // The vendor default wraps the year in <i>, which BeerCSS renders in the icon font.
+      navTitles: {days: 'MMMM yyyy'},
       ...(maxDay ? {maxDate: new Date(maxYear, maxMonth - 1, maxDay, 23, 59)} : {}),
     },
   );

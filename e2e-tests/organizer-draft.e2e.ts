@@ -194,7 +194,7 @@ test.describe('Organizer page: Draft', () => {
 
     await expect(editPage.status)
       .toHaveText('Status: Draft');
-    await expect(page.getByText("The 4-week window after the original match ran until 09/26/2026, so you can't add more dates."))
+    await expect(page.getByText("The 4-week window after the original match ran until Sa September 26 2026, so you can't add more dates."))
       .toBeVisible();
     await expect(editPage.bookmarkReminder)
       .toHaveCount(0);

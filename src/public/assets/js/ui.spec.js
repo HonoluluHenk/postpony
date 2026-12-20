@@ -1157,6 +1157,12 @@ describe('initGeneratorTimePickers with a recording AirDatepicker fake', () => {
     expect(fakeInstances[0].opts.maxDate).toEqual(new Date(2027, 1, 11, 23, 59));
   });
 
+  it('titles the calendar with plain text, not the vendor <i> year (BeerCSS draws <i> as an icon)', () => {
+    installSinglePickerDom();
+    initProposedDateTimePicker();
+    expect(fakeInstances[0].opts.navTitles).toEqual({days: 'MMMM yyyy'});
+  });
+
   it('leaves the picker uncapped without a max date', () => {
     installSinglePickerDom();
     initProposedDateTimePicker();

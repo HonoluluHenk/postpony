@@ -21,7 +21,7 @@ import {
   parseLocaleTimeOnly,
 } from '../../../lib/temporal-utils';
 import { defaultVenueNumber } from '../../../lib/venues';
-import { FALLBACK_VENUE_COUNT } from './proposed-dates-section';
+import { dayLine, FALLBACK_VENUE_COUNT } from './proposed-dates-section';
 import { addFormDefaults, type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
 
@@ -436,7 +436,7 @@ function handleSingleSubmit(
       const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
       if (planningWindowEnded(session.originalMatchDateTime, today)) {
         const lastDay = planningWindowEnd(session.originalMatchDateTime, today).toString();
-        app.failure(app.t('planning_window_ended', {date: formatIsoToDateOnlyLocaleTokens(lastDay, locale)}), 409);
+        app.failure(app.t('planning_window_ended', {date: dayLine(lastDay, locale)}), 409);
       }
       const rawDateTime = typeof values['proposedDateTime'] === 'string' ? values['proposedDateTime'] : '';
       const rawVenueNumber = typeof values['venueNumber'] === 'string' ? values['venueNumber'] : undefined;

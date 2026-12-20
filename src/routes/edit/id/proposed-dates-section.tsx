@@ -9,7 +9,7 @@ import type {
   Vote,
   VoteTallyItem,
 } from '../../../lib/models';
-import { formatIsoToDateOnlyLocaleTokens, formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
+import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
@@ -207,6 +207,12 @@ export function dateParts(iso: string, locale: AppLocale): { day: string; date: 
 export function datePartsLine(iso: string, locale: AppLocale): string {
   return Object.values(dateParts(iso, locale))
     .join(' ');
+}
+
+/** A day without its time in the page's one date format, e.g. "Sa September 26 2026". */
+export function dayLine(isoDate: string, locale: AppLocale): string {
+  const {day, date, year} = dateParts(isoDate, locale);
+  return `${day} ${date} ${year}`;
 }
 
 /** The confirmed date's row while Confirmed; undefined otherwise (a reopen keeps the id as history). */
@@ -564,7 +570,7 @@ export function PlanningWindowEndedNote(props: {
   lastDay: string;
   class?: string
 }): JSX.Element {
-  return <p class={props.class}>{props.t('planning_window_ended', {date: formatIsoToDateOnlyLocaleTokens(props.lastDay, props.locale)})}</p>;
+  return <p class={props.class}>{props.t('planning_window_ended', {date: dayLine(props.lastDay, props.locale)})}</p>;
 }
 
 /** The venue `<option>`s both add forms offer: the scraped venues, or 1..FALLBACK_VENUE_COUNT without them. */

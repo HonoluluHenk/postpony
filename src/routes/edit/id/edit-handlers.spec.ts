@@ -3075,7 +3075,7 @@ describe('edit handlers', () => {
     // the original match + 4 weeks; from that day on no generator range passes.
     const ENDED = '2026-07-28T19:00';
     const LAST_VALID_DAY = '2026-07-29T19:00';
-    const NOTE = 'The 4-week window after the original match ran until 08/25/2026, so you can&#39;t add more dates.';
+    const NOTE = 'The 4-week window after the original match ran until Tu August 25 2026, so you can&#39;t add more dates.';
     const GENERATE = 'id="generate-submit"';
     const ADD_ONE = 'id="add-proposed-date-submit"';
     const aDate = (): ReturnType<typeof aProposedDate> => aProposedDate({
@@ -3122,13 +3122,13 @@ describe('edit handlers', () => {
         .toBe(hidden);
     });
 
-    test('the note names the last day in the locale\'s date format', async () => {
+    test('the note names the last day in the page\'s date format', async () => {
       const session = seedSession({originalMatchDateTime: ENDED});
       const app = editApp({params: {id: session.id}, locale: 'de-CH'});
       await app.store.save(session, 0);
 
       expect(await (await handleEditGet(app)).text())
-        .toContain('Das 4-Wochen-Fenster nach dem Originalspiel lief bis zum 25.08.2026, du kannst keine Termine mehr hinzufügen.');
+        .toContain('Das 4-Wochen-Fenster nach dem Originalspiel lief bis Di 25. August 2026, du kannst keine Termine mehr hinzufügen.');
     });
 
     test.each([
@@ -3182,7 +3182,7 @@ describe('edit handlers', () => {
 
       await expect(handleEditProposedDatesPost(app))
         .rejects
-        .toMatchObject({status: 409, message: "The 4-week window after the original match ran until 08/25/2026, so you can't add more dates."});
+        .toMatchObject({status: 409, message: "The 4-week window after the original match ran until Tu August 25 2026, so you can't add more dates."});
       expect((await app.store.get(session.id))?.session.proposedDates)
         .toHaveLength(0);
     });
