@@ -24,7 +24,8 @@ export interface VotePageDate extends VoteTallyItem {
 }
 
 export interface VotePageProps extends ViewContext {
-  title?: string;
+  /** The match (`joinTitle`): header h1 and tab title. */
+  title: string;
   sessionId: string;
   team: Team;
   token: string;
@@ -237,8 +238,6 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
 }
 
 export function VotePage(props: VotePageProps): JSX.Element {
-  const title = props.title ?? props.t('vote_title');
-
   const content = (
     <>
       <header>
@@ -271,5 +270,5 @@ export function VotePage(props: VotePageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, title, props.globalError);
+  return pageLayout(props, content, props.title, props.globalError);
 }

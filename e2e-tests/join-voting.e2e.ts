@@ -2,6 +2,9 @@ import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { waitForIdle } from './wait-for-idle';
 
+// The match every EditPage.createSession session is about.
+const MATCHUP = 'Ostermundigen vs Thun';
+
 // Pulls one `vote-<dateId>=<choice>` link out of an exported .ics, proving the
 // external contract a calendar client consumes. Unfolds RFC 5545 line folding
 // (`\r\n ` continuations) so a link split at a 75-octet boundary still matches.
@@ -268,7 +271,7 @@ test.describe('Join and Voting', () => {
     // Switching drops the device identity and lands on the register step —
     // not a bounce back to Alice's vote page.
     await joinPage.switchPlayerLink.click();
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
 
     // A second player registers from the same device and votes differently.
@@ -313,7 +316,7 @@ test.describe('Join and Voting', () => {
     // The plain join link renders the confirmed view — no register step, no vote.
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
-    await expect(joinPage.confirmedHeading)
+    await expect(joinPage.confirmedInfo)
       .toBeVisible();
 
     await expect(joinPage.switchPlayerLink)
@@ -492,13 +495,16 @@ test.describe('Join and Voting', () => {
       .toBeAccessible();
   });
 
-  test('join and vote steps are accessible', async ({page}) => {
+  test('join and vote steps name the match and are accessible', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
+    // The invitation says which match it is about: header h1 and tab title.
     await expect(joinPage.heading)
-      .toBeVisible();
+      .toHaveText(MATCHUP);
+    await expect(page)
+      .toHaveTitle(MATCHUP);
     // One page title: the header h1 is the only heading.
     await expect(page.getByRole('heading'))
       .toHaveCount(1);
@@ -515,6 +521,10 @@ test.describe('Join and Voting', () => {
       .toHaveScreenshot('join.png', {fullPage: true});
 
     await joinPage.join('Dora');
+    await expect(joinPage.heading)
+      .toHaveText(MATCHUP);
+    await expect(page)
+      .toHaveTitle(MATCHUP);
     await expect(page)
       .toBeAccessible();
   });
@@ -605,7 +615,7 @@ test.describe('Join and Voting', () => {
     // Both team-facing routes now render the pure-info confirmed view.
     const confirmedPage = new JoinPage(page);
     await confirmedPage.goto(session.homeHref);
-    await expect(confirmedPage.confirmedHeading)
+    await expect(confirmedPage.confirmedInfo)
       .toBeVisible();
     await expect(page.getByText(/Confirmed date:/))
       .toBeVisible();
@@ -617,7 +627,7 @@ test.describe('Join and Voting', () => {
       session.id,
     );
     await page.goto(`/join/${session.id}/away/vote?playerId=${awayPlayerId}&token=${session.awayToken}`);
-    await expect(confirmedPage.confirmedHeading)
+    await expect(confirmedPage.confirmedInfo)
       .toBeVisible();
     await expect(confirmedPage.voteForm)
       .toHaveCount(0);
@@ -649,7 +659,7 @@ test.describe('Join and Voting', () => {
     const confirmedPage = new JoinPage(page);
     await confirmedPage.goto(session.awayHref);
 
-    await expect(confirmedPage.confirmedHeading)
+    await expect(confirmedPage.confirmedInfo)
       .toBeVisible();
     await expect(page.getByRole('button', {name: 'Continue'}))
       .toHaveCount(0);
@@ -756,7 +766,7 @@ test.describe('Click-to-vote from the calendar export', () => {
     await page.goto(yesLink);
 
     // The pending choice survives: the register step renders, not the poll.
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
     await expect(joinPage.voteHeading)
       .toHaveCount(0);
@@ -832,7 +842,7 @@ test.describe('Scriptless vote submission', () => {
     voteUrl.searchParams.set('playerId', 'no-such-player');
     await noJsPage.goto(voteUrl.toString());
 
-    await expect(joinPage.heading)
+    await expect(joinPage.playerNameInput)
       .toBeVisible();
     await expect(joinPage.voteHeading)
       .toHaveCount(0);

@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
@@ -178,6 +179,85 @@ test.describe('Opponent Captain', () => {
       .toBeVisible();
     await expect(page)
       .toBeAccessible();
+  });
+
+  // User decision (ticket 27): the Confirmed Opponent page follows the Organizer page's Confirmed view.
+  test('shows the confirmed result as the Organizer page does', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await opponentPage.toggleAccepted(0);
+    await editPage.goto(session.editUrl);
+    await editPage.confirmDate(0);
+    await expect(editPage.status)
+      .toHaveText('Status: Confirmed');
+    const fontSize = (heading: Locator): Promise<string> => heading.evaluate((el) => getComputedStyle(el).fontSize);
+    const organizerH1 = await fontSize(page.getByRole('heading', {level: 1}));
+    const organizerH2 = await fontSize(page.getByRole('heading', {level: 2, name: 'Other proposed dates'}));
+
+    await opponentPage.goto(session.opponentCaptainHref);
+
+    // The date h1 leads with the Organizer page's weight: same h1 and section heading sizes.
+    const otherDates = page.getByRole('heading', {level: 2, name: 'Other proposed dates'});
+    expect(await fontSize(page.getByRole('heading', {level: 1, name: 'Sa October 10 6:00 PM 2026'})))
+      .toBe(organizerH1);
+    expect(await fontSize(otherDates))
+      .toBe(organizerH2);
+    expect(await fontSize(page.getByRole('heading', {level: 2, name: 'Your team roster'})))
+      .toBe(organizerH2);
+    // The team's tally for the confirmed date sits with the result (the history rows' tallies are still closed).
+    await expect(page.getByText('Votes team Thun: 0 (0/0/0)', {exact: true})
+      .filter({visible: true}))
+      .toHaveCount(1);
+    // The confirmed date left the list; the other one is history behind a closed disclosure.
+    await expect(page.getByRole('heading', {level: 2, name: 'Proposed dates', exact: true}))
+      .toHaveCount(0);
+    await expect(page.getByText('October 17', {exact: true}))
+      .toBeHidden();
+    await otherDates.click();
+    await expect(page.getByText('October 17', {exact: true}))
+      .toBeVisible();
+    await expect(page.getByText('October 10', {exact: true}))
+      .toHaveCount(0);
+    // Nothing left to change: no schedule re-check, no sort.
+    await expect(opponentPage.refreshButton)
+      .toHaveCount(0);
+    await expect(opponentPage.sortControl)
+      .toHaveCount(0);
+    await expect(page)
+      .toBeAccessible();
+
+    // Phones keep the year, as on the Organizer page.
+    await page.setViewportSize({width: 390, height: 844});
+    await expect(opponentPage.dateRows.first()
+      .getByText('2026', {exact: true}))
+      .toBeVisible();
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  // Ticket 27: a tab opened while voting picks up the Confirmed head and note on its next swap.
+  test('replaces the Voting steps in a stale tab once the Organizer confirms', async ({page, context}) => {
+    const {session} = await EditPage.createSession(page, ['2026-10-10T18:00', '2026-10-17T18:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await opponentPage.toggleAccepted(0);
+    const organizerTab = await context.newPage();
+    const organizerPage = new EditPage(organizerTab);
+    await organizerPage.goto(session.editUrl);
+    await organizerPage.confirmDate(0);
+    await expect(organizerPage.status)
+      .toHaveText('Status: Confirmed');
+    await organizerTab.close();
+
+    await opponentPage.sortBy('Availability');
+
+    await expect(page.getByRole('heading', {level: 1, name: 'Sa October 10 6:00 PM 2026'}))
+      .toBeVisible();
+    await expect(opponentPage.workflowInstructions)
+      .toContainText('The organizer has confirmed a date. Voting and the roster are closed.');
+    await expect(opponentPage.workflowInstructions.getByRole('listitem'))
+      .toHaveCount(0);
   });
 
   test('sorts the proposed dates by availability and keeps the sort across a mutation', async ({page}) => {

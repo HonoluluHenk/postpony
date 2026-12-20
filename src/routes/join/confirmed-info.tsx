@@ -4,7 +4,8 @@ import { pageLayout } from '../layouts/main';
 import type { Team } from './join-utils';
 
 export interface ConfirmedInfoPageProps extends ViewContext {
-  title?: string;
+  /** The match (`joinTitle`): header h1 and tab title. */
+  title: string;
   confirmedDateDisplay?: string;
   reopenCount: number;
   sessionId: string;
@@ -18,8 +19,6 @@ export interface ConfirmedInfoPageProps extends ViewContext {
 }
 
 export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
-  const title = props.title ?? props.t('confirmed_date_title');
-
   const content = (
     <>
       <p>{props.t('confirmed_view_info')}</p>
@@ -45,5 +44,5 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, title, props.globalError);
+  return pageLayout(props, content, props.title, props.globalError);
 }

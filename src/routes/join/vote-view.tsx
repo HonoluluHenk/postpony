@@ -4,7 +4,7 @@ import type { Player, Postponement } from '../../lib/models';
 import { PostponementRules, type VoteTally } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { ConfirmedInfoPage } from './confirmed-info';
-import type { Team } from './join-utils';
+import { joinTitle, type Team } from './join-utils';
 import { VotePage, VoteRegion, type VotePageDate, type VotePageProps } from './vote';
 
 export interface VoteViewOptions {
@@ -36,7 +36,7 @@ export function renderConfirmedInfo(
   const html = app.render(
     <ConfirmedInfoPage
       {...app.view}
-      title={app.t('confirmed_date_title')}
+      title={joinTitle(session)}
       confirmedDateDisplay={confirmedDateDisplay(session, app.locale)}
       reopenCount={session.reopenCount}
       sessionId={session.id}
@@ -88,7 +88,7 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
 
   const pageProps: VotePageProps = {
     ...app.view,
-    title: app.t('vote_title'),
+    title: joinTitle(session),
     sessionId: session.id,
     team,
     token,
