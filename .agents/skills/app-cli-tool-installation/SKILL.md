@@ -95,6 +95,7 @@ The canonical list lives in `mise.toml`. As of this writing:
 | `node`   | `26`              | `26.9.0`               | Runtime for the Hono server and all npm scripts.        |
 | `mkcert` | `1`               | `1.4.4`                | Generate local HTTPS certs (`scripts/create-certs.sh`). |
 | `turso`  | `latest`          | `1.0.32`               | Turso CLI (manage the production SQLite database).      |
+| `jq`     | `1`               | `1.8.2`                | Reads the hook JSON in the Claude formatting hook (`.claude/hooks/format-edited-file.sh`). |
 | `design-slop-cop` | commit `e2fab6c` | same | Anti-slop page check (see `app-ux-guidelines`). Installed from GitHub via `npm:github:…`; not on npm. |
 
 Note: `cf` (Cloudflare CLI: `worker:build`, `worker:deploy`, secrets,

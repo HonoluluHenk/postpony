@@ -7,6 +7,8 @@ node = "26"
 libsql-server = "0.24.32"
 sqlite = "latest"
 turso = "latest"
+# reads the hook JSON in .claude/hooks/format-edited-file.sh
+jq = "1"
 
 [settings]
 # ponytail: lock only linux-x64 (dev + CI ubuntu); add platforms if contributors use others.
