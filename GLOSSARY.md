@@ -120,7 +120,7 @@ The range within which the Organizer can propose dates, a league rule: up to 4 w
 
 ## iCal Export
 
-The RFC 5545 calendar feed of a Postponement's votable Proposed Dates, with per-date one-click vote links. Once Confirmed, the edit endpoint's feed holds only the confirmed date. Exposed at the edit and join endpoints. _Avoid_: calendar download, .ics feed
+The RFC 5545 calendar feed of a Postponement's votable Proposed Dates; the join endpoint's feed adds per-date one-click vote links. Once Confirmed, the edit endpoint's feed holds only the confirmed date. The opponent endpoint's feed exists only once Confirmed, holds only the confirmed date and links to the Opponent Captain's team's join page. Exposed at the edit, join and opponent endpoints. _Avoid_: calendar download, .ics feed
 
 ## Locale
 

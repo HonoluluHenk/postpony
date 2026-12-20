@@ -19,13 +19,13 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **Layout over labels.** Grouping, order, hierarchy and one primary action carry the meaning. Add a subtitle, helper text or section description only where the layout cannot.
 - **Removal test.** For each heading, helper line, tooltip and paragraph: delete it and look at the page. If the task still works, it stays deleted.
 - **Cards for repeated items only**, such as Proposed Dates. Page sections are separated by headings and space.
-- **Secondary material goes in a native disclosure**, closed by default: players, votes by player, a date's own-team votes, other dates once one is confirmed. A disclosure that must sit on a heading's line ("Add dates") is a button with `aria-expanded` that reveals its panel under the heading.
+- **Secondary material goes in a native disclosure**, closed by default: players, votes by player, a date row's own-team votes, other dates once one is confirmed. The exception is the confirmed date's votes in the head: they belong to the result and stay in view (see Head). A disclosure that must sit on a heading's line ("Add dates") is a button with `aria-expanded` that reveals its panel under the heading.
 - **Leave out what would be empty.** A section, list or button with nothing to show is not rendered, rather than shown empty.
 - **One `h1` per page, no skipped level, and no heading that repeats another.**
 
 ## Actions
 
-- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. Two exceptions, both a list of equal choices where picking any row is the next step: Confirm is filled on each confirmable row (a disabled Confirm is outlined, never a filled block), and Select is filled on every match of the match-finding wizard's matches step (no match is preferred, so every row carries one).
+- **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed (on the Opponent Captain page too). Two exceptions, both a list of equal choices where picking any row is the next step: Confirm is filled on each confirmable row (a disabled Confirm is outlined, never a filled block), and Select is filled on every match of the match-finding wizard's matches step (no match is preferred, so every row carries one).
 - **Secondary actions use the bordered button.** Actions on a row are text buttons.
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
 - **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row. An action that can never come back for this postponement (adding dates once the Planning Window has ended) is removed and replaced by its reason.
@@ -74,9 +74,9 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 
 Built on the Organizer page; reuse them when another page needs the same job done.
 
-- **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count. The join page's Confirmed view leaves the status out (user decision, ticket 29): its `h1` already is the result.
+- **Head:** the `h1` (the match-up; in Confirmed the confirmed date, with the match-up beneath it), then one meta line: original date, status, reopen count. In Confirmed the head of the Organizer page and of the Opponent Captain page also carries, between the match-up and the meta line, the venue of the confirmed date and the team's votes on that date. The venue is one line in the calendar export's location wording (full name, address, postal code and city), left out when the venue is not known. The votes are listed by name, one player per line (vote dot, name, the vote as a word), always in view: no disclosure, no dot summary, no count (user decision, ticket 30). The Organizer page lists the Organizer's own team, the Opponent Captain page the Opponent Captain's team. The order is `h1`, match-up, venue, votes, meta line. The join page's Confirmed view leaves the status out (user decision, ticket 29): its `h1` already is the result.
 - **Bookmark line:** one sentence under the head, then a named link to the page ("My organizer link") with an icon copy button, like the sharing links.
-- **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link.
+- **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link. The Opponent Captain page's Confirmed view uses the same row for its team's invitation link.
 - **Section heading with its action:** the `h2` and its secondary action share a line ("Proposed dates" + "Add dates"); where both don't fit (German at 390 px), the action wraps under the heading. List actions follow under it.
 - **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, exception chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
 - **Unavailable reason:** one sentence above the list, rendered only while at least one row's action is disabled; the disabled buttons point at it with `aria-describedby`.

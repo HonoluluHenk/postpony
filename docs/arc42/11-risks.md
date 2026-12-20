@@ -52,6 +52,7 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | Pre-redesign look on other pages      | Weight 600 left on Opponent Captain and Participant pages; out of the Organizer redesign's scope (header titles are left-aligned on every page since the review fixes) | second redesign phase |
 | Single date not capped by the Planning Window | The single-date form now refuses a date after the window's last day with a field error, like Generate's To cap (`planningWindowEnd`) | fixed, ticket 24 |
 | Single date in the past accepted | The single-date form now refuses a day before today with a field error, like Generate's From (`isBeforeToday`; days, not times: any time today passes) | fixed, ticket 31 |
+| Calendar export links to `/edit/:id` | The Organizer's export and the plain-text description of the Participants' export link to `/edit/:id` without a password; that page answers 403, so the link never works. The Participants' export also still holds every votable date once Confirmed. The Opponent Captain's export already links to its team's join page and holds only the confirmed date (§6.5) | open, ticket 42 |
 | e2e fixture season ends | The default e2e match (14.01.2027) leaves its Planning Window on 11.02.2027; from then on the add forms are hidden and the e2e suite fails. Refresh the fixtures (`app-update-test-fixtures` skill) before then | open, ticket 23 |
 
 ## 11.3 Known ceilings (ponytail markers)
