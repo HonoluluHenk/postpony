@@ -275,6 +275,19 @@ describe('buildIcal', () => {
       .toContain('SUMMARY:Verschiebung: Thun vs Ostermundigen (Thun vs Ostermundigen)');
   });
 
+  test('leaves the team names blank in SUMMARY when the match has none', () => {
+    const session = {
+      ...aSession({name: 'Friendly', proposedDates: [aProposedDate()]}),
+      homeTeam: undefined,
+      guestTeam: undefined,
+    };
+
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
+
+    expect(ical)
+      .toContain('SUMMARY:Verschiebung: Friendly ( vs )');
+  });
+
   test('puts the locale-formatted original match date and the baseUrl link into DESCRIPTION', () => {
     const session = aSession({
       originalMatchDateTime: '2026-08-29T16:00',

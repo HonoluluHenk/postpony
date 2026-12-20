@@ -262,6 +262,22 @@ describe('edit handlers', () => {
         .toBe(302);
     });
 
+    test('redirects without adding when the datetime is missing and the password only travels in HX-Current-URL', async () => {
+      const session = seedSession();
+      const app = createApp({
+        params: {id: session.id},
+        headers: {'HX-Current-URL': `https://example.test/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`},
+      });
+      await app.store.save(session, 0);
+
+      const response = await handleEditProposedDatesPost(app);
+
+      expect((await app.store.get(session.id))?.session.proposedDates)
+        .toHaveLength(0);
+      expect(response.headers.get('Location'))
+        .toBe(`/edit/${session.id}?organizerPassword=`);
+    });
+
     test('rejects a single-date submission while Confirmed without changing the session', async () => {
       await expectConfirmedDateCreationRejected({proposedDateTime: '09/01/2025 08:00 pm'});
     });
@@ -1922,7 +1938,12 @@ describe('edit handlers', () => {
     // Spec review 8 (story 69): the message follows the UI language.
     test('players: words the missing-name error in the UI language', async () => {
       const session = seedSession({status: 'Voting'});
-      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: ' '}, locale: 'de-CH'});
+      const app = editApp({
+        params: {id: session.id},
+        headers: partialHeaders,
+        body: {playerName: ' '},
+        locale: 'de-CH',
+      });
       await app.store.save(session, 0);
 
       expect(await (await handleEditPlayersPost(app)).text())
@@ -3159,7 +3180,10 @@ describe('edit handlers', () => {
 
       await expect(handleEditProposedDatesPost(app))
         .rejects
-        .toMatchObject({status: 409, message: "The 4-week window after the original match has ended, so you can't add more dates."});
+        .toMatchObject({
+          status: 409,
+          message: 'The 4-week window after the original match has ended, so you can\'t add more dates.',
+        });
       expect((await app.store.get(session.id))?.session.proposedDates)
         .toHaveLength(0);
     });

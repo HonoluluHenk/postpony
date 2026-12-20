@@ -275,9 +275,7 @@ function foldLine(line: string): string {
       octets += charOctets;
     }
   }
-  if (current.length > 0) {
-    segments.push(current);
-  }
+  segments.push(current);
   return segments.join('\r\n');
 }
 

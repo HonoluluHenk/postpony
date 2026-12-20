@@ -350,6 +350,27 @@ describe('scrape wizard GET handlers', () => {
         .toContain('href="/create/scrape/teams');
     });
 
+    test('leaves the opponent teamtable empty when the opponent is missing from the group table', async () => {
+      vi.stubGlobal('fetch', vi.fn((input: string | URL) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        const html = url.includes('groupPage') ? '<html><body></body></html>' : fixtureForUrl(url);
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          text: () => Promise.resolve(html),
+        } as Response);
+      }));
+      const app = createApp({
+        queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+      });
+
+      const html = await (await handleScrapeMatchesGet(app)).text();
+
+      expect((html.match(/name="opponentTeamtable" value=""/g) ?? []).length)
+        .toBe(14);
+    });
+
     test('shows the empty message when the team has no matches', async () => {
       stubEmptyClickTt();
       const app = createApp({

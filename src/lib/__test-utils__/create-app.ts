@@ -33,8 +33,9 @@ export function createApp(options: MockOptions = {}): App {
     store = new MemorySessionStore(),
   } = options;
   const responseHeaders: Record<string, string> = {};
+  const variables: Record<string, string> = {[LOCALE_KEY]: locale};
   const context = {
-    get: (key: string): string | undefined => (key === LOCALE_KEY ? locale : undefined),
+    get: (key: string): string | undefined => variables[key],
     req: {
       param: (name: string): string | undefined => params[name],
       query: (name: string): string | undefined => queries[name],

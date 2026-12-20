@@ -34,7 +34,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit + browser tests (90 % per-file coverage enforced)
+      - name: Unit + browser tests (95 % per-file coverage enforced)
         run: npm run test
 
       - name: Build

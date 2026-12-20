@@ -37,7 +37,7 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
         ...merged,
         proposedDates: merged.proposedDates.map((pd) => ({
           ...pd,
-          venueOccupancy: occupancy[pd.id] ?? pd.venueOccupancy,
+          venueOccupancy: occupancy[pd.id],
         })),
       };
     },

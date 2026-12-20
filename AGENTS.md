@@ -14,7 +14,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * Answer in caveman voice: load the `caveman` skill at session start.
 * Keep everything strongly typed (not "stringly").
 * **Coding standards**: before writing or reviewing production code, read `CODING_STANDARDS.md` (errors and logging, seams, immutability, control flow, trust boundaries, change-proof types, design, architecture). Testing rules: the `app-testing` skill.
-* Keep coverage >= 90% for all metrics
+* Keep coverage >= 95% for all metrics
 * Implement E2E tests for the happy path and some likely error-paths
 * In E2E-Tests: test what the user or screenreader sees. Test behavior. Avoid CSS selectors if alternatives exist.
 * Whe implementing issues: use subagents and commit after each issue

@@ -20,7 +20,7 @@
 
 | Constraint                                        | Detail                                                                            |
 |---------------------------------------------------|-----------------------------------------------------------------------------------|
-| Code coverage ≥ 90% for all metrics               | machine-enforced (`vitest` `thresholds`, per-file, 90 on all four metrics)        |
+| Code coverage ≥ 95% for all metrics               | machine-enforced (`vitest` `thresholds`, per-file, 95 on all four metrics)        |
 | ESLint, all rules at `error`                      | flat config, `strictTypeChecked` + `stylisticTypeChecked`, `--max-warnings 0`     |
 | `explicit-function-return-type`                   | enforced except IIFEs and const arrow assertions                                  |
 | Exhaustive `switch`, flat control flow            | `switch-exhaustiveness-check`, `max-depth` 3, `no-else-return`, `no-lonely-if`    |
