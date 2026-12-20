@@ -150,7 +150,7 @@ The rules for pages, views and UI text live in `docs/ux-guidelines.md`. Apply th
 
 ### Architecture docs
 
-Architecture documentation lives in `docs/arc42/` (12 sections + index). When you change code, update the matching arc42 sections and bump the "last verified against commit" line in `docs/arc42/README.md` — see the `app-arc42-docs` skill for the change→section mapping.
+Architecture documentation lives in `docs/arc42/` (12 sections + index). When you change code, update the matching arc42 sections — see the `app-arc42-docs` skill for the change→section mapping and who bumps the "last verified" line.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
