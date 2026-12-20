@@ -311,7 +311,22 @@ describe('opponent handlers', () => {
 
       await expect(handleOpponentPlayersPost(app))
         .rejects
-        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer add players.'});
+        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change players.'});
+      expect(saveSpy)
+        .not
+        .toHaveBeenCalled();
+    });
+
+    // User decision (ticket 18): removing is locked in Confirmed too.
+    test('rejects removing a player while Confirmed', async () => {
+      const session = seedSession({status: 'Confirmed', players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})]});
+      const app = opponentApp({params: {id: session.id}, body: {playerId: 'ap'}, headers: {'HX-Request': 'true'}});
+      await app.store.save(session, 0);
+      const saveSpy = vi.spyOn(app.store, 'save');
+
+      await expect(handleOpponentPlayersPost(app))
+        .rejects
+        .toMatchObject({status: 409, message: 'The postponement is confirmed: you can no longer change players.'});
       expect(saveSpy)
         .not
         .toHaveBeenCalled();
@@ -681,7 +696,7 @@ describe('opponent handlers', () => {
       expect(stored?.proposedDates[0]?.venueOccupancy)
         .toEqual({
           count: 1,
-          matches: [{opponent: 'Köniz II', start: '2025-09-01T19:30'}],
+          matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30'}],
         });
       expect(stored?.proposedDates[0]?.votable)
         .toBe(true);

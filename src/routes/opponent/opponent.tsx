@@ -2,6 +2,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement } from '../../lib/models';
+import { canChangeDatesAndPlayers } from '../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
 import { type AppLocale, type TranslateFn, weekdayLabels } from '../../locales';
 import { StatusChip } from '../edit/id/status-chip';
@@ -187,6 +188,8 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
   const inviteLabel = teamName === undefined
                       ? props.t('invite_link_own_label')
                       : props.t('invite_link_own_label_named', {teamName});
+  // Confirmed locks the roster on the server, so neither Remove nor the add-player form is offered.
+  const rosterOpen = canChangeDatesAndPlayers(props.session.status);
 
   return (
     <div id="opponent-view">
@@ -201,19 +204,21 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
             <li key={player.id}>
               <i aria-hidden="true">person</i>
               <div class="max">{player.name}</div>
-              <form
-                hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
-                hx-target="#opponent-view"
-              >
-                <input type="hidden" name="playerId" value={player.id}/>
-                <button
-                  type="submit"
-                  class="button small"
-                  aria-label={props.t('remove_player_aria_label', {name: player.name})}
+              {rosterOpen ? (
+                <form
+                  hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
+                  hx-target="#opponent-view"
                 >
-                  {props.t('remove_player')}
-                </button>
-              </form>
+                  <input type="hidden" name="playerId" value={player.id}/>
+                  <button
+                    type="submit"
+                    class="button small"
+                    aria-label={props.t('remove_player_aria_label', {name: player.name})}
+                  >
+                    {props.t('remove_player')}
+                  </button>
+                </form>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -231,34 +236,36 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
             </button>
           </span>
         </div>
-        <form
-          hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
-          hx-target="#opponent-view"
-          class="mt-4"
-        >
-          <div class={`field label border${props.playerError ? ' invalid' : ''}`}>
-            {props.playerError ? (
-              <input
-                type="text"
-                id="playerName"
-                name="playerName"
-                value={props.playerName}
-                autocomplete="off"
-                aria-invalid="true"
-                aria-describedby="playerName-error"
-              />
-            ) : (
-               <input type="text" id="playerName" name="playerName" required autocomplete="off"/>
-             )}
-            <label for="playerName">{props.t('new_player_name')}</label>
-            {props.playerError
-             ? <span id="playerName-error" class="error" role="alert">{props.playerError}</span>
-             : null}
-          </div>
-          <div class="right-align">
-            <button type="submit">{props.t('add_player')}</button>
-          </div>
-        </form>
+        {rosterOpen ? (
+          <form
+            hx-post={withOpponentPassword(`/opponent/${props.session.id}/players`, props.opponentCaptainPassword)}
+            hx-target="#opponent-view"
+            class="mt-4"
+          >
+            <div class={`field label border${props.playerError ? ' invalid' : ''}`}>
+              {props.playerError ? (
+                <input
+                  type="text"
+                  id="playerName"
+                  name="playerName"
+                  value={props.playerName}
+                  autocomplete="off"
+                  aria-invalid="true"
+                  aria-describedby="playerName-error"
+                />
+              ) : (
+                 <input type="text" id="playerName" name="playerName" required autocomplete="off"/>
+               )}
+              <label for="playerName">{props.t('new_player_name')}</label>
+              {props.playerError
+               ? <span id="playerName-error" class="error" role="alert">{props.playerError}</span>
+               : null}
+            </div>
+            <div class="right-align">
+              <button type="submit">{props.t('add_player')}</button>
+            </div>
+          </form>
+        ) : null}
       </section>
 
       <section id="opponent-dates">

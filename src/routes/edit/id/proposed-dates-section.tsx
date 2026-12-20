@@ -263,7 +263,12 @@ function DateChips(props: {
         </summary>
         <ul class="occupancy-conflicts-list" aria-label={t('venue_occupancy_conflicts_title')}>
           {row.venueOccupancy.matches.map((match) => (
-            <li>{t('venue_occupancy_match', {time: localTime(match.start), opponent: match.opponent})}</li>
+            <li>
+              {match.homeTeam === undefined
+               // Snapshot stored before the home team was recorded.
+               ? t('venue_occupancy_match', {time: localTime(match.start), opponent: match.opponent})
+               : t('venue_occupancy_match_teams', {time: localTime(match.start), homeTeam: match.homeTeam, opponent: match.opponent})}
+            </li>
           ))}
         </ul>
       </details>,

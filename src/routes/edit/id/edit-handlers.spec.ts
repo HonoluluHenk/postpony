@@ -1605,7 +1605,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.venueOccupancy)
             .toEqual({
               count: 1,
-              matches: [{opponent: 'Köniz II', start: '2025-09-01T19:30'}],
+              matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30'}],
             });
           // The clash snapshot still attaches in the same pass.
           expect(stored?.proposedDates[0]?.clashes)
@@ -2741,7 +2741,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates[0]?.venueOccupancy)
         .toEqual({
           count: 1,
-          matches: [{opponent: 'Köniz II', start: '2025-09-01T19:30'}],
+          matches: [{homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30'}],
         });
       expect(stored?.proposedDates[0]?.clashes)
         .toEqual({home: [], away: []});
