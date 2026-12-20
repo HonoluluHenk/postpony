@@ -44,7 +44,14 @@ Each weekday row in the Proposed Dates Generator puts its time input and its Ven
 
 ## 8.8 Observability
 
-`AppLogger` façade; console logger always, upgraded to pino on Node only (dynamic import; `external` in the Worker build, where the failed import is swallowed). Structured `{status, path, message}` warn/error in `onError`; transient scrape failures, which never reach `onError`, are warned with their cause in `transientScrapeErrorKey`. Cloudflare observability enabled (`head_sampling_rate: 1`). Reduced observability on Workers (console only) is a known trade-off.
+`AppLogger` façade (`src/lib/logger.ts`); console logger always, upgraded to pino on Node only (dynamic import; `external` in the Worker build, where the failed import is swallowed). Reduced observability on Workers (console only) is a known trade-off.
+
+What gets logged:
+
+- `onError` (`src/build-app.tsx`) warns `{status, path, message}` for 4xx and errors `{err, status, path}` for 5xx.
+- Transient scrape failures never reach `onError`: the scrape wizard and the clash check render them as a UI message. `transientScrapeErrorKey` warns their cause (`click-tt.ch scrape failed` / `click-tt.ch unreachable`, with the upstream status). Any other swallowed error follows the same rule (`CODING_STANDARDS.md`).
+
+Reading production logs: Cloudflare Workers Observability is on (logs at `headSamplingRate 1`, traces at `0.1`, §7). Stream them live with `npx cf observability tail --worker postpony` (staging: `--worker postpony-staging`; `--filters` narrows by level, see `--help`), or query past events in the dashboard under Workers → Observability.
 
 ## 8.9 Testing architecture
 
