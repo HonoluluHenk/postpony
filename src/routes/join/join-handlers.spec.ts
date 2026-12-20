@@ -182,11 +182,27 @@ describe('join handlers', () => {
       expect(response.status)
         .toBe(200);
       expect(body)
-        .toContain('Please select your name or enter a new one.');
+        .toContain('<p>Select your name or enter a new one.</p>');
       expect(body)
         .toContain('role="alert"');
       expect(body)
         .toContain('aria-invalid="true"');
+    });
+
+    test('says what to fix in German, informal and without "bitte"', async () => {
+      const session = await seedSession();
+      const app = createApp({
+        params: {id: session.id, team: 'home'},
+        queries: {token: TOKEN},
+        body: {},
+        locale: 'de-CH',
+      });
+      await app.store.save(session, 0);
+
+      const body = await (await handleJoinRegisterPost(app)).text();
+
+      expect(body)
+        .toContain('<p>Wähle deinen Namen oder gib einen neuen ein.</p>');
     });
 
     test('blocks registration when the session is Confirmed and redirects to the confirmed view', async () => {
@@ -952,7 +968,7 @@ describe('join handlers', () => {
       const body = await (await handleJoinRegisterPost(app)).text();
 
       expect(body)
-        .toContain('Please select your name or enter a new one');
+        .toContain('Select your name or enter a new one');
       expect(body)
         .toContain(TITLE);
       expect(body)
@@ -979,24 +995,48 @@ describe('join handlers', () => {
       onlyH1(body);
     });
 
-    test('vote view keeps the match as the header h1', async () => {
+    async function voteGet(headers: Record<string, string> = {}): Promise<string> {
       const session = await seedSession({
         ...match,
+        status: 'Voting',
         players: [aPlayer()],
         proposedDates: [aProposedDate()],
       });
-      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN, playerId: 'player-1'}});
+      const app = createApp({params: {id: session.id, team: 'home'}, queries: {token: TOKEN, playerId: 'player-1'}, headers});
       await app.store.save(session, 0);
+      return (await handleJoinVoteGet(app)).text();
+    }
 
-      const body = await (await handleJoinVoteGet(app)).text();
+    test('vote view: the same head as pick/add, the match as the h1, the original date and the status beneath', async () => {
+      const body = await voteGet();
 
-      expect(body)
-        .toContain('<h2>Your availability</h2>');
       expect(body)
         .toContain(TITLE);
       expect(body)
+        .toContain(`<header class="edit-head">${CONTENT_H1}`);
+      expect(body)
+        .toMatch(META);
+      expect(body)
+        .toContain('<span id="site-title" hidden=""></span>');
+      expect(body)
+        .not
         .toContain(HEADER_H1);
+      expect(body)
+        .toContain('<h2>Your availability</h2>');
       onlyH1(body);
+    });
+
+    test('vote view, HTMX save: only the vote region, the head stays untouched', async () => {
+      const body = await voteGet({'HX-Request': 'true'});
+
+      expect(body)
+        .toMatch(/^<div id="vote-region">/);
+      expect(body)
+        .not
+        .toContain('<h1');
+      expect(body)
+        .not
+        .toContain('edit-head');
     });
 
     test('Confirmed view: the confirmed date as the h1, the match beneath, no chip', async () => {
@@ -1062,6 +1102,18 @@ describe('join handlers', () => {
 
       expect(html)
         .toContain(`action="/join/session-1/home/register?token=${TOKEN}"`);
+    });
+
+    test('the name list goes straight to the name field: its label carries the "or"', () => {
+      const html = (JoinPage(joinPageProps()) as {
+        toString(): string
+      })
+        .toString();
+
+      expect(html)
+        .toMatch(/<\/fieldset><div class="field label border"><input type="text" id="newPlayerName"/);
+      expect(html)
+        .toContain('<label for="newPlayerName">Or enter your name</label>');
     });
   });
 

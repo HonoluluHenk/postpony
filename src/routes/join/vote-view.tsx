@@ -3,7 +3,7 @@ import type { Player, Postponement } from '../../lib/models';
 import { PostponementRules, type VoteTally } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { ConfirmedInfoPage } from './confirmed-info';
-import { joinTitle, type Team } from './join-utils';
+import type { Team } from './join-utils';
 import { VotePage, VoteRegion, type VotePageDate, type VotePageProps } from './vote';
 
 export interface VoteViewOptions {
@@ -78,7 +78,7 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
 
   const pageProps: VotePageProps = {
     ...app.view,
-    title: joinTitle(session),
+    session,
     sessionId: session.id,
     team,
     token,

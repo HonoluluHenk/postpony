@@ -5,11 +5,11 @@ import type { TranslateFn } from '../../locales';
 import type { Venue, VoteTallyItem } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber } from '../../lib/venues';
-import { pageLayout } from '../layouts/main';
 import { groupByWeek, RailGroupHeading } from '../partials/sort-control';
 import { SwitchParticipantLink } from '../partials/switch-participant';
 import { VenueChip } from '../partials/venues';
 import { VoteTally } from '../partials/vote-tally';
+import { joinLayout, type JoinHeadSession } from './join';
 import type { Team } from './join-utils';
 
 export interface VotePageDate extends VoteTallyItem {
@@ -24,8 +24,8 @@ export interface VotePageDate extends VoteTallyItem {
 }
 
 export interface VotePageProps extends ViewContext {
-  /** The match (`joinTitle`): header h1 and tab title. */
-  title: string;
+  /** The join head (`joinLayout`): the match-up h1, original date and status; the tab title. */
+  session: JoinHeadSession;
   sessionId: string;
   team: Team;
   token: string;
@@ -270,5 +270,5 @@ export function VotePage(props: VotePageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, props.title, props.globalError);
+  return joinLayout(props, content);
 }

@@ -86,19 +86,15 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
         hx-boost="false"
       >
         {props.players.length > 0 ? (
-          <>
-            <fieldset class="field border radio-group">
-              <legend>{props.t('join_select_player')}</legend>
-              {props.players.map((player) => (
-                <label class="radio" key={player.id}>
-                  <input type="radio" name="playerId" value={player.id} />
-                  <span>{player.name}</span>
-                </label>
-              ))}
-            </fieldset>
-
-            <p>{props.t('join_or_new')}</p>
-          </>
+          <fieldset class="field border radio-group">
+            <legend>{props.t('join_select_player')}</legend>
+            {props.players.map((player) => (
+              <label class="radio" key={player.id}>
+                <input type="radio" name="playerId" value={player.id} />
+                <span>{player.name}</span>
+              </label>
+            ))}
+          </fieldset>
         ) : null}
 
         <div class={`field label border${props.error ? ' invalid' : ''}`}>

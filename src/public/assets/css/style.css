@@ -481,6 +481,18 @@
     height: auto;
   }
 
+  /* BeerCSS draws the radio as an icon ligature in span::before, and generated
+     content counts toward the label's accessible name ("radio_button_unchecked
+     Alice"). The empty alt text after "/" keeps the icon and drops it from the
+     name. Only .radio is used; checkbox/switch would need the same. */
+  .radio > span::before {
+    content: "radio_button_unchecked" / "";
+  }
+
+  .radio > input:checked + span::before {
+    content: "radio_button_checked" / "";
+  }
+
   /* ------------------------------------------------------------------
      BeerCSS floating-label fields: hide the placeholder when empty and
      unfocused so it doesn't overlap the label. Shows while typing/focused.

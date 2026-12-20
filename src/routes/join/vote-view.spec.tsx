@@ -143,9 +143,9 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    // the shared page <h1> names the match…
+    // the join head's <h1> names the match…
     expect(body)
-      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
+      .toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
     // …and the in-article heading is a distinct informant, not a duplicate.
     expect(body)
       .toContain('<h2>Your availability</h2>');
@@ -170,7 +170,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body)
-      .toContain('<h1 id="site-title" class="site-header__title">Home Team vs Guest Team</h1>');
+      .toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
     expect(body)
       .toContain('<h2>Deine Verfügbarkeit</h2>');
   });
@@ -1010,8 +1010,8 @@ describe('renderVoteStep hides clash info', () => {
     expect(body)
       .not
       .toContain('Away: 9:30 PM vs Burgdorf');
-    // The header h1 names the match ("Home Team vs Guest Team"); no clash line in the content.
-    expect(body.slice(body.indexOf('<main')))
+    // The head's h1 names the match ("Home Team vs Guest Team"); no clash line in the vote region.
+    expect(body.slice(body.indexOf('<div id="vote-region"')))
       .not
       .toContain('vs ');
   });

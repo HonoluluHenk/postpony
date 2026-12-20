@@ -31,10 +31,37 @@ test.describe('Join and Voting', () => {
 
     // Error should be visible, focusable, and have alert role
     const error = page.getByRole('alert')
-      .filter({hasText: 'Please select your name'});
+      .filter({hasText: 'Select your name or enter a new one.'});
     await expect(error)
       .toBeVisible();
 
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  test('error state: the radios read the player names only, the error names the fix', async ({page}) => {
+    const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
+    const joinPage = await new JoinPage(page)
+      .goto(session.homeHref);
+    await joinPage.join('Alice');
+    // Back to the register step with Alice listed, then continue without a choice.
+    await joinPage.switchPlayerLink.click();
+    await joinPage.continueButton.click();
+
+    const names = page.getByRole('group', {name: 'Select your name'});
+    // A screen reader announces the name alone, not the icon's ligature text.
+    await expect(names.getByRole('radio', {name: 'Alice', exact: true}))
+      .toHaveCount(1);
+    await expect(names.getByRole('radio', {name: 'radio_button'}))
+      .toHaveCount(0);
+    await expect(page.getByRole('alert')
+      .getByText('Select your name or enter a new one.', {exact: true}))
+      .toBeVisible();
+    // The field's label says it all; no extra "Not in the list?" line.
+    await expect(page.getByText('Not in the list?'))
+      .toHaveCount(0);
+    await expect(joinPage.playerNameInput)
+      .toBeVisible();
     await expect(page)
       .toBeAccessible();
   });
@@ -528,11 +555,18 @@ test.describe('Join and Voting', () => {
     await expect(page)
       .toHaveScreenshot('join.png', {fullPage: true});
 
+    // The vote step keeps the same head: the match, the original date and the status.
     await joinPage.join('Dora');
     await expect(joinPage.heading)
       .toHaveText(MATCHUP);
+    await expect(page.getByRole('heading', {level: 1}))
+      .toHaveCount(1);
     await expect(page)
       .toHaveTitle(MATCHUP);
+    await expect(page.getByText(ORIGINAL_DATE))
+      .toBeVisible();
+    await expect(page.getByText('Status: Voting', {exact: true}))
+      .toBeVisible();
     await expect(page)
       .toBeAccessible();
   });
