@@ -80,6 +80,8 @@ export type EditPartialsData = TeamVotesView & {
   venues: Venue[];
   /** Storage key the generator's "slate memory" uses; absent when the organizer team has no click-tt identity. */
   generatorMemoryKey?: string;
+  /** No date can be added any more: the add forms give way to a note (Draft and Voting). */
+  planningWindowEnded: boolean;
 };
 
 /** The edit view interface: the data builder's output plus the view/extra fields the page and its partials take. */
@@ -548,6 +550,15 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
 
 /* ------------------------------------------------------------------ */
 
+/**
+ * Stands in for the add forms once the Planning Window has ended: plain text
+ * when it is the Draft page's only content, in Voting styled like the other
+ * unavailable reason above the list.
+ */
+export function PlanningWindowEndedNote(props: { t: TranslateFn; class?: string }): JSX.Element {
+  return <p class={props.class}>{props.t('planning_window_ended')}</p>;
+}
+
 /** The venue `<option>`s both add forms offer: the scraped venues, or 1..FALLBACK_VENUE_COUNT without them. */
 export function venueOptionElements(venues: readonly Venue[]): JSX.Element[] {
   return venues.length > 0
@@ -704,21 +715,25 @@ function VotingDates(props: EditGridProps): JSX.Element {
     <div id="proposed-dates-management" class="dates-list">
       <div class="rail-head">
         <h2>{props.t('proposed_dates_management')}</h2>
-        <button type="button" class="button border add-dates-toggle" aria-expanded={String(addDatesOpen)}
-                aria-controls="add-dates-panel">
-          <i aria-hidden="true">expand_more</i>
-          {props.t('add_dates')}
-        </button>
+        {props.planningWindowEnded ? null : (
+          <button type="button" class="button border add-dates-toggle" aria-expanded={String(addDatesOpen)}
+                  aria-controls="add-dates-panel">
+            <i aria-hidden="true">expand_more</i>
+            {props.t('add_dates')}
+          </button>
+        )}
       </div>
-      <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
-        <h3>{props.t('proposed_dates_generate_section')}</h3>
-        <EditGenerateForm {...props}/>
-        <h3>{props.t('add_one_date')}</h3>
-        <EditAddDateForm {...props}/>
-        {props.success ? (
-          <p class="mt-2">{props.t('proposed_date_added')}</p>
-        ) : null}
-      </div>
+      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} class="confirm-unavailable"/> : (
+        <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
+          <h3>{props.t('proposed_dates_generate_section')}</h3>
+          <EditGenerateForm {...props}/>
+          <h3>{props.t('add_one_date')}</h3>
+          <EditAddDateForm {...props}/>
+          {props.success ? (
+            <p class="mt-2">{props.t('proposed_date_added')}</p>
+          ) : null}
+        </div>
+      )}
       <div class="row wrap mt-2">
         {props.proposedDates.some((pd) => pd.votable) ? <ExportCalendarLink {...props}/> : null}
         {props.clashCheckable && props.proposedDates.length > 0 ? (

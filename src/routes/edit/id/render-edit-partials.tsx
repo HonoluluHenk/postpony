@@ -3,7 +3,7 @@ import { generatorMemoryKey } from '../../../lib/generator-memory';
 import type { Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates, type VoteTally } from '../../../lib/postponement';
 import { Temporal } from '@js-temporal/polyfill';
-import { MAX_FORWARD_WEEKS_FROM_ORIGINAL } from '../../../lib/proposed-dates-generator';
+import { planningWindowEnd, planningWindowEnded } from '../../../lib/proposed-dates-generator';
 import {
   formatIsoToDateOnlyLocaleTokens,
   formatIsoToLocaleTokens,
@@ -22,11 +22,10 @@ import { buildTeamVotesView } from './team-votes-view';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 
 /**
- * Locale-token defaults for the generator's From/To fields: From is today; To
- * is the original match + 4 weeks, or today + 4 weeks without an anchor. When
- * the anchored To is not after From (match more than 4 weeks ago), To becomes
- * From + 4 weeks, so the default range is never inverted. Shared by the edit
- * page GET and every partial re-render of the generator.
+ * Locale-token defaults for the generator's From/To fields: From is today, To
+ * the Planning Window's last day. Shared by the edit page GET and every partial
+ * re-render of the generator. Once the window has ended To is not after From,
+ * but then the generator is not rendered.
  */
 function defaultGeneratorDateRange(
   locale: AppLocale,
@@ -37,12 +36,9 @@ function defaultGeneratorDateRange(
 }
 {
   const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
-  const span = {weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL};
-  const anchoredTo = Temporal.PlainDate.from(originalMatchDateTime ?? todayDate).add(span);
-  const toDateRaw = Temporal.PlainDate.compare(anchoredTo, todayDate) > 0 ? anchoredTo : todayDate.add(span);
   return {
     fromDate: formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale),
-    toDate: formatIsoToDateOnlyLocaleTokens(toDateRaw.toString(), locale),
+    toDate: formatIsoToDateOnlyLocaleTokens(planningWindowEnd(originalMatchDateTime, todayDate).toString(), locale),
   };
 }
 
@@ -117,6 +113,10 @@ export function buildEditPartialsData(
     clashDataStale: session.clashDataStale === true,
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
+    planningWindowEnded: planningWindowEnded(
+      session.originalMatchDateTime,
+      Temporal.PlainDate.from(nowPlainDateTimeIso()),
+    ),
     ...buildTeamVotesView(session, locale),
   };
 }
@@ -154,6 +154,7 @@ export function renderEditGridPartial(
         <OrganizerWorkflowInstructions
           t={props.t}
           status={props.session.status}
+          planningWindowEnded={props.planningWindowEnded}
           isOob={true}
         />
       ) : null}

@@ -23,28 +23,19 @@ test.describe('Clash checks', () => {
                                                                                                     page,
 
                                                                                                   }) => {
-    // 1. Scrape the Thun vs Ostermundigen match (fixture mode) — organizer
-    // claims the guest side (Ostermundigen), Thun keeps the home side.
-    const scrapePage = await new ScrapePage(page)
-      .goto();
-    await scrapePage.pickLeague('MTTV 2026/27');
-    await scrapePage.pickGroup('O40 1. Liga');
-    await scrapePage.pickTeam('Ostermundigen');
-    await Promise.all([
-      page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('29.08.2026')
-        .click(),
-    ]);
+    // 1. Scrape the Ostermundigen vs Thun return match (fixture mode; its
+    // Planning Window is still open): Thun is the away side.
+    const {editPage} = await EditPage.createSession(page);
 
-    // 2. Propose a date that clashes with a Thun home game: Burgdorf vs Thun
-    // plays on 04.12.2026 at 19:30, inside the proposed 18:00 ± 2h window.
-    // The check scrapes both teams' schedules (team.html / team-thun.html).
-    const editPage = new EditPage(page);
+    // 2. Propose a date that clashes with a game of the away team (Thun):
+    // Burgdorf vs Thun plays on 04.12.2026 at 19:30, inside the proposed
+    // 18:00 ± 2h window. The check scrapes both teams' schedules
+    // (team.html / team-thun.html).
     await editPage.addProposedDate('2026-12-04T18:00');
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
     // Auto-deselected: the clashing date stays in the list with its clash chip,
     // hidden.
@@ -69,7 +60,7 @@ test.describe('Clash checks', () => {
     await expect(editPage.showButton(1))
       .toBeVisible();
     // The clashing date still shows its line after the re-check.
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf', {exact: true}))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf', {exact: true}))
       .toBeVisible();
 
     // 4. The manual refresh action exists and keeps the same snapshot.
@@ -87,7 +78,7 @@ test.describe('Clash checks', () => {
     const joinPage = await new JoinPage(page)
       .goto(awayHref);
     await joinPage.join('Clash Watcher');
-    await expect(joinPage.voteForm.getByText('Team schedule clash (home): 7:30 PM vs Burgdorf'))
+    await expect(joinPage.voteForm.getByText('Team schedule clash (away): 7:30 PM vs Burgdorf'))
       .toHaveCount(0);
     await expect(joinPage.voteForm.getByText(/Team schedule/))
       .toHaveCount(0);

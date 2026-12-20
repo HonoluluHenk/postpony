@@ -116,7 +116,7 @@ The edit-page interaction for proposing a weekly slate of candidate times in one
 
 ## Planning Window
 
-The range within which the Proposed Dates Generator can place dates: the Match's `originalMatchDateTime` plus a fixed forward horizon (4 weeks, `MAX_FORWARD_WEEKS_FROM_ORIGINAL`). _Avoid_: suggestion horizon
+The range within which the Proposed Dates Generator can place dates, a league rule: up to 4 weeks after the Match's `originalMatchDateTime` (`planningWindowEnd`; without an original match, 4 weeks from today). The window has **ended** once its last day is today or earlier: no generator range passes any more, so the Organizer page shows a note instead of the generator and the single-date form, and the server refuses both. _Avoid_: suggestion horizon
 
 ## iCal Export
 

@@ -3070,13 +3070,140 @@ describe('edit handlers', () => {
     });
   });
 
-  describe('addFormDefaults generator range', () => {
-    // Reported case: today 2026-12-20, original match 2026-08-29 → To was
-    // 09/26/2026, before From. To is never before From; when the anchored To
-    // is not after From it becomes From + the default span (4 weeks).
+  describe('Planning Window ended', () => {
+    // Today is pinned to 2026-08-25 (FIXED_TODAY_ISO). The window's last day is
+    // the original match + 4 weeks; from that day on no generator range passes.
+    const ENDED = '2026-07-28T19:00';
+    const LAST_VALID_DAY = '2026-07-29T19:00';
+    const NOTE = 'The 4-week window after the original match has ended, so you can&#39;t add more dates.';
+    const GENERATE = 'id="generate-submit"';
+    const ADD_ONE = 'id="add-proposed-date-submit"';
+    const aDate = (): ReturnType<typeof aProposedDate> => aProposedDate({
+      id: 'pd-1',
+      dateTimeRange: {start: '2026-08-20T20:00', end: '2026-08-20T20:00'},
+    });
+
+    function expectAddFormsHidden(html: string): void {
+      expect(html)
+        .toContain(NOTE);
+      expect(html)
+        .not
+        .toContain(GENERATE);
+      expect(html)
+        .not
+        .toContain(ADD_ONE);
+      expect(html)
+        .not
+        .toContain('add-dates-toggle');
+    }
+
     test.each([
-      ['original match long past (anchor + 4w before today)', '2026-08-29T19:00', '01/17/2027'],
-      ['anchor + 4w is exactly today', '2026-11-22T19:00', '01/17/2027'],
+      ['Draft', []],
+      ['Voting', [aDate()]],
+    ])('the %s page shows the note instead of the add forms', async (_status, proposedDates) => {
+      const session = seedSession({originalMatchDateTime: ENDED, proposedDates});
+      const app = editApp({params: {id: session.id}});
+      await app.store.save(session, 0);
+
+      expectAddFormsHidden(await (await handleEditGet(app)).text());
+    });
+
+    test.each([
+      ['Draft', [], true],
+      ['Voting', [aDate()], false],
+    ])('the %s page hides "How it works": %s', async (_status, proposedDates, hidden) => {
+      const session = seedSession({originalMatchDateTime: ENDED, proposedDates});
+      const app = editApp({params: {id: session.id}});
+      await app.store.save(session, 0);
+
+      const html = await (await handleEditGet(app)).text();
+
+      expect(/<details id="organizer-workflow"[^>]* hidden/.test(html))
+        .toBe(hidden);
+    });
+
+    test('a partial re-render shows the note instead of the add forms', async () => {
+      const session = seedSession({originalMatchDateTime: ENDED, proposedDates: [aDate()]});
+      const app = editApp({
+        params: {id: session.id},
+        headers: {'HX-Request': 'true'},
+        queries: {proposedDateId: 'pd-1', votable: 'false'},
+      });
+      await app.store.save(session, 0);
+
+      expectAddFormsHidden(await (await handleProposedDateVisibilityPost(app)).text());
+    });
+
+    test('a late Generate is still refused and answers with the note', async () => {
+      const session = seedSession({originalMatchDateTime: ENDED});
+      const app = editApp({
+        params: {id: session.id},
+        headers: {'HX-Request': 'true'},
+        body: {generate: 'tuple', 'time[]': ['8:00 pm'], fromDate: FROM_TOKEN, toDate: '09/01/2026'},
+      });
+      await app.store.save(session, 0);
+
+      expectAddFormsHidden(await (await handleEditProposedDatesPost(app)).text());
+      expect((await app.store.get(session.id))?.session.proposedDates)
+        .toHaveLength(0);
+    });
+
+    test('a late single date is refused', async () => {
+      const session = seedSession({originalMatchDateTime: ENDED});
+      const app = editApp({
+        params: {id: session.id},
+        headers: {'HX-Request': 'true'},
+        body: {proposedDateTime: '09/01/2026 08:00 pm'},
+      });
+      await app.store.save(session, 0);
+
+      await expect(handleEditProposedDatesPost(app))
+        .rejects
+        .toMatchObject({status: 409, message: "The 4-week window after the original match has ended, so you can't add more dates."});
+      expect((await app.store.get(session.id))?.session.proposedDates)
+        .toHaveLength(0);
+    });
+
+    test.each([
+      ['Draft', []],
+      ['Voting', [aDate()]],
+    ])('on the last valid day the %s page keeps the add forms', async (_status, proposedDates) => {
+      const session = seedSession({originalMatchDateTime: LAST_VALID_DAY, proposedDates});
+      const app = editApp({params: {id: session.id}});
+      await app.store.save(session, 0);
+
+      const html = await (await handleEditGet(app)).text();
+
+      expect(html)
+        .toContain(GENERATE);
+      expect(html)
+        .toContain(ADD_ONE);
+      expect(html)
+        .not
+        .toContain(NOTE);
+    });
+
+    test('the Confirmed page shows no note', async () => {
+      const confirmedDate = aProposedDate({id: 'confirmed-date', votable: true, accepted: true});
+      const session = seedSession({
+        originalMatchDateTime: ENDED,
+        status: 'Confirmed',
+        confirmedProposedDateId: confirmedDate.id,
+        proposedDates: [confirmedDate],
+      });
+      const app = editApp({params: {id: session.id}});
+      await app.store.save(session, 0);
+
+      expect(await (await handleEditGet(app)).text())
+        .not
+        .toContain(NOTE);
+    });
+  });
+
+  describe('addFormDefaults generator range', () => {
+    // From is today, To the Planning Window's last day. Once the window has
+    // ended the generator is not rendered, so its defaults do not matter.
+    test.each([
       ['original match today', '2026-12-20T19:00', '01/17/2027'],
       ['original match in the future', '2027-01-10T19:00', '02/07/2027'],
       ['no original match', undefined, '01/17/2027'],

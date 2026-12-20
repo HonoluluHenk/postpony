@@ -28,7 +28,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed. The one exception: Confirm is filled on each confirmable row; a disabled Confirm is outlined, never a filled block.
 - **Secondary actions use the bordered button.** Actions on a row are text buttons.
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
-- **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row.
+- **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row. An action that can never come back for this postponement (adding dates once the Planning Window has ended) is removed and replaced by its reason.
 - **Destructive actions ask first** and say what is lost.
 - **What a status locks, the server refuses too.** Hiding a control is not enough: a stale tab or a hand-made request gets an error, with the way out ("Reopen the postponement to …") where the user has one.
 - **Focus stays on or near the control used** after the page updates: give every control an HTMX swap re-renders an `id`, and name a fallback heading when the control is gone.

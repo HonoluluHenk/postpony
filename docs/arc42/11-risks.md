@@ -44,6 +44,8 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | `.spec.` files under asset root       | blocked by a path filter instead of moved out                        | accepted                |
 | libSQL node client kept out of bundle | lazy non-literal import (`session-store.ts`)                         | accepted                |
 | Pre-redesign look on other pages      | Weight 600 left on Opponent Captain and Participant pages; out of the Organizer redesign's scope (header titles are left-aligned on every page since the review fixes) | second redesign phase |
+| Single date not capped by the Planning Window | While the window is open, the single-date form accepts a date after its last day (only Generate's To is capped); once the window has ended, both are refused | open, ticket 23 |
+| e2e fixture season ends | The default e2e match (14.01.2027) leaves its Planning Window on 11.02.2027; from then on the add forms are hidden and the e2e suite fails. Refresh the fixtures (`app-update-test-fixtures` skill) before then | open, ticket 23 |
 
 ## 11.3 Known ceilings (ponytail markers)
 

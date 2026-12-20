@@ -18,6 +18,8 @@ export interface WorkflowInstructionsProps {
   confirmedNote?: string;
   /** Out-of-band re-render for status-changing swaps (confirm/reopen). */
   isOob?: boolean;
+  /** Rendered but hidden, so an OOB swap can still replace it. */
+  hidden?: boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
       data-persist-details={props.storageKey}
       hx-swap-oob={props.isOob ? 'true' : undefined}
       open={props.open}
+      hidden={props.hidden}
     >
       <summary>{props.heading}</summary>
       {props.confirmedNote
@@ -60,6 +63,8 @@ export function OrganizerWorkflowInstructions(props: {
   t: TranslateFn;
   status: PostponementStatus;
   isOob?: boolean;
+  /** Draft after the Planning Window has ended: none of the steps can be done. */
+  planningWindowEnded?: boolean;
 }): JSX.Element {
   return (
     <WorkflowInstructions
@@ -77,6 +82,7 @@ export function OrganizerWorkflowInstructions(props: {
       ]}
       open={props.status === 'Draft'}
       isOob={props.isOob}
+      hidden={props.status === 'Draft' && props.planningWindowEnded === true}
     />
   );
 }

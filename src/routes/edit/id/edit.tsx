@@ -13,6 +13,7 @@ import {
   datePartsLine,
   EditAddDateForm,
   EditGenerateForm,
+  PlanningWindowEndedNote,
   type EditGridProps,
   ExportCalendarLink,
   ProposedDates,
@@ -115,6 +116,14 @@ export function EditGrid(props: EditPageProps): JSX.Element {
   // Draft has no Proposed Date yet, so the page has one job: propose dates.
   // Nothing that needs a date (sharing, players, votes, list actions) is rendered.
   if (props.status === 'Draft') {
+    if (props.planningWindowEnded) {
+      return (
+        // The forms a stale tab used are gone: focus falls back to the h1.
+        <div id="edit-grid" class="edit-grid" data-focus-heading="#edit-head h1">
+          <PlanningWindowEndedNote t={props.t}/>
+        </div>
+      );
+    }
     return (
       <div id="edit-grid" class="edit-grid">
         <section class="edit-section">
@@ -203,6 +212,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
       <OrganizerWorkflowInstructions
         t={props.t}
         status={props.session.status}
+        planningWindowEnded={props.planningWindowEnded}
       />
 
       <EditGrid {...props} />

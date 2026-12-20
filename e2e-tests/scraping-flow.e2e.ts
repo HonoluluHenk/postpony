@@ -108,8 +108,7 @@ test.describe('Scraping Flow', () => {
       .toContainText('Thun');
 
     // 5. Create a postponement from the first match via the single Select
-    // button: Ostermundigen (the team picked in step 3) is the guest team
-    // against Thun, so the organizer side is derived as 'away'.
+    // button (Thun hosts Ostermundigen).
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
       scrapePage.selectButton('29.08.2026')
@@ -131,21 +130,39 @@ test.describe('Scraping Flow', () => {
     await expect(page.getByRole('link', {name: 'Find your match (click-tt.ch)'}))
       .toHaveCount(0);
 
-    // 7. The proposed-date field defaults to the original match's date/time,
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  test('should create with organizerTeam away when the organizer claims the guest side', async ({page}) => {
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Thun');
+
+    // In Thun's return match (20.01.2027) Ostermundigen hosts Thun, so
+    // selecting it maps to organizerTeam 'away'.
+    await Promise.all([
+      page.waitForURL(/\/edit\/.+/),
+      scrapePage.selectButton('20.01.2027')
+        .click(),
+    ]);
+
+    const editPage = new EditPage(page);
+    await expect(editPage.heading)
+      .toHaveText('Ostermundigen vs Thun');
+
+    // The proposed-date field defaults to the original match's date/time,
     // rendered in the locale's input tokens (en-US default in e2e).
     await expect(editPage.proposedDateTimeInput)
-      .toHaveValue('08/29/2026 04:00 pm');
+      .toHaveValue('01/20/2027 07:45 pm');
 
     // Players (and the sharing links) appear once a Proposed Date exists.
-    await editPage.addProposedDate('2026-09-15T20:00');
+    await editPage.addProposedDate('2027-01-28T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(1);
 
-    // 8. Players scraped from both teams' rosters are prefilled.
-    // The scraper navigated for Ostermundigen; in the chosen match
-    // (29.08.2026) Ostermundigen is the guest team and Thun is the home team.
-    // Ostermundigen uses team.html fixture, Thun uses team-thun.html — each
-    // has 3 players → 6 total.
+    // Players scraped from both teams' rosters are prefilled: Thun uses
+    // team-thun.html, Ostermundigen team.html, 3 players each.
     await editPage.openDisclosure(editPage.playersDisclosure);
     await expect(editPage.playerItems)
       .toHaveCount(6);
@@ -158,27 +175,23 @@ test.describe('Scraping Flow', () => {
         .toBeVisible();
     }
 
-    // 9. Claiming the guest side maps to organizerTeam 'away': the organizer's
-    // roster (Ostermundigen) is stored as the away team, Thun as the home team.
-    await expect(editPage.playerList('Ostermundigen'))
-      .toContainText('Linder, Christoph');
+    // Claiming the guest side maps to organizerTeam 'away': the organizer's
+    // roster (Thun) is stored as the away team, Ostermundigen as the home team.
     await expect(editPage.playerList('Thun'))
       .toContainText('Nemeth, Philippe-Janos');
+    await expect(editPage.playerList('Ostermundigen'))
+      .toContainText('Linder, Christoph');
 
     const ownTeamParticipantLink = page.getByRole('link', {
-      name: 'My team invitation link (Ostermundigen)',
+      name: 'My team invitation link (Thun)',
       exact: true,
     });
     const opponentCaptainLink = page.getByRole('link', {
-      name: 'Opponent captain link (Thun)',
+      name: 'Opponent captain link (Ostermundigen)',
       exact: true,
     });
     await expect(ownTeamParticipantLink)
-      .toBeVisible();
-    await expect(ownTeamParticipantLink)
       .toHaveAttribute('href', /\/join\/[^/]+\/away\?token=.+/);
-    await expect(opponentCaptainLink)
-      .toBeVisible();
     await expect(opponentCaptainLink)
       .toHaveAttribute('href', /\/opponent\/[^?]+\?opponentCaptainPassword=.+/);
     await expect(page.getByRole('link', {name: /^(My team invitation link|Opponent captain link)/}))

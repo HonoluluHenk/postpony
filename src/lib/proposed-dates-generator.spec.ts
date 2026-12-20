@@ -1,5 +1,6 @@
+import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
-import { generateProposedDates, type ProposedDateTuple } from './proposed-dates-generator';
+import { generateProposedDates, planningWindowEnded, type ProposedDateTuple } from './proposed-dates-generator';
 
 /**
  * Pure-module spec: assert every branch of the planning-window walker covered
@@ -367,4 +368,21 @@ describe('generateProposedDates', () => {
     });
   });
 
+});
+
+describe('planningWindowEnded', () => {
+  // Today is pinned to Sun 2026-12-20. The server accepts a generator To up to
+  // original match + 4 weeks, and To must be after From (From >= today).
+  const today = Temporal.PlainDate.from('2026-12-20');
+
+  test.each([
+    ['open: original match in the future', '2027-01-10T19:00', false],
+    ['open: last valid day (window ends tomorrow)', '2026-11-23T19:00', false],
+    ['ended: window ends today', '2026-11-22T19:00', true],
+    ['ended: original match long past', '2026-08-29T19:00', true],
+    ['open: no original match', undefined, false],
+  ])('%s', (_case, originalMatchDateTime, ended) => {
+    expect(planningWindowEnded(originalMatchDateTime, today))
+      .toBe(ended);
+  });
 });

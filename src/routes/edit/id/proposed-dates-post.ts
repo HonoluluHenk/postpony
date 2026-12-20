@@ -8,7 +8,8 @@ import type { Postponement, Venue, VenueOccupancyLimit } from '../../../lib/mode
 import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
 import {
   generateProposedDates,
-  MAX_FORWARD_WEEKS_FROM_ORIGINAL,
+  planningWindowEnd,
+  planningWindowEnded,
   MAX_TUPLES,
   type ProposedDateTuple,
 } from '../../../lib/proposed-dates-generator';
@@ -338,10 +339,7 @@ function handleTupleSubmit(
       }
 
       // Validate to <= cap
-      const capDate = session.originalMatchDateTime !== undefined
-                      ? Temporal.PlainDate.from(session.originalMatchDateTime)
-                        .add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL})
-                      : todayDate.add({weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL});
+      const capDate = planningWindowEnd(session.originalMatchDateTime, todayDate);
 
       if (Temporal.PlainDate.compare(toDatePlain, capDate) > 0) {
         const toErrorKey = session.originalMatchDateTime !== undefined
@@ -425,6 +423,12 @@ function handleSingleSubmit(
     redirectTo: `/edit/${id}`,
     apply: async (rules, session) => {
       requireDateCreationOpen(app, session);
+      // The form is hidden once the window has ended; a stale tab or a
+      // hand-made request is refused too. Generate's To cap already refuses.
+      // ponytail: inside the window a single date is not capped (arc42 §11.2).
+      if (planningWindowEnded(session.originalMatchDateTime, Temporal.PlainDate.from(nowPlainDateTimeIso()))) {
+        app.failure(app.t('planning_window_ended'), 409);
+      }
       const rawDateTime = typeof values['proposedDateTime'] === 'string' ? values['proposedDateTime'] : '';
       const rawVenueNumber = typeof values['venueNumber'] === 'string' ? values['venueNumber'] : undefined;
       const validation = v.safeParse(buildSingleDateSchema(app, session.venues), {
