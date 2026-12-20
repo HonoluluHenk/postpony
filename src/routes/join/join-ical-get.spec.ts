@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { aPlayer, aProposedDate, aSession } from '../../lib/__test-utils__/builders';
+import { aConfirmedSession, aPlayer, aProposedDate, aSession } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
+import { unfoldedIcal } from '../../lib/__test-utils__/unfolded-ical';
 import { hashPassword } from '../../lib/crypto-utils';
 import { handleJoinIcalGet } from './join-ical-get';
 
@@ -118,7 +119,7 @@ describe('handleJoinIcalGet', () => {
     await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
-    const body = (await response.text()).replace(/\r\n /g, '');
+    const body = await unfoldedIcal(response);
 
     expect(response.status)
       .toBe(200);
@@ -141,7 +142,7 @@ describe('handleJoinIcalGet', () => {
     await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
-    const body = (await response.text()).replace(/\r\n /g, '');
+    const body = await unfoldedIcal(response);
 
     expect(response.status)
       .toBe(200);
@@ -160,7 +161,7 @@ describe('handleJoinIcalGet', () => {
     const app = createApp({params: {id: session.id, team: 'away'}, queries: {token: TOKEN}});
     await app.store.save(session, 0);
 
-    const body = (await (await handleJoinIcalGet(app)).text()).replace(/\r\n /g, '');
+    const body = await unfoldedIcal(await handleJoinIcalGet(app));
 
     expect(body)
       .toContain(`DESCRIPTION:Original match: \\nhttps://game-scheduler.localhost:3000/join/${session.id}/away/vote?token=${TOKEN}\\n`);
@@ -170,10 +171,11 @@ describe('handleJoinIcalGet', () => {
   });
 
   test('holds only the confirmed date, without vote links, once Confirmed', async () => {
-    const session = await seedSession({
-      status: 'Confirmed',
+    const session = aConfirmedSession({
+      awayPlayerPassword: TOKEN,
+      awayPlayerPasswordHash: await hashPassword(TOKEN),
       confirmedProposedDateId: 'date-b',
-      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
+      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b', accepted: true})],
       players: [aPlayer({id: 'player-1', teamId: 'away'})],
     });
     const app = createApp({
@@ -182,7 +184,7 @@ describe('handleJoinIcalGet', () => {
     });
     await app.store.save(session, 0);
 
-    const body = (await (await handleJoinIcalGet(app)).text()).replace(/\r\n /g, '');
+    const body = await unfoldedIcal(await handleJoinIcalGet(app));
 
     expect(body.match(/BEGIN:VEVENT/g))
       .toHaveLength(1);
@@ -196,8 +198,8 @@ describe('handleJoinIcalGet', () => {
     expect(body)
       .not
       .toContain('/edit/');
-    // The team's join page, with the team's own Player Password from the session.
-    const joinUrl = `https://game-scheduler.localhost:3000/join/${session.id}/away?token=away-player-pw`;
+    // The team's join page, with the team's own Player Password.
+    const joinUrl = `https://game-scheduler.localhost:3000/join/${session.id}/away?token=${TOKEN}`;
     expect(body)
       .toContain(`URL:${joinUrl}\r\n`);
     expect(body)
@@ -216,7 +218,7 @@ describe('handleJoinIcalGet', () => {
     await app.store.save(session, 0);
 
     const response = await handleJoinIcalGet(app);
-    const body = (await response.text()).replace(/\r\n /g, '');
+    const body = await unfoldedIcal(response);
 
     expect(response.status)
       .toBe(200);

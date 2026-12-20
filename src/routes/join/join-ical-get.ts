@@ -1,5 +1,5 @@
 import type { App } from '../../app';
-import { buildIcal, confirmedDateOnly, type IcalBuildOptions, icalFilename, icalResponseHeaders } from '../../lib/ical';
+import { buildIcal, type IcalBuildOptions, icalFilename, icalResponseHeaders } from '../../lib/ical';
 import type { Team } from '../../lib/models';
 import { PostponementRules } from '../../lib/postponement';
 import { requireSessionAndToken, requireTeam } from './join-utils';
@@ -28,9 +28,9 @@ export const handleJoinIcalGet = async (app: App): Promise<Response> => {
   const knownPlayer = session.players.some((p) => p.id === playerId && p.teamId === team);
 
   const links = session.status === 'Confirmed'
-                ? resultLinks(app, team)
-                : pollLinks(app, team, token, knownPlayer ? playerId : undefined);
-  const body = buildIcal(confirmedDateOnly(session), {
+                ? resultLinkOptions(app, team)
+                : pollLinkOptions(app, team, token, knownPlayer ? playerId : undefined);
+  const body = buildIcal(session, {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
@@ -41,14 +41,14 @@ export const handleJoinIcalGet = async (app: App): Promise<Response> => {
 
 type IcalLinkOptions = Pick<IcalBuildOptions, 'link' | 'linkLabels'>;
 
-function resultLinks(app: App, team: Team): IcalLinkOptions {
+function resultLinkOptions(app: App, team: Team): IcalLinkOptions {
   return {
     link: {kind: 'joinPage', team},
     linkLabels: {open: app.t('ical_open_postponement')},
   };
 }
 
-function pollLinks(app: App, team: Team, token: string, playerId: string | undefined): IcalLinkOptions {
+function pollLinkOptions(app: App, team: Team, token: string, playerId: string | undefined): IcalLinkOptions {
   return {
     link: {
       kind: 'poll',

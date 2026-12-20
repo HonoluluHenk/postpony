@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
 import { createApp } from '../../../lib/__test-utils__/create-app';
+import { unfoldedIcal } from '../../../lib/__test-utils__/unfolded-ical';
 import { handleEditIcalGet } from './ical-get';
 
 describe('handleEditIcalGet', () => {
@@ -102,7 +103,7 @@ describe('handleEditIcalGet', () => {
     const app = createApp({params: {id: session.id}});
     await app.store.save(session, 0);
 
-    const body = (await (await handleEditIcalGet(app)).text()).replace(/\r\n /g, '');
+    const body = await unfoldedIcal(await handleEditIcalGet(app));
 
     const joinUrl = `https://game-scheduler.localhost:3000/join/${session.id}/${organizerTeam}?token=${token}`;
     expect(body)

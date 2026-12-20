@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { App } from '../../app';
 import { aConfirmedSession, aProposedDate } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
+import { unfoldedIcal } from '../../lib/__test-utils__/unfolded-ical';
 import { hashPassword } from '../../lib/crypto-utils';
 import { StateError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
@@ -30,11 +31,6 @@ async function appFor(
   const app = createApp({params: {id: session.id}, queries});
   await app.store.save(session, 0);
   return app;
-}
-
-/** The file with its folded lines joined, so a URL reads in one piece. */
-async function unfolded(response: Response): Promise<string> {
-  return (await response.text()).replace(/\r\n /g, '');
 }
 
 describe('handleOpponentIcalGet', () => {
@@ -68,7 +64,7 @@ describe('handleOpponentIcalGet', () => {
       .toBe('text/calendar; charset=utf-8');
     expect(response.headers.get('Content-Disposition'))
       .toBe('attachment; filename="Thun vs Ostermundigen.ics"');
-    const body = await unfolded(response);
+    const body = await unfoldedIcal(response);
     expect(body.match(/BEGIN:VEVENT/g))
       .toHaveLength(1);
     expect(body)
@@ -84,7 +80,7 @@ describe('handleOpponentIcalGet', () => {
   ] as const)('links to the join page of the Opponent Captain\'s team (organizer %s)', async (organizerTeam, team, token) => {
     const app = await appFor(confirmedSession({organizerTeam}));
 
-    const body = await unfolded(await handleOpponentIcalGet(app));
+    const body = await unfoldedIcal(await handleOpponentIcalGet(app));
 
     const joinUrl = `https://game-scheduler.localhost:3000/join/test-session/${team}?token=${token}`;
     expect(body)

@@ -1,6 +1,6 @@
 import type { App } from '../../app';
 import type { Player, Postponement } from '../../lib/models';
-import { PostponementRules } from '../../lib/postponement';
+import { confirmedDate, PostponementRules } from '../../lib/postponement';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { ConfirmedInfoPage } from './confirmed-info';
 import type { Team } from './join-utils';
@@ -24,7 +24,8 @@ export function renderConfirmedInfo(
   },
 ): Response {
   const {team, token} = context;
-  const hasVotableDates = new PostponementRules().votableDates(session).length > 0;
+  // The export holds the confirmed date only, so it is offered only while that date is votable (the Organizer page's condition).
+  const canExportCalendar = confirmedDate(session)?.votable === true;
   const html = app.render(
     <ConfirmedInfoPage
       {...app.view}
@@ -33,7 +34,7 @@ export function renderConfirmedInfo(
       team={team}
       token={token}
       playerId={context.playerId}
-      hasVotableDates={hasVotableDates}
+      canExportCalendar={canExportCalendar}
     />,
   );
 

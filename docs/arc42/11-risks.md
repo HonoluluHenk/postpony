@@ -42,7 +42,7 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 
 ### R8 — The Organizer's calendar export hands out the Organizer team's join link
 
-`GET /edit/:id/calendar.ics` needs no password, and its file links to the Organizer team's join page with that team's player password (§6.5). Risk: anyone who knows the Postponement id gets that team's invitation token and can join and vote as a Participant of the Organizer team. Accepted by the user in ticket 42 ("keep it open, with the join link"); the upgrade path is to require the organizer password on the route.
+`GET /edit/:id/calendar.ics` needs no password, and its file links to the Organizer team's join page with that team's player password (§6.5). Risk: anyone who knows the Postponement id gets that team's Player Password and can join and vote as a Participant of the Organizer team. Accepted by the user in ticket 42 ("keep it open, with the join link"); the upgrade path is to require the organizer password on the route.
 
 - **Evidence:** `handleEditIcalGet` in `src/routes/edit/id/ical-get.ts`.
 

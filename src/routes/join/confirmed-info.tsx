@@ -10,8 +10,8 @@ export interface ConfirmedInfoPageProps extends ViewContext {
   token: string;
   /** Current Participant id when the visitor is identified; personalizes the export link. */
   playerId?: string | undefined;
-  /** Whether the Postponement still has dates open for export (hidden otherwise). */
-  hasVotableDates: boolean;
+  /** Whether the confirmed date is still offered, so the export holds it (link hidden otherwise). */
+  canExportCalendar: boolean;
   globalError?: string;
 }
 
@@ -20,7 +20,7 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
     <>
       <p>{props.t('confirmed_view_info')}</p>
 
-      {props.hasVotableDates ? (
+      {props.canExportCalendar ? (
         // The view's one action, so the filled button.
         <a
           class="button no-margin"

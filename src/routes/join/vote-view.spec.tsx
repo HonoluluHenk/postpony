@@ -1336,6 +1336,23 @@ describe('renderConfirmedInfo', () => {
       .not
       .toContain('/join/test-session/home/calendar.ics');
   });
+
+  test('hides the export-calendar link when the confirmed date is hidden, other dates still votable', async () => {
+    const session = aSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'date-confirmed',
+      proposedDates: [aProposedDate({id: 'date-confirmed', votable: false}), aProposedDate({id: 'date-other'})],
+    });
+    const app = createApp();
+
+    const response = renderConfirmedInfo(app, session, {team: 'home', token: 'token'});
+    const body = await response.text();
+
+    // The file would hold the confirmed date only, so it would be empty.
+    expect(body)
+      .not
+      .toContain('/join/test-session/home/calendar.ics');
+  });
 });
 
 describe('renderVoteStep week grouping', () => {

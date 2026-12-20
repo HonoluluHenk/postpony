@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { aConfirmedSession, aProposedDate, aSession, withoutVenueNumber } from './__test-utils__/builders';
 import { CLASH_BUFFER_HOURS } from './clashes';
-import { buildIcal, confirmedDateOnly, type IcalLink, icalFilename, icalResponseHeaders } from './ical';
+import { buildIcal, type IcalLink, icalFilename, icalResponseHeaders } from './ical';
 import type { Postponement, Team, Venue } from './models';
 
 const BASE_URL = 'https://game-scheduler.localhost:3000';
@@ -150,22 +150,34 @@ describe('buildIcal', () => {
       .toEqual(['pd-a@postpony', 'pd-b@postpony']);
   });
 
-  test('marks the locked date STATUS:CONFIRMED and every other date TENTATIVE', () => {
-    const session = aSession({
-      status: 'Confirmed',
+  test('holds only the locked date once Confirmed, marked STATUS:CONFIRMED', () => {
+    const session = aConfirmedSession({
       confirmedProposedDateId: 'pd-confirmed',
       proposedDates: [
-        aProposedDate({id: 'pd-confirmed', dateTimeRange: {start: '2026-09-05T18:00', end: '2026-09-05T18:00'}}),
+        aProposedDate({id: 'pd-confirmed', accepted: true, dateTimeRange: {start: '2026-09-05T18:00', end: '2026-09-05T18:00'}}),
         aProposedDate({id: 'pd-other', dateTimeRange: {start: '2026-09-12T18:00', end: '2026-09-12T18:00'}}),
       ],
     });
 
     const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'joinPage', team: 'home'}});
 
+    expect(propertyLines(ical, 'UID'))
+      .toEqual(['UID:pd-confirmed@postpony']);
     expect(eventBlock(ical, 'pd-confirmed'))
       .toContain('STATUS:CONFIRMED');
-    expect(eventBlock(ical, 'pd-other'))
-      .toContain('STATUS:TENTATIVE');
+  });
+
+  test('holds no event once Confirmed when the confirmed date is gone', () => {
+    const session = aConfirmedSession({
+      confirmedProposedDateId: 'deleted',
+      proposedDates: [aProposedDate({id: 'pd-other'})],
+    });
+
+    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z'), link: {kind: 'joinPage', team: 'home'}});
+
+    expect(ical)
+      .not
+      .toContain('BEGIN:VEVENT');
   });
 
   test('treats the formerly-confirmed date as TENTATIVE again after a reopen', () => {
@@ -286,7 +298,7 @@ describe('buildIcal', () => {
 
     expect(descriptionOf(icalDe, 'proposed-date-1').split('\n'))
       .toEqual(['Original match: 29.08.2026 16:00', `${BASE_URL}/join/${session.id}/home?token=home-player-pw`]);
-    // Unfold continuation lines so the logical DESCRIPTION can be asserted whole.
+    // Unfold continuation lines so the English date can be found whole.
     const blockEn = eventBlock(icalEn.replace(/\r\n /g, ''), 'proposed-date-1');
     expect(blockEn)
       .toContain('08/29/2026 04:00 pm');
@@ -652,12 +664,7 @@ describe('buildIcal never links to the edit page', () => {
 
     const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: NOW, link});
 
-    expect(descriptionOf(ical, 'date-a'))
-      .not
-      .toContain('/edit/');
-    expect(altDescOf(ical, 'date-a'))
-      .not
-      .toContain('/edit/');
+    // The whole unfolded file: the plain-text and the HTML description included.
     expect(ical.replace(/\r\n /g, ''))
       .not
       .toContain('/edit/');
@@ -710,39 +717,6 @@ describe('buildIcal join-page link (a result handed to a team)', () => {
     expect(ical)
       .not
       .toContain('vote');
-  });
-});
-
-describe('confirmedDateOnly', () => {
-  test('keeps only the confirmed date of a Confirmed postponement', () => {
-    const session = aConfirmedSession({
-      confirmedProposedDateId: 'date-b',
-      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
-    });
-
-    expect(confirmedDateOnly(session).proposedDates)
-      .toMatchObject([{id: 'date-b'}]);
-  });
-
-  test('holds no date when the confirmed date is gone', () => {
-    const session = aConfirmedSession({
-      confirmedProposedDateId: 'deleted',
-      proposedDates: [aProposedDate({id: 'date-a'})],
-    });
-
-    expect(confirmedDateOnly(session).proposedDates)
-      .toEqual([]);
-  });
-
-  test('leaves a postponement that is not Confirmed as it is', () => {
-    const session = aSession({
-      status: 'Voting',
-      confirmedProposedDateId: 'date-b',
-      proposedDates: [aProposedDate({id: 'date-a'}), aProposedDate({id: 'date-b'})],
-    });
-
-    expect(confirmedDateOnly(session))
-      .toBe(session);
   });
 });
 

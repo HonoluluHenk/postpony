@@ -7,8 +7,9 @@ import { resolveVenue, venueLine } from './venues';
 
 /**
  * The iCal export module: a pure function turning a Postponement into an RFC
- * 5545 `text/calendar` string. One VEVENT per currently votable Proposed Date;
- * the confirmed date is marked CONFIRMED, everything else TENTATIVE. Every
+ * 5545 `text/calendar` string. One VEVENT per currently votable Proposed Date,
+ * marked TENTATIVE; once Confirmed the file holds the confirmed date alone,
+ * marked CONFIRMED. Every
  * export links to the join page of the team it was exported for, never to a
  * password-protected page. No I/O — handlers load the session, run the guard,
  * and call `buildIcal`.
@@ -70,7 +71,7 @@ export interface IcalBuildOptions {
 }
 
 export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
-  const dates = new PostponementRules().votableDates(session);
+  const dates = new PostponementRules().votableDates(confirmedDateOnly(session));
   const {now} = options;
 
   const lines = [
@@ -92,7 +93,7 @@ export function buildIcal(session: Postponement, options: IcalBuildOptions): str
  * What an export holds once Confirmed: the result only. The Postponement
  * reduced to its confirmed date; unchanged in every other status.
  */
-export function confirmedDateOnly(session: Postponement): Postponement {
+function confirmedDateOnly(session: Postponement): Postponement {
   if (session.status !== 'Confirmed') {
     return session;
   }

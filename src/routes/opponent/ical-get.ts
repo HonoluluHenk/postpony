@@ -1,5 +1,5 @@
 import type { App } from '../../app';
-import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from '../../lib/ical';
+import { buildIcal, icalFilename, icalResponseHeaders } from '../../lib/ical';
 import { confirmedDate, opponentTeam, PostponementRules } from '../../lib/postponement';
 import { requireOpponentCaptain } from './opponent-utils';
 
@@ -24,7 +24,7 @@ export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
     app.notFound(app.t('calendar_export_needs_confirmed'));
   }
 
-  const body = buildIcal(confirmedDateOnly(session), {
+  const body = buildIcal(session, {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
