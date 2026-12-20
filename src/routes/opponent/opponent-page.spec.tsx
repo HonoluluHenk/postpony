@@ -360,6 +360,46 @@ describe('OpponentPage Confirmed lock', () => {
   });
 });
 
+// User decision (ticket 19): in Confirmed the page leads with the result, like the Organizer page.
+describe('OpponentPage head', () => {
+  function headSession(overrides: Partial<Postponement>): Postponement {
+    return aSession({
+      organizerTeam: 'home',
+      homeTeam: 'Ostermundigen',
+      guestTeam: 'Thun',
+      proposedDates: [aProposedDate({id: 'pd-a', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}})],
+      ...overrides,
+    });
+  }
+
+  function h1s(html: string): string[] {
+    return [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((match) => match[1] ?? '');
+  }
+
+  it('makes the confirmed date the only h1, with the match-up beneath, when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+
+    expect(h1s(html))
+      .toEqual(['Tu September 1 8:00 PM 2026']);
+    expect(html)
+      .toContain('<h1>Tu September 1 8:00 PM 2026</h1><p class="edit-head-matchup">Ostermundigen vs Thun</p>');
+  });
+
+  it('keeps the opponent team name as the h1 while voting', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}))));
+
+    expect(h1s(html))
+      .toEqual(['Thun']);
+  });
+
+  it('falls back to the opponent team name when the confirmed date is missing', () => {
+    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'gone'}))));
+
+    expect(h1s(html))
+      .toEqual(['Thun']);
+  });
+});
+
 describe('OpponentPage roster', () => {
   function rosterSession(status: Postponement['status']): Postponement {
     return aSession({

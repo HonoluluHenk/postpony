@@ -1,12 +1,13 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
-import type { Player, Postponement } from '../../lib/models';
-import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
+import type { Player, Postponement, ProposedDate } from '../../lib/models';
+import { canChangeDatesAndPlayers, matchUpLine, opponentTeam, storedTeamName } from '../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
 import { type AppLocale, type TranslateFn, weekdayLabels } from '../../locales';
+import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
-import { pageLayout } from '../layouts/main';
+import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
 import {
   type AvailabilityBand,
@@ -140,12 +141,45 @@ function DateActions(props: {
   );
 }
 
+/** The confirmed date while Confirmed; undefined otherwise (a reopen keeps the id as history). */
+function confirmedDate(session: Postponement): ProposedDate | undefined {
+  return session.status === 'Confirmed'
+         ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId)
+         : undefined;
+}
+
+/**
+ * The header's title: the opponent team name, or an empty slot in Confirmed,
+ * where the confirmed date is the h1 in `#opponent-view`. Partials re-send it
+ * out of band, so a status change by the Organizer never leaves a stale head.
+ */
+export function opponentHeadingTitle(props: Pick<OpponentPageProps, 'session' | 'opponentTeamName'>): string | typeof HEADING_IN_CONTENT {
+  return confirmedDate(props.session) ? HEADING_IN_CONTENT : props.opponentTeamName;
+}
+
+/**
+ * Confirmed leads with the result, as on the Organizer page: the confirmed date
+ * is the h1, the match-up the line beneath. Outside `#opponent-view`, so
+ * partials re-send it out of band; otherwise an empty slot with the same id.
+ */
+export function OpponentHead(props: { session: Postponement; locale: AppLocale; isOob?: boolean }): JSX.Element {
+  const date = confirmedDate(props.session);
+  const oob = props.isOob ? 'true' : undefined;
+  return date ? (
+    <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
+      <h1>{datePartsLine(date.dateTimeRange.start, props.locale)}</h1>
+      <p class="edit-head-matchup">{matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '')}</p>
+    </header>
+  ) : <span id="opponent-head" hidden hx-swap-oob={oob}/>;
+}
+
 export function OpponentPage(props: OpponentPageProps): JSX.Element {
   const title = props.title ?? props.t('opponent_title');
   const confirmed = props.session.status === 'Confirmed';
 
   const content = (
     <>
+      <OpponentHead session={props.session} locale={props.locale}/>
       <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial}/>
       <WorkflowInstructions
         id="opponent-workflow"
@@ -167,7 +201,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, title, props.globalError, props.opponentTeamName);
+  return pageLayout(props, content, title, props.globalError, opponentHeadingTitle(props));
 }
 
 /**

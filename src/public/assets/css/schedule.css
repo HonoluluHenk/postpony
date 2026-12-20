@@ -62,6 +62,11 @@
     margin-block-start: 0;
   }
 
+  /* The opponent page has no grid gap: the head keeps its own distance to the first card. */
+  .opponent-head {
+    margin-block-end: var(--space-4);
+  }
+
   .edit-head-meta {
     display: flex;
     flex-wrap: wrap;
