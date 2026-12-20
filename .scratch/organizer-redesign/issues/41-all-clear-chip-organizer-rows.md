@@ -8,7 +8,7 @@ Domain terms: Clash, Venue Occupancy, Proposed Date (`GLOSSARY.md`); avoid "conf
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Organizer date row, checked and no Clash on either team: one neutral chip with the Opponent page's text (`clash_check_clean`) and markup, through one shared component. In Voting and in the Confirmed history ("Other proposed dates").
 - [x] A Clash on either team: the red clash chips as today, and no all-clear chip.
@@ -18,4 +18,9 @@ Domain terms: Clash, Venue Occupancy, Proposed Date (`GLOSSARY.md`); avoid "conf
 - [x] `docs/ux-guidelines.md`: the rule "Show exceptions, not the normal state" is rewritten so that a checked and clear team schedule shows one neutral chip, with the reason. ADR-0030 gets a dated note that this part of the UI direction was reversed, and why.
 - [x] Component specs for the three states (clear, Clash, not checked) on the Organizer row. e2e: `organizer-date-row.e2e.ts` expects the chip on the clear date, by its text. axe passes.
 - [x] The German chip fits in the row at 390 px, next to a "not checked" occupancy chip.
-- [ ] Only the affected baselines are regenerated and looked at (Organizer Voting and Confirmed). The ux-reviewer has checked the Organizer page (Voting and Confirmed, 1280 and 390 px, en and de).
+- [x] Only the affected baselines are regenerated and looked at (Organizer Voting and Confirmed). The ux-reviewer has checked the Organizer page (Voting and Confirmed, 1280 and 390 px, en and de).
+
+## Comments
+
+- 2026-12-20, implemented: `ClashCheckCleanChip` (shared with the Opponent page) on the Organizer rows. Regenerated baselines: `organizer-voting-desktop`/`-phone` and `postponement-editing` `edit-with-votes` (it shows Organizer Voting rows too); the Confirmed baselines did not change (history disclosure closed). ux-reviewer: no must-fix or should-fix at 390/1280 px, en/de, Voting and Confirmed.
+- **Open, for the user:** the chip text "No other games" / "Keine anderen Spiele" is the only team schedule chip without the "Team schedule" prefix; next to "Belegung am Austragungsort: nicht geprüft" it can read as "the hall is free". The ux-reviewer asks whether to change it on both pages to "Team schedule: no other games" / "Spielplan: keine anderen Spiele". Kept as the ticket asked.
