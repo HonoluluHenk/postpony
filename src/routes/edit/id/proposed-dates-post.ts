@@ -21,7 +21,7 @@ import {
 } from '../../../lib/temporal-utils';
 import { defaultVenueNumber } from '../../../lib/venues';
 import { FALLBACK_VENUE_COUNT } from './proposed-dates-section';
-import { type EditPartialExtras, renderEditPartials } from './render-edit-partials';
+import { addFormDefaults, type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
 
 const TUPLE_DISCRIMINATOR = 'tuple';
@@ -444,6 +444,7 @@ function handleSingleSubmit(
             proposedDateTime: rawDateTime,
             error: errors.fields['proposedDateTime'],
             globalError: errors.fields['venueNumber'] ?? errors.global,
+            ...generatorRange(session, locale),
           }), {status: 400});
         }
         return app.redirect(`/edit/${id}?organizerPassword=${organizerQuery(app)}`);
@@ -461,6 +462,8 @@ function handleSingleSubmit(
       extras = {
         addDatesOpen: true,
         success: true,
+        // The single-date field starts empty after an add, so the next date is typed fresh.
+        ...generatorRange(session, locale),
       };
       return updated;
     },
@@ -480,6 +483,11 @@ interface GeneratorRenderExtras {
   toDate?: string;
 }
 
+function generatorRange(session: Postponement, locale: App['locale']): Pick<EditPartialExtras, 'fromDate' | 'toDate'> {
+  const {fromDate, toDate} = addFormDefaults(session, locale);
+  return {fromDate, toDate};
+}
+
 function renderPartial(
   app: App,
   session: Postponement,
@@ -487,7 +495,13 @@ function renderPartial(
   updatedSession: Postponement = session,
 ): Response {
   if (app.isPartial) {
-    return app.html(renderEditPartials(app, updatedSession, {...extras, addDatesOpen: true}));
+    // A failed Generate keeps the single-date field's start value; the
+    // generator's own fields are echoed in `extras`.
+    return app.html(renderEditPartials(app, updatedSession, {
+      ...addFormDefaults(session, app.locale),
+      ...extras,
+      addDatesOpen: true,
+    }));
   }
   return app.redirect(`/edit/${session.id}`);
 }

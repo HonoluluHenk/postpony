@@ -36,7 +36,7 @@
   - The de date picker read the server's `11.02.2027` as 2 November, so Generate failed with its own defaults. This bug was already on `main`; it is the 06 → anyone hand-off. `ui.js` now parses the value in the locale's token order. Covered by a browser spec and a German e2e test.
   - The generator's form-level error was a filled red block; it and the two schedule-check errors are now red text (`error-text`).
   - The To field's error ran over the Venue label. Generator field errors now take room under their field.
-  - The single-date field emptied after a failed Generate, and the From/To fields after other swaps. Every partial now gets the initial render's start values (`addFormDefaults`).
+  - The single-date field emptied after a failed Generate. The failed-Generate responses now carry the initial render's start values (`addFormDefaults`). I first applied the defaults to every partial, but that let air-datepicker's re-init write the default back over a just-typed date (an e2e race), so it is limited to the generator's error responses. After a successful single add the field still starts empty.
   - German error copy quotes «Von».
   - The sort options were 12 px; they now match the "Sort by" label.
   - The language select is now an outlined control in the app font. It is shared header, so this changed every baseline.

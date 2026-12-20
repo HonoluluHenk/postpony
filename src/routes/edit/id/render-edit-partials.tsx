@@ -47,8 +47,7 @@ function defaultGeneratorDateRange(
 
 /**
  * The add forms' start values: the single date at the original match time and
- * the generator range. The initial render and every partial use them, so a
- * swap never empties a field the page first showed filled.
+ * the generator range, as in the initial render.
  */
 export function addFormDefaults(
   session: Postponement,
@@ -176,7 +175,6 @@ export function renderEditPartials(
   const props: EditPageProps = {
     ...app.view,
     ...data,
-    ...addFormDefaults(session, app.locale),
     ...extra,
     session,
     title: app.t('edit_postponement_title', {name: session.name}),
