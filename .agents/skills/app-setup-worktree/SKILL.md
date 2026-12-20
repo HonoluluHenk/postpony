@@ -1,6 +1,6 @@
 ---
 name: app-setup-worktree
-description: Configure PostPony in a git worktree for parallel development — per-worktree .env (branch-derived ports + SQLite path), certs, deps. Use when setting up a fresh worktree.
+description: Configure PostPony in a git worktree for parallel development — per-worktree .env (branch-derived ports + SQLite path), certs, deps — and tear it down. Use when setting up a fresh worktree or removing one.
 ---
 
 # Setup Worktree (PostPony)
@@ -33,6 +33,16 @@ Create worktress in the `./worktrees` directory.
    ```
 
    The worktree's `E2E_APP_PORT`, hosts entry and certs serve the host-only debugging run, `npm run e2e:host`; Playwright loads `.env` itself, so it picks up the port.
+
+## Teardown
+
+Before `git worktree remove`, stop the worktree's dev server from its root:
+
+```bash
+[ -f .dev-server.pid ] && kill "$(cat .dev-server.pid)"
+```
+
+`npm run dev` / `dev:live` write the `tsx watch` PID there and delete the file when the server exits, so teardown is done when `.dev-server.pid` is gone.
 
 ## Conventions and Gotchas
 

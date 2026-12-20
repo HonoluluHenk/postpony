@@ -30,6 +30,7 @@ out/
 node_modules/
 /dist/
 .env
+/.dev-server.pid
 /playwright-report/
 /.playwright-mcp/
 /test-results/

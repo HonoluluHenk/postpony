@@ -8,8 +8,8 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "APP_USE_FIXTURES=true tsx watch --env-file-if-exists=.env src/index.ts",
-    "dev:live": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "dev": "APP_USE_FIXTURES=true scripts/dev.sh",
+    "dev:live": "scripts/dev.sh",
     "dev:test": "vitest",
     "dev:lint": "tsc --noEmit --watch",
     "check:actionlint": "actionlint",
