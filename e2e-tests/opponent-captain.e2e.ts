@@ -481,10 +481,7 @@ test.describe('Opponent Captain', () => {
     await expect(joinPage.voteGroup(0))
       .toBeVisible();
 
-    const playerId = await page.evaluate(
-      (sid) => localStorage.getItem(`postpony-player-${sid}-away`),
-      session.id,
-    );
+    const playerId = await joinPage.storedPlayerId(session.id, 'away');
     const voteUrl = `/join/${session.id}/away/vote?playerId=${playerId}&token=${session.awayToken}`;
 
     // The captain takes the date out of their own team's poll.

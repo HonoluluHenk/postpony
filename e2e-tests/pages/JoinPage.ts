@@ -105,6 +105,22 @@ export class JoinPage {
       .toBeVisible();
   }
 
+  /**
+   * The Participant id the vote view stores for this browser. Its inline script
+   * runs after the swap that shows the view, so the value is awaited, not read once.
+   */
+  async storedPlayerId(sessionId: string, team: 'home' | 'away'): Promise<string> {
+    const key = `postpony-player-${sessionId}-${team}`;
+    let playerId = '';
+    await expect.poll(async () => {
+      playerId = await this.page.evaluate((storageKey) => localStorage.getItem(storageKey), key) ?? '';
+      return playerId;
+    })
+      .not
+      .toBe('');
+    return playerId;
+  }
+
   async castVote(dateIndex: number, vote: VoteType): Promise<void> {
     // ponytail: beer.css hides native radio inputs; toggle via label text. The
     // date groups are class-scoped so the "Set all" button group is skipped.

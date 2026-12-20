@@ -761,10 +761,7 @@ test.describe('Join and Voting', () => {
     await expect(page.getByRole('button', {name: 'Continue'}))
       .toHaveCount(0);
 
-    const awayPlayerId = await page.evaluate(
-      (sid) => localStorage.getItem(`postpony-player-${sid}-away`),
-      session.id,
-    );
+    const awayPlayerId = await confirmedPage.storedPlayerId(session.id, 'away');
     await page.goto(`/join/${session.id}/away/vote?playerId=${awayPlayerId}&token=${session.awayToken}`);
     await expect(confirmedPage.confirmedInfo)
       .toBeVisible();
@@ -820,13 +817,7 @@ test.describe('Click-to-vote from the calendar export', () => {
     await expect(joinPage.voteHeading)
       .toBeVisible();
 
-    const playerId = await page.evaluate(
-      (sid) => localStorage.getItem(`postpony-player-${sid}-home`),
-      session.id,
-    );
-    expect(playerId)
-      .not
-      .toBeNull();
+    const playerId = await joinPage.storedPlayerId(session.id, 'home');
 
     // The poll's export link is the personalized download.
     const href = (await joinPage.exportCalendarLink.getAttribute('href')) ?? '';
