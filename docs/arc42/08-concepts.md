@@ -44,7 +44,7 @@ Each weekday row in the Proposed Dates Generator puts its time input and its Ven
 
 ## 8.8 Observability
 
-`AppLogger` façade; console logger always, upgraded to pino on Node only (non-literal import). Structured `{status, path, message}` warn/error in `onError`. Cloudflare observability enabled (`head_sampling_rate: 1`). Reduced observability on Workers (console only) is a known trade-off.
+`AppLogger` façade; console logger always, upgraded to pino on Node only (non-literal import). Structured `{status, path, message}` warn/error in `onError`; transient scrape failures, which never reach `onError`, are warned with their cause in `transientScrapeErrorKey`. Cloudflare observability enabled (`head_sampling_rate: 1`). Reduced observability on Workers (console only) is a known trade-off.
 
 ## 8.9 Testing architecture
 
