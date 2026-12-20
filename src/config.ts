@@ -105,13 +105,15 @@ export async function loadDotEnv(): Promise<void> {
   const fsMod = 'node:fs';
   const pathMod = 'node:path';
   const procMod = 'node:process';
-  /* eslint-disable @typescript-eslint/consistent-type-assertions -- a non-literal import() is typed `any`; the specifiers above name the modules. */
+  // A non-literal import() is typed `any`; the specifiers above name the modules.
   const [fsNs, pathNs, procNs] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
     import(fsMod) as Promise<typeof import('node:fs')>,
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
     import(pathMod) as Promise<typeof import('node:path')>,
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
     import(procMod) as Promise<typeof import('node:process')>,
   ]);
-  /* eslint-enable @typescript-eslint/consistent-type-assertions */
   const envFile = pathNs.resolve(process.cwd(), '.env');
   if (fsNs.existsSync(envFile)) {
     procNs.loadEnvFile(envFile);

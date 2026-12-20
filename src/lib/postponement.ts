@@ -19,8 +19,9 @@ import { formatIsoToLocaleTokens } from './temporal-utils';
 
 // tsx resolves 'thenby' to its CJS build, whose named export (firstBy)
 // the ESM loader doesn't detect; the real function always hangs off the default,
-// so read it off there. Works under node-ESM, tsx, and vitest alike.
-// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the CJS default carries `firstBy` at runtime, but the typings declare no such property.
+// so read it off there. Works under node-ESM, tsx, and vitest alike. The typings
+// declare no `firstBy` on the default, hence the cast.
+// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
 const firstBy = (thenby as {
   firstBy?: typeof thenby
 }).firstBy ?? thenby;

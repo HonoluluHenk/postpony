@@ -72,7 +72,8 @@ export function installLogger(loggerImpl: AppLogger): void {
 if (isNode) {
   const pinoModule = 'pino';
   import(pinoModule).then((m) => {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a non-literal import() is typed `any`; the specifier above names the module.
+    // A non-literal import() is typed `any`; the specifier above names the module.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
     current = buildPinoLogger(m as { default: typeof Pino });
   }, () => undefined);
 }

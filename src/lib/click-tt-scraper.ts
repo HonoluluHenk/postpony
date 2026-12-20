@@ -140,12 +140,13 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
     // ponytail: dynamic, non-literal import — keeps node:fs out of the Worker bundle.
     const fsMod = 'node:fs';
     const pathMod = 'node:path';
-    /* eslint-disable @typescript-eslint/consistent-type-assertions -- a non-literal import() is typed `any`; the specifiers above name the modules. */
+    // A non-literal import() is typed `any`; the specifiers above name the modules.
     const [fsNs, pathNs] = await Promise.all([
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
       import(fsMod) as Promise<typeof import('node:fs')>,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
       import(pathMod) as Promise<typeof import('node:path')>,
     ]);
-    /* eslint-enable @typescript-eslint/consistent-type-assertions */
     const html = fsNs.readFileSync(pathNs.join(fixturesDir, fixtureNameForUrl(url)), 'utf-8');
     return parse(html);
   }

@@ -96,21 +96,40 @@ export default tseslint.config(
         'error',
         {object: 'Date', property: 'now', message: 'Read the clock through a seam (e.g. PostponementRules.now()).'},
         {object: 'Math', property: 'random', message: 'Use the random/id seam in crypto-utils.ts.'},
-        {object: 'crypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
-        {object: 'crypto', property: 'getRandomValues', message: 'Use the random/id seam in crypto-utils.ts.'},
-        {object: 'webcrypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
-        {object: 'webcrypto', property: 'getRandomValues', message: 'Use the random/id seam in crypto-utils.ts.'},
       ],
       'no-restricted-syntax': [
         'error',
         {
           selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message: 'Read the clock through a seam (e.g. PostponementRules.now()); pass a fixed date to new Date(...) in tests.',
+          message: 'Read the clock through a seam (e.g. PostponementRules.now()); pass a fixed date to new Date(...).',
+        },
+        {
+          // `Date()` without `new` ignores its arguments and returns the current time.
+          selector: "CallExpression[callee.name='Date']",
+          message: 'Read the clock through a seam (e.g. PostponementRules.now()).',
         },
         {
           selector: "MemberExpression[object.name='Temporal'][property.name='Now']",
           message: 'Read the clock through a seam (e.g. nowPlainDateTimeIso() in temporal-utils.ts).',
         },
+        {
+          // Any receiver: `crypto.`, `globalThis.crypto.`, `webcrypto.`, a `node:crypto`
+          // namespace import, a computed `['randomUUID']`, or a destructured binding.
+          selector: [
+            'MemberExpression[property.name=/^(randomUUID|getRandomValues)$/]',
+            'MemberExpression[property.value=/^(randomUUID|getRandomValues)$/]',
+            'ObjectPattern > Property[key.name=/^(randomUUID|getRandomValues)$/]',
+          ].join(', '),
+          message: 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        ...['crypto', 'node:crypto'].map((name) => ({
+          name,
+          importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
+          message: 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).',
+        })),
       ],
     },
   },
@@ -189,6 +208,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-properties': 'off',
       'no-restricted-syntax': 'off',
+      'no-restricted-imports': 'off',
     },
   },
 );

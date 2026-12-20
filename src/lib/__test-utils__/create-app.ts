@@ -33,7 +33,8 @@ export function createApp(options: MockOptions = {}): App {
     store = new MemorySessionStore(),
   } = options;
   const responseHeaders: Record<string, string> = {};
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a fake implementing only the members App reads; the full Hono Context is far wider.
+  // A fake implementing only the members App reads; the full Hono Context is far wider.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   const context = {
     get: (key: string): string | undefined => (key === LOCALE_KEY ? locale : undefined),
     req: {

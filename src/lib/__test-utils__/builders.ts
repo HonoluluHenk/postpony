@@ -20,7 +20,9 @@ export function aPlayer(overrides: DeepPartial<Player> = {}): Player {
 
 export function aProposedDate(overrides: DeepPartial<ProposedDate> = {}): ProposedDate {
   // No limit by default; only generated dates with an explicit row selection carry one.
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- DeepPartial of nested objects (e.g. DateClashes) is not assignable to the full type; the merge output is trusted as the overrides are already typed.
+  // DeepPartial of nested objects (e.g. DateClashes) is not assignable to the full type;
+  // the merge output is trusted, as the overrides are already typed.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   return merge({
     id: 'proposed-date-1',
     sessionId: 'test-session',
@@ -54,7 +56,9 @@ export function aVote(overrides: DeepPartial<Vote> = {}): Vote {
 }
 
 export function aSession(overrides: DeepPartial<Postponement> = {}): Postponement {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- DeepPartial of nested objects (e.g. ClickTtTeamIdentity) is not assignable to the full type; the merge output is trusted as the overrides are already typed.
+  // DeepPartial of nested objects (e.g. ClickTtTeamIdentity) is not assignable to the full
+  // type; the merge output is trusted, as the overrides are already typed.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   return merge({
     id: 'test-session',
     clubId: 'test-club',

@@ -362,7 +362,8 @@ export class SqliteSessionStore implements SessionStore {
       // keeps it out of the Cloudflare Worker bundle — this branch is never
       // reached on the Worker (which uses libsql:// Turso URLs).
       const nodeMod = '@libsql/client';
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a non-literal import() is typed `any`; the specifier above names the module.
+      // A non-literal import() is typed `any`; the specifier above names the module.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
       const mod = (await import(nodeMod)) as typeof import('@libsql/client');
       client = mod.createClient(clientConfig);
     } else {
