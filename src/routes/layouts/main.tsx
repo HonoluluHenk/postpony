@@ -2,6 +2,7 @@ import type { Child } from 'hono/jsx';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
 import type { ViewContext } from '../../app';
+import { PostponementRules } from '../../lib/postponement';
 import { ErrorContainer } from '../partials/error-container';
 
 /** Passed as `headingTitle` by a page that renders its own `h1` in the content (the edit page). */
@@ -12,6 +13,8 @@ export interface LayoutProps extends ViewContext {
   headingTitle?: Child | typeof HEADING_IN_CONTENT;
   globalError?: string;
   children?: Child;
+  /** Clock for the footer year; defaults to the current time read through `PostponementRules.now()`. */
+  now?: Date;
 }
 
 export function Layout(props: LayoutProps): JSX.Element {
@@ -74,7 +77,7 @@ export function Layout(props: LayoutProps): JSX.Element {
           </article>
         </main>
         <footer>
-          <p>&copy; {new Date().getFullYear()} PostPony</p>
+          <p>&copy; {(props.now ?? new Date(new PostponementRules().now())).getFullYear()} PostPony</p>
         </footer>
       </div>
       <div id="global-spinner" class="global-spinner" role="status" aria-live="polite" aria-hidden="true">
