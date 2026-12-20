@@ -16,8 +16,9 @@ test.describe('Voting: sharing row and "Add dates"', () => {
     // Twenty dates through the single-date form need more than the default budget.
     test.slow();
     await setViewport(page, 'phone');
-    const dates: [string, ...string[]] = ['2027-02-01T20:00', ...Array.from({length: 19}, (_, index) =>
-      `2027-02-${String(index + 2).padStart(2, '0')}T20:00`)];
+    // Twenty days inside the 14.01.2027 match's Planning Window (last day 11.02.2027).
+    const dates: [string, ...string[]] = ['2027-01-21T20:00', ...Array.from({length: 19}, (_, index) =>
+      new Date(Date.UTC(2027, 0, 22 + index)).toISOString().slice(0, 10) + 'T20:00')];
     const {session, editPage} = await EditPage.createSession(page, dates);
     await editPage.goto(session.editUrl);
 
@@ -93,7 +94,7 @@ test.describe('Voting: sharing row and "Add dates"', () => {
       .toBeFocused();
 
     // Adding a date keeps the forms open: the result shows next to what was filled in.
-    await editPage.addProposedDate('2027-02-21T20:00');
+    await editPage.addProposedDate('2027-02-10T20:00');
     await expect(editPage.proposedDateRows)
       .toHaveCount(21);
     await expect(page.getByRole('paragraph')

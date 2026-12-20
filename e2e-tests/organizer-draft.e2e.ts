@@ -152,6 +152,32 @@ test.describe('Organizer page: Draft', () => {
     await expectSameDocument(page);
   });
 
+  test('a single date after the last day of the 4-week window is refused at the field', async ({page}) => {
+    // The default match (14.01.2027): its window's last day is 11.02.2027.
+    const {editPage} = await EditPage.createSession(page);
+
+    await editPage.proposedDateTimeInput.fill('02/12/2027 08:00 pm');
+    await editPage.addProposedDateButton.click();
+
+    await expect(page.getByRole('alert')
+      .filter({hasText: 'Date must be at most 4 weeks after the original match'}))
+      .toBeVisible();
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveAccessibleDescription('Date must be at most 4 weeks after the original match');
+    await expect(editPage.proposedDateTimeInput)
+      .toHaveAttribute('aria-invalid', 'true');
+    await expect(editPage.status)
+      .toHaveText('Status: Draft');
+    await expect(page)
+      .toBeAccessible();
+
+    // The last day itself is still inside the window.
+    await editPage.proposedDateTimeInput.fill('02/11/2027 08:00 pm');
+    await editPage.addProposedDateButton.click();
+    await expect(editPage.proposedDateRows)
+      .toHaveCount(1);
+  });
+
   test('after the 4-week window of a long-past match, a note replaces the add forms', async ({page}) => {
     // The first fixture match (29.08.2026) is long past: its window ended on 26.09.2026.
     const scrapePage = await new ScrapePage(page)
@@ -168,8 +194,10 @@ test.describe('Organizer page: Draft', () => {
 
     await expect(editPage.status)
       .toHaveText('Status: Draft');
-    await expect(page.getByText("The 4-week window after the original match has ended, so you can't add more dates."))
+    await expect(page.getByText("The 4-week window after the original match ran until Sa September 26 2026, so you can't add more dates."))
       .toBeVisible();
+    await expect(editPage.bookmarkReminder)
+      .toHaveCount(0);
     await expect(page.getByRole('heading', {name: 'Generate proposed dates'}))
       .toHaveCount(0);
     await expect(editPage.generateForm)

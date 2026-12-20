@@ -70,6 +70,7 @@ export function buildEditPartialsData(
   const rules = new PostponementRules();
   const tallies = rules.tally(session);
   const dates = sortedProposedDates(session.proposedDates);
+  const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
     // ponytail: tallies derive from these same proposedDates, so the lookup is
@@ -113,10 +114,8 @@ export function buildEditPartialsData(
     clashDataStale: session.clashDataStale === true,
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
-    planningWindowEnded: planningWindowEnded(
-      session.originalMatchDateTime,
-      Temporal.PlainDate.from(nowPlainDateTimeIso()),
-    ),
+    planningWindowEnded: planningWindowEnded(session.originalMatchDateTime, today),
+    planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today).toString(),
     ...buildTeamVotesView(session, locale),
   };
 }

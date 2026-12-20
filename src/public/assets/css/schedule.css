@@ -879,6 +879,28 @@
     cursor: pointer;
   }
 
+  /* The error takes room under its field (it wraps in the narrow date
+     fields and on a phone) instead of BeerCSS's absolute line, which ran over
+     the next field's label. Both add forms. */
+  :is(.generate-controls, .add-date-form > .row) > .field.invalid {
+    block-size: auto;
+
+    > input {
+      block-size: var(---size);
+    }
+
+    > .error {
+      position: static;
+      transform: none;
+      display: block;
+      padding-inline: var(--space-4) 0;
+    }
+
+    > .picker-btn {
+      inset-block-start: calc(var(---size) / 2);
+    }
+  }
+
   /* ------------------------------------------------------------------
      Generate proposed dates form: grid for From/To/Venue row.
      ------------------------------------------------------------------ */
@@ -898,28 +920,6 @@
          Zero it so the From/To/Venue row is vertically centred as one unit.
          The 2rem bottom margin is room for an error line; keep it only there. */
       margin-block: 0;
-
-      /* The error takes room under its field (it wraps in the narrow date
-         fields) instead of BeerCSS's absolute line, which ran over the next
-         field's label. */
-      &.invalid {
-        block-size: auto;
-
-        > input {
-          block-size: var(---size);
-        }
-
-        > .error {
-          position: static;
-          transform: none;
-          display: block;
-          padding-inline: var(--space-4) 0;
-        }
-
-        > .picker-btn {
-          inset-block-start: calc(var(---size) / 2);
-        }
-      }
     }
 
     input {
