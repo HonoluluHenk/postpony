@@ -2,7 +2,7 @@ import type { App } from '../../app';
 import type { AppLocale } from '../../locales';
 import type { Clash } from '../../lib/clashes';
 import type { Postponement } from '../../lib/models';
-import { opponentTeam, PostponementRules, storedTeamName, type VoteTally } from '../../lib/postponement';
+import { NO_VOTES, opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { opponentPasswordFromRequest } from './opponent-utils';
 import { OpponentHead, OpponentPage, OpponentView, opponentHeadingTitle, type OpponentPageProps, type OpponentViewData } from './opponent';
@@ -30,9 +30,7 @@ export function buildOpponentViewData(
 
   const dates = rules.votableDates(session)
     .map((pd) => {
-      // ponytail: tallies derive from these same proposedDates, so the lookup is
-      // guaranteed; a cast keeps a dead default branch out.
-      const counts = tallies[pd.id] as VoteTally;
+      const counts = tallies[pd.id] ?? NO_VOTES;
       const ownClashes: Clash[] | undefined = pd.clashes === undefined
                                               ? undefined
                                               : (team === 'home' ? pd.clashes.home : pd.clashes.away);

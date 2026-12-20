@@ -27,6 +27,10 @@ import { runEditCommand } from './run-edit-command';
 
 const TUPLE_DISCRIMINATOR = 'tuple';
 const VENUE_OCCUPANCY_LIMIT_INPUTS = ['', '1', '2', '3', '4'] as const;
+const VENUE_OCCUPANCY_LIMIT_BY_INPUT = {'': undefined, '1': 1, '2': 2, '3': 3, '4': 4} as const satisfies Record<
+  typeof VENUE_OCCUPANCY_LIMIT_INPUTS[number],
+  VenueOccupancyLimit | undefined
+>;
 
 function organizerQuery(app: App): string {
   return app.query('organizerPassword') ?? '';
@@ -160,9 +164,7 @@ function buildTupleSchema(
     'venueOccupancyLimit[]': v.optional(v.pipe(
       v.array(v.pipe(
         v.picklist(VENUE_OCCUPANCY_LIMIT_INPUTS, app.t('proposed_date_venue_occupancy_limit_invalid')),
-        v.transform((value): VenueOccupancyLimit | undefined => value === ''
-                                                                ? undefined
-                                                                : Number(value) as VenueOccupancyLimit),
+        v.transform((value): VenueOccupancyLimit | undefined => VENUE_OCCUPANCY_LIMIT_BY_INPUT[value]),
       )),
       v.check((limits): boolean => limits.length === 7, app.t('proposed_date_venue_occupancy_limit_invalid')),
     )),
@@ -193,7 +195,7 @@ function buildSingleDateSchema(
 
 export const handleEditProposedDatesPost = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
-  const values = await app.body({all: true}) as Record<string, unknown>;
+  const values: Record<string, unknown> = await app.body({all: true});
 
   if (values['generate'] === TUPLE_DISCRIMINATOR) {
     return handleTupleSubmit(app, id, values);

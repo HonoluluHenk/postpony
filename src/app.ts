@@ -8,6 +8,7 @@ import {
   type AppLocale,
   defaultLocale,
   getTranslation,
+  isLocale,
   type LanguageOption,
   languageOptions,
   LOCALE_KEY,
@@ -35,7 +36,8 @@ export class App {
   )
   {
     this.store = store;
-    this.locale = (c.get(LOCALE_KEY) as AppLocale | undefined) ?? defaultLocale;
+    const locale: unknown = c.get(LOCALE_KEY);
+    this.locale = isLocale(locale) ? locale : defaultLocale;
   }
 
   static create(c: Context, store?: SessionStore): App {
@@ -100,22 +102,21 @@ export class App {
   }
 
   render(component: JSX.Element): string {
-    return (component as unknown as { toString(): string }).toString();
+    // Hono types JSX.Element as `HtmlEscapedString | Promise<…>`, but the synchronous
+    // JSX node it actually returns renders its HTML in toString().
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- see above
+    return component.toString();
   }
 
   requireParam(name: string): string;
   requireParam<P>(name: string, transform: (value: string) => P): P;
-  requireParam<P>(name: string, transform?: (value: string) => P): P {
+  requireParam<P>(name: string, transform?: (value: string) => P): P | string {
     const value = this.c.req.param(name);
     if (value === undefined) {
       this.failure(this.t('missing_param', {name}));
     }
 
-    if (!transform) {
-      return value as P;
-    }
-
-    return transform(value);
+    return transform ? transform(value) : value;
   }
 
 

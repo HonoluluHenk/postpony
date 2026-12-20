@@ -1905,6 +1905,19 @@ describe('edit handlers', () => {
         .toContain('id="clipboard-status"');
     });
 
+    test('players: shows the missing-name error on the away form when the name field is absent', async () => {
+      const session = seedSession({status: 'Voting'});
+      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {teamId: 'away'}});
+      await app.store.save(session, 0);
+
+      const response = await handleEditPlayersPost(app);
+      const html = await response.text();
+      expect(response.status)
+        .toBe(400);
+      expect(html)
+        .toContain('id="playerNameAway-error"');
+    });
+
     test('players: refuses a whitespace-only name and saves no player', async () => {
       const session = seedSession({status: 'Voting'});
       const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {playerName: '   '}});

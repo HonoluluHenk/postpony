@@ -66,7 +66,7 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
     [opponentPlayers, homeClub] = await Promise.all([
       m.opponentTeamtable
       ? fetchPlayers(m.championship, m.group, m.opponentTeamtable)
-      : Promise.resolve([] as PlayerOnTeam[]),
+      : Promise.resolve<PlayerOnTeam[]>([]),
       (async (): Promise<{
         clubId?: string;
         venues: Venue[]

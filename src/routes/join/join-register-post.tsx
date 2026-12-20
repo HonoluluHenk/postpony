@@ -14,8 +14,8 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
   const body = await app.body();
 
   const {session: updated, player} = new PostponementRules().registerParticipant(session, team, {
-    name: body['newPlayerName'] as string | undefined,
-    playerId: body['playerId'] as string | undefined,
+    name: typeof body['newPlayerName'] === 'string' ? body['newPlayerName'] : undefined,
+    playerId: typeof body['playerId'] === 'string' ? body['playerId'] : undefined,
   });
 
   if (!player) {

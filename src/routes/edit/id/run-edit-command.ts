@@ -35,7 +35,12 @@ function resolveDerived<T>(value: Derived<T> | undefined, updated: Postponement)
   if (value === undefined) {
     return undefined;
   }
-  return typeof value === 'function' ? (value as (updated: Postponement) => T)(updated) : value;
+  return isDerivation(value) ? value(updated) : value;
+}
+
+// The `Derived` values in use (strings, props objects) are never functions themselves.
+function isDerivation<T>(value: Derived<T>): value is (updated: Postponement) => T {
+  return typeof value === 'function';
 }
 
 /**

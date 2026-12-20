@@ -1,7 +1,7 @@
 import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import type { Postponement } from '../../../lib/models';
-import { PostponementRules, sortedProposedDates, type VoteTally } from '../../../lib/postponement';
+import { NO_VOTES, PostponementRules, sortedProposedDates } from '../../../lib/postponement';
 import { Temporal } from '@js-temporal/polyfill';
 import { planningWindowEnd, planningWindowEnded } from '../../../lib/proposed-dates-generator';
 import {
@@ -72,9 +72,7 @@ export function buildEditPartialsData(
   const dates = sortedProposedDates(session.proposedDates);
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
-    // ponytail: tallies derive from these same proposedDates, so the lookup is
-    // guaranteed; a cast keeps a dead default branch out.
-    const counts = tallies[pd.id] as VoteTally;
+    const counts = tallies[pd.id] ?? NO_VOTES;
     return {
       id: pd.id,
       dateTimeRange: pd.dateTimeRange,
