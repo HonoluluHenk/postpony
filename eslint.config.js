@@ -72,6 +72,28 @@ export default tseslint.config(
           allowNumber: true,
         },
       ],
+      // Change-proof types: a new union member breaks every switch that must handle it.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        {
+          considerDefaultExhaustiveForUnions: false,
+          requireDefaultForNonUnion: true,
+        },
+      ],
+      // Flat control flow: guard clauses and early returns instead of nesting.
+      'max-depth': ['error', 3],
+      'no-else-return': ['error', {allowElseIf: false}],
+      'no-lonely-if': 'error',
+      // A rethrown error keeps its cause, so the log shows the root of the failure.
+      'preserve-caught-error': 'error',
+      // Clock, randomness and ids go through their seams (`PostponementRules.now()`/`newId()`,
+      // `crypto-utils.ts`), so tests stay deterministic.
+      'no-restricted-properties': [
+        'error',
+        {object: 'Date', property: 'now', message: 'Read the clock through a seam (e.g. PostponementRules.now()).'},
+        {object: 'Math', property: 'random', message: 'Use the random/id seam in crypto-utils.ts.'},
+        {object: 'crypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
+      ],
     },
   },
   {

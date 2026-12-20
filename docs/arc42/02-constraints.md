@@ -23,6 +23,9 @@
 | Code coverage ≥ 90% for all metrics               | machine-enforced (`vitest` `thresholds`, per-file, 90 on all four metrics)        |
 | ESLint, all rules at `error`                      | flat config, `strictTypeChecked` + `stylisticTypeChecked`, `--max-warnings 0`     |
 | `explicit-function-return-type`                   | enforced except IIFEs and const arrow assertions                                  |
+| Exhaustive `switch`, flat control flow            | `switch-exhaustiveness-check`, `max-depth` 3, `no-else-return`, `no-lonely-if`    |
+| Errors keep their cause; clock/ids via seams      | `preserve-caught-error`; `Date.now`/`Math.random`/`crypto.randomUUID` banned      |
+| Judgement calls beyond lint                       | `CODING_STANDARDS.md`, checked in review                                          |
 | `<section>` requires a heading as first child     | accessibility convention                                                          |
 | One context (`GLOSSARY.md`) + ADRs in `docs/adr/` | no `GLOSSARY-MAP.md` (single domain)                                              |
 | Two Vitest projects under one `vitest run`        | `unit` (node) + `browser` (headless Chromium)                                     |
