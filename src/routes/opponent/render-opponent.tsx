@@ -1,15 +1,23 @@
 import type { App } from '../../app';
-import type { AppLocale } from '../../locales';
 import type { Clash } from '../../lib/clashes';
 import type { Postponement } from '../../lib/models';
-import { opponentTeam, PostponementRules, storedTeamName, type VoteTally } from '../../lib/postponement';
+import { opponentTeam, PostponementRules, storedTeamName } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
-import { opponentPasswordFromRequest } from './opponent-utils';
-import { OpponentHead, OpponentPage, OpponentView, OpponentWorkflowInstructions, opponentHeadingTitle, type OpponentPageProps, type OpponentViewData } from './opponent';
+import type { AppLocale } from '../../locales';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
-import { StatusAnnouncement } from '../partials/status-announcement';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
+import { StatusAnnouncement } from '../partials/status-announcement';
+import {
+  OpponentHead,
+  opponentHeadingTitle,
+  OpponentPage,
+  type OpponentPageProps,
+  OpponentView,
+  type OpponentViewData,
+  OpponentWorkflowInstructions,
+} from './opponent';
+import { opponentPasswordFromRequest } from './opponent-utils';
 
 /**
  * Shapes the opponent-captain scope from the session: the opponent team name and roster,
@@ -25,14 +33,11 @@ export function buildOpponentViewData(
 ): OpponentViewData {
   const rules = new PostponementRules();
   const team = opponentTeam(session);
-  const tallies = rules.tally(session, team);
   const opponentTeamName = storedTeamName(session, team) ?? '';
 
   const dates = rules.votableDates(session)
     .map((pd) => {
-      // ponytail: tallies derive from these same proposedDates, so the lookup is
-      // guaranteed; a cast keeps a dead default branch out.
-      const counts = tallies[pd.id] as VoteTally;
+      const counts = rules.tallyFor(session, pd, team);
       const ownClashes: Clash[] | undefined = pd.clashes === undefined
                                               ? undefined
                                               : (team === 'home' ? pd.clashes.home : pd.clashes.away);

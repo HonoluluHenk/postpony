@@ -120,7 +120,7 @@ describe('postponement', () => {
     });
 
     test('falls back to the role without a stored name', () => {
-      expect(teamName({}, 'home', t))
+      expect(teamName({homeTeam: '', guestTeam: ''}, 'home', t))
         .toBe('home_team');
     });
   });
@@ -543,10 +543,12 @@ describe('postponement', () => {
     });
   });
 
-  describe('tally', () => {
+  describe('tallyFor', () => {
+    const date = aProposedDate({id: 'pd-1'});
+
     test('aggregates votes per proposed date', () => {
       const session = aSession({
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [date],
         votes: [
           aVote({id: 'v1', proposedDateId: 'pd-1', participantId: 'a', type: 'Yes'}),
           aVote({id: 'v2', proposedDateId: 'pd-1', participantId: 'b', type: 'Yes'}),
@@ -555,7 +557,7 @@ describe('postponement', () => {
         ],
       });
 
-      expect(new FakePostponementRules().tally(session)['pd-1'])
+      expect(new FakePostponementRules().tallyFor(session, date))
         .toEqual({yes: 2, no: 1, ifNecessary: 1});
     });
 
@@ -565,14 +567,14 @@ describe('postponement', () => {
           aPlayer({id: 'home-1', teamId: 'home'}),
           aPlayer({id: 'away-1', teamId: 'away'}),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [date],
         votes: [
           aVote({proposedDateId: 'pd-1', participantId: 'home-1', type: 'Yes'}),
           aVote({proposedDateId: 'pd-1', participantId: 'away-1', type: 'No'}),
         ],
       });
 
-      expect(new FakePostponementRules().tally(session, 'home')['pd-1'])
+      expect(new FakePostponementRules().tallyFor(session, date, 'home'))
         .toEqual({yes: 1, no: 0, ifNecessary: 0});
     });
 
@@ -582,14 +584,14 @@ describe('postponement', () => {
           aPlayer({id: 'home-1', teamId: 'home'}),
           aPlayer({id: 'away-1', teamId: 'away'}),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [date],
         votes: [
           aVote({proposedDateId: 'pd-1', participantId: 'home-1', type: 'Yes'}),
           aVote({proposedDateId: 'pd-1', participantId: 'away-1', type: 'No'}),
         ],
       });
 
-      expect(new FakePostponementRules().tally(session, 'away')['pd-1'])
+      expect(new FakePostponementRules().tallyFor(session, date, 'away'))
         .toEqual({yes: 0, no: 1, ifNecessary: 0});
     });
 
@@ -599,38 +601,25 @@ describe('postponement', () => {
           aPlayer({id: 'home-1', teamId: 'home'}),
           aPlayer({id: 'away-1', teamId: 'away'}),
         ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
+        proposedDates: [date],
         votes: [
           aVote({proposedDateId: 'pd-1', participantId: 'home-1', type: 'Yes'}),
           aVote({proposedDateId: 'pd-1', participantId: 'away-1', type: 'No'}),
         ],
       });
 
-      expect(new FakePostponementRules().tally(session)['pd-1'])
+      expect(new FakePostponementRules().tallyFor(session, date))
         .toEqual({yes: 1, no: 1, ifNecessary: 0});
     });
-  });
 
-  describe('splitTallies', () => {
-    test('returns per-team tallies', () => {
+    test('counts nothing on a date nobody voted on', () => {
       const session = aSession({
-        players: [
-          aPlayer({id: 'home-1', teamId: 'home'}),
-          aPlayer({id: 'away-1', teamId: 'away'}),
-        ],
-        proposedDates: [aProposedDate({id: 'pd-1'})],
-        votes: [
-          aVote({proposedDateId: 'pd-1', participantId: 'home-1', type: 'Yes'}),
-          aVote({proposedDateId: 'pd-1', participantId: 'away-1', type: 'No'}),
-        ],
+        proposedDates: [date, aProposedDate({id: 'pd-2'})],
+        votes: [aVote({proposedDateId: 'pd-2', type: 'Yes'})],
       });
 
-      const {home, away} = new FakePostponementRules().splitTallies(session);
-
-      expect(home['pd-1'])
-        .toEqual({yes: 1, no: 0, ifNecessary: 0});
-      expect(away['pd-1'])
-        .toEqual({yes: 0, no: 1, ifNecessary: 0});
+      expect(new FakePostponementRules().tallyFor(session, date))
+        .toEqual({yes: 0, no: 0, ifNecessary: 0});
     });
   });
 
@@ -1176,6 +1165,7 @@ describe('postponement', () => {
       expect(result)
         .toEqual({
           dateId: 'pd-1',
+          start: '2025-09-01T20:00:00',
           votes: [
             {playerId: 'p1', playerName: 'Voter', vote: null, joined: false},
             {playerId: 'p2', playerName: 'SitsOut', vote: null, joined: false},
@@ -1204,6 +1194,7 @@ describe('postponement', () => {
       expect(result)
         .toEqual({
           dateId: 'pd-1',
+          start: '2025-09-01T20:00:00',
           votes: [{playerId: 'p1', playerName: 'Home', vote: 'Yes', joined: true}],
           voted: 1,
           total: 1,

@@ -28,9 +28,9 @@ function venueFullName(venue: Venue): string {
  * draw it as a chip; the edit list as plain text (`class`).
  */
 export function VenueChip(props: {
-  venueNumber?: number;
+  venueNumber?: number | undefined;
   venues: readonly Venue[];
-  extra?: string;
+  extra?: string | undefined;
   /** Plain text instead of a chip (the Organizer's date rows). */
   plain?: boolean
 }): JSX.Element {

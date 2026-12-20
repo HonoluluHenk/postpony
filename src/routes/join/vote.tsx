@@ -1,15 +1,15 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
 import type { ViewContext } from '../../app';
-import type { TranslateFn } from '../../locales';
 import type { Venue, VoteTallyItem } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber } from '../../lib/venues';
+import type { TranslateFn } from '../../locales';
 import { groupByWeek, RailGroupHeading } from '../partials/sort-control';
 import { SwitchParticipantLink } from '../partials/switch-participant';
 import { VenueChip } from '../partials/venues';
 import { VoteTally } from '../partials/vote-tally';
-import { joinLayout, type JoinHeadSession } from './join';
+import { type JoinHeadSession, joinLayout } from './join';
 import type { Team } from './join-utils';
 
 export interface VotePageDate extends VoteTallyItem {
@@ -18,9 +18,9 @@ export interface VotePageDate extends VoteTallyItem {
   };
   currentVote: string;
   /** venue number the date applies to; absent means venue 1 (legacy dates predate venues). */
-  venueNumber?: number;
+  venueNumber?: number | undefined;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the scrape failed, or the session has no club id. */
-  venueOccupancy?: VenueOccupancy;
+  venueOccupancy?: VenueOccupancy | undefined;
 }
 
 export interface VotePageProps extends ViewContext {
@@ -207,30 +207,30 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                                id={`vote-no-${pd.id}-tooltip`}>{props.t('vote_no_tooltip')}</span>
                        </div>
                      </fieldset>
-                     ))}
-                   </section>
-                 );
-               })}
+                   ))}
+                 </section>
+               );
+             })}
 
-               {/* ponytail: the fallback submit device lives only inside
-                <noscript>, so a scriptless page gets a native POST path while
-                a JS page has no submit control and the htmx auto-save can never
-                race a fallback request. */}
-               <noscript>
-                 <div class="vote-save-actions">
-                   <button type="submit" class="button">{props.t('vote_save')}</button>
-                 </div>
-               </noscript>
-             </form>
+             {/* ponytail: the fallback submit device lives only inside
+              <noscript>, so a scriptless page gets a native POST path while
+              a JS page has no submit control and the htmx auto-save can never
+              race a fallback request. */}
+             <noscript>
+               <div class="vote-save-actions">
+                 <button type="submit" class="button">{props.t('vote_save')}</button>
+               </div>
+             </noscript>
+           </form>
 
-            <section aria-labelledby="vote-summary-title" class="vote-summary">
-              <VoteTally
-                proposedDates={props.proposedDates}
-                t={props.t}
-                headingLevel={3}
-                titleId="vote-summary-title"
-              />
-            </section>
+           <section aria-labelledby="vote-summary-title" class="vote-summary">
+             <VoteTally
+               proposedDates={props.proposedDates}
+               t={props.t}
+               headingLevel={3}
+               titleId="vote-summary-title"
+             />
+           </section>
          </>
        )}
     </div>

@@ -5,7 +5,7 @@ export type TranslateFn = (key: TranslationKeys, params?: Record<string, string>
 
 export function isLocale(value: unknown): value is AppLocale {
   return typeof value === 'string'
-    && (AppLocales as readonly string[]).includes(value);
+    && AppLocales.some((locale) => locale === value);
 }
 
 export function getTranslation(locale: AppLocale, key: TranslationKeys, params: Record<string, string> = {}): string {

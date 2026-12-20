@@ -6,9 +6,4 @@ describe('joinTitle', () => {
     expect(joinTitle({homeTeam: 'Ostermundigen', guestTeam: 'Thun'}))
       .toBe('Ostermundigen vs Thun');
   });
-
-  test('leaves unknown team names empty', () => {
-    expect(joinTitle({homeTeam: undefined, guestTeam: undefined}))
-      .toBe(' vs ');
-  });
 });

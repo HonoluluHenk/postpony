@@ -77,6 +77,7 @@ function baseProps(options: PageOptions = {}): EditPageProps {
     isPartial: options.isPartial ?? false,
     baseUrl: BASE_URL,
     languageOptions: languageOptions(),
+    year: 2026,
     ...buildEditPartialsData(session, 'en-US'),
     organizerPassword: options.organizerPassword,
     currentUrl: options.currentUrl ?? `${BASE_URL}/edit/sess-1`,
@@ -119,7 +120,7 @@ describe('EditPage page head', () => {
   });
 
   it('renders a bare match-up when the session carries no team names', () => {
-    const session: Postponement = {...aSession(), homeTeam: undefined, guestTeam: undefined};
+    const session: Postponement = {...aSession(), homeTeam: '', guestTeam: ''};
     const html = renderToString(EditPage(baseProps({session})));
 
     expect(html)
@@ -292,7 +293,10 @@ describe('EditPage reduced-strength player range', () => {
 
 describe('EditPage bookmark reminder', () => {
   it('copies the base URL when no current URL is known', () => {
-    const html = renderToString(EditPage({...baseProps(), currentUrl: undefined}));
+    const props = baseProps();
+    delete props.currentUrl;
+
+    const html = renderToString(EditPage(props));
 
     expect(html)
       .toContain(`<button class="copy-btn" data-copy="${BASE_URL}"`);

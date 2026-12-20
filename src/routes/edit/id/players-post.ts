@@ -1,7 +1,6 @@
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
-import type { Team } from '../../../lib/models';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
@@ -23,8 +22,8 @@ export const handleEditPlayersPost = (app: App): Promise<Response> => {
 
         if (app.isPartial) {
           return app.html(renderEditPartials(app, session, {
-            playerName: (values['playerName'] as string | undefined) ?? '',
-            teamId: (values['teamId'] as Team | undefined) ?? 'home',
+            playerName: typeof values['playerName'] === 'string' ? values['playerName'] : '',
+            teamId: values['teamId'] === 'away' ? 'away' : 'home',
             playerError: errors.fields['playerName'],
             globalError: errors.global,
             playersOpen: true,

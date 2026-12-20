@@ -7,11 +7,13 @@ import type { TranslateFn } from '../../locales';
  * confirmed date exists. Shared by the Organizer and Opponent Captain pages,
  * each rendering its own rows.
  */
-export function ConfirmedHistory<Row extends { id: string }>(props: {
+export function ConfirmedHistory<Row extends {
+  id: string
+}>(props: {
   id: string;
   t: TranslateFn;
   rows: Row[];
-  confirmedId?: string;
+  confirmedId?: string | undefined;
   renderRows: (rows: Row[]) => JSX.Element;
 }): JSX.Element | null {
   const otherDates = props.rows.filter((row) => row.id !== props.confirmedId);

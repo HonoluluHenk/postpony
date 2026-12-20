@@ -18,9 +18,9 @@ export interface Clash {
 }
 
 export interface OriginalMatchIdentity {
-  start?: string;   // ISO datetime of the postponed match
-  homeTeam?: string;
-  guestTeam?: string;
+  start?: string | undefined;   // ISO datetime of the postponed match
+  homeTeam?: string | undefined;
+  guestTeam?: string | undefined;
 }
 
 export interface DateClashes {
@@ -33,7 +33,7 @@ export type ClashesByProposedDate = Record<string, DateClashes>;
 /** The full pure result of a clash check: every Proposed Date's Clashes plus the home club's Venue Occupancy when that scrape succeeded. */
 export interface ClashCheckResult {
   clashes: ClashesByProposedDate;
-  venueOccupancy?: VenueOccupancyByProposedDate;
+  venueOccupancy?: VenueOccupancyByProposedDate | undefined;
 }
 
 export interface BufferedWindow {
@@ -82,7 +82,8 @@ export function gamesInBufferedWindow(
     }
     const startTime = parseIsoToPlainDateTime(start);
     if (Temporal.PlainDateTime.compare(startTime, lower) < 0
-        || Temporal.PlainDateTime.compare(startTime, upper) > 0) {
+      || Temporal.PlainDateTime.compare(startTime, upper) > 0)
+    {
       continue;
     }
     windowed.push({match: game, start});
@@ -151,11 +152,15 @@ export function applyClashCheckResult(
   const autoDeselect = new Set(autoDeselectIds);
   const attached: Postponement = {
     ...session,
-    proposedDates: session.proposedDates.map((pd) => ({
-      ...pd,
-      clashes: result.clashes[pd.id],
-      venueOccupancy: result.venueOccupancy?.[pd.id],
-    })),
+    proposedDates: session.proposedDates.map(({clashes: _oldClashes, venueOccupancy: _oldOccupancy, ...pd}) => {
+      const clashes = result.clashes[pd.id];
+      const venueOccupancy = result.venueOccupancy?.[pd.id];
+      return {
+        ...pd,
+        ...(clashes === undefined ? {} : {clashes}),
+        ...(venueOccupancy === undefined ? {} : {venueOccupancy}),
+      };
+    }),
   };
 
   if (!canChangeDatesAndPlayers(session.status)) {
@@ -205,9 +210,23 @@ export function mergeOwnSideClashes(
       return {
         ...pd,
         clashes: side === 'home'
-          ? {home: own, away: pd.clashes?.away ?? []}
-          : {home: pd.clashes?.home ?? [], away: own},
+                 ? {home: own, away: pd.clashes?.away ?? []}
+                 : {home: pd.clashes?.home ?? [], away: own},
       };
+    }),
+  };
+}
+
+/**
+ * Replaces each Proposed Date's Venue Occupancy snapshot with its fresh count; a
+ * date the fresh count does not name keeps its previous snapshot.
+ */
+export function withVenueOccupancy(session: Postponement, occupancy: VenueOccupancyByProposedDate): Postponement {
+  return {
+    ...session,
+    proposedDates: session.proposedDates.map((pd) => {
+      const fresh = occupancy[pd.id];
+      return fresh === undefined ? pd : {...pd, venueOccupancy: fresh};
     }),
   };
 }
@@ -218,8 +237,9 @@ export function mergeOwnSideClashes(
  */
 export function isOriginalMatch(game: Match, originalMatch: OriginalMatchIdentity): boolean {
   if (originalMatch.start === undefined
-      || originalMatch.homeTeam === undefined
-      || originalMatch.guestTeam === undefined) {
+    || originalMatch.homeTeam === undefined
+    || originalMatch.guestTeam === undefined)
+  {
     return false;
   }
   const start = parseClickTtDateTime(game.date, game.time);
@@ -234,6 +254,6 @@ function opponentOf(game: Match, sideName: string | undefined): string {
   // other side. Without the team name (hand-entered match) fall back to the
   // guest/home extraction from the ticket.
   return sideName !== undefined && game.homeTeam !== sideName
-    ? game.homeTeam
-    : game.guestTeam;
+         ? game.homeTeam
+         : game.guestTeam;
 }

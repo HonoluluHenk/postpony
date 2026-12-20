@@ -1,7 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 
 export interface ErrorContainerProps {
-  globalError?: string;
+  globalError?: string | undefined;
   isOob?: boolean;
 }
 

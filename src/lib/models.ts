@@ -19,9 +19,19 @@ export const DEFAULT_MATCH_FORMAT: MatchFormat = {
   maxPlayers: 3,
 };
 
-export type Team = 'home' | 'away';
+// Closed sets: each array is the single source of its union and of the stored-row
+// schema's picklist (`session-store.ts`), so a new member reaches both.
+export const TEAMS = ['home', 'away'] as const;
+export type Team = typeof TEAMS[number];
 
-export type PostponementStatus = 'Draft' | 'Voting' | 'Confirmed';
+export const POSTPONEMENT_STATUSES = ['Draft', 'Voting', 'Confirmed'] as const;
+export type PostponementStatus = typeof POSTPONEMENT_STATUSES[number];
+
+export const VOTE_TYPES = ['Yes', 'No', 'IfNecessary'] as const;
+export type VoteType = typeof VOTE_TYPES[number];
+
+export const VENUE_OCCUPANCY_LIMITS = [1, 2, 3, 4] as const;
+export type VenueOccupancyLimit = typeof VENUE_OCCUPANCY_LIMITS[number];
 
 /** click-tt identity of a team; the scraper addresses teams by this triple (ADR-0022). */
 export interface ClickTtTeamIdentity {
@@ -52,8 +62,10 @@ export interface Postponement {
   clubId: string;
   name: string;
   matchFormat: MatchFormat;
-  homeTeam?: string;
-  guestTeam?: string;
+  /** Club name of the home side; '' only on rows stored before the field existed. */
+  homeTeam: string;
+  /** Club name of the guest side; '' only on rows stored before the field existed. */
+  guestTeam: string;
   homeTeamIdentity?: ClickTtTeamIdentity;
   guestTeamIdentity?: ClickTtTeamIdentity;
   organizerCaptainPasswordHash: string;
@@ -101,13 +113,11 @@ export interface ProposedDate {
   venueOccupancy?: VenueOccupancy;
 }
 
-export type VenueOccupancyLimit = 1 | 2 | 3 | 4;
-
 export interface Vote {
   id: string;
   proposedDateId: string;
   participantId: string;
-  type: 'Yes' | 'No' | 'IfNecessary';
+  type: VoteType;
 }
 
 export interface VoteTallyItem {

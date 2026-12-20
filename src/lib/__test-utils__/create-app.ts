@@ -5,9 +5,9 @@ import { MemorySessionStore, type SessionStore } from '../session-store';
 
 export interface MockOptions {
   params?: Record<string, string>;
-  queries?: Record<string, string>;
+  queries?: Record<string, string> | undefined;
   headers?: Record<string, string>;
-  body?: Record<string, unknown>;
+  body?: Record<string, unknown> | undefined;
   locale?: AppLocale;
   url?: string;
   store?: SessionStore;
@@ -34,6 +34,8 @@ export function createApp(options: MockOptions = {}): App {
   } = options;
   const responseHeaders: Record<string, string> = {};
   const variables: Record<string, string> = {[LOCALE_KEY]: locale};
+  // A fake implementing only the members App reads; the full Hono Context is far wider.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   const context = {
     get: (key: string): string | undefined => variables[key],
     req: {

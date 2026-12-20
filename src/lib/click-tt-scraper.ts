@@ -1,6 +1,6 @@
 import { type HTMLElement, parse } from 'node-html-parser';
 import config from '../config';
-import { ClickTTError } from './errors';
+import { ClickTTError, InternalError } from './errors';
 import type { Venue } from './models';
 
 // ponytail: fixture loading is dev/E2E-only and uses `node:fs`. The import is
@@ -66,7 +66,7 @@ export interface Match {
   homeTeam: string;
   guestTeam: string;
   /** Venue number of the home hall, from the row's `Ort` cell link (`(n)`); undefined when the league assigns no hall. */
-  venueNumber?: number;
+  venueNumber?: number | undefined;
 }
 
 /**
@@ -143,8 +143,11 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
     // ponytail: dynamic, non-literal import — keeps node:fs out of the Worker bundle.
     const fsMod = 'node:fs';
     const pathMod = 'node:path';
+    // A non-literal import() is typed `any`; the specifiers above name the modules.
     const [fsNs, pathNs] = await Promise.all([
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
       import(fsMod) as Promise<typeof import('node:fs')>,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
       import(pathMod) as Promise<typeof import('node:path')>,
     ]);
     const html = fsNs.readFileSync(pathNs.join(fixturesDir, fixtureNameForUrl(url)), 'utf-8');
@@ -236,10 +239,14 @@ function normalizeWhitespace(text: string): string {
 
 /**
  * Reads a row cell that the caller has already confirmed present with a
- * `cells.length` guard; a cast keeps an unreachable fallback branch out.
+ * `cells.length` guard, so a missing cell is a bug in that guard.
  */
 function cellAt(cells: HTMLElement[], index: number): HTMLElement {
-  return cells[index] as HTMLElement;
+  const cell = cells[index];
+  if (!cell) {
+    throw new InternalError(`click-tt row has no cell ${index}: the caller's guard let ${cells.length} cells through`);
+  }
+  return cell;
 }
 
 /**
@@ -247,11 +254,17 @@ function cellAt(cells: HTMLElement[], index: number): HTMLElement {
  * time and the postponed flag. Markers: `v` rescheduled, `t` home right
  * exchanged (not shown, so dropped).
  */
-function timeCell(cell: HTMLElement): {time: string; postponed: boolean} {
+function timeCell(cell: HTMLElement): {
+  time: string;
+  postponed: boolean
+}
+{
   const [time = '', markers = ''] = cell.text.trim()
     .split(/\s+/);
-  return {time, postponed: markers.split('/')
-    .includes('v')};
+  return {
+    time, postponed: markers.split('/')
+      .includes('v'),
+  };
 }
 
 /**
@@ -482,7 +495,7 @@ function parseVenueAddress(line: string): {
   if (parts.length < 2) {
     return null;
   }
-  if (/^(?:Schweiz|Swiss|Suisse|Svizzera)$/i.test(parts[parts.length - 1] as string)) {
+  if (/^(?:Schweiz|Swiss|Suisse|Svizzera)$/i.test(parts.at(-1) ?? '')) {
     parts.pop();
   }
   if (parts.length < 2) {
@@ -527,7 +540,7 @@ export async function fetchVenues(clubId: string): Promise<Venue[]> {
     venues.push({
       venueNumber: Number(match[1]),
       name: lines[0],
-      shortName: lines[0].split(', ')[0] as string, ...parsed,
+      shortName: lines[0].split(', ')[0] ?? lines[0], ...parsed,
     });
   }
   venues.sort((a, b) => a.venueNumber - b.venueNumber);

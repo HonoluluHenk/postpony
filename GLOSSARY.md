@@ -16,7 +16,7 @@ The primary entity: one postponed match, from draft to a confirmed new date. Per
     - `proposeDate` — add a Proposed Date.
     - `castVote` — record or update a Vote, one per participant per date.
     - `applyVotes` — apply a batch of submissions, dropping non-votable dates and non-whitelisted values.
-    - `tally` / `splitTallies` — aggregate Votes per Proposed Date, optionally per team.
+    - `tallyFor` — count the Votes on one Proposed Date, optionally per team.
     - `votableDates` — list the Proposed Dates that are votable.
     - `setVotable` — toggle whether either team may vote on a Proposed Date (formerly `setVotableByOpponent`, now symmetric for home and away).
     - `confirmDate` — lock a Proposed Date as final: sets `confirmedProposedDateId` and moves to `Confirmed`; a no-op for dates that are not `votable`, not `accepted`, or not `opponentVotable`.

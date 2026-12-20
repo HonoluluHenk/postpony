@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import type { Postponement } from '../../lib/models';
-import { getTranslation, languageOptions, type AppLocale, type TranslationKeys } from '../../locales';
-import { OpponentPage, type OpponentDateItem, type OpponentPageProps } from './opponent';
+import { type AppLocale, getTranslation, languageOptions, type TranslationKeys } from '../../locales';
+import { type OpponentDateItem, OpponentPage, type OpponentPageProps } from './opponent';
 import { buildOpponentViewData } from './render-opponent';
 
 const BASE_URL = 'https://game-scheduler.localhost:3000';
@@ -23,6 +23,7 @@ function pageProps(
     isPartial: false,
     baseUrl: BASE_URL,
     languageOptions: languageOptions(),
+    year: 2026,
     ...buildOpponentViewData(session, locale),
     session,
     title: 'Opponent Captain',
@@ -433,7 +434,10 @@ describe('OpponentPage head', () => {
   });
 
   it('renders no date list when the confirmed date is the only one', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+    }))));
 
     expect(html)
       .not
@@ -442,7 +446,10 @@ describe('OpponentPage head', () => {
 
   // Ticket 27: the Organizer page's section headings, so the date h1 carries the same weight there.
   it('gives the roster the Organizer page\'s section heading style when Confirmed', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}))));
+    const html = renderToString(OpponentPage(pageProps(headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+    }))));
 
     expect(html)
       .toContain('<section id="opponent-roster" class="edit-section"><h2>Your team roster</h2>');
@@ -464,21 +471,11 @@ describe('OpponentPage head', () => {
       .toContain('<span class="date-num">September 1</span>');
   });
 
-  it('renders an empty match-up when the team names are unknown', () => {
-    const session = {
-      ...headSession({status: 'Confirmed', confirmedProposedDateId: 'pd-a'}),
-      homeTeam: undefined,
-      guestTeam: undefined,
-    };
-
-    const html = renderToString(OpponentPage(pageProps(session)));
-
-    expect(html)
-      .toContain('<p class="edit-head-matchup"> vs </p>');
-  });
-
   it('titles the document "Opponent captain" when no title is given', () => {
-    const html = renderToString(OpponentPage(pageProps(headSession({status: 'Voting'}), 'en-US', {title: undefined})));
+    const props = pageProps(headSession({status: 'Voting'}));
+    delete props.title;
+
+    const html = renderToString(OpponentPage(props));
 
     expect(html)
       .toContain('<title>Opponent captain');
@@ -570,8 +567,8 @@ describe('OpponentPage team invitation link', () => {
 
   it('renders the plain label when the opponent side has no team name', () => {
     const session = aSession({organizerTeam: 'home'});
-    session.homeTeam = undefined;
-    session.guestTeam = undefined;
+    session.homeTeam = '';
+    session.guestTeam = '';
     const html = renderToString(OpponentPage(pageProps(session)));
 
     expect(html)
@@ -790,7 +787,7 @@ describe('OpponentPage schedule re-check', () => {
 
   it('offers no re-check button when the opponent side has no team identity', () => {
     const session = checkableSession();
-    session.guestTeamIdentity = undefined;
+    delete session.guestTeamIdentity;
     const html = renderToString(OpponentPage(pageProps(session)));
 
     expect(html)

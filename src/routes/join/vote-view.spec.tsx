@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import { aPlayer, aProposedDate, aSession, aVote, withoutVenueNumber } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import { renderConfirmedInfo, renderVoteStep } from './vote-view';
@@ -237,10 +237,14 @@ describe('renderVoteStep', () => {
       const body = await response.text();
 
       // Only the label copy is title-cased; the stored/sent value stays PascalCase.
-      expect(body).toContain('value="IfNecessary"');
-      expect(body).toContain(`<span>${yes}</span>`);
-      expect(body).toContain(`<span>${ifNecessary}</span>`);
-      expect(body).toContain(`<span>${no}</span>`);
+      expect(body)
+        .toContain('value="IfNecessary"');
+      expect(body)
+        .toContain(`<span>${yes}</span>`);
+      expect(body)
+        .toContain(`<span>${ifNecessary}</span>`);
+      expect(body)
+        .toContain(`<span>${no}</span>`);
       expect(body.indexOf(`<span>${ifNecessary}</span>`))
         .toBeGreaterThan(body.indexOf(`<span>${yes}</span>`));
       expect(body.indexOf(`<span>${ifNecessary}</span>`))
@@ -566,7 +570,7 @@ describe('renderVoteStep', () => {
       proposedDates: [
         aProposedDate({id: 'date-1', venueNumber: 2, votable: true}),
         // legacy date without a stored venue number defaults to the (1) badge
-        {...aProposedDate({id: 'date-2', votable: true}), venueNumber: undefined},
+        withoutVenueNumber(aProposedDate({id: 'date-2', votable: true})),
       ],
     });
     const app = createApp();
@@ -1546,7 +1550,7 @@ describe('renderVoteStep week grouping', () => {
       venues: [orange],
       dates: [
         {id: 'date-a', venueNumber: 1, dateTimeRange: {start: '2026-09-01T20:00'}},
-        {...aProposedDate({id: 'date-b', dateTimeRange: {start: '2026-09-02T20:00'}}), venueNumber: undefined},
+        withoutVenueNumber(aProposedDate({id: 'date-b', dateTimeRange: {start: '2026-09-02T20:00'}})),
       ],
     }));
 

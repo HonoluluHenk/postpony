@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../app';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
-import { fetchClubMeetings, fetchMatches } from '../../lib/click-tt-scraper';
 import { createApp, type MockOptions } from '../../lib/__test-utils__/create-app';
+import { fetchClubMeetings, fetchMatches } from '../../lib/click-tt-scraper';
 import { hashPassword } from '../../lib/crypto-utils';
 import { AppError, ClickTTError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
@@ -235,7 +235,12 @@ describe('opponent handlers', () => {
         organizerTeam: 'home',
         homeTeam: 'Home Team',
         guestTeam: 'Guest Team',
-        proposedDates: [aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'}})],
+        proposedDates: [
+          aProposedDate({
+            id: 'pd-1',
+            dateTimeRange: {start: '2026-09-01T20:00', end: '2026-09-01T22:00'},
+          }),
+        ],
         ...overrides,
       });
     }
@@ -364,7 +369,12 @@ describe('opponent handlers', () => {
 
     test('words the missing-name error in the UI language', async () => {
       const session = seedSession();
-      const app = opponentApp({params: {id: session.id}, body: {playerName: ' '}, headers: {'HX-Request': 'true'}, locale: 'de-CH'});
+      const app = opponentApp({
+        params: {id: session.id},
+        body: {playerName: ' '},
+        headers: {'HX-Request': 'true'},
+        locale: 'de-CH',
+      });
       await app.store.save(session, 0);
 
       expect(await (await handleOpponentPlayersPost(app)).text())
@@ -428,7 +438,10 @@ describe('opponent handlers', () => {
 
   describe('handleOpponentVotablePost', () => {
     test('rejects the toggle while Confirmed', async () => {
-      await expectOpponentConfirmedRejected(handleOpponentVotablePost, {proposedDateId: 'pd-1', opponentVotable: 'false'});
+      await expectOpponentConfirmedRejected(handleOpponentVotablePost, {
+        proposedDateId: 'pd-1',
+        opponentVotable: 'false',
+      });
     });
 
     test('turns the opponent team votable off', async () => {
@@ -735,7 +748,7 @@ describe('opponent handlers', () => {
 
     test('without an opponent-side identity nothing is fetched and the session is untouched', async () => {
       const session = checkedSession();
-      session.guestTeamIdentity = undefined;
+      delete session.guestTeamIdentity;
       const app = opponentApp({params: {id: session.id}, headers: {'HX-Request': 'true'}});
       await app.store.save(session, 0);
       const saveSpy = vi.spyOn(app.store, 'save');

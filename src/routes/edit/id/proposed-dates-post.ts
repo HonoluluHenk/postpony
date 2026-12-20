@@ -9,9 +9,9 @@ import { canCreateProposedDates, type PostponementRules } from '../../../lib/pos
 import {
   generateProposedDates,
   isBeforeToday,
+  MAX_TUPLES,
   planningWindowEnd,
   planningWindowEnded,
-  MAX_TUPLES,
   type ProposedDateTuple,
 } from '../../../lib/proposed-dates-generator';
 import {
@@ -27,7 +27,15 @@ import { addFormDefaults, type EditPartialExtras, renderEditPartials } from './r
 import { runEditCommand } from './run-edit-command';
 
 const TUPLE_DISCRIMINATOR = 'tuple';
-const VENUE_OCCUPANCY_LIMIT_INPUTS = ['', '1', '2', '3', '4'] as const;
+// The submitted select values; '' is the "no limit" choice.
+const VENUE_OCCUPANCY_LIMIT_BY_INPUT = {
+  '': undefined, '1': 1, '2': 2, '3': 3, '4': 4,
+} as const satisfies Record<string, VenueOccupancyLimit | undefined>;
+type VenueOccupancyLimitInput = keyof typeof VENUE_OCCUPANCY_LIMIT_BY_INPUT;
+
+function isVenueOccupancyLimitInput(value: unknown): value is VenueOccupancyLimitInput {
+  return typeof value === 'string' && Object.hasOwn(VENUE_OCCUPANCY_LIMIT_BY_INPUT, value);
+}
 
 function organizerQuery(app: App): string {
   return app.query('organizerPassword') ?? '';
@@ -84,7 +92,7 @@ function parseTupleTimes(times: readonly string[], locale: App['locale']): Parse
 
 interface SingleDateOutput {
   proposedDateTime: string;
-  venueNumber?: number;
+  venueNumber?: number | undefined;
 }
 
 /**
@@ -98,11 +106,11 @@ function maxVenueNumber(venues: readonly Venue[]): number {
 interface TupleOutput {
   generate: typeof TUPLE_DISCRIMINATOR;
   'time[]': string[];
-  'venueOccupancyLimit[]'?: (VenueOccupancyLimit | undefined)[];
+  'venueOccupancyLimit[]'?: (VenueOccupancyLimit | undefined)[] | undefined;
   fromDate: string;
   toDate: string;
-  venueNumber?: number;
-  proposedDateTime?: never;
+  venueNumber?: number | undefined;
+  proposedDateTime?: undefined;
 }
 
 /**
@@ -160,10 +168,11 @@ function buildTupleSchema(
     'time[]': v.array(v.string()),
     'venueOccupancyLimit[]': v.optional(v.pipe(
       v.array(v.pipe(
-        v.picklist(VENUE_OCCUPANCY_LIMIT_INPUTS, app.t('proposed_date_venue_occupancy_limit_invalid')),
-        v.transform((value): VenueOccupancyLimit | undefined => value === ''
-                                                                ? undefined
-                                                                : Number(value) as VenueOccupancyLimit),
+        v.custom<VenueOccupancyLimitInput>(
+          isVenueOccupancyLimitInput,
+          app.t('proposed_date_venue_occupancy_limit_invalid'),
+        ),
+        v.transform((value): VenueOccupancyLimit | undefined => VENUE_OCCUPANCY_LIMIT_BY_INPUT[value]),
       )),
       v.check((limits): boolean => limits.length === 7, app.t('proposed_date_venue_occupancy_limit_invalid')),
     )),
@@ -208,7 +217,7 @@ function buildSingleDateSchema(
 
 export const handleEditProposedDatesPost = async (app: App): Promise<Response> => {
   const id = app.requireParam('id');
-  const values = await app.body({all: true}) as Record<string, unknown>;
+  const values: Record<string, unknown> = await app.body({all: true});
 
   if (values['generate'] === TUPLE_DISCRIMINATOR) {
     return handleTupleSubmit(app, id, values);
@@ -230,7 +239,9 @@ async function withClashCheck(
 ): Promise<Postponement> {
   const outcome = await computeClashesForSession(session);
   if (outcome.state === 'ok') {
-    return {...applyClashCheckResult(session, outcome.result, addedIds), clashDataStale: undefined};
+    // A good check clears the stale flag.
+    const {clashDataStale: _stale, ...checked} = applyClashCheckResult(session, outcome.result, addedIds);
+    return checked;
   }
   if (outcome.state === 'transient-failure') {
     return {...session, clashDataStale: true};
@@ -264,7 +275,8 @@ function handleTupleSubmit(
         // From/To errors show at their field. The form-level message covers the
         // rest, which only a hand-crafted request can trigger.
         const onlyRangeErrors = errors.global === undefined &&
-          Object.keys(errors.fields).every((field) => field === 'fromDate' || field === 'toDate');
+          Object.keys(errors.fields)
+            .every((field) => field === 'fromDate' || field === 'toDate');
         if (app.isPartial) {
           return renderAddDates(app, session, {
             times: rawTimes,
@@ -442,7 +454,8 @@ function handleSingleSubmit(
       // hand-made request is refused too. Generate's To cap already refuses.
       const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
       if (planningWindowEnded(session.originalMatchDateTime, today)) {
-        const lastDay = planningWindowEnd(session.originalMatchDateTime, today).toString();
+        const lastDay = planningWindowEnd(session.originalMatchDateTime, today)
+          .toString();
         app.failure(app.t('planning_window_ended', {date: dayLine(lastDay, locale)}), 409);
       }
       const rawDateTime = typeof values['proposedDateTime'] === 'string' ? values['proposedDateTime'] : '';
@@ -499,7 +512,9 @@ interface GeneratorRenderExtras {
 
 /** Renders the edit partials with "Add dates" open: every proposed-dates response leaves the user adding. */
 function renderAddDates(app: App, session: Postponement, extras: EditPartialExtras, status?: 400): Response {
-  return app.html(renderEditPartials(app, session, {...extras, addDatesOpen: true}), status === undefined ? undefined : {status});
+  return app.html(renderEditPartials(app, session, {...extras, addDatesOpen: true}), status === undefined
+                                                                                     ? undefined
+                                                                                     : {status});
 }
 
 function generatorRange(session: Postponement, locale: App['locale']): Pick<EditPartialExtras, 'fromDate' | 'toDate'> {

@@ -2,7 +2,7 @@ import type { AppLocale } from '../locales';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import type { Postponement, ProposedDate, Team, Venue, Vote } from './models';
 import { PostponementRules } from './postponement';
-import { formatIsoToLocaleTokens, nowInstant, parseIsoToPlainDateTime } from './temporal-utils';
+import { formatIsoToLocaleTokens, parseIsoToPlainDateTime } from './temporal-utils';
 import { resolveVenue } from './venues';
 
 /**
@@ -39,14 +39,14 @@ export interface IcalLinkLabels {
 export interface IcalBuildOptions {
   baseUrl: string;
   locale: AppLocale;
-  /** Clock seam for DTSTAMP; defaults to the current time. */
-  now?: Date;
+  /** DTSTAMP value: the current time, read by the caller through `PostponementRules.now()`. */
+  now: Date;
   /** Invitation password. When present together with `team` and `labels` the export is a token-gated join export and gains `URL:` plus per-date Vote links; the public edit export omits them and stays byte-identical. */
   token?: string;
   /** Team whose poll the embedded links target; required with `token`. */
   team?: Team;
   /** Participant id embedded in every link; absent → unpersonalized links. */
-  playerId?: string;
+  playerId?: string | undefined;
   /** Localized choice labels; required with `token`. */
   labels?: IcalVoteLabels;
   /** Pretty anchor texts for the `X-ALT-DESC` HTML links; absent → raw URLs as anchors. */
@@ -62,9 +62,8 @@ interface VoteContext {
 }
 
 export function buildIcal(session: Postponement, options: IcalBuildOptions): string {
-  const rules = new PostponementRules();
-  const dates = rules.votableDates(session);
-  const now = options.now ?? new Date(nowInstant().epochMilliseconds);
+  const dates = new PostponementRules().votableDates(session);
+  const {now} = options;
   // Join mode needs token + team + labels together; a partial state (e.g. a
   // handler forgetting labels) drops Vote emission rather than half-emitting.
   const vote = options.token && options.team && options.labels
@@ -124,9 +123,7 @@ function eventLines(
 }
 
 function summary(session: Postponement): string {
-  const home = session.homeTeam ?? '';
-  const guest = session.guestTeam ?? '';
-  return `Verschiebung: ${session.name} (${home} vs ${guest})`;
+  return `Verschiebung: ${session.name} (${session.homeTeam} vs ${session.guestTeam})`;
 }
 
 function description(

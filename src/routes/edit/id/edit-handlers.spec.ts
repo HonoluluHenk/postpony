@@ -10,7 +10,6 @@ import { generateProposedDates } from '../../../lib/proposed-dates-generator';
 import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleConfirmDatePost } from './confirm-date-post';
 import { handleEditGet } from './edit-id-get';
-import { buildTeamVotesView } from './team-votes-view';
 import { handleEditPlayersPost } from './players-post';
 import { handleProposedDateDeletePost } from './proposed-date-delete-post';
 import { handleProposedDateVisibilityPost } from './proposed-date-visibility-post';
@@ -18,6 +17,7 @@ import { handleEditProposedDatesPost } from './proposed-dates-post';
 import { handleRefreshClashesPost } from './refresh-clashes-post';
 import { addFormDefaults, renderEditPartials } from './render-edit-partials';
 import { handleReopenPost } from './reopen-post';
+import { buildTeamVotesView } from './team-votes-view';
 
 vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../lib/click-tt-scraper')>();
@@ -942,9 +942,7 @@ describe('edit handlers', () => {
     });
 
     test('tuple branch zero-result path: no store write, renders the inline empty-result message', async () => {
-      const session = seedSession({
-        originalMatchDateTime: undefined,
-      });
+      const session = seedSession();
       const app = editApp({
         params: {id: session.id},
         headers: {'HX-Request': 'true'},
@@ -1828,7 +1826,7 @@ describe('edit handlers', () => {
     });
 
     test('toDate beyond the today-based cap without an anchor: redraws with the no-anchor to-field error', async () => {
-      const session = windowSession({originalMatchDateTime: undefined});
+      const {originalMatchDateTime: _anchor, ...session} = windowSession();
       const app = editApp({
         params: {id: session.id},
         headers: {'HX-Request': 'true'},
@@ -1919,6 +1917,19 @@ describe('edit handlers', () => {
       expect(html)
         .not
         .toContain('id="clipboard-status"');
+    });
+
+    test('players: shows the missing-name error on the away form when the name field is absent', async () => {
+      const session = seedSession({status: 'Voting'});
+      const app = editApp({params: {id: session.id}, headers: partialHeaders, body: {teamId: 'away'}});
+      await app.store.save(session, 0);
+
+      const response = await handleEditPlayersPost(app);
+      const html = await response.text();
+      expect(response.status)
+        .toBe(400);
+      expect(html)
+        .toContain('id="playerNameAway-error"');
     });
 
     test('players: refuses a whitespace-only name and saves no player', async () => {
@@ -3205,7 +3216,7 @@ describe('edit handlers', () => {
         .rejects
         .toMatchObject({
           status: 409,
-          message: "The 4-week window after the original match ran until Tu August 25 2026, so you can't add more dates.",
+          message: 'The 4-week window after the original match ran until Tu August 25 2026, so you can\'t add more dates.',
         });
       expect((await app.store.get(session.id))?.session.proposedDates)
         .toHaveLength(0);
@@ -3219,8 +3230,9 @@ describe('edit handlers', () => {
       async function postSingleDate(originalMatchDateTime: string | undefined, proposedDateTime: string): Promise<{
         response: Response;
         saved: number
-      }> {
-        const session = seedSession({originalMatchDateTime});
+      }>
+      {
+        const session = seedSession(originalMatchDateTime === undefined ? {} : {originalMatchDateTime});
         const app = editApp({params: {id: session.id}, headers: {'HX-Request': 'true'}, body: {proposedDateTime}});
         await app.store.save(session, 0);
         const response = await handleEditProposedDatesPost(app);
@@ -3336,7 +3348,10 @@ describe('edit handlers', () => {
       vi.spyOn(temporalUtils, 'nowPlainDateTimeIso')
         .mockReturnValue('2026-12-20T08:00');
 
-      const {fromDate, toDate} = addFormDefaults(aSession({originalMatchDateTime}), 'en-US');
+      const {fromDate, toDate} = addFormDefaults(
+        aSession(originalMatchDateTime === undefined ? {} : {originalMatchDateTime}),
+        'en-US',
+      );
 
       expect({fromDate, toDate})
         .toEqual({fromDate: '12/20/2026', toDate: expectedTo});

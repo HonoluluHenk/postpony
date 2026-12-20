@@ -1,6 +1,6 @@
 import type { App } from '../../app';
 import { computeOwnSideCheck } from '../../lib/clash-check';
-import { mergeOwnSideClashes } from '../../lib/clashes';
+import { mergeOwnSideClashes, withVenueOccupancy } from '../../lib/clashes';
 import { opponentTeam, requireChangesOpen } from '../../lib/postponement';
 import { runOpponentCommand } from './run-opponent-command';
 
@@ -35,13 +35,7 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
       if (occupancy === undefined) {
         return merged;
       }
-      return {
-        ...merged,
-        proposedDates: merged.proposedDates.map((pd) => ({
-          ...pd,
-          venueOccupancy: occupancy[pd.id],
-        })),
-      };
+      return withVenueOccupancy(merged, occupancy);
     },
     message: () => refreshed ? app.t('clash_check_refreshed') : undefined,
     extras: () => (!refreshed && hadSnapshot ? {refreshError: true} : {}),

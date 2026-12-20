@@ -1,6 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
-import { joinLayout, type JoinHeadSession } from './join';
+import { type JoinHeadSession, joinLayout } from './join';
 import type { Team } from './join-utils';
 
 export interface ConfirmedInfoPageProps extends ViewContext {
@@ -9,7 +9,7 @@ export interface ConfirmedInfoPageProps extends ViewContext {
   team: Team;
   token: string;
   /** Current Participant id when the visitor is identified; personalizes the export link. */
-  playerId?: string;
+  playerId?: string | undefined;
   /** Whether the Postponement still has dates open for export (hidden otherwise). */
   hasVotableDates: boolean;
   globalError?: string;
@@ -24,7 +24,9 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
         // The view's one action, so the filled button.
         <a
           class="button no-margin"
-          href={`${props.baseUrl}/join/${props.sessionId}/${props.team}/calendar.ics?token=${props.token}${props.playerId ? `&playerId=${props.playerId}` : ''}`}
+          href={`${props.baseUrl}/join/${props.sessionId}/${props.team}/calendar.ics?token=${props.token}${props.playerId
+                                                                                                           ? `&playerId=${props.playerId}`
+                                                                                                           : ''}`}
           hx-boost="false"
           data-no-spinner
         >

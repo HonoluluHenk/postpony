@@ -8,19 +8,21 @@ import { withOrganizerPassword } from './edit-auth';
 export interface TeamSectionProps {
   sessionId: string;
   organizerTeam: Team;
-  homeTeam?: string;
-  guestTeam?: string;
+  homeTeam: string;
+  guestTeam: string;
   players: Player[];
   t: TranslateFn;
-  playerName?: string;
-  teamId?: Team;
-  error?: string;
-  organizerPassword?: string;
+  playerName?: string | undefined;
+  teamId?: Team | undefined;
+  error?: string | undefined;
+  organizerPassword?: string | undefined;
 }
 
 const INPUT_IDS: Record<Team, string> = {home: 'playerName', away: 'playerNameAway'};
 
-function TeamPlayers(props: TeamSectionProps & { team: Team }): JSX.Element {
+function TeamPlayers(props: TeamSectionProps & {
+  team: Team
+}): JSX.Element {
   const {t, team} = props;
   // Named like "Votes by player": the club name, the role only as a fallback.
   const title = teamName(props, team, t);
@@ -31,9 +33,10 @@ function TeamPlayers(props: TeamSectionProps & { team: Team }): JSX.Element {
     <>
       <h3 id={headingId}>{title}</h3>
       <ul id={`${team}-player-list`} class="player-list" aria-label={title}>
-        {props.players.filter((player) => player.teamId === team).map((player) => (
-          <li key={player.id}>{player.name}</li>
-        ))}
+        {props.players.filter((player) => player.teamId === team)
+          .map((player) => (
+            <li key={player.id}>{player.name}</li>
+          ))}
       </ul>
       <AddPlayerForm
         action={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)}

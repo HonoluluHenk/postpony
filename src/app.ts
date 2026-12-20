@@ -4,10 +4,12 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
 import { AppError, InternalError, StateError } from './lib/errors';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
+import { nowInstant } from './lib/temporal-utils';
 import {
   type AppLocale,
   defaultLocale,
   getTranslation,
+  isLocale,
   type LanguageOption,
   languageOptions,
   LOCALE_KEY,
@@ -21,6 +23,8 @@ export interface ViewContext {
   isPartial: boolean;
   baseUrl: string;
   languageOptions: readonly LanguageOption[];
+  /** The current year, for the footer. */
+  year: number;
 }
 
 export class App {
@@ -35,7 +39,8 @@ export class App {
   )
   {
     this.store = store;
-    this.locale = (c.get(LOCALE_KEY) as AppLocale | undefined) ?? defaultLocale;
+    const locale: unknown = c.get(LOCALE_KEY);
+    this.locale = isLocale(locale) ? locale : defaultLocale;
   }
 
   static create(c: Context, store?: SessionStore): App {
@@ -48,8 +53,12 @@ export class App {
   }
 
   body(): Promise<Record<string, string | File>>;
-  body(options: {all: true}): Promise<Record<string, string | File | (string | File)[]>>;
-  body(options?: {all?: boolean}): Promise<Record<string, string | File | (string | File)[]>> {
+  body(options: {
+    all: true
+  }): Promise<Record<string, string | File | (string | File)[]>>;
+  body(options?: {
+    all?: boolean
+  }): Promise<Record<string, string | File | (string | File)[]>> {
     return this.c.req.parseBody(options);
   }
 
@@ -66,7 +75,12 @@ export class App {
     return this.c.req.header('HX-Current-URL') ?? this.c.req.url;
   }
 
-  html(content: string, init?: {status?: ContentfulStatusCode}): Response {
+  html(
+    content: string,
+    init?: {
+      status?: ContentfulStatusCode
+    },
+  ): Response {
     return this.c.html(content, init);
   }
 
@@ -92,6 +106,8 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
+      year: nowInstant()
+        .toZonedDateTimeISO('Europe/Zurich').year,
     };
   }
 
@@ -100,22 +116,21 @@ export class App {
   }
 
   render(component: JSX.Element): string {
-    return (component as unknown as { toString(): string }).toString();
+    // Hono types JSX.Element as `HtmlEscapedString | Promise<…>`, but the synchronous
+    // JSX node it actually returns renders its HTML in toString().
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- see above
+    return component.toString();
   }
 
   requireParam(name: string): string;
   requireParam<P>(name: string, transform: (value: string) => P): P;
-  requireParam<P>(name: string, transform?: (value: string) => P): P {
+  requireParam<P>(name: string, transform?: (value: string) => P): P | string {
     const value = this.c.req.param(name);
     if (value === undefined) {
       this.failure(this.t('missing_param', {name}));
     }
 
-    if (!transform) {
-      return value as P;
-    }
-
-    return transform(value);
+    return transform ? transform(value) : value;
   }
 
 

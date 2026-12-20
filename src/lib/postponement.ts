@@ -12,12 +12,16 @@ import {
   type Team,
   type Venue,
   type Vote,
+  VOTE_TYPES,
+  type VoteType,
 } from './models';
 import { formatIsoToLocaleTokens, nowInstant } from './temporal-utils';
 
 // tsx resolves 'thenby' to its CJS build, whose named export (firstBy)
 // the ESM loader doesn't detect; the real function always hangs off the default,
-// so read it off there. Works under node-ESM, tsx, and vitest alike.
+// so read it off there. Works under node-ESM, tsx, and vitest alike. The typings
+// declare no `firstBy` on the default, hence the cast.
+// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
 const firstBy = (thenby as {
   firstBy?: typeof thenby
 }).firstBy ?? thenby;
@@ -41,9 +45,9 @@ export interface AvailabilityGroup {
   dates: ProposedDate[];
 }
 
-/** The accepted Vote values; the single source of truth for the value whitelist. */
-export function isVoteType(value: unknown): value is Vote['type'] {
-  return value === 'Yes' || value === 'No' || value === 'IfNecessary';
+/** Narrows an unvalidated value to one of the `VOTE_TYPES`. */
+export function isVoteType(value: unknown): value is VoteType {
+  return VOTE_TYPES.some((type) => type === value);
 }
 
 /** One submitted Vote intent: a Proposed Date id and its unvalidated value. */
@@ -96,9 +100,10 @@ export function opponentTeam(session: Pick<Postponement, 'organizerTeam'>): Team
   return session.organizerTeam === 'home' ? 'away' : 'home';
 }
 
-/** A side's stored club name; `undefined` when the Postponement has none for it. */
+/** A side's stored club name; `undefined` for the '' a row stored before team names existed carries. */
 export function storedTeamName(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>, team: Team): string | undefined {
-  return team === 'home' ? session.homeTeam : session.guestTeam;
+  const name = team === 'home' ? session.homeTeam : session.guestTeam;
+  return name === '' ? undefined : name;
 }
 
 /** A side's club name, its role ("Home team" / "Guest team") as the fallback. */
@@ -142,12 +147,12 @@ export function requireChangesOpen(session: Postponement): void {
 export interface CreatePostponementInput {
   homeTeam: string;
   guestTeam: string;
-  originalMatchDateTime?: string;
+  originalMatchDateTime?: string | undefined;
   locale: AppLocale;
-  clubId?: string;
+  clubId?: string | undefined;
   organizerTeam: Team;
-  homeTeamIdentity?: ClickTtTeamIdentity;
-  guestTeamIdentity?: ClickTtTeamIdentity;
+  homeTeamIdentity?: ClickTtTeamIdentity | undefined;
+  guestTeamIdentity?: ClickTtTeamIdentity | undefined;
   players: readonly Player[];
   venues: readonly Venue[];
   organizerCaptainPasswordHash: string;
@@ -200,14 +205,14 @@ export class PostponementRules {
       awayPlayerPassword: input.awayPlayerPassword,
       status: 'Draft',
       organizerTeam: input.organizerTeam,
-      homeTeamIdentity: input.homeTeamIdentity,
-      guestTeamIdentity: input.guestTeamIdentity,
+      ...(input.homeTeamIdentity === undefined ? {} : {homeTeamIdentity: input.homeTeamIdentity}),
+      ...(input.guestTeamIdentity === undefined ? {} : {guestTeamIdentity: input.guestTeamIdentity}),
       reopenCount: 0,
       players: [...input.players],
       venues: [...input.venues],
       proposedDates: [],
       votes: [],
-      originalMatchDateTime: input.originalMatchDateTime,
+      ...(input.originalMatchDateTime === undefined ? {} : {originalMatchDateTime: input.originalMatchDateTime}),
       createdAt: this.now(),
     };
   }
@@ -221,8 +226,8 @@ export class PostponementRules {
     session: Postponement,
     team: Team,
     input: {
-      name?: string;
-      playerId?: string
+      name?: string | undefined;
+      playerId?: string | undefined
     },
   ): {
     session: Postponement;
@@ -383,40 +388,21 @@ export class PostponementRules {
   }
 
   /**
-   * Aggregates Votes per Proposed Date, keyed by Proposed Date id.
-   * When `team` is provided, only counts votes from participants on that team.
+   * Counts a Proposed Date's Votes. When `team` is provided, only counts votes from
+   * participants on that team.
    */
-  tally(session: Postponement, team?: Team): Record<string, VoteTally> {
+  tallyFor(session: Postponement, proposedDate: ProposedDate, team?: Team): VoteTally {
     const teamPlayerIds = team
                           ? new Set(session.players.filter((p) => p.teamId === team)
         .map((p) => p.id))
                           : null;
-
-    const result: Record<string, VoteTally> = {};
-    for (const pd of session.proposedDates) {
-      const dateVotes = session.votes.filter(
-        (v) => v.proposedDateId === pd.id && (!teamPlayerIds || teamPlayerIds.has(v.participantId)),
-      );
-      result[pd.id] = {
-        yes: dateVotes.filter((v) => v.type === 'Yes').length,
-        no: dateVotes.filter((v) => v.type === 'No').length,
-        ifNecessary: dateVotes.filter((v) => v.type === 'IfNecessary').length,
-      };
-    }
-    return result;
-  }
-
-  /**
-   * Computes per-team tallies for the organizer view.
-   */
-  splitTallies(session: Postponement): {
-    home: Record<string, VoteTally>;
-    away: Record<string, VoteTally>
-  }
-  {
+    const dateVotes = session.votes.filter(
+      (v) => v.proposedDateId === proposedDate.id && (!teamPlayerIds || teamPlayerIds.has(v.participantId)),
+    );
     return {
-      home: this.tally(session, 'home'),
-      away: this.tally(session, 'away'),
+      yes: dateVotes.filter((v) => v.type === 'Yes').length,
+      no: dateVotes.filter((v) => v.type === 'No').length,
+      ifNecessary: dateVotes.filter((v) => v.type === 'IfNecessary').length,
     };
   }
 
@@ -430,11 +416,9 @@ export class PostponementRules {
    * page's votable-only surface never receives them.
    */
   availabilityRanking(session: Postponement, team: Team): AvailabilityGroup[] {
-    const tallies = this.tally(session, team);
     const {minPlayers, maxPlayers} = session.matchFormat;
-    const empty: VoteTally = {yes: 0, no: 0, ifNecessary: 0};
 
-    const scoreOf = (pd: ProposedDate): VoteTally => tallies[pd.id] ?? empty;
+    const scoreOf = (pd: ProposedDate): VoteTally => this.tallyFor(session, pd, team);
     const availabilityOf = (counts: VoteTally): number => counts.yes + counts.ifNecessary;
 
     const byRank = (fullStrength: boolean) => (a: ProposedDate, b: ProposedDate): number => {
@@ -615,15 +599,15 @@ export class PostponementRules {
       return session;
     }
     const proposedDates = session.proposedDates.filter((pd) => pd.id !== proposedDateId);
+    const {confirmedProposedDateId, ...rest} = session;
     return {
-      ...session,
+      ...rest,
       status: session.status === 'Voting' && proposedDates.length === 0 ? 'Draft' : session.status,
       proposedDates,
       votes: session.votes.filter((v) => v.proposedDateId !== proposedDateId),
-      confirmedProposedDateId:
-        session.confirmedProposedDateId === proposedDateId
-        ? undefined
-        : session.confirmedProposedDateId,
+      ...(confirmedProposedDateId === undefined || confirmedProposedDateId === proposedDateId
+          ? {}
+          : {confirmedProposedDateId}),
     };
   }
 
@@ -684,6 +668,7 @@ export class PostponementRules {
         };
         return {
           dateId: pd.id,
+          start: pd.dateTimeRange.start,
           votes: teamPlayers.map((p) => ({
             playerId: p.id,
             playerName: p.name,
@@ -732,6 +717,8 @@ export interface OwnTeamVoteCell {
 
 export interface OwnTeamDateResults {
   dateId: string;
+  /** ISO start of the Proposed Date. */
+  start: string;
   votes: OwnTeamVoteCell[];
   voted: number;
   total: number;

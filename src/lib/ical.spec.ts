@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aProposedDate, aSession } from './__test-utils__/builders';
+import { aProposedDate, aSession, withoutVenueNumber } from './__test-utils__/builders';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import { buildIcal, icalFilename, icalResponseHeaders } from './ical';
 import type { Postponement, Venue } from './models';
@@ -224,7 +224,7 @@ describe('buildIcal', () => {
       ],
       proposedDates: [
         aProposedDate({id: 'pd-2', venueNumber: 2}),
-        aProposedDate({id: 'pd-legacy', venueNumber: undefined}),
+        withoutVenueNumber(aProposedDate({id: 'pd-legacy'})),
       ],
     });
 
@@ -273,19 +273,6 @@ describe('buildIcal', () => {
 
     expect(ical)
       .toContain('SUMMARY:Verschiebung: Thun vs Ostermundigen (Thun vs Ostermundigen)');
-  });
-
-  test('leaves the team names blank in SUMMARY when the match has none', () => {
-    const session = {
-      ...aSession({name: 'Friendly', proposedDates: [aProposedDate()]}),
-      homeTeam: undefined,
-      guestTeam: undefined,
-    };
-
-    const ical = buildIcal(session, {baseUrl: BASE_URL, locale: 'de-CH', now: new Date('2026-09-01T10:00:00Z')});
-
-    expect(ical)
-      .toContain('SUMMARY:Verschiebung: Friendly ( vs )');
   });
 
   test('puts the locale-formatted original match date and the baseUrl link into DESCRIPTION', () => {

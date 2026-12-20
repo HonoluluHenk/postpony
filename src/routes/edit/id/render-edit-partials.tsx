@@ -1,8 +1,8 @@
+import { Temporal } from '@js-temporal/polyfill';
 import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import type { Postponement } from '../../../lib/models';
-import { PostponementRules, sortedProposedDates, type VoteTally } from '../../../lib/postponement';
-import { Temporal } from '@js-temporal/polyfill';
+import { PostponementRules, sortedProposedDates } from '../../../lib/postponement';
 import { planningWindowEnd, planningWindowEnded } from '../../../lib/proposed-dates-generator';
 import {
   formatIsoToDateOnlyLocaleTokens,
@@ -18,8 +18,8 @@ import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
-import { buildTeamVotesView } from './team-votes-view';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
+import { buildTeamVotesView } from './team-votes-view';
 
 /**
  * Locale-token defaults for the generator's From/To fields: From is today, To
@@ -38,7 +38,8 @@ function defaultGeneratorDateRange(
   const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
   return {
     fromDate: formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale),
-    toDate: formatIsoToDateOnlyLocaleTokens(planningWindowEnd(originalMatchDateTime, todayDate).toString(), locale),
+    toDate: formatIsoToDateOnlyLocaleTokens(planningWindowEnd(originalMatchDateTime, todayDate)
+      .toString(), locale),
   };
 }
 
@@ -51,7 +52,9 @@ export function addFormDefaults(
   locale: AppLocale,
 ): Pick<EditPageProps, 'proposedDateTime' | 'fromDate' | 'toDate'> {
   return {
-    proposedDateTime: session.originalMatchDateTime ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale) : '',
+    proposedDateTime: session.originalMatchDateTime
+                      ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
+                      : '',
     ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
   };
 }
@@ -68,14 +71,11 @@ export function buildEditPartialsData(
   sort: DateSort = 'date',
 ): EditPartialsData {
   const rules = new PostponementRules();
-  const tallies = rules.tally(session);
   const dates = sortedProposedDates(session.proposedDates);
   const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
-    // ponytail: tallies derive from these same proposedDates, so the lookup is
-    // guaranteed; a cast keeps a dead default branch out.
-    const counts = tallies[pd.id] as VoteTally;
+    const counts = rules.tallyFor(session, pd);
     return {
       id: pd.id,
       dateTimeRange: pd.dateTimeRange,
@@ -115,7 +115,8 @@ export function buildEditPartialsData(
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindowEnded(session.originalMatchDateTime, today),
-    planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today).toString(),
+    planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today)
+      .toString(),
     today: today.toString(),
     ...buildTeamVotesView(session, locale),
   };

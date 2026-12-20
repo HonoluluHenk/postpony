@@ -9,6 +9,7 @@ function baseProps(overrides: Partial<ErrorPageProps> = {}): ErrorPageProps {
     isPartial: false,
     baseUrl: 'https://game-scheduler.localhost:3000',
     languageOptions: languageOptions(),
+    year: 2026,
     ...overrides,
   };
 }
@@ -17,7 +18,9 @@ function renderToString(node: unknown): string {
   if (node === null || node === undefined) {
     return '';
   }
-  return (node as { toString(): string }).toString();
+  return (node as {
+    toString(): string
+  }).toString();
 }
 
 describe('ErrorPage', () => {

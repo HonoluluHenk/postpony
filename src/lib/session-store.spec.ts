@@ -43,6 +43,8 @@ function currentSession(id = 'current-1'): Postponement {
     clubId: 'test-club',
     name: 'Current Session',
     matchFormat: DEFAULT_MATCH_FORMAT,
+    homeTeam: 'Thun',
+    guestTeam: 'Bern',
     organizerCaptainPasswordHash: 'h-org-captain',
     opponentCaptainPasswordHash: 'h-opp-captain',
     homePlayerPasswordHash: 'h-home-player',
@@ -73,7 +75,7 @@ async function seedStaleSqlite(url: string, raw: Record<string, unknown>): Promi
 
 describe('normalize', () => {
   test('upgrades a legacy row: flag rename, defaults, and status remap', () => {
-    const session = normalize(legacySession());
+    const session = normalize('legacy-1', legacySession());
 
     expect(session.status)
       .toBe('Voting');
@@ -97,7 +99,7 @@ describe('normalize', () => {
   });
 
   test('preserves a venue occupancy limit while legacy dates remain unlimited', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       proposedDates: [
         {
           id: 'pd-limited',
@@ -131,12 +133,12 @@ describe('normalize', () => {
     const raw = legacySession();
     delete raw['proposedDates'];
 
-    expect(normalize(raw).proposedDates)
+    expect(normalize('legacy-1', raw).proposedDates)
       .toEqual([]);
   });
 
   test('defaults secrets to empty string when neither legacy nor modern fields exist', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       organizerPasswordHash: undefined,
       invitationPasswordHash: undefined,
       invitationPassword: undefined,
@@ -159,7 +161,7 @@ describe('normalize', () => {
   });
 
   test('maps retired dual-password fields onto the four-secret model', () => {
-    const session = normalize(legacySession());
+    const session = normalize('legacy-1', legacySession());
 
     expect(session.organizerCaptainPasswordHash)
       .toBe('h-organizer');
@@ -178,7 +180,7 @@ describe('normalize', () => {
   });
 
   test('keeps modern four-secret fields when already present', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       organizerCaptainPasswordHash: 'h-org-cap',
       homePlayerPasswordHash: 'h-home',
       awayPlayerPasswordHash: 'h-away',
@@ -205,21 +207,21 @@ describe('normalize', () => {
   });
 
   test('maps the other legacy status to Voting', () => {
-    expect(normalize(legacySession({status: 'Confirmed by Opponent'})).status)
+    expect(normalize('legacy-1', legacySession({status: 'Confirmed by Opponent'})).status)
       .toBe('Voting');
   });
 
   test('keeps current statuses', () => {
-    expect(normalize(legacySession({status: 'Draft'})).status)
+    expect(normalize('legacy-1', legacySession({status: 'Draft'})).status)
       .toBe('Draft');
-    expect(normalize(legacySession({status: 'Voting'})).status)
+    expect(normalize('legacy-1', legacySession({status: 'Voting'})).status)
       .toBe('Voting');
-    expect(normalize(legacySession({status: 'Confirmed'})).status)
+    expect(normalize('legacy-1', legacySession({status: 'Confirmed'})).status)
       .toBe('Confirmed');
   });
 
   test('keeps the modern votable flag when present', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       status: 'Voting',
       organizerTeam: 'away',
       reopenCount: 2,
@@ -248,7 +250,7 @@ describe('normalize', () => {
   });
 
   test('falls back to the old votableByOpponent key when votable is absent', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       proposedDates: [
         {
           id: 'pd-1',
@@ -269,12 +271,12 @@ describe('normalize', () => {
     const rawDates = raw['proposedDates'] as Record<string, unknown>[];
     delete rawDates[0]?.['awayTeamVotable'];
 
-    expect(normalize(raw).proposedDates[0]?.votable)
+    expect(normalize('legacy-1', raw).proposedDates[0]?.votable)
       .toBe(false);
   });
 
   test('maps a legacy vetoed date to opponentVotable off', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       proposedDates: [
         {
           id: 'pd-1',
@@ -292,7 +294,7 @@ describe('normalize', () => {
   });
 
   test('maps a legacy acceptable date to accepted', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       proposedDates: [
         {
           id: 'pd-1',
@@ -314,7 +316,7 @@ describe('normalize', () => {
     const rawDates = raw['proposedDates'] as Record<string, unknown>[];
     delete rawDates[0]?.['awayTeamVotable'];
 
-    const session = normalize(raw);
+    const session = normalize('legacy-1', raw);
 
     expect(session.proposedDates[0]?.opponentVotable)
       .toBe(true);
@@ -323,7 +325,7 @@ describe('normalize', () => {
   });
 
   test('keeps the modern opponent flags when present', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       proposedDates: [
         {
           id: 'pd-1',
@@ -359,30 +361,30 @@ describe('normalize', () => {
     });
     const before = JSON.stringify(raw);
 
-    normalize(raw);
+    normalize('legacy-1', raw);
 
     expect(JSON.stringify(raw))
       .toBe(before);
   });
 
   test('leaves a session without proposed dates alone', () => {
-    const session = normalize(legacySession({proposedDates: []}));
+    const session = normalize('legacy-1', legacySession({proposedDates: []}));
 
     expect(session.proposedDates)
       .toEqual([]);
   });
 
-  test('leaves home/guest team fields undefined for sessions without match details', () => {
-    const session = normalize(legacySession());
+  test('reads absent home/guest team names as empty for sessions without match details', () => {
+    const session = normalize('legacy-1', legacySession());
 
     expect(session.homeTeam)
-      .toBeUndefined();
+      .toBe('');
     expect(session.guestTeam)
-      .toBeUndefined();
+      .toBe('');
   });
 
   test('does not migrate legacy metadata.match details into typed home/guest team fields', () => {
-    const session = normalize(legacySession({
+    const session = normalize('legacy-1', legacySession({
       metadata: {
         source: 'click-tt.ch',
         match: {homeTeam: 'Thun', guestTeam: 'Ostermundigen'},
@@ -391,13 +393,13 @@ describe('normalize', () => {
 
     // The legacy metadata.match migration is removed: no typed fields are back-filled.
     expect(session.homeTeam)
-      .toBeUndefined();
+      .toBe('');
     expect(session.guestTeam)
-      .toBeUndefined();
+      .toBe('');
   });
 
   test('defaults the match format for a row written before the field existed', () => {
-    const session = normalize(legacySession());
+    const session = normalize('legacy-1', legacySession());
 
     expect(session.matchFormat)
       .toEqual(DEFAULT_MATCH_FORMAT);
@@ -405,7 +407,7 @@ describe('normalize', () => {
 
   test('keeps a stored match format unchanged on read', () => {
     const custom = {name: 'Custom Format', minPlayers: 1, maxPlayers: 4};
-    const session = normalize(legacySession({matchFormat: custom}));
+    const session = normalize('legacy-1', legacySession({matchFormat: custom}));
 
     expect(session.matchFormat)
       .toEqual(custom);
@@ -415,7 +417,7 @@ describe('normalize', () => {
     const raw = legacySession();
     const before = JSON.stringify(raw);
 
-    normalize(raw);
+    normalize('legacy-1', raw);
 
     expect(JSON.stringify(raw))
       .toBe(before);

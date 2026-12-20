@@ -17,6 +17,8 @@ function baseProps(overrides: Partial<TeamSectionProps> = {}): TeamSectionProps 
   return {
     sessionId: 'session-1',
     organizerTeam: 'home',
+    homeTeam: '',
+    guestTeam: '',
     players,
     t,
     ...overrides,
@@ -27,7 +29,9 @@ function renderToString(node: unknown): string {
   if (node === null || node === undefined) {
     return '';
   }
-  return (node as { toString(): string }).toString();
+  return (node as {
+    toString(): string
+  }).toString();
 }
 
 describe('TeamSection component', () => {
@@ -58,7 +62,11 @@ describe('TeamSection component', () => {
   });
 
   it('names the rosters after the teams and puts the guest team first when it organizes', () => {
-    const html = renderToString(TeamSection(baseProps({organizerTeam: 'away', homeTeam: 'Thun', guestTeam: 'Ostermundigen'})));
+    const html = renderToString(TeamSection(baseProps({
+      organizerTeam: 'away',
+      homeTeam: 'Thun',
+      guestTeam: 'Ostermundigen',
+    })));
 
     expect(html.indexOf('>Ostermundigen</h3>'))
       .toBeLessThan(html.indexOf('>Thun</h3>'));

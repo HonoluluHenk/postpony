@@ -7,7 +7,7 @@ export type Team = 'home' | 'away';
 
 /** Every join view's tab title: the match, named as on the Organizer page (the join head's h1 outside Confirmed). */
 export function joinTitle(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>): string {
-  return matchUpLine(session.homeTeam ?? '', session.guestTeam ?? '');
+  return matchUpLine(session.homeTeam, session.guestTeam);
 }
 
 export interface PendingVote {

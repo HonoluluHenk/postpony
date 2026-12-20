@@ -19,9 +19,9 @@ describe('buildOpponentViewData', () => {
 
   test('falls back to an empty name when the opponent side is unnamed', () => {
     const awayOrganizer = aSession({organizerTeam: 'away'});
-    awayOrganizer.homeTeam = undefined;
+    awayOrganizer.homeTeam = '';
     const homeOrganizer = aSession({organizerTeam: 'home'});
-    homeOrganizer.guestTeam = undefined;
+    homeOrganizer.guestTeam = '';
 
     expect(buildOpponentViewData(awayOrganizer, 'en-US').opponentTeamName)
       .toBe('');

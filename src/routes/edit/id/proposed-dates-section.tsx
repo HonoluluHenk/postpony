@@ -40,12 +40,12 @@ export interface ProposedDateTallyItem extends VoteTallyItem {
     start: string;
     end: string
   };
-  clashes?: DateClashes;
+  clashes?: DateClashes | undefined;
   /** venue number the date applies to; absent means venue 1 (legacy dates predate venues). */
-  venueNumber?: number;
-  venueOccupancyLimit?: VenueOccupancyLimit;
+  venueNumber?: number | undefined;
+  venueOccupancyLimit?: VenueOccupancyLimit | undefined;
   /** Venue Occupancy snapshot from the last check; absent when never checked, the scrape failed, or the session has no club id. */
-  venueOccupancy?: VenueOccupancy;
+  venueOccupancy?: VenueOccupancy | undefined;
   /** Compact date+time for the card header (weekday prefix retained), e.g. `Sa, 8/29/26, 4:00 PM`. */
   shortDisplay?: string;
 }
@@ -63,11 +63,11 @@ export type EditPartialsData = TeamVotesView & {
   status: PostponementStatus;
   reopenCount: number;
   /** The date the Postponement is (or was, before a reopen) confirmed on. */
-  confirmedProposedDateId?: string;
+  confirmedProposedDateId?: string | undefined;
   /** Which team the organizer belongs to; drives the "Available" sort. */
   organizerTeam: Team;
-  homeTeam?: string;
-  guestTeam?: string;
+  homeTeam: string;
+  guestTeam: string;
   /** Original match datetime in the page's one date format (`dateParts`, page head); empty when unknown. */
   originalMatchDateTimeDisplay: string;
   /** Rail ordering; `date` is week-grouped, `availability` renders the domain bands. */
@@ -80,7 +80,7 @@ export type EditPartialsData = TeamVotesView & {
   clashDataStale: boolean;
   venues: Venue[];
   /** Storage key the generator's "slate memory" uses; absent when the organizer team has no click-tt identity. */
-  generatorMemoryKey?: string;
+  generatorMemoryKey?: string | undefined;
   /** No date can be added any more: the add forms give way to a note (Draft and Voting). */
   planningWindowEnded: boolean;
   /** The Planning Window's last day (ISO date): named in the note, the single-date picker's max. */
@@ -97,25 +97,25 @@ export interface EditGridProps extends EditPartialsData {
   baseUrl: string;
   /** Original match datetime in the locale's input token format (add-date prefill). */
   proposedDateTime?: string;
-  error?: string;
+  error?: string | undefined;
   success?: boolean;
   times?: readonly string[];
   venueOccupancyLimits?: readonly string[];
   generatorInvalidRow?: number;
-  generatorError?: string;
+  generatorError?: string | undefined;
   generatorSuccessCount?: number;
-  generatorFromError?: string;
-  generatorToError?: string;
+  generatorFromError?: string | undefined;
+  generatorToError?: string | undefined;
   refreshError?: boolean;
   confirmClashWarning?: boolean;
-  fromDate?: string;
-  toDate?: string;
+  fromDate?: string | undefined;
+  toDate?: string | undefined;
   playerName?: string;
   teamId?: 'home' | 'away';
-  playerError?: string;
+  playerError?: string | undefined;
   statusMessage?: string;
   /** Organizer-captain password, appended to every edit-mutation URL so the guard passes. */
-  organizerPassword?: string;
+  organizerPassword?: string | undefined;
   /** Render "Add dates" open: the response to an add-form submit keeps its result (and HTMX's focus target) visible. */
   addDatesOpen?: boolean;
   /** Render "Players" open: the response to an add-player submit keeps its result (and HTMX's focus target) visible. */
@@ -171,7 +171,10 @@ export function VoteDots(props: {
         <span class="visually-hidden">
           {t('vote_dots_text', {yes: count('Yes'), ifNecessary: count('IfNecessary'), no: count('No')})}
         </span>
-        <span class="vote-dot-count">{t('voted_count', {voted: String(result.voted), total: String(result.total)})}</span>
+        <span class="vote-dot-count">{t('voted_count', {
+          voted: String(result.voted),
+          total: String(result.total),
+        })}</span>
         <i aria-hidden="true">expand_more</i>
       </summary>
       <ul class="vote-dots-list">
@@ -196,7 +199,13 @@ export function VoteDots(props: {
 /* ------------------------------------------------------------------ */
 
 /** A date's weekday, day and month, time and year: the one date format of the Organizer page (rows and head). */
-export function dateParts(iso: string, locale: AppLocale): { day: string; date: string; time: string; year: string } {
+export function dateParts(iso: string, locale: AppLocale): {
+  day: string;
+  date: string;
+  time: string;
+  year: string
+}
+{
   const dt = parseIsoToPlainDateTime(iso);
   return {
     day: weekdayLabels[locale][dt.dayOfWeek - 1] ?? '',
@@ -275,9 +284,13 @@ function DateChips(props: {
           {row.venueOccupancy.matches.map((match) => (
             <li>
               {match.homeTeam === undefined
-               // Snapshot stored before the home team was recorded.
+                // Snapshot stored before the home team was recorded.
                ? t('venue_occupancy_match', {time: localTime(match.start), opponent: match.opponent})
-               : t('venue_occupancy_match_teams', {time: localTime(match.start), homeTeam: match.homeTeam, opponent: match.opponent})}
+               : t('venue_occupancy_match_teams', {
+                  time: localTime(match.start),
+                  homeTeam: match.homeTeam,
+                  opponent: match.opponent,
+                })}
             </li>
           ))}
         </ul>
@@ -310,7 +323,7 @@ function DateActions(props: {
   row: ProposedDateTallyItem;
   sessionId: string;
   t: TranslateFn;
-  organizerPassword?: string
+  organizerPassword?: string | undefined
 }): JSX.Element {
   const {row, sessionId, t, organizerPassword} = props;
   const visibilityKey = row.votable ? 'hide_date' : 'show_date';
@@ -368,17 +381,17 @@ export interface GenerateFormProps {
   t: TranslateFn;
   locale: AppLocale;
   venueOptions: JSX.Element[];
-  times?: readonly string[];
-  invalidRow?: number;
-  error?: string;
-  successCount?: number;
-  fromError?: string;
-  toError?: string;
-  fromDate?: string;
-  toDate?: string;
-  organizerPassword?: string;
-  generatorMemoryKey?: string;
-  venueOccupancyLimits?: readonly string[];
+  times?: readonly string[] | undefined;
+  invalidRow?: number | undefined;
+  error?: string | undefined;
+  successCount?: number | undefined;
+  fromError?: string | undefined;
+  toError?: string | undefined;
+  fromDate?: string | undefined;
+  toDate?: string | undefined;
+  organizerPassword?: string | undefined;
+  generatorMemoryKey?: string | undefined;
+  venueOccupancyLimits?: readonly string[] | undefined;
   /** Generate is the view's one filled button (Draft); otherwise bordered. */
   primary?: boolean;
 }
@@ -595,13 +608,13 @@ export function AddDateForm(props: {
   t: TranslateFn;
   locale: AppLocale;
   venueOptions: JSX.Element[];
-  proposedDateTime?: string;
-  error?: string;
-  organizerPassword?: string;
+  proposedDateTime?: string | undefined;
+  error?: string | undefined;
+  organizerPassword?: string | undefined;
   /** ISO date: the date picker offers no earlier day (the server enforces it). */
-  minDate?: string;
+  minDate?: string | undefined;
   /** ISO date: the date picker offers no later day (the server enforces it). */
-  maxDate?: string;
+  maxDate?: string | undefined;
 }): JSX.Element {
   const {sessionId, t, locale, venueOptions} = props;
   return (
@@ -645,7 +658,9 @@ export function AddDateForm(props: {
 }
 
 /** The calendar export link; filled only where it is the view's main action (Confirmed). */
-export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessionId' | 't'> & { primary?: boolean }): JSX.Element {
+export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessionId' | 't'> & {
+  primary?: boolean
+}): JSX.Element {
   return (
     <a class={props.primary ? 'button' : 'button border'} href={`${props.baseUrl}/edit/${props.sessionId}/calendar.ics`}
        hx-boost="false" data-no-spinner>
@@ -655,7 +670,10 @@ export function ExportCalendarLink(props: Pick<EditGridProps, 'baseUrl' | 'sessi
 }
 
 /** One Proposed Date row; in Confirmed it is history, with nothing to act on. */
-function DateRow(props: EditGridProps & { row: ProposedDateTallyItem; confirmed: boolean }): JSX.Element {
+function DateRow(props: EditGridProps & {
+  row: ProposedDateTallyItem;
+  confirmed: boolean
+}): JSX.Element {
   const {row, confirmed} = props;
   const parts = dateParts(row.dateTimeRange.start, props.locale);
   const hasClashes = isDateClashing(row.clashes);
@@ -747,18 +765,19 @@ function VotingDates(props: EditGridProps): JSX.Element {
           </button>
         )}
       </div>
-      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} locale={props.locale} lastDay={props.planningWindowLastDay}
-                                                                   class="confirm-unavailable"/> : (
-        <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
-          <h3>{props.t('proposed_dates_generate_section')}</h3>
-          <EditGenerateForm {...props}/>
-          <h3>{props.t('add_one_date')}</h3>
-          <EditAddDateForm {...props}/>
-          {props.success ? (
-            <p class="mt-2">{props.t('proposed_date_added')}</p>
-          ) : null}
-        </div>
-      )}
+      {props.planningWindowEnded ? <PlanningWindowEndedNote t={props.t} locale={props.locale}
+                                                            lastDay={props.planningWindowLastDay}
+                                                            class="confirm-unavailable"/> : (
+         <div id="add-dates-panel" class="add-dates-panel" hidden={!addDatesOpen}>
+           <h3>{props.t('proposed_dates_generate_section')}</h3>
+           <EditGenerateForm {...props}/>
+           <h3>{props.t('add_one_date')}</h3>
+           <EditAddDateForm {...props}/>
+           {props.success ? (
+             <p class="mt-2">{props.t('proposed_date_added')}</p>
+           ) : null}
+         </div>
+       )}
       <div class="row wrap mt-2">
         {props.proposedDates.some((pd) => pd.votable) ? <ExportCalendarLink {...props}/> : null}
         {props.clashCheckable && props.proposedDates.length > 0 ? (

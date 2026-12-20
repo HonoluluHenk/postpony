@@ -14,7 +14,7 @@ Goal: code that is easy to understand and cheap to change. Each rule below is a 
 
 ## Seams for system resources
 
-- **Logic reaches system resources only through a seam.** Clock (`new Date()`, `Temporal.Now`), randomness, ids, env vars, network and storage come in through a small domain-shaped port, never a 1:1 mirror of the platform API: the server clock `nowInstant()` (`src/lib/temporal-utils.ts`, the only reader of `Temporal.Now`, pinned by `APP_FIXED_NOW`; `PostponementRules.now()` and `nowPlainDateTimeIso()` derive from it), `PostponementRules.newId()` (`src/lib/postponement.ts`), `SessionStore`, the `now` option of `ical.ts`. Where a value suffices, pass it in (`now` as a parameter). Lint bans `Date.now`, `Math.random` and `crypto.randomUUID`; the forms lint cannot catch are the reviewer's job.
+- **Logic reaches system resources only through a seam.** Clock (`new Date()`, `Temporal.Now`), randomness, ids, env vars, network and storage come in through a small domain-shaped port, never a 1:1 mirror of the platform API: the server clock `nowInstant()` (`src/lib/temporal-utils.ts`, the only reader of the clock, pinned by `APP_FIXED_NOW`; `PostponementRules.now()` and `nowPlainDateTimeIso()` derive from it), `PostponementRules.newId()` (`src/lib/postponement.ts`, over `crypto-utils.ts`), `SessionStore`, the `now` option of `ical.ts`. Where a value suffices, pass it in (`now` as a parameter). Lint bans `Date.now`, `new Date()`, `Date()`, `Temporal.Now`, `Math.random`, `randomUUID`/`getRandomValues` on any receiver, and importing them or `webcrypto` from `crypto`/`node:crypto`; only `temporal-utils.ts` may read the clock and only `crypto-utils.ts` randomness; the forms lint cannot catch (an aliased `Date`, say) are the reviewer's job.
 - **A `vi.spyOn` on a global or a `vi.mock` of a platform module signals a missing seam.** Add the seam, then inject a fake in the test.
 
 ## Immutable data, pure functions
@@ -26,7 +26,7 @@ Goal: code that is easy to understand and cheap to change. Each rule below is a 
 
 ## Flat control flow
 
-Lint caps nesting at depth 3 and forbids `else` after `return`. The reviewer checks what lint cannot see:
+Lint caps nesting at depth 3, callbacks at 3 levels in production code (specs and e2e tests exempt), and forbids `else` after `return`. The reviewer checks what lint cannot see:
 
 - **Guard clauses come first.** Preconditions, missing values and error cases `return` or `throw` at the top; the happy path runs unindented below them. Invert the condition instead of wrapping the body.
 - **Loops filter, then act.** A `continue` guard or a `filter`/`map` chain replaces an `if` nested in the loop body.
@@ -49,7 +49,8 @@ A change to a type breaks the build at every place that must react: a forgotten 
 
 - **Closed sets are unions.** Statuses, teams, roles, events and locales are string-literal unions or `as const` objects (`AppLocale`), never free `string`. Variants with different data are a discriminated union.
 - **Per-value tables are keyed by the type.** A lookup over a union uses `satisfies Record<Status, …>`, so a new member is a compile error. A `default` branch or a trailing `else` handles "the rest" only for an open type.
-- **Construction lists every field.** Object literals carry their declared type or `satisfies T`. Required data is never optional (`?`), `Partial<T>` or cast (`as T`, `{} as T`); an `as` cast carries a comment explaining why the compiler cannot know.
+- **Construction lists every field.** Object literals carry their declared type or `satisfies T`. Required data is never optional (`?`), `Partial<T>` or cast (`as T`, `{} as T`). An optional field means absent, not `undefined` (`exactOptionalPropertyTypes`); widen to `T | undefined` only where `undefined` is a real value.
+- **No `as` casts.** Lint bans type assertions (except `as const`) outside specs and e2e tests. Parse at the boundary, narrow with a type guard, or use `satisfies`. Where the compiler truly cannot know, an `eslint-disable-next-line` carries the reason; the reviewer checks the reason on every `eslint-disable`.
 - **Access by symbol, never by string.** No `obj['field']` or string paths that mirror field names. Translation keys go through `TranslationKeys`.
 - **Domain types over primitives** where two values could swap: two string ids in one signature, a boolean flag parameter.
 - **Expected failures the caller must handle** come back as a discriminated result type, since `catch (e: unknown)` is untyped.

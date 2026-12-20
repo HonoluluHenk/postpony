@@ -2,6 +2,37 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
+const CLOCK_MESSAGE = 'Read the clock through its seam: nowInstant() in temporal-utils.ts.';
+const RANDOM_MESSAGE = 'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
+const clockProperties = [{object: 'Date', property: 'now', message: CLOCK_MESSAGE}];
+const randomProperties = [{object: 'Math', property: 'random', message: RANDOM_MESSAGE}];
+const clockSyntax = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: `${CLOCK_MESSAGE} Pass a fixed date to new Date(...).`,
+  },
+  // `Date()` without `new` ignores its arguments and returns the current time.
+  {selector: "CallExpression[callee.name='Date']", message: CLOCK_MESSAGE},
+  {selector: "MemberExpression[object.name='Temporal'][property.name='Now']", message: CLOCK_MESSAGE},
+];
+const randomSyntax = [
+  {
+    // Any receiver: `crypto.`, `globalThis.crypto.`, `webcrypto.`, a `node:crypto`
+    // namespace import, a computed `['randomUUID']`, or a destructured binding.
+    selector: [
+      'MemberExpression[property.name=/^(randomUUID|getRandomValues)$/]',
+      'MemberExpression[property.value=/^(randomUUID|getRandomValues)$/]',
+      'ObjectPattern > Property[key.name=/^(randomUUID|getRandomValues)$/]',
+    ].join(', '),
+    message: RANDOM_MESSAGE,
+  },
+];
+const randomImports = ['crypto', 'node:crypto'].map((name) => ({
+  name,
+  importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
+  message: RANDOM_MESSAGE,
+}));
+
 export default tseslint.config(
   {
     ignores: [
@@ -66,6 +97,9 @@ export default tseslint.config(
       // are mutually exclusive: one forbids `x!`, the other demands it over
       // `x as T`. Keep the safety rule and allow the explicit `as` cast.
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+      // Change-proof types: a cast silences the compiler. Parse at the boundary,
+      // narrow with a type guard, or use `satisfies` instead. `as const` stays allowed.
+      '@typescript-eslint/consistent-type-assertions': ['error', {assertionStyle: 'never'}],
       '@typescript-eslint/restrict-template-expressions': [
         'error',
         {
@@ -87,13 +121,11 @@ export default tseslint.config(
       // A rethrown error keeps its cause, so the log shows the root of the failure.
       'preserve-caught-error': 'error',
       // Clock, randomness and ids go through their seams (`nowInstant()` in `temporal-utils.ts`,
-      // `PostponementRules.newId()`, `crypto-utils.ts`), so tests stay deterministic.
-      'no-restricted-properties': [
-        'error',
-        {object: 'Date', property: 'now', message: 'Read the clock through its seam: nowInstant() in temporal-utils.ts.'},
-        {object: 'Math', property: 'random', message: 'Use the random/id seam in crypto-utils.ts.'},
-        {object: 'crypto', property: 'randomUUID', message: 'Use the id seam (PostponementRules.newId()).'},
-      ],
+      // `PostponementRules.newId()`, `crypto-utils.ts`), so tests stay deterministic. Each seam
+      // file is exempt below from its own ban only.
+      'no-restricted-properties': ['error', ...clockProperties, ...randomProperties],
+      'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax],
+      'no-restricted-imports': ['error', ...randomImports],
     },
   },
   {
@@ -107,6 +139,17 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-call': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
+      // Partial fixtures and mocks are cast on purpose in tests.
+      '@typescript-eslint/consistent-type-assertions': 'off',
+    },
+  },
+  {
+    // Flat callbacks in production code. Test suites nest describe/it by design,
+    // so specs and e2e tests are exempt.
+    name: 'app/max-nested-callbacks',
+    ignores: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', 'e2e-tests/**'],
+    rules: {
+      'max-nested-callbacks': ['error', 3],
     },
   },
   {
@@ -115,6 +158,10 @@ export default tseslint.config(
       globals: {
         ...globals.browser,
       },
+    },
+    rules: {
+      // Partial fixtures and DOM lookups are cast on purpose in tests.
+      '@typescript-eslint/consistent-type-assertions': 'off',
     },
   },
   {
@@ -147,6 +194,24 @@ export default tseslint.config(
       globals: {
         ...globals.node,
       },
+    },
+  },
+  {
+    // The clock seam (`CODING_STANDARDS.md`, *Seams for system resources*): `nowInstant()`
+    // is the only reader of the clock, so the `APP_FIXED_NOW` pin reaches every caller.
+    files: ['src/lib/temporal-utils.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...randomProperties],
+      'no-restricted-syntax': ['error', ...randomSyntax],
+    },
+  },
+  {
+    // The random/id seam: the only file that may read randomness directly.
+    files: ['src/lib/crypto-utils.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...clockProperties],
+      'no-restricted-syntax': ['error', ...clockSyntax],
+      'no-restricted-imports': 'off',
     },
   },
 );

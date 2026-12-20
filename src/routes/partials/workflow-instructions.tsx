@@ -15,9 +15,9 @@ export interface WorkflowInstructionsProps {
   /** Optional explanatory tip rendered after the step list. */
   tip?: string;
   /** Replaces the steps (the caller passes it once a date is confirmed). */
-  confirmedNote?: string;
+  confirmedNote?: string | undefined;
   /** Out-of-band re-render for status-changing swaps (confirm/reopen). */
-  isOob?: boolean;
+  isOob?: boolean | undefined;
   /** Rendered but hidden, so an OOB swap can still replace it. */
   hidden?: boolean;
 }

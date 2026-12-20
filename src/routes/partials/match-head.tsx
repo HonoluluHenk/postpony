@@ -19,10 +19,10 @@ export function confirmedDate(session: Pick<Postponement, 'status' | 'proposedDa
  */
 export function HeadTitle(props: {
   session: Pick<Postponement, 'homeTeam' | 'guestTeam'>;
-  confirmedStart?: string;
+  confirmedStart?: string | undefined;
   locale: AppLocale;
 }): JSX.Element {
-  const matchUp = matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '');
+  const matchUp = matchUpLine(props.session.homeTeam, props.session.guestTeam);
   return props.confirmedStart ? (
     <>
       <h1>{datePartsLine(props.confirmedStart, props.locale)}</h1>
@@ -38,9 +38,9 @@ export function HeadTitle(props: {
  * original one gets its label.
  */
 export function HeadMeta(props: {
-  originalDisplay?: string;
+  originalDisplay?: string | undefined;
   confirmed: boolean;
-  status?: PostponementStatus;
+  status?: PostponementStatus | undefined;
   reopenCount: number;
   t: TranslateFn;
 }): JSX.Element {

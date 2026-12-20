@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ViewContext } from '../../../app';
-import { getTranslation, type AppLocale } from '../../../locales';
+import { type AppLocale, getTranslation } from '../../../locales';
 import { ScrapeMatchesPage, type ScrapeMatchRow } from './matches';
 
 function view(locale: AppLocale): ViewContext {
@@ -10,6 +10,7 @@ function view(locale: AppLocale): ViewContext {
     isPartial: true,
     baseUrl: 'https://example.test',
     languageOptions: [],
+    year: 2026,
   };
 }
 
@@ -38,7 +39,9 @@ function render(matches: ScrapeMatchRow[], locale: AppLocale = 'en-US'): string 
     teamtable: '1732193',
     championship: 'MTTV 26/27',
     group: '219397',
-  }) as unknown as { toString(): string }).toString();
+  }) as unknown as {
+    toString(): string
+  }).toString();
 }
 
 describe('ScrapeMatchesPage', () => {
