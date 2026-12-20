@@ -3,9 +3,10 @@ import type { pino as Pino } from 'pino';
 
 // ponytail: pino pulls in node:stream, so it must never be statically imported
 // into the Cloudflare Worker bundle. Under Node we load it dynamically via a
-// non-literal specifier (esbuild leaves it as a runtime import and the Worker
-// never executes this branch). A console-based logger backs the export until
-// pino resolves, and remains the only logger on Workers.
+// non-literal specifier (esbuild leaves it as a runtime import). workerd also
+// reports `process.versions.node`, so the import is attempted there too and its
+// rejection is swallowed. A console-based logger backs the export until pino
+// resolves, and remains the only logger on Workers.
 export interface AppLogger {
   info(obj: unknown, msg?: string): void;
   warn(obj: unknown, msg?: string): void;
@@ -55,9 +56,9 @@ export function installLogger(loggerImpl: AppLogger): void {
 
 if (isNode) {
   const pinoModule = 'pino';
-  void import(pinoModule).then((m) => {
+  import(pinoModule).then((m) => {
     current = buildPinoLogger(m as { default: typeof Pino });
-  });
+  }, () => undefined);
 }
 
 export const logger: AppLogger = {
