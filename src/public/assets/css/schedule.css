@@ -752,10 +752,10 @@
       margin-inline-start: auto;
     }
 
-    /* A disabled Confirm must not read as a second filled button. */
+    /* A disabled Confirm is outlined (`.border`), never a grey block beside the filled one. */
     > .button:not(.transparent):disabled {
       opacity: 1;
-      background: var(--surface-container-high);
+      background: transparent;
       color: var(--ink-soft);
     }
   }

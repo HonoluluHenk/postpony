@@ -875,7 +875,7 @@ describe('join handlers', () => {
       expect(body)
         .toContain('<div role="status"');
       expect(body)
-        .toContain('Your votes have been saved');
+        .toContain('Votes saved');
     });
 
     test('ignores a malformed vote value instead of failing the no-JS submission', async () => {

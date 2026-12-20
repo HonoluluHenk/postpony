@@ -214,6 +214,8 @@
     align-items: center;
     gap: var(--space-4);
     padding-block: var(--space-3);
+    /* The left-aligned title and the logo start on the content's left edge. */
+    padding-inline: var(--space-2);
 
     /* Below 600px the header wraps so the page title drops onto its own line
        instead of being clipped between the logo and the language select. */

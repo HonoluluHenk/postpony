@@ -202,7 +202,7 @@
   "vote_summary": "Abstimmungsübersicht",
   "vote_switch_player": "Nicht du? Als jemand anderes abstimmen",
   "vote_title": "Über vorgeschlagene Termine abstimmen",
-  "vote_updated": "Deine Stimmen wurden gespeichert",
+  "vote_updated": "Stimmen gespeichert",
   "vote_yes": "Ja",
   "vote_yes_tooltip": "Ja, ich habe Zeit",
   "voted_count": "<%= it.voted %>/<%= it.total %> abgestimmt",

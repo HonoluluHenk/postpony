@@ -205,7 +205,7 @@ test.describe('Join and Voting', () => {
     // A routine save is announced politely as a status, not as an alert.
     await joinPage.setAllVotes('Yes');
     await expect(page.getByRole('status')
-      .filter({hasText: 'Your votes have been saved'}))
+      .filter({hasText: 'Votes saved'}))
       .toBeVisible();
 
     await expect(page)
@@ -702,7 +702,7 @@ test.describe('Click-to-vote from the calendar export', () => {
     await page.goto(link);
     await expect(joinPage.voteHeading)
       .toBeVisible();
-    await expect(page.getByText('Your votes have been saved'))
+    await expect(page.getByText('Votes saved'))
       .toBeVisible();
     await expect(joinPage.voteRadio('IfNecessary'))
       .toBeChecked();
@@ -756,7 +756,7 @@ test.describe('Click-to-vote from the calendar export', () => {
     await joinPage.join('Bob');
     await expect(joinPage.voteHeading)
       .toBeVisible();
-    await expect(page.getByText('Your votes have been saved'))
+    await expect(page.getByText('Votes saved'))
       .toBeVisible();
     await expect(joinPage.voteRadio('Yes'))
       .toBeChecked();
@@ -793,7 +793,7 @@ test.describe('Scriptless vote submission', () => {
     await joinPage.voteForm.getByRole('button', {name: 'Save votes'})
       .click();
     await expect(noJsPage.getByRole('status')
-      .filter({hasText: 'Your votes have been saved'}))
+      .filter({hasText: 'Votes saved'}))
       .toBeVisible();
 
     // The choice is stored: still checked after a plain reload.

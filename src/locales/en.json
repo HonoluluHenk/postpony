@@ -202,7 +202,7 @@
   "vote_summary": "Vote summary",
   "vote_switch_player": "Not you? Vote as someone else",
   "vote_title": "Vote on proposed dates",
-  "vote_updated": "Your votes have been saved",
+  "vote_updated": "Votes saved",
   "vote_yes": "Yes",
   "vote_yes_tooltip": "Yes, I have time",
   "voted_count": "<%= it.voted %>/<%= it.total %> voted",

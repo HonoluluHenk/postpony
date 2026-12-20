@@ -120,7 +120,7 @@ describe('renderVoteStep', () => {
     expect(body)
       .toContain('<div role="status"');
     expect(body)
-      .toContain('Your votes have been saved');
+      .toContain('Votes saved');
     expect(body)
       .toContain('name="vote-proposed-date-1"');
     expect(body)

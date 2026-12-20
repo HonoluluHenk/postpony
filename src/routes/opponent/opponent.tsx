@@ -213,7 +213,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
                   <input type="hidden" name="playerId" value={player.id}/>
                   <button
                     type="submit"
-                    class="button small"
+                    class="button small transparent"
                     aria-label={props.t('remove_player_aria_label', {name: player.name})}
                   >
                     {props.t('remove_player')}
