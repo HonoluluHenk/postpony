@@ -58,6 +58,34 @@ test.describe('Opponent Captain', () => {
       .toBeAccessible();
   });
 
+  test('keeps the roster read-only once the postponement is confirmed', async ({page}) => {
+    const {session, editPage} = await EditPage.createSession(page, ['2026-10-10T18:00']);
+    const opponentPage = await new OpponentPage(page)
+      .goto(session.opponentCaptainHref);
+    await opponentPage.addPlayer('Opponent Alice');
+    await expect(opponentPage.playerItem('Opponent Alice'))
+      .toBeVisible();
+    await opponentPage.toggleAccepted(0);
+    await editPage.goto(session.editUrl);
+    await editPage.confirmDate(0);
+    await expect(editPage.reopenButton())
+      .toBeVisible();
+
+    await opponentPage.goto(session.opponentCaptainHref);
+
+    // The player is still listed, but neither removed nor added here any more.
+    await expect(opponentPage.playerItem('Opponent Alice'))
+      .toBeVisible();
+    await expect(page.getByRole('button', {name: 'Remove Opponent Alice'}))
+      .toHaveCount(0);
+    await expect(opponentPage.playerNameInput)
+      .toHaveCount(0);
+    await expect(page.getByRole('button', {name: 'Add player'}))
+      .toHaveCount(0);
+    await expect(page)
+      .toBeAccessible();
+  });
+
   test('shows the workflow instructions and remembers their collapsed state across reloads', async ({page}) => {
     const {session} = await EditPage.createSession(page, ['2026-03-05T20:00']);
     const opponentPage = await new OpponentPage(page)

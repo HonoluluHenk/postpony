@@ -56,7 +56,7 @@ describe('WorkflowInstructions', () => {
       .not
       .toContain('<li>');
     expect(html)
-      .toContain('voting is closed');
+      .toContain('Voting and the roster are closed.');
     expect(html)
       .toContain('hx-swap-oob="true"');
   });

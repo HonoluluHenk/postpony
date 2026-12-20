@@ -18,6 +18,10 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
 
   return runOpponentCommand(app, {
     apply: (rules, session) => {
+      // A Confirmed Postponement locks the roster: adding shares the Organizer's `addPlayer`, removing was locked by user decision (ticket 18).
+      if (!canChangeDatesAndPlayers(session.status)) {
+        app.failure(app.t('opponent_confirmed_players_closed'), 409);
+      }
       if (removing) {
         // Defense-in-depth: only a player on the opponent team may be removed.
         const target = session.players.find((p) => p.id === playerId);
@@ -27,10 +31,6 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
         return rules.removePlayer(session, playerId);
       }
 
-      // Shares the Organizer's `addPlayer`, so a Confirmed Postponement locks it too.
-      if (!canChangeDatesAndPlayers(session.status)) {
-        app.failure(app.t('opponent_confirmed_players_closed'), 409);
-      }
       const validation = v.safeParse(PlayerSchema, values);
       if (!validation.success) {
         const errors = mapValidationToErrors(validation);

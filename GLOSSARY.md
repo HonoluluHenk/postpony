@@ -128,4 +128,4 @@ The user-facing language/region, one of `de-CH | fr-CH | it-CH | en-US` (default
 
 ## Status
 
-The lifecycle of a Postponement: `Draft → Voting → Confirmed`. A Postponement starts in Draft, moves to Voting with its first Proposed Date (and back to Draft when its last one is deleted), and becomes Confirmed when the Organizer locks a date; additional dates may be created, and players added or dates hidden, shown or deleted, only in Draft or Voting, so the Organizer must reopen a Confirmed Postponement to Voting before proposing again (`reopenCount` + 1).
+The lifecycle of a Postponement: `Draft → Voting → Confirmed`. A Postponement starts in Draft, moves to Voting with its first Proposed Date (and back to Draft when its last one is deleted), and becomes Confirmed when the Organizer locks a date; additional dates may be created, and players added or removed or dates hidden, shown or deleted, only in Draft or Voting, so the Organizer must reopen a Confirmed Postponement to Voting before proposing again (`reopenCount` + 1).

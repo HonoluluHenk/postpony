@@ -315,6 +315,42 @@ describe('OpponentPage toggle accessible names', () => {
   });
 });
 
+describe('OpponentPage roster', () => {
+  function rosterSession(status: Postponement['status']): Postponement {
+    return aSession({
+      status,
+      organizerTeam: 'home',
+      guestTeam: 'Thun',
+      players: [aPlayer({id: 'ap', name: 'Alice', teamId: 'away'})],
+    });
+  }
+
+  it('offers Remove per player and the add-player form while the roster is open', () => {
+    const html = renderToString(OpponentPage(pageProps(rosterSession('Voting'))));
+
+    expect(html)
+      .toContain('aria-label="Remove Alice"');
+    expect(html)
+      .toContain('<label for="playerName">New player name</label>');
+  });
+
+  // User decision (ticket 18): the server rejects both in Confirmed, so neither is offered.
+  it('lists the players without Remove or the add-player form when Confirmed', () => {
+    const html = renderToString(OpponentPage(pageProps(rosterSession('Confirmed'))));
+
+    expect(html)
+      .toContain('<div class="max">Alice</div>');
+    expect(html)
+      .toContain('My team invitation link (Thun)');
+    expect(html)
+      .not
+      .toContain('Remove');
+    expect(html)
+      .not
+      .toContain('name="playerName"');
+  });
+});
+
 describe('OpponentPage team invitation link', () => {
   it('renders the opponent team\'s join link with its player token and own-team label', () => {
     const session = aSession({

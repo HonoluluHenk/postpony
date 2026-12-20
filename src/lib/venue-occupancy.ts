@@ -15,7 +15,12 @@ import { defaultVenueNumber } from './venues';
  */
 export interface VenueOccupancy {
   count: number;
-  matches: Clash[];
+  matches: VenueMatch[];
+}
+
+/** A home Match occupying the venue; `homeTeam` names which club team plays it (absent in snapshots stored before it was recorded). */
+export interface VenueMatch extends Clash {
+  homeTeam?: string;
 }
 
 export type VenueOccupancyByProposedDate = Record<string, VenueOccupancy>;
@@ -31,9 +36,9 @@ export function computeVenueOccupancy(
   for (const proposedDate of proposedDates) {
     const venue = defaultVenueNumber(proposedDate.venueNumber);
 
-    const matches: Clash[] = gamesInBufferedWindow(proposedDate.dateTimeRange, games)
+    const matches: VenueMatch[] = gamesInBufferedWindow(proposedDate.dateTimeRange, games)
       .filter(({match}) => match.venueNumber === venue)
-      .map(({match, start}) => ({opponent: match.guestTeam, start}));
+      .map(({match, start}) => ({homeTeam: match.homeTeam, opponent: match.guestTeam, start}));
     result[proposedDate.id] = {count: matches.length, matches};
   }
   return result;

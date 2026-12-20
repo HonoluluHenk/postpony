@@ -47,14 +47,14 @@ describe('computeVenueOccupancy', () => {
         'pd-a': {
           count: 2,
           matches: [
-            {opponent: 'Port', start: '2026-09-05T17:00'},
-            {opponent: 'Zollikofen', start: '2026-09-05T20:00'},
+            {homeTeam: HOME, opponent: 'Port', start: '2026-09-05T17:00'},
+            {homeTeam: HOME, opponent: 'Zollikofen', start: '2026-09-05T20:00'},
           ],
         },
         'pd-b': {
           count: 1,
           matches: [
-            {opponent: 'Aarberg', start: '2026-09-12T18:00'},
+            {homeTeam: HOME, opponent: 'Aarberg', start: '2026-09-12T18:00'},
           ],
         },
       });
@@ -90,8 +90,8 @@ describe('computeVenueOccupancy', () => {
       .toEqual({
         count: 2,
         matches: [
-          {opponent: 'AtLowerEdge', start: `2026-09-05T${timeOf(lowerEdge)}`},
-          {opponent: 'AtUpperEdge', start: `2026-09-05T${timeOf(upperEdge)}`},
+          {homeTeam: HOME, opponent: 'AtLowerEdge', start: `2026-09-05T${timeOf(lowerEdge)}`},
+          {homeTeam: HOME, opponent: 'AtUpperEdge', start: `2026-09-05T${timeOf(upperEdge)}`},
         ],
       });
   });
@@ -110,7 +110,7 @@ describe('computeVenueOccupancy', () => {
     expect(occupancy['pd-1'])
       .toEqual({
         count: 1,
-        matches: [{opponent: 'Port', start: '2026-09-05T18:00'}],
+        matches: [{homeTeam: HOME, opponent: 'Port', start: '2026-09-05T18:00'}],
       });
   });
 
@@ -137,7 +137,7 @@ describe('computeVenueOccupancy', () => {
     expect(occupancy['pd-legacy'])
       .toEqual({
         count: 1,
-        matches: [{opponent: 'Port', start: '2026-09-05T18:00'}],
+        matches: [{homeTeam: HOME, opponent: 'Port', start: '2026-09-05T18:00'}],
       });
   });
 
@@ -154,7 +154,7 @@ describe('computeVenueOccupancy', () => {
     expect(occupancy['pd-1'])
       .toEqual({
         count: 1,
-        matches: [{opponent: 'Port', start: '2026-08-29T16:00'}],
+        matches: [{homeTeam: HOME, opponent: 'Port', start: '2026-08-29T16:00'}],
       });
   });
 
@@ -171,7 +171,7 @@ describe('computeVenueOccupancy', () => {
     expect(occupancy['pd-1'])
       .toEqual({
         count: 1,
-        matches: [{opponent: 'WithVenue', start: '2026-09-05T17:30'}],
+        matches: [{homeTeam: HOME, opponent: 'WithVenue', start: '2026-09-05T17:30'}],
       });
   });
 
@@ -199,7 +199,18 @@ describe('computeVenueOccupancy', () => {
     expect(occupancy['pd-1'])
       .toEqual({
         count: 1,
-        matches: [{opponent: AWAY, start: '2026-08-29T16:00'}],
+        matches: [{homeTeam: HOME, opponent: AWAY, start: '2026-08-29T16:00'}],
       });
+  });
+
+  test('names the home team of each conflicting match, so another club team reads as such', () => {
+    const occupancy = computeVenueOccupancy(
+      [aProposedDate({id: 'pd-1', dateTimeRange: {start: '2026-09-05T20:00', end: '2026-09-05T20:00'}})],
+      [{day: 'Sa.', date: '05.09.2026', time: '20:15', homeTeam: 'Thun II', guestTeam: 'Port', venueNumber: 1}],
+      originalMatch,
+    );
+
+    expect(occupancy['pd-1']?.matches)
+      .toEqual([{homeTeam: 'Thun II', opponent: 'Port', start: '2026-09-05T20:15'}]);
   });
 });

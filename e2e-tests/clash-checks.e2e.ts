@@ -193,7 +193,7 @@ test.describe('Clash checks', () => {
     await occupancyChip.focus();
     await page.keyboard.press('Enter');
     await expect(editPage.occupancyConflictItems(0))
-      .toHaveText(['8:15 PM vs Port']);
+      .toHaveText(['8:15 PM Ostermundigen vs Port']);
     await expect(page)
       .toBeAccessible();
   });
