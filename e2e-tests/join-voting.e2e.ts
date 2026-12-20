@@ -5,8 +5,10 @@ import { waitForIdle } from './wait-for-idle';
 
 // The match every EditPage.createSession session is about.
 const MATCHUP = 'Ostermundigen vs Thun';
-// The Organizer head's date format (weekday, date, time, year).
-const ORIGINAL_DATE = /^Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
+// The original match date in the Organizer head's format (weekday, date, time,
+// year); the fixture match has no time set (00:00), which tells it apart from the
+// Proposed Dates on the same day.
+const ORIGINAL_DATE = /^Th January 14 12:00\sAM 2027$/;
 
 // Pulls one `vote-<dateId>=<choice>` link out of an exported .ics, proving the
 // external contract a calendar client consumes. Unfolds RFC 5545 line folding
@@ -62,6 +64,17 @@ test.describe('Join and Voting', () => {
       .toHaveCount(0);
     await expect(joinPage.playerNameInput)
       .toBeVisible();
+    // Focus lands on the first invalid control, not <body>; the name list, not
+    // only the text field, is marked invalid and described by the error.
+    await expect(names.getByRole('radio')
+      .first())
+      .toBeFocused();
+    await expect(names)
+      .toHaveAttribute('aria-invalid', 'true');
+    await expect(names)
+      .toHaveAccessibleDescription('Select your name or enter a new one.');
+    await expect(joinPage.playerNameInput)
+      .toHaveAttribute('aria-invalid', 'true');
     await expect(page)
       .toBeAccessible();
   });
@@ -74,15 +87,6 @@ test.describe('Join and Voting', () => {
       .goto(session.homeHref);
     await joinPage.join('Alice');
 
-    // The availability description and the calendar tip sit between the heading
-    // and the vote form, outside the HTMX-swapped region.
-    await expect(joinPage.voteIntro)
-      .toBeVisible();
-    await expect(joinPage.calendarHint)
-      .toBeVisible();
-    await expect(joinPage.voteIntro)
-      .toContainText('Yes means you are available');
-
     // Step 2: cast a vote — a radio change posts the form directly. beer.css
     // visually hides the radio input, so we toggle it via its label text
     // (scoped to the form to avoid the summary table headers).
@@ -91,8 +95,8 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.voteRadio('Yes'))
       .toBeChecked();
 
-    // A vote save swaps only #vote-region, so the description stays in place.
-    await expect(joinPage.voteIntro)
+    // A vote save swaps only #vote-region, so the section heading stays in place.
+    await expect(joinPage.voteHeading)
       .toBeVisible();
 
     // Change the vote; the new radio click submits again.
@@ -225,12 +229,12 @@ test.describe('Join and Voting', () => {
       .toHaveText('Yes');
 
     // The full venue name reaches assistive tech through the weekly group
-    // heading (hoisted once per homogeneous group), not a hover title or each
-    // date's legend.
+    // heading (hoisted per homogeneous group, then only where the venue
+    // changes), not a hover title or each date's legend.
     await expect(joinPage.voteForm.getByRole('heading', {name: /Turnhalle orange, UG, Schule Dennigkofen/}))
-      .toHaveCount(2);
+      .toHaveCount(1);
     // The per-date radio groups keep date-only legends once the chip is hoisted.
-    for (const legend of ['Jan 14, 2027', 'Jan 21, 2027']) {
+    for (const legend of ['January 14', 'January 21']) {
       await expect(joinPage.voteForm.getByRole('group', {name: legend}))
         .toBeVisible();
     }
@@ -241,6 +245,66 @@ test.describe('Join and Voting', () => {
       .filter({hasText: 'Votes saved'}))
       .toBeVisible();
 
+    await expect(page)
+      .toBeAccessible();
+  });
+
+  test('phone, German: dates read like the head, Set all fits one line, tooltips stay on screen, a compact summary', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    const {session} = await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-15T20:00', '2027-01-21T20:00']);
+    const joinPage = await new JoinPage(page)
+      .goto(session.homeHref);
+    await joinPage.switchLanguage('de-CH');
+    await page.getByLabel('Oder gib deinen Namen ein')
+      .fill('Dora');
+    await page.getByRole('button', {name: 'Weiter'})
+      .click();
+    const voteForm = page.getByRole('form', {name: 'Über vorgeschlagene Termine abstimmen'});
+    await expect(voteForm)
+      .toBeVisible();
+
+    // One date format: each date's group and summary row read like the head's original date.
+    await expect(page.getByText('Do 14. Januar 00:00 2027', {exact: true}))
+      .toBeVisible();
+    await expect(voteForm.getByRole('group', {name: 'Do 14. Januar 20:00 2027'}))
+      .toBeVisible();
+    const summary = page.getByRole('table', {name: 'Abstimmungsübersicht'});
+    await expect(summary.getByRole('row', {name: /Do 14\. Januar 20:00 2027/}))
+      .toBeVisible();
+
+    // The venue shows once for two weeks at the same hall.
+    await expect(voteForm.getByText('(1) Turnhalle orange'))
+      .toHaveCount(1);
+
+    // The three Set all buttons share one line.
+    const setAll = voteForm.getByRole('group', {name: 'Alle Termine umstellen', exact: true});
+    const tops = await Promise.all(['Alle: Ja', 'Alle: Notfalls', 'Alle: Nein'].map(async (name) =>
+      (await setAll.getByRole('button', {name, exact: true})
+        .boundingBox())?.y));
+    expect(new Set(tops).size)
+      .toBe(1);
+
+    // A choice's tooltip opens fully on screen.
+    const yes = voteForm.getByRole('group', {name: 'Do 14. Januar 20:00 2027'})
+      .getByRole('radio', {name: 'Ja'});
+    await yes.focus();
+    const tooltip = page.getByRole('tooltip')
+      .filter({visible: true});
+    await expect(tooltip)
+      .toHaveCSS('opacity', '1');
+    const box = await tooltip.boundingBox();
+    expect(box?.x)
+      .toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0))
+      .toBeLessThanOrEqual(390);
+
+    // The summary stays a real table, one row per date (it stacked to ~850 px).
+    await expect(summary.getByRole('columnheader'))
+      .toHaveText(['Vorgeschlagenes Datum & Uhrzeit', 'Ja', 'Notfalls', 'Nein']);
+    await expect(summary.getByRole('row'))
+      .toHaveCount(4);
+    expect((await summary.boundingBox())?.height)
+      .toBeLessThan(300);
     await expect(page)
       .toBeAccessible();
   });

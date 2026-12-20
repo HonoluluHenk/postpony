@@ -257,6 +257,9 @@ describe('buildApp error handling', () => {
       .toContain('nope');
     expect(html)
       .toContain('id="error-container"');
+    // The app's alert: the text alone, no icon beside it.
+    expect(html)
+      .toContain('<div class="error padding white-text" role="alert"><p>nope</p></div>');
   });
 
   it('maps a ConflictError to a 409 with the localized message for partial requests', async () => {

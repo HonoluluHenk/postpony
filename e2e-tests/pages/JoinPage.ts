@@ -39,8 +39,9 @@ export class JoinPage {
     return this.page.getByText('Voting is closed. This date has been locked in.');
   }
 
+  // Under a name list the label says "Or enter your name"; with no names listed, "Your name".
   get playerNameInput(): Locator {
-    return this.page.getByLabel('Or enter your name');
+    return this.page.getByRole('textbox', {name: /^(Or enter your name|Your name)$/});
   }
 
   get continueButton(): Locator {
@@ -52,19 +53,11 @@ export class JoinPage {
   }
 
   get setAllControls(): Locator {
-    return this.voteForm.getByRole('group', {name: 'Set all:'});
+    return this.voteForm.getByRole('group', {name: 'Set all', exact: true});
   }
 
   get noDatesMessage(): Locator {
     return this.page.getByText('No dates have been proposed yet');
-  }
-
-  get voteIntro(): Locator {
-    return this.page.getByText('Here you can state your availability for each proposed date');
-  }
-
-  get calendarHint(): Locator {
-    return this.page.getByText('Hint: download the calendar file (.ics) and import it into your calendar app');
   }
 
   get exportCalendarLink(): Locator {
@@ -114,7 +107,7 @@ export class JoinPage {
 
   async castVote(dateIndex: number, vote: VoteType): Promise<void> {
     // ponytail: beer.css hides native radio inputs; toggle via label text. The
-    // date groups are class-scoped so the "Set all:" button group is skipped.
+    // date groups are class-scoped so the "Set all" button group is skipped.
     // The client debounces a radio change by ~400ms before posting, so the swap
     // lands after Playwright's click wait window: await it here.
     await this.page.waitForLoadState('load');

@@ -52,7 +52,7 @@ describe('VoteTally component', () => {
     expect(htmlH4).toContain('<h4 id="vote-tally-title">Vote summary</h4>');
   });
 
-  it('renders table headers and tally values for each date', () => {
+  it('renders a real table at every width: headers and plain cells, no stacking labels', () => {
     const node = VoteTally({ proposedDates: sampleDates, t });
     const html = renderToString(node);
 
@@ -61,14 +61,15 @@ describe('VoteTally component', () => {
     expect(html).toContain('<th scope="col" class="num">If necessary</th>');
     expect(html).toContain('<th scope="col" class="num">No</th>');
 
-    expect(html).toContain('<td data-label="Proposed date &amp; time">10.10.2026 19:00</td>');
-    expect(html).toContain('<td data-label="Yes" class="num">3</td>');
-    expect(html).toContain('<td data-label="If necessary" class="num">1</td>');
-    expect(html).toContain('<td data-label="No" class="num">0</td>');
+    expect(html).toContain('<td>10.10.2026 19:00</td>');
+    expect(html).toContain('<td class="num">3</td>');
+    expect(html).toContain('<td class="num">1</td>');
+    expect(html).toContain('<td class="num">0</td>');
 
-    expect(html).toContain('<td data-label="Proposed date &amp; time">12.10.2026 20:00</td>');
-    expect(html).toContain('<td data-label="Yes" class="num">1</td>');
-    expect(html).toContain('<td data-label="If necessary" class="num">2</td>');
-    expect(html).toContain('<td data-label="No" class="num">2</td>');
+    expect(html).toContain('<td>12.10.2026 20:00</td>');
+    expect(html).not.toContain('data-label');
+    expect(html).toContain('<td class="num">1</td>');
+    expect(html).toContain('<td class="num">2</td>');
+    expect(html).toContain('<td class="num">2</td>');
   });
 });

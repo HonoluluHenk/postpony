@@ -45,6 +45,33 @@ function occupancyClause(date: VotePageDate, t: TranslateFn): string | undefined
          : undefined;
 }
 
+interface WeekVenue {
+  venueNumber: number;
+  clause: string | undefined;
+}
+
+/** A week's shared venue and occupancy clause; undefined when its dates mix venues. */
+function weekVenue(rows: readonly VotePageDate[], t: TranslateFn): WeekVenue | undefined {
+  const first = rows[0];
+  if (first === undefined || rows.some((row) => defaultVenueNumber(row.venueNumber) !== defaultVenueNumber(first.venueNumber))) {
+    return undefined;
+  }
+  const clause = occupancyClause(first, t);
+  return {
+    venueNumber: defaultVenueNumber(first.venueNumber),
+    clause: rows.every((row) => occupancyClause(row, t) === clause) ? clause : undefined,
+  };
+}
+
+/**
+ * Whether a same-venue week's heading shows its venue chip: the first time the
+ * venue appears and wherever it differs from the week before, so one venue
+ * isn't repeated on every week. An occupancy clause is an exception and always shows.
+ */
+function showsWeekChip(venue: WeekVenue, previous: WeekVenue | undefined | 'none'): boolean {
+  return venue.clause !== undefined || previous === 'none' || previous?.venueNumber !== venue.venueNumber;
+}
+
 /**
  * The swap target of an HTMX vote save: the saved-toast, the calendar export
  * link, the vote form and the shared tally. Rendered inside `VotePage` on a full
@@ -130,30 +157,23 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                </div>
              </fieldset>
 
-             {groups.map((group) => {
-               const first = group.rows[0];
-               const uniformVenue = first !== undefined && group.rows.every(
-                 (row) => defaultVenueNumber(row.venueNumber) === defaultVenueNumber(first.venueNumber),
-               );
-               const sharedClause = uniformVenue && group.rows.every(
-                 (row) => occupancyClause(row, props.t) === occupancyClause(first, props.t),
-               )
-                                    ? occupancyClause(first, props.t)
-                                    : undefined;
+             {groups.map((group, index) => {
+               const venue = weekVenue(group.rows, props.t);
+               const previous = index === 0 ? 'none' : weekVenue(groups[index - 1]?.rows ?? [], props.t);
                return (
                  <section class="vote-week" key={group.key}>
                    <RailGroupHeading
                      group={group}
                      t={props.t}
-                     trailing={uniformVenue ? (
-                       <VenueChip venueNumber={first.venueNumber} venues={props.venues} extra={sharedClause}/>
+                     trailing={venue && showsWeekChip(venue, previous) ? (
+                       <VenueChip venueNumber={venue.venueNumber} venues={props.venues} extra={venue.clause}/>
                      ) : undefined}
                    />
                    {group.rows.map((pd) => (
                      <fieldset class="field border radio-group vote-radio-group" key={pd.id}>
                        <legend>
                          {pd.display}
-                         {uniformVenue ? null : (
+                         {venue ? null : (
                            <>
                              {' '}
                              <VenueChip
@@ -243,19 +263,6 @@ export function VotePage(props: VotePageProps): JSX.Element {
       <header>
         <h2>{props.t('vote_availability_heading')}</h2>
       </header>
-
-      {props.proposedDates.length > 0 ? (
-        <>
-          {/* ponytail: markup lives in the locale string (ul/strong), labels are
-           our own literals, so raw() cannot carry user-typed HTML. */}
-          {raw(props.t('vote_intro', {
-            yes: props.t('vote_yes'),
-            no: props.t('vote_no'),
-            ifNecessary: props.t('vote_if_necessary'),
-          }))}
-          <p>{raw(props.t('vote_calendar_hint'))}</p>
-        </>
-      ) : null}
 
       <VoteRegion {...props}/>
 
