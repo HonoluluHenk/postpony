@@ -5,10 +5,10 @@ import { waitForIdle } from './wait-for-idle';
 
 // The match every EditPage.createSession session is about.
 const MATCHUP = 'Ostermundigen vs Thun';
-// The original match date in the Organizer head's format (weekday, date, time,
-// year); the fixture match has no time set (00:00), which tells it apart from the
-// Proposed Dates on the same day.
-const ORIGINAL_DATE = /^Th January 14 12:00\sAM 2027$/;
+// The original match date in the Organizer head's format; the fixture match has
+// no time yet (click-tt shows 00:00), so the head shows its date alone, which
+// tells it apart from the Proposed Dates on the same day.
+const ORIGINAL_DATE = /^Th January 14 2027$/;
 
 // Pulls one `vote-<dateId>=<choice>` link out of an exported .ics, proving the
 // external contract a calendar client consumes. Unfolds RFC 5545 line folding
@@ -264,7 +264,7 @@ test.describe('Join and Voting', () => {
       .toBeVisible();
 
     // One date format: each date's group and summary row read like the head's original date.
-    await expect(page.getByText('Do 14. Januar 00:00 2027', {exact: true}))
+    await expect(page.getByText('Do 14. Januar 2027', {exact: true}))
       .toBeVisible();
     await expect(voteForm.getByRole('group', {name: 'Do 14. Januar 20:00 2027'}))
       .toBeVisible();

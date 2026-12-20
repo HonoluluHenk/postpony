@@ -193,11 +193,19 @@ describe('click-tt-scraper', () => {
       expect(matches)
         .toEqual(
           expect.arrayContaining([
-            {day: 'Mon.', date: '22.02.2027', time: '00:00', postponed: true, homeTeam: 'Heimberg', guestTeam: 'Ostermundigen'},
-            {day: 'Thu.', date: '04.03.2027', time: '00:00', postponed: true, homeTeam: 'Ostermundigen', guestTeam: 'Solothurn'},
-            {day: 'Mon.', date: '15.03.2027', time: '00:00', postponed: false, homeTeam: 'Aarberg', guestTeam: 'Ostermundigen'},
+            {day: 'Mon.', date: '22.02.2027', postponed: true, homeTeam: 'Heimberg', guestTeam: 'Ostermundigen'},
+            {day: 'Thu.', date: '04.03.2027', postponed: true, homeTeam: 'Ostermundigen', guestTeam: 'Solothurn'},
+            {day: 'Mon.', date: '15.03.2027', postponed: false, homeTeam: 'Aarberg', guestTeam: 'Ostermundigen'},
           ]),
         );
+    });
+
+    test('reads click-tt\'s 00:00 as a time not set yet: the match has no time', async () => {
+      const matches = await fetchMatches('MTTV 26/27', '219397', '1732193');
+
+      const unset = matches.find((m) => m.date === '07.09.2026');
+      expect(unset)
+        .toStrictEqual({day: 'Mon.', date: '07.09.2026', postponed: false, homeTeam: 'Ostermundigen', guestTeam: 'Port'});
     });
 
     test('reads click-tt\'s "16:00 v" as 16:00, postponed', async () => {
@@ -225,7 +233,6 @@ describe('click-tt-scraper', () => {
             {
               day: 'Mon.',
               date: '07.09.2026',
-              time: '00:00',
               postponed: false,
               homeTeam: 'Ostermundigen',
               guestTeam: 'Port',
@@ -233,7 +240,6 @@ describe('click-tt-scraper', () => {
             {
               day: 'Tue.',
               date: '30.03.2027',
-              time: '00:00',
               postponed: false,
               homeTeam: 'Ostermundigen',
               guestTeam: 'Bern',
@@ -276,6 +282,13 @@ describe('click-tt-scraper', () => {
         guestTeam: 'Ostermundigen',
       }))
         .toBe('33132');
+    });
+
+    test('finds the row of a match without a time (click-tt shows 00:00)', () => {
+      const root = parse(fixture('team.html'));
+
+      expect(extractClubId(root, {date: '07.09.2026', homeTeam: 'Ostermundigen', guestTeam: 'Port'}))
+        .toBe('33282');
     });
 
     test('returns the home team club id when the organizer is the home team', () => {

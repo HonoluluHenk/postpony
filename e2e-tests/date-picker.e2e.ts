@@ -48,11 +48,11 @@ test.describe('Proposed date picker', () => {
     await expect(page)
       .toBeAccessible();
 
-    // The edit page pre-fills the input with the original match datetime, so
-    // the picker opens on that month — click any in-month day rather than
-    // "today", which may live in another month. Exclude -other-month- cells
-    // (adjacent-month filler days).
-    await picker.locator('[data-iso-date]:not(.-other-month-)')
+    // The fixture match has no time yet, so the input starts empty and the
+    // picker opens on the current month. Click its first pickable day:
+    // exclude -other-month- (adjacent-month filler) and -disabled- (before
+    // today, or after the Planning Window) cells.
+    await picker.locator('[data-iso-date]:not(.-other-month-):not(.-disabled-)')
       .first()
       .click();
 

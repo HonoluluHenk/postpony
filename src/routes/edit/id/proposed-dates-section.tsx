@@ -9,7 +9,7 @@ import type {
   Vote,
   VoteTallyItem,
 } from '../../../lib/models';
-import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
+import { formatLocalizedDateTime, isoHasTime, parseIsoToPlainDateTime } from '../../../lib/temporal-utils';
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
@@ -215,10 +215,20 @@ export function dateParts(iso: string, locale: AppLocale): {
   };
 }
 
-/** The date parts on one line, e.g. "Th January 14 8:00 PM 2027": the page head's dates. */
+/** The date parts on one line, e.g. "Th January 14 8:00 PM 2027": the page head's dates. A date without a time (click-tt has none yet) leaves the time out. */
 export function datePartsLine(iso: string, locale: AppLocale): string {
+  if (!isoHasTime(iso)) {
+    return dayLine(iso, locale);
+  }
   return Object.values(dateParts(iso, locale))
     .join(' ');
+}
+
+/** A scraped game's start time for a Clash or Venue Occupancy line; a game click-tt has no time for yet (an ISO date alone) is "time not set", not midnight. */
+export function gameStartTime(iso: string, locale: AppLocale, t: TranslateFn): string {
+  return isoHasTime(iso)
+         ? formatLocalizedDateTime(parseIsoToPlainDateTime(iso), locale, {timeStyle: 'short'})
+         : t('time_not_set');
 }
 
 /** A day without its time in the page's one date format, e.g. "Sa September 26 2026". */
@@ -250,8 +260,7 @@ function DateChips(props: {
   locale: AppLocale
 }): JSX.Element | null {
   const {row, t, locale} = props;
-  const localTime = (start: string): string =>
-    formatLocalizedDateTime(parseIsoToPlainDateTime(start), locale, {timeStyle: 'short'});
+  const localTime = (start: string): string => gameStartTime(start, locale, t);
   const chips: JSX.Element[] = [];
   if (row.clashes === undefined) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);

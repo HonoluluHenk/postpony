@@ -85,7 +85,7 @@ export interface Postponement {
   venues: Venue[];
   proposedDates: ProposedDate[];
   votes: Vote[];
-  originalMatchDateTime?: string; // format YYYY-MM-DDTHH:mm, ISO storage form
+  originalMatchDateTime?: string; // format YYYY-MM-DDTHH:mm, ISO storage form; YYYY-MM-DD when click-tt has no time yet (it shows 00:00)
   createdAt: string;
 }
 

@@ -58,8 +58,8 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
             {props.matches.map((m, index) => (
               <tr>
                 <td class="match-picker__date">{weekdayOf(m, props.locale)} {m.date}</td>
-                <td class="match-picker__time">
-                  {m.time}
+                <td class={m.time === undefined ? 'match-picker__time match-picker__time--unset' : 'match-picker__time'}>
+                  {m.time ?? <span class="visually-hidden">{props.t('time_not_set')}</span>}
                   {m.postponed === true && <> <span class="chip">{props.t('scrape_match_postponed')}</span></>}
                 </td>
                 <td class="match-picker__home">{m.homeTeam}</td>
@@ -76,7 +76,7 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
                 <td class="match-picker__action">
                   <form method="post" action="/create/scrape/match">
                     <input type="hidden" name="date" value={m.date} />
-                    <input type="hidden" name="time" value={m.time} />
+                    {m.time !== undefined && <input type="hidden" name="time" value={m.time} />}
                     <input type="hidden" name="homeTeam" value={m.homeTeam} />
                     <input type="hidden" name="guestTeam" value={m.guestTeam} />
                     <input type="hidden" name="groupName" value={props.groupName} />

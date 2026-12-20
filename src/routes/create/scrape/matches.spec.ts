@@ -44,7 +44,29 @@ function render(matches: ScrapeMatchRow[], locale: AppLocale = 'en-US'): string 
   }).toString();
 }
 
+/** A row whose time click-tt shows as 00:00: not set yet. */
+function untimedRow(overrides: Partial<ScrapeMatchRow> = {}): ScrapeMatchRow {
+  const {time: _time, ...rest} = row(overrides);
+  return rest;
+}
+
 describe('ScrapeMatchesPage', () => {
+  test('marks a time not set yet for the CSS dash and names it for screen readers', () => {
+    expect(render([untimedRow()]))
+      .toContain('<td class="match-picker__time match-picker__time--unset"><span class="visually-hidden">time not set</span></td>');
+  });
+
+  test('names the unset time in German', () => {
+    expect(render([untimedRow()], 'de-CH'))
+      .toContain('<span class="visually-hidden">Zeit noch offen</span>');
+  });
+
+  test('posts no time for a match without one', () => {
+    expect(render([untimedRow()]))
+      .not
+      .toContain('name="time"');
+  });
+
   test('marks a postponed match with a readable label next to its time', () => {
     const html = render([row({date: '12.12.2026', postponed: true})]);
 

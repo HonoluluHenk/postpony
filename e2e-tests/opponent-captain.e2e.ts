@@ -380,7 +380,9 @@ test.describe('Opponent Captain', () => {
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
     // Organizer-only clash: Port hosts Ostermundigen on 25.01.2027 00:00, Thun
     // is free that night. Both-sides clash: Ostermundigen hosts Burgdorf and
-    // Solothurn hosts Thun, both on 08.02.2027 00:00. Opponent-only clash:
+    // Solothurn hosts Thun, both on 08.02.2027 00:00. click-tt's 00:00 means
+    // "time not set yet": such a game counts at midnight and its line says
+    // "time not set". Opponent-only clash:
     // Thun hosts Bern on 30.01.2027 13:00. Clean: nothing on 23.01.2027.
     const {session, editPage} = await EditPage.createSession(page, [
       '2027-01-25T01:00',
@@ -402,11 +404,11 @@ test.describe('Opponent Captain', () => {
 
     // The edit page shows both sides: the both-sides date carries a Home and
     // an Away line, the organizer-only date its Home line.
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Burgdorf'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): time not set vs Burgdorf'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Solothurn'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): time not set vs Solothurn'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Port'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): time not set vs Port'))
       .toBeVisible();
     await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern'))
       .toBeVisible();
@@ -444,7 +446,7 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.clashChips(3))
       .toHaveCount(1);
     await expect(opponentPage.clashChips(3))
-      .toContainText('12:00 AM vs Solothurn');
+      .toContainText('time not set vs Solothurn');
     await expect(page.getByText('vs Burgdorf'))
       .toHaveCount(0);
 
@@ -513,7 +515,7 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.clashChips(3))
       .toHaveCount(1);
     await expect(opponentPage.clashChips(3))
-      .toContainText('12:00 AM vs Solothurn');
+      .toContainText('time not set vs Solothurn');
     await expect(opponentPage.dateChips(0))
       .toContainText('No other games');
     await expect(opponentPage.clashChips(2))
@@ -525,9 +527,9 @@ test.describe('Opponent Captain', () => {
     // byte-identical: the edit page still shows both lines, and the symmetric
     // votable switch never flipped.
     await editPage.goto(session.editUrl);
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): 12:00 AM vs Burgdorf'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (home): time not set vs Burgdorf'))
       .toBeVisible();
-    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): 12:00 AM vs Solothurn'))
+    await expect(editPage.proposedDateList.getByText('Team schedule clash (away): time not set vs Solothurn'))
       .toBeVisible();
     for (const index of [1, 2, 3]) {
       await expect(editPage.hideButton(index))

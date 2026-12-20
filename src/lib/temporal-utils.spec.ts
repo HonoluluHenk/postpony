@@ -214,6 +214,18 @@ describe('Temporal Utils', () => {
       .toBeUndefined();
   });
 
+  test('parseClickTtDateTime should give the date alone when click-tt has no time yet', () => {
+    expect(parseClickTtDateTime('14.01.2027', undefined))
+      .toBe('2027-01-14');
+  });
+
+  test('formatIsoToLocaleTokens should give the date alone for a date without a time', () => {
+    expect(formatIsoToLocaleTokens('2027-01-14', 'de-CH'))
+      .toBe('14.01.2027');
+    expect(formatIsoToLocaleTokens('2027-01-14', 'en-US'))
+      .toBe('01/14/2027');
+  });
+
   test('parseClickTtDateTime should return undefined for a malformed time', () => {
     expect(parseClickTtDateTime('03.09.2025', 'tba'))
       .toBeUndefined();

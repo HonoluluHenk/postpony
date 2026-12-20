@@ -3337,6 +3337,11 @@ describe('edit handlers', () => {
     });
   });
 
+  test('addFormDefaults leaves the single date empty when the original match has no time yet, so the placeholder shows the format', () => {
+    expect(addFormDefaults(aSession({originalMatchDateTime: '2027-01-14'}), 'de-CH').proposedDateTime)
+      .toBe('');
+  });
+
   describe('addFormDefaults generator range', () => {
     // From is today, To the Planning Window's last day. Once the window has
     // ended the generator is not rendered, so its defaults do not matter.

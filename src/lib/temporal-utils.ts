@@ -187,12 +187,16 @@ export function formatIsoToDateOnlyLocaleTokens(isoDate: string, locale: AppLoca
 /**
  * Formats a stored ISO datetime string (which may carry second precision,
  * e.g. `2026-08-02T20:00:00`) into the locale's input-format tokens at minute
- * precision, e.g. `02.08.2026 20:00` or `08/02/2026 08:00 pm`.
+ * precision, e.g. `02.08.2026 20:00` or `08/02/2026 08:00 pm`. An ISO date
+ * alone (no time set yet) gives the date tokens alone.
  */
 export function formatIsoToLocaleTokens(isoString: string, locale: AppLocale): string {
+  const datePart = formatIsoToDateOnlyLocaleTokens(isoString, locale);
+  if (!isoHasTime(isoString)) {
+    return datePart;
+  }
   const dateTime = parseIsoToPlainDateTime(isoString);
   const config = localeConfig(locale);
-  const datePart = formatIsoToDateOnlyLocaleTokens(isoString, locale);
   const hours = config.clock24 ? dateTime.hour : dateTime.hour % 12 || 12;
   const timePart = config.timeFormat
     .replace('HH', pad2(dateTime.hour))
@@ -282,19 +286,30 @@ export function nowPlainDateTimeIso(): string {
 
 /**
  * Converts a click-tt.ch match's `date` (`dd.mm.yyyy`) and `time` (`HH:mm`,
- * possibly with trailing junk such as `"19:45 v"`) into a datetime-local value.
+ * possibly with trailing junk such as `"19:45 v"`) into a datetime-local value,
+ * or into the ISO date alone (`yyyy-mm-dd`) when the match has no time yet.
  * Returns undefined if either input doesn't match the expected shape.
  */
-export function parseClickTtDateTime(date: string, time: string): string | undefined {
+export function parseClickTtDateTime(date: string, time: string | undefined): string | undefined {
   const dateMatch = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(date);
-  const timeMatch = /^(\d{2}):(\d{2})/.exec(time.trim());
-  if (!dateMatch || !timeMatch) {
+  if (!dateMatch) {
     return undefined;
   }
-
   const [, day, month, year] = dateMatch;
+  if (time === undefined) {
+    return `${year}-${month}-${day}`;
+  }
+  const timeMatch = /^(\d{2}):(\d{2})/.exec(time.trim());
+  if (!timeMatch) {
+    return undefined;
+  }
   const [, hours, minutes] = timeMatch;
   return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+/** False for an ISO date alone (`yyyy-mm-dd`): a click-tt match whose time is not set yet. */
+export function isoHasTime(iso: string): boolean {
+  return iso.includes('T');
 }
 
 /**

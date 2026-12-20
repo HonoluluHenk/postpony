@@ -306,15 +306,19 @@ test.describe('Scraping Flow', () => {
 
     // click-tt's "v" (22.02., and "t/v" on 04.03.) reads as "Postponed"; a
     // lone "t" (home right exchanged, 15.03.) is no postponement.
+    // click-tt's 00:00 means "time not set yet": named for screen readers
+    // (desktop shows a dash, the phone nothing: see the baselines).
     await expect(scrapePage.matchRow('22.02.2027')
-      .getByRole('cell', {name: '00:00 Postponed', exact: true}))
+      .getByRole('cell', {name: 'time not set Postponed', exact: true}))
       .toBeVisible();
     await expect(scrapePage.matchRow('04.03.2027')
-      .getByRole('cell', {name: '00:00 Postponed', exact: true}))
+      .getByRole('cell', {name: 'time not set Postponed', exact: true}))
       .toBeVisible();
     await expect(scrapePage.matchRow('15.03.2027')
-      .getByRole('cell', {name: '00:00', exact: true}))
-      .toBeVisible();
+      .getByRole('cell', {name: 'time not set', exact: true}))
+      .toHaveCount(1);
+    await expect(scrapePage.matchRows.getByText('00:00'))
+      .toHaveCount(0);
     await expect(scrapePage.matchRows.filter({hasText: 'Postponed'}))
       .toHaveCount(2);
 
@@ -402,7 +406,7 @@ test.describe('Scraping Flow', () => {
     await waitForIdle(page);
 
     await expect(scrapePage.matchRow('22.02.2027')
-      .getByRole('cell', {name: '00:00 Verschoben', exact: true}))
+      .getByRole('cell', {name: 'Zeit noch offen Verschoben', exact: true}))
       .toBeVisible();
     await expect(scrapePage.matchRow('29.08.2026')
       .getByRole('cell', {name: 'Vorbei', exact: true})
