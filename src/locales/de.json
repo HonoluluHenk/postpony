@@ -35,7 +35,6 @@
   "confirm_not_accepted": "Du kannst einen Termin bestätigen, sobald der Gegner-Kapitän ihn angenommen hat und keine Seite ihn ausgeblendet hat.",
   "confirmed_changes_closed": "Öffne die Verschiebung wieder, bevor du Termine oder Spieler änderst.",
   "confirmed_date_creation_closed": "Öffne die Verschiebung wieder, bevor du Termine vorschlägst.",
-  "confirmed_date_label": "Bestätigter Termin",
   "confirmed_view_info": "Die Abstimmung ist beendet. Der Termin ist festgelegt.",
   "conflict_reload": "In der Zwischenzeit wurde eine andere Änderung gespeichert. Lade die Seite neu und versuch es erneut.",
   "control_with_date": "<%= it.control %> · <%= it.date %>",

@@ -1,13 +1,58 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
+import type { Child } from 'hono/jsx';
 import type { ViewContext } from '../../app';
-import type { Player } from '../../lib/models';
-import { pageLayout } from '../layouts/main';
-import { pendingVoteQuery, type PendingVote, type Team } from './join-utils';
+import type { Player, Postponement } from '../../lib/models';
+import { datePartsLine } from '../edit/id/proposed-dates-section';
+import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
+import { confirmedDate, HeadMeta, HeadTitle } from '../partials/match-head';
+import { joinTitle, pendingVoteQuery, type PendingVote, type Team } from './join-utils';
+
+/** What the join head reads from the Postponement. */
+export type JoinHeadSession = Pick<Postponement,
+  'homeTeam' | 'guestTeam' | 'originalMatchDateTime' | 'status' | 'reopenCount' | 'proposedDates' | 'confirmedProposedDateId'>;
+
+/**
+ * The join page head, the Organizer's head: the match-up as the `h1`, the
+ * original date and the status beneath. In Confirmed the confirmed date leads,
+ * and the status, which the date already says, is left out.
+ */
+function JoinHead(props: Pick<ViewContext, 'locale' | 't'> & { session: JoinHeadSession }): JSX.Element {
+  const {session} = props;
+  const confirmed = confirmedDate(session);
+  return (
+    <header class="edit-head">
+      <HeadTitle session={session} confirmedStart={confirmed?.dateTimeRange.start} locale={props.locale}/>
+      <HeadMeta
+        originalDisplay={session.originalMatchDateTime ? datePartsLine(session.originalMatchDateTime, props.locale) : undefined}
+        confirmed={confirmed !== undefined}
+        status={confirmed ? undefined : session.status}
+        reopenCount={session.reopenCount}
+        t={props.t}
+      />
+    </header>
+  );
+}
+
+/**
+ * A join view with the join head as its one `h1` (the header keeps an empty
+ * slot) and the match (`joinTitle`) as its tab title.
+ */
+export function joinLayout(
+  props: ViewContext & { session: JoinHeadSession; globalError?: string },
+  content: Child,
+): JSX.Element {
+  return pageLayout(
+    props,
+    <><JoinHead session={props.session} locale={props.locale} t={props.t}/>{content}</>,
+    joinTitle(props.session),
+    props.globalError,
+    HEADING_IN_CONTENT,
+  );
+}
 
 export interface JoinPageProps extends ViewContext {
-  /** The match (`joinTitle`): header h1 and tab title. */
-  title: string;
+  session: JoinHeadSession;
   sessionId: string;
   team: Team;
   token: string;
@@ -95,5 +140,5 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
     </>
   );
 
-  return pageLayout(props, content, props.title, props.globalError);
+  return joinLayout(props, content);
 }
