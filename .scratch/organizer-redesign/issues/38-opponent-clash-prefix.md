@@ -27,3 +27,5 @@ Domain terms: Clash, Opponent Captain (`GLOSSARY.md`); avoid "conflict".
   - Reviewer question: on the Opponent page every chip names the captain's own side, so "(away)"/"(Gast)" adds nothing there, and a captain may not think of their team as "Gast". The decision says to keep the Organizer wording word for word, so it stays.
   - Nit: the en untimed chip at 390 px orphans "set" on line 2. `text-wrap: pretty` on `.chip` would balance it on both pages.
   - Outside this ticket: "How it works" is open by default with a tip, and the status chip sits below it instead of under the h1 (also listed in ticket 37).
+
+- 2026-12-20, ticket 41: the Opponent page's "No other games" chip stays by user decision (it says the check ran); the Organizer rows now show it too. Open point closed.

@@ -47,14 +47,17 @@ test.describe('Clash checks', () => {
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    // Rows sort chronologically: the clean date (23 Jan) leads, has no
-    // schedule chip and stays votable; the clashing date (30 Jan) follows and
-    // stays hidden.
+    // Rows sort chronologically: the clean date (23 Jan) leads, shows the
+    // all-clear chip instead of a Clash and stays votable; the clashing date
+    // (30 Jan) follows and stays hidden.
     await expect(editPage.proposedDateRows)
       .toHaveCount(2);
     await expect(editPage.proposedDateRows.nth(0)
       .getByText(/Team schedule/))
       .toHaveCount(0);
+    await expect(editPage.proposedDateRows.nth(0)
+      .getByText('No other games', {exact: true}))
+      .toBeVisible();
     await expect(editPage.hideButton(0))
       .toBeVisible();
     await expect(editPage.showButton(1))
@@ -72,7 +75,7 @@ test.describe('Clash checks', () => {
     // date is shown.
 
     // 6. Vote page hides clash info entirely: neither the clashing date's
-    // line nor the clean date's "checked" chip appear in the poll. The away
+    // line nor the clean date's all-clear chip appear in the poll. The away
     // invite link lives on the opponent captain page now.
     const awayHref = await editPage.getOpponentTeamInviteHref();
     const joinPage = await new JoinPage(page)
@@ -80,7 +83,7 @@ test.describe('Clash checks', () => {
     await joinPage.join('Clash Watcher');
     await expect(joinPage.voteForm.getByText('Team schedule clash (away): 1:00 PM vs Bern'))
       .toHaveCount(0);
-    await expect(joinPage.voteForm.getByText(/Team schedule/))
+    await expect(joinPage.voteForm.getByText(/Team schedule|No other games/))
       .toHaveCount(0);
 
     await expect(page)
@@ -116,11 +119,14 @@ test.describe('Clash checks', () => {
     await expect(page.getByRole('paragraph')
         .filter({hasText: 'Proposed date added'}))
       .toBeVisible();
-    // This date is schedule-clean. One other home match at the venue is below
-    // any limit (a single date has none), so the row shows no chip at all.
+    // This date is schedule-clean: only the all-clear chip. One other home
+    // match at the venue is below any limit (a single date has none), so
+    // Venue Occupancy shows no chip.
     const occupiedRow = editPage.proposedDateRows.nth(0);
     await expect(occupiedRow.getByText(/Team schedule|Venue occupancy/))
       .toHaveCount(0);
+    await expect(occupiedRow.getByText('No other games', {exact: true}))
+      .toBeVisible();
     // Venue Occupancy alone is informational and does not close the date.
     await expect(editPage.hideButton(0))
       .toBeVisible();

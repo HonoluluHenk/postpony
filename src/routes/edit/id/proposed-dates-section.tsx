@@ -265,6 +265,11 @@ export function ClashChip(props: {
   );
 }
 
+/** The neutral all-clear chip: the team schedule check ran and found no Clash; shared by the Organizer and Opponent pages. */
+export function ClashCheckCleanChip(props: { t: TranslateFn }): JSX.Element {
+  return <span class="chip chip--clean">{props.t('clash_check_clean')}</span>;
+}
+
 /** A Venue Occupancy match line, naming the club team that plays it when the snapshot recorded it. */
 function venueMatchLine(match: VenueMatch, locale: AppLocale, t: TranslateFn): string {
   if (match.homeTeam === undefined) {
@@ -303,9 +308,10 @@ function confirmable(row: ProposedDateTallyItem): boolean {
 }
 
 /**
- * Chips only for exceptions (a Clash, Venue Occupancy at its limit) and for "not checked", so
- * a date without chips is checked and clear. Clash and Venue Occupancy stay
- * separate chips.
+ * Chips for exceptions (a Clash, Venue Occupancy at its limit), for "not checked", and one
+ * neutral all-clear chip when the team schedule check found no Clash on either team, so the
+ * Organizer sees the check ran (ticket 41). Venue Occupancy has no all-clear chip. Clash and
+ * Venue Occupancy stay separate chips.
  */
 function DateChips(props: {
   row: ProposedDateTallyItem;
@@ -316,6 +322,8 @@ function DateChips(props: {
   const chips: JSX.Element[] = [];
   if (row.clashes === undefined) {
     chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
+  } else if (!isDateClashing(row.clashes)) {
+    chips.push(<ClashCheckCleanChip t={t}/>);
   } else {
     for (const team of TEAMS) {
       chips.push(...row.clashes[team].map((clash) => <ClashChip team={team} clash={clash} t={t} locale={locale}/>));

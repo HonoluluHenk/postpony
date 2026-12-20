@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { EditPage, OpponentPage, StartPage } from './pages';
+import { EditPage, OpponentPage, ScrapePage, StartPage } from './pages';
 import { setViewport, viewportNames } from './viewports';
 
 const PHONE_VIEWPORT = {width: 375, height: 667};
@@ -214,6 +214,41 @@ test('the Opponent page\'s German clash chip fits its row at the phone viewport'
   await expect(chip)
     .toBeVisible();
   await expectFullyWithin(opponentPage.dateRows.nth(0), chip);
+  await expectNoHorizontalOverflow(page);
+
+  await expect(page)
+    .toBeAccessible();
+});
+
+// The Organizer's German all-clear chip sits beside a "not checked" Venue
+// Occupancy chip; both must fit the row on a phone (ticket 41).
+test('the Organizer\'s German all-clear chip fits its row beside a "not checked" chip at the phone viewport', async ({page}) => {
+  await setViewport(page, 'phone');
+  // A championship without a season ("Sommerliga") has no window to scrape
+  // the home club's matches in, so Venue Occupancy is never checked.
+  await page.goto('/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
+                  + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga');
+  await Promise.all([
+    page.waitForURL(/\/edit\/.+/),
+    new ScrapePage(page).selectButton('14.01.2027')
+      .click(),
+  ]);
+  const editPage = new EditPage(page);
+  await editPage.addProposedDate('2027-01-23T18:00');
+  await expect(editPage.proposedDateRows)
+    .toHaveCount(1);
+  const germanUrl = new URL(page.url());
+  germanUrl.searchParams.set('lang', 'de-CH');
+  await page.goto(germanUrl.toString());
+  const row = editPage.proposedDateRows.nth(0);
+  const clean = row.getByText('Keine anderen Spiele', {exact: true});
+  const notChecked = row.getByText('Belegung am Austragungsort: nicht geprüft', {exact: true});
+  await expect(clean)
+    .toBeVisible();
+  await expect(notChecked)
+    .toBeVisible();
+  await expectFullyWithin(row, clean);
+  await expectFullyWithin(row, notChecked);
   await expectNoHorizontalOverflow(page);
 
   await expect(page)

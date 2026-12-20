@@ -4,7 +4,7 @@ import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 
 const CONFIRM_REASON = 'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
-const CHECK_CHIP = /^(Team schedule|Venue occupancy)/;
+const CHECK_CHIP = /^(Team schedule|Venue occupancy|No other games)/;
 
 test.describe('Organizer page: Proposed Date row', () => {
   test('Hide takes a date out of voting and marks it hidden; Show brings it back', async ({page}) => {
@@ -120,9 +120,9 @@ test.describe('Organizer page: Proposed Date row', () => {
       .toHaveText('Status: Confirmed');
   });
 
-  test('chips only for exceptions: a Clash has one, a clear date has none', async ({page}) => {
+  test('a clear date shows the all-clear chip; a Clash shows its chip instead', async ({page}) => {
     // 23.01.2027 is clear; 30.01.2027 clashes with Thun vs Bern. A venue
-    // below its limit has no chip either: that needs the 30.03.2027 club
+    // below its limit has no chip: that needs the 30.03.2027 club
     // meeting, outside this match's Planning Window (clash-checks.e2e.ts).
     const {editPage} = await EditPage.createSession(page, ['2027-01-23T18:00', '2027-01-30T12:00']);
 
@@ -133,7 +133,7 @@ test.describe('Organizer page: Proposed Date row', () => {
       const clear = editPage.proposedDateRows.nth(0);
       const clash = editPage.proposedDateRows.nth(1);
       await expect(clear.getByText(CHECK_CHIP))
-        .toHaveCount(0);
+        .toHaveText(['No other games']);
       await expect(clear.getByText('(1) Turnhalle orange'))
         .toBeVisible();
       await expect(clash.getByText(CHECK_CHIP))
@@ -162,7 +162,7 @@ test.describe('Organizer page: Proposed Date row', () => {
 
     await expect(editPage.proposedDateRows.nth(0)
       .getByText(CHECK_CHIP))
-      .toHaveText(['Venue occupancy: not checked']);
+      .toHaveText(['No other games', 'Venue occupancy: not checked']);
     await expect(page)
       .toBeAccessible();
   });

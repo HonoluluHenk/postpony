@@ -31,3 +31,5 @@ Domain terms: Clash, Venue Occupancy (`GLOSSARY.md`); avoid "conflict".
   - Opponent page chips have no prefix, so the red "vs Solothurn, time not set" never says it's a clash (true for timed lines too). Add e.g. "Schedule clash: …"?
   - Opponent page (not yet redesigned) still shows a "No other games" chip, a long "How it works" with a tip, and the status chip below it.
 
+
+- 2026-12-20, ticket 41: the Opponent page's "No other games" chip stays by user decision (it says the check ran); the Organizer rows now show it too. Open point closed.

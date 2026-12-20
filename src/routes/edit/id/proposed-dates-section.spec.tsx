@@ -183,21 +183,41 @@ const at = (id: string, day: string, extra: Partial<Parameters<typeof aProposedD
   });
 
 describe('ProposedDates check chips', () => {
-  it('renders no chip for a date that is checked and clear', () => {
+  it('renders one neutral all-clear chip, and no venue chip, for a date that is checked and clear', () => {
     const session = buildSession({
       proposedDates: [at('pd-clear', '01', {clashes: {home: [], away: []}, venueOccupancy: {count: 0, matches: []}})],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html)
-      .not
-      .toContain('class="chip');
+      .toContain('<div class="date-chips"><span class="chip chip--clean">No other games</span></div>');
+    expect(html.match(/class="chip/g))
+      .toHaveLength(1);
+  });
+
+  it('renders no all-clear chip when only one team has a Clash', () => {
+    const session = buildSession({
+      proposedDates: [at('pd-away-clash', '01', {
+        clashes: {home: [], away: [{opponent: 'Port', start: '2026-09-01T19:00'}]},
+        venueOccupancy: {count: 0, matches: []},
+      })],
+    });
+    const html = renderToString(ProposedDates(railProps(session)));
+
+    expect(html)
+      .toContain('<div class="date-chips"><span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Port</span></div>');
     expect(html)
       .not
-      .toContain('no clashes');
+      .toContain('No other games');
+  });
+
+  it('renders the all-clear chip beside a venue "not checked" chip', () => {
+    const session = buildSession({proposedDates: [at('pd-clear-unchecked-venue', '01', {clashes: {home: [], away: []}})]});
+    const html = renderToString(ProposedDates(railProps(session)));
+
     expect(html)
-      .not
-      .toContain('no other home matches');
+      .toContain('<div class="date-chips"><span class="chip chip--clean">No other games</span>'
+                 + '<span class="chip">Venue occupancy: not checked</span></div>');
   });
 
   it('shows the venue as text, not as a chip', () => {
@@ -218,6 +238,9 @@ describe('ProposedDates check chips', () => {
       .toContain('<span class="chip">Team schedule: not checked</span>');
     expect(html)
       .toContain('<span class="chip">Venue occupancy: not checked</span>');
+    expect(html)
+      .not
+      .toContain('No other games');
   });
 
   it('keeps the schedule not-checked chip when the match has no click-tt identities', () => {
@@ -350,9 +373,6 @@ describe('ProposedDates check chips', () => {
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html)
-      .not
-      .toContain('class="date-chips"');
     expect(html)
       .not
       .toContain('Venue occupancy:');
@@ -698,6 +718,18 @@ describe('ProposedDates in Confirmed (history)', () => {
     expect(html)
       .not
       .toContain('availability-band');
+  });
+
+  it('shows the all-clear chip on a checked and clear date in the history', () => {
+    const session = buildSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-1',
+      proposedDates: [at('pd-1', '01', {accepted: true}), at('pd-2', '08', {clashes: {home: [], away: []}})],
+    });
+    const html = renderToString(ProposedDates(railProps(session)));
+
+    expect(html)
+      .toContain('<span class="chip chip--clean">No other games</span>');
   });
 
   // Spec review 6: no alert inside the closed history disclosure.

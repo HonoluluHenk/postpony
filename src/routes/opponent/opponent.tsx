@@ -11,7 +11,7 @@ import {
   storedTeamName,
 } from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { ClashChip, dateParts, datePartsLine, ExportCalendarLink } from '../edit/id/proposed-dates-section';
+import { ClashCheckCleanChip, ClashChip, dateParts, datePartsLine, ExportCalendarLink } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
@@ -100,7 +100,7 @@ function OpponentDateChips(props: {
   if (date.ownClashes.length === 0) {
     return (
       <div class="date-chips">
-        <span class="chip chip--clean">{t('clash_check_clean')}</span>
+        <ClashCheckCleanChip t={t}/>
       </div>
     );
   }

@@ -10,12 +10,12 @@ Domain terms: Clash, Venue Occupancy, Proposed Date (`GLOSSARY.md`); avoid "conf
 
 **Status:** ready-for-agent
 
-- [ ] Organizer date row, checked and no Clash on either team: one neutral chip with the Opponent page's text (`clash_check_clean`) and markup, through one shared component. In Voting and in the Confirmed history ("Other proposed dates").
-- [ ] A Clash on either team: the red clash chips as today, and no all-clear chip.
-- [ ] Never checked: "Team schedule: not checked" as today.
-- [ ] Venue Occupancy is unchanged: a chip only for "not checked" and at the limit, no all-clear chip.
-- [ ] The Opponent Captain page is unchanged: its "No other games" chip stays, in Voting and in the history. This closes the open point about that chip in tickets 37 and 38.
-- [ ] `docs/ux-guidelines.md`: the rule "Show exceptions, not the normal state" is rewritten so that a checked and clear team schedule shows one neutral chip, with the reason. ADR-0030 gets a dated note that this part of the UI direction was reversed, and why.
-- [ ] Component specs for the three states (clear, Clash, not checked) on the Organizer row. e2e: `organizer-date-row.e2e.ts` expects the chip on the clear date, by its text. axe passes.
-- [ ] The German chip fits in the row at 390 px, next to a "not checked" occupancy chip.
+- [x] Organizer date row, checked and no Clash on either team: one neutral chip with the Opponent page's text (`clash_check_clean`) and markup, through one shared component. In Voting and in the Confirmed history ("Other proposed dates").
+- [x] A Clash on either team: the red clash chips as today, and no all-clear chip.
+- [x] Never checked: "Team schedule: not checked" as today.
+- [x] Venue Occupancy is unchanged: a chip only for "not checked" and at the limit, no all-clear chip.
+- [x] The Opponent Captain page is unchanged: its "No other games" chip stays, in Voting and in the history. This closes the open point about that chip in tickets 37 and 38.
+- [x] `docs/ux-guidelines.md`: the rule "Show exceptions, not the normal state" is rewritten so that a checked and clear team schedule shows one neutral chip, with the reason. ADR-0030 gets a dated note that this part of the UI direction was reversed, and why.
+- [x] Component specs for the three states (clear, Clash, not checked) on the Organizer row. e2e: `organizer-date-row.e2e.ts` expects the chip on the clear date, by its text. axe passes.
+- [x] The German chip fits in the row at 390 px, next to a "not checked" occupancy chip.
 - [ ] Only the affected baselines are regenerated and looked at (Organizer Voting and Confirmed). The ux-reviewer has checked the Organizer page (Voting and Confirmed, 1280 and 390 px, en and de).

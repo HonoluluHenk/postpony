@@ -58,7 +58,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **No exclamation marks**, no "please" or "sorry" as filler.
 - **No helper text by default.** Add one short sentence only when a field fails without it, such as an input format.
 - **Labels are not secondary text.** Every field keeps a visible label and every control an accessible name.
-- **Show exceptions, not the normal state.** No chip for "all clear". "Not checked" keeps one, so a missing chip always means checked and clear. Venue Occupancy below its limit is not an exception: its chip appears only at the limit. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown (join Confirmed view aside, see Head).
+- **Show exceptions, not the normal state, with one exception for the team schedule.** A checked and clear team schedule shows one neutral chip, "No other games", on the Organizer and the Opponent Captain page alike: it tells the user the system ran the check (user decision, ticket 41). A Clash on either team replaces it with the red Clash chips. "Not checked" keeps its own chip. Venue Occupancy has no all-clear chip: below its limit is not an exception, so its chip appears only at the limit or when not checked. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown (join Confirmed view aside, see Head).
 - **One word per concept** across pages and roles. German: the Opponent Captain's acceptance is "angenommen" everywhere, reopening is "wieder öffnen".
 - **Status feedback stays**, short: "Votes saved".
 - **English is read by French and Italian speakers too.** Keep it short and plain.
@@ -78,7 +78,7 @@ Built on the Organizer page; reuse them when another page needs the same job don
 - **Bookmark line:** one sentence under the head, then a named link to the page ("My organizer link") with an icon copy button, like the sharing links.
 - **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link. The Opponent Captain page's Confirmed view uses the same row for its team's invitation link.
 - **Section heading with its action:** the `h2` and its secondary action share a line ("Proposed dates" + "Add dates"); where both don't fit (German at 390 px), the action wraps under the heading. List actions follow under it.
-- **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, exception chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
+- **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, check chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
 - **Unavailable reason:** one sentence above the list, rendered only while at least one row's action is disabled; the disabled buttons point at it with `aria-describedby`.
 - **Hidden item:** flat (no card fill), greyed, marked "Hidden" when the user hid it themselves.
 - **Votes table:** one date-by-player table per team in a scroll region, so a large roster scrolls inside it and never the page.
@@ -103,7 +103,7 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 6. Every field has a visible label; every control has an accessible name.
 7. One `h1`, no skipped level, no repeated heading.
 8. Sentence case; "du" in German; no exclamation marks.
-9. Chips only for exceptions and "not checked" (and the status chip).
+9. Chips only for exceptions and "not checked" (and the status chip, and the neutral "No other games" chip for a checked and clear team schedule).
 10. Colour only where it means something; surfaces neutral.
 11. No pill shapes; one field style; visible focus ring.
 12. No horizontal scrolling at 390 px.
