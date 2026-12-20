@@ -20,10 +20,11 @@ Historical: `.github/workflows` did not exist; coverage was machine-enforced (vi
 
 All creation depends on click-tt.ch HTML structure. The scraper already carries workarounds for live-DOM/fixture divergence. Risk: a click-tt markup change breaks creation silently (scrape failures degrade to clash-free dates, but creation has no fallback).
 
-**Occurred (2026-12-20): click-tt.ch blocks the production Worker.** click-tt.ch sits behind Akamai bot protection, which answers scripted requests with `403 Access Denied`. Creation on the deployed Worker fails at the first scrape step with `scrape_error_click_tt`; local dev with fixtures is unaffected.
+**Occurred (2026-12-20): click-tt.ch blocked the production Worker.** click-tt.ch sits behind Akamai bot protection, which answered the Worker's scripted requests with `403 Access Denied`. Creation failed at the first scrape step with `scrape_error_click_tt`; local dev with fixtures was unaffected.
 
-- **Evidence:** the start page (`/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/index.htm.de`) returned 403 to a Worker on Cloudflare's edge (colo FRA), and to `curl` from a developer machine with both the app's and a Chrome User-Agent. Akamai identifies clients by more than the User-Agent (TLS fingerprint, IP reputation), so spoofing one is no fix. Not yet re-tested since ADR-0032 placed the Worker in `aws:eu-west-1`.
-- **Options:** ask click-tt.ch / nuLiga to allowlist the app (clean); route through a proxy with a different egress IP (fragile, may breach their terms); drop live scraping in production. Undecided; record the choice as an ADR.
+- **Cause:** Akamai scores a request on several signals together (User-Agent, header set, TLS fingerprint, probably IP reputation). Measured with `curl` from a developer machine: the anonymous `PostPony/1.0 (game rescheduler)` and a bare `Mozilla/5.0` got 403; `PostPony/1.0 (+https://spielverlegung.date)` and curl's default got 200. The same anonymous User-Agent passed from Node `fetch`, so the User-Agent is not the only signal.
+- **Mitigation:** the scraper identifies itself with a contact URL and sends an `Accept` header (`fetchHtml`, `src/lib/click-tt-scraper.ts`). Verified on staging (Worker placed in `aws:eu-west-1`): leagues, groups, teams and matches all scrape live. No baseline exists for the old User-Agent from that placement, so the placement (ADR-0032) may have contributed.
+- **Residual risk:** Akamai can retune its scoring at any time, and click-tt.ch's `robots.txt` asks bots for a 10 s crawl delay that the wizard does not honour. Durable options: ask Swiss Table Tennis / nuLiga to allowlist the User-Agent; cache the league tree (leagues, groups, teams) to cut request volume.
 
 ### R5 — Three shareable secrets stored in plaintext
 
