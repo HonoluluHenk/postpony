@@ -26,11 +26,15 @@ import { addFormDefaults, type EditPartialExtras, renderEditPartials } from './r
 import { runEditCommand } from './run-edit-command';
 
 const TUPLE_DISCRIMINATOR = 'tuple';
-const VENUE_OCCUPANCY_LIMIT_INPUTS = ['', '1', '2', '3', '4'] as const;
-const VENUE_OCCUPANCY_LIMIT_BY_INPUT = {'': undefined, '1': 1, '2': 2, '3': 3, '4': 4} as const satisfies Record<
-  typeof VENUE_OCCUPANCY_LIMIT_INPUTS[number],
-  VenueOccupancyLimit | undefined
->;
+// The submitted select values; '' is the "no limit" choice.
+const VENUE_OCCUPANCY_LIMIT_BY_INPUT = {
+  '': undefined, '1': 1, '2': 2, '3': 3, '4': 4,
+} as const satisfies Record<string, VenueOccupancyLimit | undefined>;
+type VenueOccupancyLimitInput = keyof typeof VENUE_OCCUPANCY_LIMIT_BY_INPUT;
+
+function isVenueOccupancyLimitInput(value: unknown): value is VenueOccupancyLimitInput {
+  return typeof value === 'string' && Object.hasOwn(VENUE_OCCUPANCY_LIMIT_BY_INPUT, value);
+}
 
 function organizerQuery(app: App): string {
   return app.query('organizerPassword') ?? '';
@@ -163,7 +167,10 @@ function buildTupleSchema(
     'time[]': v.array(v.string()),
     'venueOccupancyLimit[]': v.optional(v.pipe(
       v.array(v.pipe(
-        v.picklist(VENUE_OCCUPANCY_LIMIT_INPUTS, app.t('proposed_date_venue_occupancy_limit_invalid')),
+        v.custom<VenueOccupancyLimitInput>(
+          isVenueOccupancyLimitInput,
+          app.t('proposed_date_venue_occupancy_limit_invalid'),
+        ),
         v.transform((value): VenueOccupancyLimit | undefined => VENUE_OCCUPANCY_LIMIT_BY_INPUT[value]),
       )),
       v.check((limits): boolean => limits.length === 7, app.t('proposed_date_venue_occupancy_limit_invalid')),
