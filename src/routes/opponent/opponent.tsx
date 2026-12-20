@@ -1,15 +1,16 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
 import type { Clash } from '../../lib/clashes';
-import type { Player, Postponement, ProposedDate } from '../../lib/models';
-import { canChangeDatesAndPlayers, matchUpLine, opponentTeam, storedTeamName } from '../../lib/postponement';
+import type { Player, Postponement } from '../../lib/models';
+import { canChangeDatesAndPlayers, opponentTeam, storedTeamName } from '../../lib/postponement';
 import { formatLocalizedDateTime, parseIsoToPlainDateTime } from '../../lib/temporal-utils';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { dateParts, datePartsLine } from '../edit/id/proposed-dates-section';
+import { dateParts } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
 import { ConfirmedHistory } from '../partials/confirmed-history';
+import { confirmedDate, HeadTitle } from '../partials/match-head';
 import {
   type AvailabilityBand,
   type DateSort,
@@ -152,13 +153,6 @@ function DateActions(props: {
   );
 }
 
-/** The confirmed date while Confirmed; undefined otherwise (a reopen keeps the id as history). */
-function confirmedDate(session: Postponement): ProposedDate | undefined {
-  return session.status === 'Confirmed'
-         ? session.proposedDates.find((date) => date.id === session.confirmedProposedDateId)
-         : undefined;
-}
-
 /**
  * The header's title: the opponent team name, or an empty slot in Confirmed,
  * where the confirmed date is the h1 in `#opponent-view`. Partials re-send it
@@ -180,8 +174,7 @@ export function OpponentHead(props: Pick<OpponentPageProps, 'session' | 'locale'
   const tallied = props.dates.find((item) => item.id === date?.id);
   return date ? (
     <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
-      <h1>{datePartsLine(date.dateTimeRange.start, props.locale)}</h1>
-      <p class="edit-head-matchup">{matchUpLine(props.session.homeTeam ?? '', props.session.guestTeam ?? '')}</p>
+      <HeadTitle session={props.session} confirmedStart={date.dateTimeRange.start} locale={props.locale}/>
       {tallied ? <TeamTally date={tallied} teamName={props.opponentTeamName} t={props.t}/> : null}
     </header>
   ) : <span id="opponent-head" hidden hx-swap-oob={oob}/>;

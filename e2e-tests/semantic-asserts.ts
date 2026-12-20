@@ -49,6 +49,9 @@ const indigo = 'rgb(26, 35, 126)';
 /**
  * The names of every button or link drawn as a filled (indigo) button on the
  * page. The skip link sits above the page until focused, so it does not count.
+ * A view expects one name; the documented exceptions (docs/ux-guidelines.md,
+ * "One filled button per view") expect one per row: Confirm on each confirmable
+ * date, Select on each match of the wizard's matches step (scraping-flow.e2e.ts).
  */
 export async function filledButtonNames(page: Page): Promise<string[]> {
   const names: string[] = [];

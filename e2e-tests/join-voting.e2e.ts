@@ -1,9 +1,12 @@
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
+import { filledButtonNames } from './semantic-asserts';
 import { waitForIdle } from './wait-for-idle';
 
 // The match every EditPage.createSession session is about.
 const MATCHUP = 'Ostermundigen vs Thun';
+// The Organizer head's date format (weekday, date, time, year).
+const ORIGINAL_DATE = /^Th January 14 \d{1,2}:\d{2}\s?[AP]M 2027$/;
 
 // Pulls one `vote-<dateId>=<choice>` link out of an exported .ics, proving the
 // external contract a calendar client consumes. Unfolds RFC 5545 line folding
@@ -500,12 +503,17 @@ test.describe('Join and Voting', () => {
 
     const joinPage = await new JoinPage(page)
       .goto(session.homeHref);
-    // The invitation says which match it is about: header h1 and tab title.
+    // The invitation says which match it is about (h1 and tab title), and that
+    // it is about postponing it: the original date and the status beneath.
     await expect(joinPage.heading)
       .toHaveText(MATCHUP);
     await expect(page)
       .toHaveTitle(MATCHUP);
-    // One page title: the header h1 is the only heading.
+    await expect(page.getByText(ORIGINAL_DATE))
+      .toBeVisible();
+    await expect(page.getByText('Status: Voting', {exact: true}))
+      .toBeVisible();
+    // One page title: the h1 is the only heading.
     await expect(page.getByRole('heading'))
       .toHaveCount(1);
     // One left edge: Continue starts where its form's field does.
@@ -617,8 +625,22 @@ test.describe('Join and Voting', () => {
     await confirmedPage.goto(session.homeHref);
     await expect(confirmedPage.confirmedInfo)
       .toBeVisible();
-    await expect(page.getByText(/Confirmed date:/))
+    // The result leads: the confirmed date is the one h1, the match beneath, no chip.
+    await expect(confirmedPage.heading)
+      .toHaveText(/^Th March 5 8:00\sPM 2026$/);
+    await expect(page.getByRole('heading'))
+      .toHaveCount(1);
+    await expect(page.getByText(MATCHUP, {exact: true}))
       .toBeVisible();
+    await expect(page.getByText(/^Originally Th January 14 /))
+      .toBeVisible();
+    await expect(page.getByText(/^Status:/))
+      .toHaveCount(0);
+    await expect(page)
+      .toHaveTitle(MATCHUP);
+    // Calendar export is the view's one filled button.
+    expect(await filledButtonNames(page))
+      .toEqual([expect.stringContaining('Export as calendar (.ics)')]);
     await expect(page.getByRole('button', {name: 'Continue'}))
       .toHaveCount(0);
 

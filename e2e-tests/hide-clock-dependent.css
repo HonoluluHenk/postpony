@@ -1,0 +1,11 @@
+/* Screenshot-only: the matches step's ended-window warning depends on today's
+   date, the baselines must not. Desktop keeps the note column's width. */
+.match-picker__note > * {
+  visibility: hidden;
+}
+
+@media (max-width: 992px) {
+  .match-picker__note {
+    display: none;
+  }
+}

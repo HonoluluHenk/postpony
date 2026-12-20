@@ -23,7 +23,7 @@ flowchart LR
 | **Calendar clients**            | iCal subscription/download                                                  | `text/calendar` RFC 5545                                                                   | `src/lib/ical.ts`                      |
 | **Browser storage**             | clipboard (copy links) + per-postponement identity                          | client JS, `localStorage`                                                                  | `src/public/assets/js/ui.js`, ADR-0013 |
 
-click-tt URL surface (`src/lib/click-tt-scraper.ts`): leagues → groups → teams → matches/roster → club id → venues → club home meetings. When `click-tt-fixtures-dir` is set, `fetchHtml` reads local HTML instead of the network (offline fixture mode; e2e always runs in this mode).
+click-tt URL surface (`src/lib/click-tt-scraper.ts`): leagues → groups → teams → matches/roster → club id → venues → club home meetings. When `click-tt-fixtures-dir` is set, `fetchHtml` reads local HTML instead of the network (offline fixture mode; e2e always runs in this mode). A schedule row's time cell can carry markers after the time: `v` rescheduled ("verschoben"), `t` home right exchanged, both as `t/v`. The scraper keeps the bare `HH:MM` as the time; `fetchMatches` turns `v` into `Match.postponed` (shown on the wizard's matches step) and drops `t`.
 
 ## 3.3 Inbound interfaces
 

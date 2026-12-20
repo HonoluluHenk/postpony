@@ -8,6 +8,8 @@ import { pageLayout } from '../../layouts/main';
 
 export interface ScrapeMatchRow extends Match {
   opponentTeamtable: string;
+  /** Picked now, the match's Postponement would start with its Planning Window ended. */
+  planningWindowEnded: boolean;
 }
 
 export interface ScrapeMatchesPageProps extends ViewContext {
@@ -41,24 +43,37 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
       {props.matches.length === 0 ? (
         <p>{props.t('scrape_no_matches')}</p>
       ) : (
-        <table class="border">
+        <table class="border match-picker">
           <thead>
             <tr>
               <th scope="col">{props.t('scrape_match_date')}</th>
               <th scope="col">{props.t('scrape_match_time')}</th>
               <th scope="col">{props.t('scrape_match_home')}</th>
               <th scope="col">{props.t('scrape_match_guest')}</th>
+              <th scope="col"><span class="visually-hidden">{props.t('scrape_match_note')}</span></th>
               <th scope="col"><span class="visually-hidden">{props.t('scrape_match_actions')}</span></th>
             </tr>
           </thead>
           <tbody>
-            {props.matches.map((m) => (
+            {props.matches.map((m, index) => (
               <tr>
-                <td data-label={props.t('scrape_match_date')}>{weekdayOf(m, props.locale)} {m.date}</td>
-                <td data-label={props.t('scrape_match_time')}>{m.time}</td>
-                <td data-label={props.t('scrape_match_home')}>{m.homeTeam}</td>
-                <td data-label={props.t('scrape_match_guest')}>{m.guestTeam}</td>
-                <td data-label={props.t('scrape_match_actions')}>
+                <td class="match-picker__date">{weekdayOf(m, props.locale)} {m.date}</td>
+                <td class="match-picker__time">
+                  {m.time}
+                  {m.postponed === true && <> <span class="chip">{props.t('scrape_match_postponed')}</span></>}
+                </td>
+                <td class="match-picker__home">{m.homeTeam}</td>
+                <td class="match-picker__guest">{m.guestTeam}</td>
+                <td class="match-picker__note">
+                  {m.planningWindowEnded && (
+                    // Focusable so keyboard users reveal the tooltip too (the vote tooltips' pattern).
+                    <span class="chip match-picker__warning" tabindex={0} aria-describedby={`match-note-${String(index)}`}>
+                      {props.t('scrape_match_window_ended')}
+                      <span class="tooltip" role="tooltip" id={`match-note-${String(index)}`}>{props.t('scrape_match_window_ended_tooltip')}</span>
+                    </span>
+                  )}
+                </td>
+                <td class="match-picker__action">
                   <form method="post" action="/create/scrape/match">
                     <input type="hidden" name="date" value={m.date} />
                     <input type="hidden" name="time" value={m.time} />
@@ -74,8 +89,13 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
                     {props.players.map((player) => (
                       <input type="hidden" name="playerName" value={player.name} />
                     ))}
-                    <button type="submit" class="small">
+                    <button
+                      type="submit"
+                      class="small"
+                      aria-describedby={m.planningWindowEnded ? `match-note-${String(index)}` : undefined}
+                    >
                       {props.t('scrape_select')}
+                      <span class="visually-hidden"> {m.homeTeam} – {m.guestTeam}, {weekdayOf(m, props.locale)} {m.date}</span>
                     </button>
                   </form>
                 </td>

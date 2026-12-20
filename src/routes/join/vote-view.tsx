@@ -1,5 +1,4 @@
 import type { App } from '../../app';
-import type { AppLocale } from '../../locales';
 import type { Player, Postponement } from '../../lib/models';
 import { PostponementRules, type VoteTally } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
@@ -13,13 +12,6 @@ export interface VoteViewOptions {
   token: string;
   player: Player;
   updated?: boolean;
-}
-
-export function confirmedDateDisplay(session: Postponement, locale: AppLocale): string | undefined {
-  const confirmed = session.proposedDates.find((pd) => pd.id === session.confirmedProposedDateId);
-  return confirmed
-         ? formatProposedDateDisplay(confirmed.dateTimeRange.start, locale)
-         : undefined;
 }
 
 export function renderConfirmedInfo(
@@ -36,9 +28,7 @@ export function renderConfirmedInfo(
   const html = app.render(
     <ConfirmedInfoPage
       {...app.view}
-      title={joinTitle(session)}
-      confirmedDateDisplay={confirmedDateDisplay(session, app.locale)}
-      reopenCount={session.reopenCount}
+      session={session}
       sessionId={session.id}
       team={team}
       token={token}
