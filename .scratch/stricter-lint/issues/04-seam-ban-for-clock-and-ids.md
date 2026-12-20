@@ -4,7 +4,7 @@
 
 **Blocked by:** None.
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 - [ ] Add `no-restricted-syntax` selectors for `new Date()` with zero arguments and `Temporal.Now` member access, plus `webcrypto` entries in `no-restricted-properties`.
 - [ ] Exempt the seams: `src/lib/postponement.ts` (`now()`), `src/lib/crypto-utils.ts`, `src/lib/temporal-utils.ts`; spec files where a test builds its own fixed date.

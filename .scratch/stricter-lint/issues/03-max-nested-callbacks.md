@@ -4,10 +4,12 @@
 
 **Blocked by:** None.
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 - [ ] Choose: enable for production code only, enable with a higher limit for `*.spec.ts`/`*.e2e.ts`, or drop the rule.
 - [ ] Flatten the deepest test suites if the chosen limit requires it.
 - [ ] `npm run verify` green.
 
 ## Comments
+
+- 2026-12-20, maintainer decision: **production code only**. Set `max-nested-callbacks` to 3 for non-test code. Spec files (`**/*.spec.ts(x)`) and `e2e-tests/**` are exempt, so no test suite gets flattened.
