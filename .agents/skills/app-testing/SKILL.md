@@ -43,7 +43,7 @@ Every test runs offline: unit, browser and e2e reach only loopback (the app, the
 Guards fail a test that tries the network, even when the code under test swallows the error:
 
 - Vitest: the setup file `src/lib/__test-utils__/no-network.ts` (both projects) blocks `fetch` and every Node socket to a non-loopback host; the browser project's Chromium resolves only `localhost` (`vitest.config.ts`). Self-check: `no-network.spec.ts`.
-- Playwright: the `context` fixture in `e2e-tests/fixtures.ts` aborts every request off the app's origin and fails the test with the blocked URLs.
+- Playwright: the `context` fixture in `e2e-tests/fixtures.ts` aborts every request off the app's origin and fails the test with the blocked URLs. A second browser context (e.g. JavaScript off) comes from the `newContext` fixture, never `browser.newContext()`, which skips the guard.
 
 A test that trips a guard gets a fixture or a stub; the guard stays as it is.
 

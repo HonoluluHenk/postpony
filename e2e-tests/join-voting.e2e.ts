@@ -920,12 +920,12 @@ test.describe('Click-to-vote from the calendar export', () => {
 
 test.describe('Scriptless vote submission', () => {
   test('happy path: a no-JS participant registers, saves a vote, and it persists', async ({
-                                                                                            browser,
+                                                                                            newContext,
                                                                                             page,
                                                                                           }) => {
     const {session} = await EditPage.createSession(page, ['2027-01-11T20:00']);
 
-    const context = await browser.newContext({javaScriptEnabled: false});
+    const context = await newContext({javaScriptEnabled: false});
     const noJsPage = await context.newPage();
     const joinPage = new JoinPage(noJsPage);
 
@@ -950,17 +950,15 @@ test.describe('Scriptless vote submission', () => {
     await expect(joinPage.voteGroup(0)
       .getByRole('radio', {name: 'Yes'}))
       .toBeChecked();
-
-    await context.close();
   });
 
   test('likely error path: submitting as an unknown player routes back to identify', async ({
-                                                                                              browser,
+                                                                                              newContext,
                                                                                               page,
                                                                                             }) => {
     const {session} = await EditPage.createSession(page, ['2027-01-11T20:00']);
 
-    const context = await browser.newContext({javaScriptEnabled: false});
+    const context = await newContext({javaScriptEnabled: false});
     const noJsPage = await context.newPage();
     const joinPage = new JoinPage(noJsPage);
     await joinPage.goto(session.homeHref);
@@ -976,8 +974,6 @@ test.describe('Scriptless vote submission', () => {
       .toBeVisible();
     await expect(joinPage.voteHeading)
       .toHaveCount(0);
-
-    await context.close();
   });
 });
 

@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import {
+  type BrowserContext,
+  type BrowserContextOptions,
   expect as baseExpect,
   type ExpectMatcherState,
   type MatcherReturnType,
@@ -12,17 +14,39 @@ function outside(origin: string): RegExp {
   return new RegExp(`^(?!${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/)`);
 }
 
-export const test = base.extend({
+/** Aborts every request from `context` off `origin`; returns the live list of blocked URLs. */
+async function blockExternalRequests(context: BrowserContext, origin: string): Promise<readonly string[]> {
+  const blocked: string[] = [];
+  await context.route(outside(origin), (route) => {
+    blocked.push(route.request().url());
+    return route.abort('blockedbyclient');
+  });
+  return blocked;
+}
+
+interface Fixtures {
+  /** Opens an extra browser context under the same external-request guard as `context`. */
+  readonly newContext: (options?: BrowserContextOptions) => Promise<BrowserContext>;
+}
+
+export const test = base.extend<Fixtures>({
   // Tests never fetch external resources (CODING_STANDARDS.md, Testing): a request to any
   // host but the app's is aborted and fails the test, even if the page shrugs it off.
   context: async ({context, baseURL}, use) => {
-    const blocked: string[] = [];
-    await context.route(outside(new URL(baseURL ?? '').origin), (route) => {
-      blocked.push(route.request().url());
-      return route.abort('blockedbyclient');
-    });
+    const blocked = await blockExternalRequests(context, new URL(baseURL ?? '').origin);
     await use(context);
     baseExpect(blocked, 'external requests (tests never fetch external resources)').toEqual([]);
+  },
+  // `browser.newContext()` would skip the guard above; open extra contexts through this instead.
+  newContext: async ({browser, baseURL}, use) => {
+    const opened: { readonly context: BrowserContext; readonly blocked: readonly string[] }[] = [];
+    await use(async (options) => {
+      const context = await browser.newContext(options);
+      opened.push({context, blocked: await blockExternalRequests(context, new URL(baseURL ?? '').origin)});
+      return context;
+    });
+    await Promise.all(opened.map(({context}) => context.close()));
+    baseExpect(opened.flatMap(({blocked}) => blocked), 'external requests (tests never fetch external resources)').toEqual([]);
   },
 });
 
