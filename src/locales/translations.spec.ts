@@ -47,6 +47,9 @@ const FORMAL_ADDRESS_ALLOWLIST: Partial<Record<TranslationKeys, string>> = {
 };
 const FORMAL_ADDRESS = /\b(?:Sie|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres|Ihnen)\b/gu;
 
+/** "please"/"bitte" as filler; no key needs an allowlist yet (add one like FORMAL_ADDRESS_ALLOWLIST if it does). */
+const FILLER = {'en-US': /\bplease\b/giu, 'de-CH': /\bbitte\b/giu} as const;
+
 describe('translations registry', () => {
   describe('copy rules', () => {
     it.each(['en-US', 'de-CH'] as const)('%s contains no exclamation mark', (locale) => {
@@ -59,6 +62,13 @@ describe('translations registry', () => {
       const offenders = Object.entries(translations['de-CH']).flatMap(([key, text]) =>
         [...text.replace(FORMAL_ADDRESS_ALLOWLIST[key as TranslationKeys] ?? '\u0000', '').matchAll(FORMAL_ADDRESS)]
           .map(([word]) => `${key}: ${word}`));
+      expect(offenders)
+        .toEqual([]);
+    });
+
+    it.each(['en-US', 'de-CH'] as const)('%s contains no "please"/"bitte" filler', (locale) => {
+      const offenders = Object.entries(translations[locale]).flatMap(([key, text]) =>
+        [...text.matchAll(FILLER[locale])].map(([word]) => `${key}: ${word}`));
       expect(offenders)
         .toEqual([]);
     });

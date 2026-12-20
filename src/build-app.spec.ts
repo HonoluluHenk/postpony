@@ -195,7 +195,7 @@ describe('classifyError', () => {
     expect(classifyError(new ClickTTError('click-tt 502'), t))
       .toEqual({
         status: 400,
-        message: 'click-tt.ch is currently reporting an error. Please try again later.',
+        message: 'click-tt.ch is currently reporting an error. Try again later.',
         logMessage: 'click-tt 502',
       });
   });

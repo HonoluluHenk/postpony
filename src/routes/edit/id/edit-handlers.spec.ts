@@ -601,7 +601,7 @@ describe('edit handlers', () => {
         .not
         .toHaveBeenCalled();
       expect(html)
-        .toContain('Please select a valid venue occupancy limit');
+        .toContain('Select a valid venue occupancy limit');
       expect(html)
         .toContain('<option value="3" selected');
     });
