@@ -22,7 +22,11 @@ RUN mkdir -p "$CAROOT" \
     && mkdir -p /opt/postpony-e2e-home/.pki/nssdb \
     && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -N --empty-password \
     && certutil -d sql:/opt/postpony-e2e-home/.pki/nssdb -A -n postpony-e2e -t C,, -i "$CAROOT/rootCA.pem" \
-    && chmod -R a+rX "$CAROOT" /opt/postpony-e2e-home
+    && chmod -R a+rX "$CAROOT" \
+    # Chromium opens the NSS database read-write and silently drops its trust
+    # entries when it cannot: the home must be writable for the non-root user
+    # CI runs as, or every page fails with ERR_CERT_AUTHORITY_INVALID.
+    && chmod -R a+rwX /opt/postpony-e2e-home
 
 ENV APP_TLS_CERT_DIR=/opt/postpony-e2e-certs \
     HOME=/opt/postpony-e2e-home \
