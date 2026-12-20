@@ -1,6 +1,9 @@
+import { Temporal } from '@js-temporal/polyfill';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Match, PlayerOnTeam } from '../../../lib/click-tt-scraper';
+import { parseClickTtDateTime } from '../../../lib/temporal-utils';
+import { type AppLocale, weekdayLabels } from '../../../locales';
 import { pageLayout } from '../../layouts/main';
 
 export interface ScrapeMatchRow extends Match {
@@ -17,6 +20,12 @@ export interface ScrapeMatchesPageProps extends ViewContext {
   teamtable: string;
   championship: string;
   group: string;
+}
+
+/** The match's weekday in the UI's own labels (click-tt sends its own, e.g. "Sat."). */
+function weekdayOf(match: Match, locale: AppLocale): string {
+  const iso = parseClickTtDateTime(match.date, '00:00');
+  return iso === undefined ? match.day : weekdayLabels[locale][Temporal.PlainDate.from(iso.slice(0, 10)).dayOfWeek - 1] ?? match.day;
 }
 
 export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
@@ -46,13 +55,12 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
           <tbody>
             {props.matches.map((m) => (
               <tr>
-                <td data-label={props.t('scrape_match_date')}>{m.day} {m.date}</td>
+                <td data-label={props.t('scrape_match_date')}>{weekdayOf(m, props.locale)} {m.date}</td>
                 <td data-label={props.t('scrape_match_time')}>{m.time}</td>
                 <td data-label={props.t('scrape_match_home')}>{m.homeTeam}</td>
                 <td data-label={props.t('scrape_match_guest')}>{m.guestTeam}</td>
                 <td data-label={props.t('scrape_match_actions')}>
                   <form method="post" action="/create/scrape/match">
-                    <input type="hidden" name="day" value={m.day} />
                     <input type="hidden" name="date" value={m.date} />
                     <input type="hidden" name="time" value={m.time} />
                     <input type="hidden" name="homeTeam" value={m.homeTeam} />

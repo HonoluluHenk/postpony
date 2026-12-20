@@ -15,7 +15,6 @@ vi.mock('../../../lib/click-tt-scraper', () => ({
 }));
 
 const MATCH = {
-  day: 'Sat.',
   date: '29.08.2026',
   time: '16:00',
   homeTeam: 'Thun',

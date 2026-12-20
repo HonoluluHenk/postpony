@@ -8,7 +8,6 @@ import { parseClickTtDateTime } from '../../../lib/temporal-utils';
 import { renderScrapeStepError } from './scrape-step-error';
 
 const MatchSchema = v.object({
-  day: v.optional(v.string(), ''),
   date: v.pipe(v.string(), v.minLength(1)),
   time: v.optional(v.string(), ''),
   homeTeam: v.pipe(v.string(), v.minLength(1)),

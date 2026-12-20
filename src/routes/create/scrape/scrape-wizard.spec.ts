@@ -241,6 +241,23 @@ describe('scrape wizard GET handlers', () => {
   });
 
   describe('handleScrapeMatchesGet', () => {
+    test('shows German weekday labels in the German UI', async () => {
+      const app = createApp({
+        locale: 'de-CH',
+        queries: {championship: 'MTTV 26/27', group: '219397', teamtable: '1732193', teamName: 'Ostermundigen'},
+      });
+
+      const html = await (await handleScrapeMatchesGet(app)).text();
+
+      expect(html)
+        .toContain('>Do 14.01.2027</td>');
+      expect(html)
+        .toContain('>Di 30.03.2027</td>');
+      expect(html)
+        .not
+        .toMatch(/Thu\.|Tue\./);
+    });
+
     test('lists the team matches with one select form per match and opponent teamtables', async () => {
       const app = createApp({
         queries: {
@@ -262,8 +279,9 @@ describe('scrape wizard GET handlers', () => {
       expect(html)
         .not
         .toMatch(/<h2|<caption/);
+      // The weekday comes from the date in the UI's own labels, not click-tt's "Sat.".
       expect(html)
-        .toContain('29.08.2026');
+        .toContain('>Sa 29.08.2026</td>');
       expect(html)
         .toContain('16:00');
       expect(html)
