@@ -1,0 +1,29 @@
+# Hand-written layout (ADRs, arc42, specs, tickets, skills)
+*.md
+
+# npm writes these
+package.json
+package-lock.json
+skills-lock.json
+
+# Not project source
+/worktrees/
+/.agents/
+/.claude/
+/.opencode/
+/openspec/
+/.scratch/
+/docs/
+/.mise/
+
+# Vendored assets and scraped click-tt fixtures stay byte-exact
+/src/public/assets/vendor/
+/src/lib/__fixtures__/
+
+# Build, test and runtime output
+/dist/
+/coverage/
+/playwright-report/
+/test-results/
+/.wrangler/
+/data/

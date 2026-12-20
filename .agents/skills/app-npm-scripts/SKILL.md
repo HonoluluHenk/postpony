@@ -29,12 +29,14 @@ Use this skill whenever you need to:
 | `npm run dev:lint`              | `tsc --noEmit --watch`                                                   | Continuously type-check `src/` (no JS emitted).                                                                                                                                                                                                                       |
 | `npm run check:actionlint`      | `actionlint`                                                             | MANUAL-only lint of `.github/workflows/*.yml` (via `@kjanat/actionlint`). Deliberately outside the `lint:*` wildcard, so `npm run lint`/`verify` never run it.                                                                                                        |
 | `npm run clean`                 | `rimraf dist playwright-report test-results coverage`                    | Remove build output, Playwright reports and coverage.                                                                                                                                                                                                                 |
+| `npm run format`                | `prettier --write .`                                                     | Format the repository with Prettier (`.prettierrc.json`; `.prettierignore` skips Markdown, `package.json`/lockfiles, vendored assets, click-tt fixtures, agent/docs folders and build output). |
 | `npm start`                     | `run-s -n start:*` (`start:build` → `start:start`)                       | Build, then run the built server with `node --env-file-if-exists=.env dist/index.js`.                                                                                                                                                                                 |
-| `npm run lint`                  | `run-s -l lint:*`                                                        | Aggregator: runs every `lint:*` script in sequence (`lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint`).                                                                                                                                                      |
+| `npm run lint`                  | `run-s -l lint:*`                                                        | Aggregator: runs every `lint:*` script in sequence (`lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint` + `lint:format`).                                                                                                                                                      |
 | `npm run lint:skills`           | shell loop over `.agents/skills/*/`                                      | Fail unless every `.agents/skills/<name>` has a `.claude/skills/<name>` link resolving to it; prints the `ln -sfn` fix per missing link.                                                                                                                              |
 | `npm run lint:source`           | `tsc --noEmit`                                                           | Type-check application code (`tsconfig.json`).                                                                                                                                                                                                                        |
 | `npm run lint:e2e`              | `tsc -p tsconfig.e2e.json --noEmit`                                      | Type-check the Playwright e2e test code (`tsconfig.e2e.json`).                                                                                                                                                                                                        |
 | `npm run lint:eslint`           | `eslint . --max-warnings 0`                                              | Run ESLint (flat config `eslint.config.js`); `--max-warnings 0` makes any warning fail.                                                                                                                                                                               |
+| `npm run lint:format`           | `prettier --check .`                                                     | Fail on any file Prettier would change and name it. Fix with `npm run format`. |
 | `npm run lint:eslint:fix`       | `eslint . --max-warnings 0 --fix`                                        | Auto-fix ESLint issues where possible (not run by the `lint` aggregator).                                                                                                                                                                                             |
 | `npm test`                      | `vitest run`                                                             | Run Vitest once (CI-style, non-watch): the `unit` (`src/**/*.spec.{ts,tsx}`) and `browser` (`src/public/assets/js/*.spec.js`) projects.                                                                                                                               |
 | `npm run build`                 | `vite build -c vite.node.config.ts`                                      | Produce the Node server bundle in `dist/`.                                                                                                                                                                                                                               |
@@ -83,7 +85,8 @@ Use this skill whenever you need to:
   `eslint.config.js`. Warnings-as-errors is enforced by the script's `--max-warnings 0`, so any violation fails it.
 - Unused identifiers prefixed with `_` are ignored.
 - `npm run lint:skills` checks that every `.agents/skills/<name>` is linked as `.claude/skills/<name>` (Claude Code only sees linked skills).
-- Running `npm run lint` alone covers all four; `npm run verify` also relies on it.
+- `npm run lint:format` runs `prettier --check .` and names every unformatted file; `npm run format` fixes them. For a narrow check run `npx prettier --check <file>`. Prettier is pinned to an exact version, so a release never turns the gate red without a code change.
+- Running `npm run lint` alone covers all five; `npm run verify` also relies on it.
 
 ### Build and run
 
@@ -107,7 +110,7 @@ Always run:
 npm run verify
 ```
 
-This chains `lint:* → test → build → e2e` via `npm-run-all` (the `lint:*` glob matches `lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint`). Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
+This chains `lint:* → test → build → e2e` via `npm-run-all` (the `lint:*` glob matches `lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint` + `lint:format`). Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
 
 Run gate commands (`lint`, `test`, `e2e`, `verify`) unpiped, or under `set -o pipefail`: piping through `tail`/`grep` replaces their exit code with the pipe's.
 

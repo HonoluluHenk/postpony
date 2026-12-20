@@ -88,6 +88,8 @@ npm run verify
 
 - `npm run lint`: Run TypeScript type checking on source code.
 - `npm run lint:e2e`: Run TypeScript type checking on E2E tests.
+- `npm run format`: Format the repository with Prettier.
+- `npm run lint:format`: Check the Prettier formatting (part of `npm run lint`, so `verify` and CI run it too).
 - `npm test`: Run unit tests using Vitest.
 - `npm run e2e`: Build the E2E image from the current `node:26-bookworm` base and run the complete Playwright suite in it over HTTPS (includes accessibility audits; needs Docker).
 - `npm run e2e-baseline`: Run the same containerized Playwright suite while regenerating all screenshot baselines for local maintenance; review every image before committing.
@@ -106,9 +108,22 @@ npm run verify
 - **Security**: Players join via a token-gated invitation link (invitation password). No traditional user accounts are required.
 - **Tenancy**: Single club. `club_id` is retained as a forward-compatible column (multi-tenancy was withdrawn — see ADR-0001).
 - **Code Style**:
+    - Prettier formats the code (`.prettierrc.json`, version pinned in `package.json`). Markdown is not formatted.
     - Use 2-space indentation (4 for Markdown).
     - Entity names are singular (e.g., `Venue`, `Player`).
-    - Max line length: 120 characters.
+    - Max line length: 100 characters.
+
+### Prettier in IntelliJ
+
+IntelliJ's own formatter does not match the committed style, so let it run Prettier instead. Turn it on once per machine:
+
+1. Run `npm install`, so `node_modules/prettier` exists.
+2. Open **Settings → Languages & Frameworks → JavaScript → Prettier**.
+3. Choose **Automatic Prettier configuration**. IntelliJ then uses the project's `node_modules/prettier`, `.prettierrc.json` and `.prettierignore`.
+4. Tick **Run on 'Reformat Code' action** and **Run on save**.
+5. Keep the file pattern at its default (`**/*.{js,ts,jsx,tsx,cjs,cts,mjs,mts,vue,astro}`) or widen it to `**/*.{js,mjs,ts,tsx,css,json,jsonc,yml,yaml}` to format CSS, JSON and YAML on save too.
+
+`npm run lint:format` checks the same rules, so a file the IDE missed still fails the gate.
 
 ## Documentation
 

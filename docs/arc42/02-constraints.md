@@ -22,6 +22,7 @@
 |---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Code coverage ≥ 95% for all metrics               | machine-enforced (`vitest` `thresholds`, per-file, 95 on all four metrics)                                                                                                                                                                                                    |
 | ESLint, all rules at `error`                      | flat config, `strictTypeChecked` + `stylisticTypeChecked`, `--max-warnings 0`                                                                                                                                                                                                 |
+| Prettier formats the code                         | `prettier` pinned to `3.10.2`; `.prettierrc.json` (single quotes, print width 100, `experimentalOperatorPosition: start`); `.prettierignore` skips Markdown, the npm manifest/lockfiles, vendored assets and the click-tt fixtures; `lint:format` (`prettier --check .`) is part of `npm run lint`, so `verify` and CI fail on an unformatted file |
 | `explicit-function-return-type`                   | enforced except IIFEs and const arrow assertions                                                                                                                                                                                                                              |
 | Exhaustive `switch`, flat control flow            | `switch-exhaustiveness-check`, `max-depth` 3, `max-nested-callbacks` 3 (production code only), `no-else-return`, `no-lonely-if`                                                                                                                                               |
 | No `as` type assertions                           | `consistent-type-assertions: never` outside specs and e2e; an exception takes `eslint-disable-next-line` with a reason                                                                                                                                                        |
@@ -37,4 +38,4 @@
 
 - BeerCSS (Material 3) in `@layer vendor`; design tokens in `@layer design` (`src/public/assets/css/design-tokens.css`).
 - Locales `de-CH | fr-CH | it-CH | en-US`; fr-CH/it-CH reuse English text (ADR-0016).
-- Entity names singular; max line length 120; 2-space indent.
+- Entity names singular; max line length 100 (Prettier `printWidth`, `.editorconfig`); 2-space indent.
