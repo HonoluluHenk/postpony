@@ -1141,6 +1141,25 @@ test.describe('Escape hides a vote tooltip', () => {
         await expect(tooltip)
           .toHaveCSS('opacity', '1');
       }
+
+      // Saving re-renders the vote form and refocuses the button: still dismissed.
+      const setAllNo = controls[1];
+      if (!setAllNo) {
+        throw new Error('no Set-all control');
+      }
+      await page.keyboard.press('Escape');
+      const saved = joinPage.waitForVoteSave();
+      await page.keyboard.press('Enter');
+      await saved;
+      await expect(setAllNo.control)
+        .toBeFocused();
+      // The refocused tooltip starts its fade-in a frame later: let two frames
+      // pass, or toBeHidden passes on the pre-transition style.
+      await page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await expect(setAllNo.tooltip)
+        .toBeHidden();
       await expect(page)
         .toBeAccessible();
     });

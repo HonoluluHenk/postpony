@@ -842,6 +842,36 @@ describe('initVoteForm', () => {
     expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
   });
 
+  // Ticket 39: Escape dismissed the control's tooltip; the save swap must not bring it back.
+  function wrapInDismissedOption(control) {
+    const option = document.createElement('div');
+    option.className = 'vote-option';
+    option.setAttribute('data-tooltip-dismissed', '');
+    control.replaceWith(option);
+    option.append(control);
+    return option;
+  }
+
+  it('remembers that the changed control\'s tooltip was dismissed', () => {
+    wrapInDismissedOption(noButton);
+
+    noButton.click();
+
+    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus')))
+      .toEqual({value: 'No', dismissed: true});
+  });
+
+  it('keeps the restored control\'s tooltip dismissed after the swap', () => {
+    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({value: 'No', dismissed: true}));
+    const option = wrapInDismissedOption(noButton);
+    option.removeAttribute('data-tooltip-dismissed');
+
+    swap();
+
+    expect(document.activeElement).toBe(noButton);
+    expect(option.hasAttribute('data-tooltip-dismissed')).toBe(true);
+  });
+
   it('leaves focus untouched and does not throw when the remembered target is gone', () => {
     sessionStorage.setItem('postpony-vote-focus', JSON.stringify({name: 'vote-deleted', value: 'Yes'}));
     const before = document.activeElement;

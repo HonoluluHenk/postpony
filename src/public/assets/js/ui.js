@@ -411,14 +411,15 @@ export function initDisclosureButtons() {
 
 // Session-scoped record of the vote control to refocus after the HTMX save
 // swap; written by initVoteForm just before the submit and cleared by
-// restoreVoteFocus once the fresh #vote-region lands. JSON `{name?, value}`.
+// restoreVoteFocus once the fresh #vote-region lands. JSON `{name?, value,
+// dismissed?}`: `dismissed` when Escape had hidden that control's tooltip.
 const VOTE_FOCUS_KEY = 'postpony-vote-focus';
 
 /**
  * Records the vote control to refocus after the save swap. Storage is
  * best-effort: a browser with sessionStorage disabled just skips the
  * enhancement.
- * @param {{name?: string, value: string}} target
+ * @param {{name?: string, value: string, dismissed?: true}} target
  */
 function rememberVoteFocus(target) {
   try {
@@ -451,6 +452,8 @@ function restoreVoteFocus() {
       .find((radio) => radio.name === stored.name && radio.value === stored.value)
     : [...form.querySelectorAll('button[data-set-all]')]
       .find((button) => button.dataset.setAll === stored.value);
+  // The fresh control is the one the Participant dismissed the tooltip on (initTooltipDismiss).
+  if (stored.dismissed) target?.closest('.vote-option')?.setAttribute('data-tooltip-dismissed', '');
   target?.focus({preventScroll: true});
 }
 
@@ -514,12 +517,12 @@ export function initVoteForm(spinner) {
 
   // The single submit path both handlers share; it remembers the control the
   // Participant changed so the swap can put focus back on it.
-  const submit = (form, focusTarget) => {
+  const submit = (form, control, focusTarget) => {
     if (pendingForms.has(form)) return;
     pendingForms.add(form);
     form.setAttribute('aria-busy', 'true');
     spinner?.show();
-    rememberVoteFocus(focusTarget);
+    rememberVoteFocus(control.closest('[data-tooltip-dismissed]') ? {...focusTarget, dismissed: true} : focusTarget);
     // ponytail: requestSubmit() dispatches the submit event synchronously, so
     // HTMX captures the values before the controls are disabled below (a
     // disabled control is dropped from the next submission).
@@ -548,7 +551,7 @@ export function initVoteForm(spinner) {
       .forEach((radio) => {
         if (radio.value === value) radio.checked = true;
       });
-    submit(form, {value});
+    submit(form, btn, {value});
   });
 
   document.addEventListener('change', (event) => {
@@ -559,7 +562,7 @@ export function initVoteForm(spinner) {
     // ponytail: a keyboard user arrowing through the options fires a change per
     // keypress; debounce so they get one save once they settle.
     clearTimeout(timer);
-    timer = setTimeout(() => submit(form, {name: radio.name, value: radio.value}), 400);
+    timer = setTimeout(() => submit(form, radio, {name: radio.name, value: radio.value}), 400);
   });
 }
 
@@ -862,6 +865,9 @@ export function initGeneratorMemory() {
  * 1.4.13 "dismissible"). The trigger keeps `data-tooltip-dismissed` until focus
  * and pointer have both left it, so the tooltip comes back only when the user
  * returns to the control. Delegated on `document`, so swapped-in tooltips work too.
+ * A focused option whose tooltip a hovered sibling hides (schedule.css) is marked
+ * too, so it stays hidden when the pointer moves off; Escape meant "no tooltips".
+ * A vote save carries the mark over to the re-rendered control (restoreVoteFocus).
  */
 export function initTooltipDismiss() {
   document.addEventListener('keydown', (event) => {
