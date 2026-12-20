@@ -16,8 +16,8 @@ import {
   canChangeDatesAndPlayers,
   canCreateProposedDates,
   derivePostponementName,
-  invitationPassword,
   opponentTeam,
+  playerPassword,
   PostponementRules,
   sortedProposedDates,
   teamName,
@@ -112,9 +112,9 @@ describe('postponement', () => {
     });
   });
 
-  describe('invitationPassword', () => {
+  describe('playerPassword', () => {
     test.each([['home', 'home-pw'], ['away', 'away-pw']] as const)('is the %s side\'s own', (team, expected) => {
-      expect(invitationPassword({homePlayerPassword: 'home-pw', awayPlayerPassword: 'away-pw'}, team))
+      expect(playerPassword({homePlayerPassword: 'home-pw', awayPlayerPassword: 'away-pw'}, team))
         .toBe(expected);
     });
   });

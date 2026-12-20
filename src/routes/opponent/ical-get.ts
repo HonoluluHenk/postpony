@@ -1,6 +1,6 @@
 import type { App } from '../../app';
 import { buildIcal, confirmedDateOnly, icalFilename, icalResponseHeaders } from '../../lib/ical';
-import { invitationPassword, opponentTeam, PostponementRules } from '../../lib/postponement';
+import { opponentTeam, playerPassword, PostponementRules } from '../../lib/postponement';
 import { confirmedDate } from '../partials/match-head';
 import { requireOpponentCaptain } from './opponent-utils';
 
@@ -29,7 +29,7 @@ export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
     now: new Date(new PostponementRules().now()),
-    token: invitationPassword(session, team),
+    token: playerPassword(session, team),
     team,
     linkLabels: {open: app.t('ical_open_edit')},
   });

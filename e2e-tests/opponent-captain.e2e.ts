@@ -98,9 +98,8 @@ test.describe('Opponent Captain', () => {
     await expect(page.getByRole('button', {name: 'Add player'}))
       .toHaveCount(0);
     // The player is named in the head, with the vote on the confirmed date.
-    await expect(opponentPage.teamVotes('Thun')
-      .getByRole('listitem'))
-      .toHaveText(['Opponent Alice No vote (not joined)']);
+    await expect(opponentPage.teamVote('Thun', 'Opponent Alice'))
+      .toHaveText('Opponent Alice No vote (not joined)');
     // The team's link moved under "Sharing links", its copy button named after it.
     await expect(page.getByRole('heading', {level: 2, name: 'Sharing links'}))
       .toBeVisible();
@@ -237,11 +236,15 @@ test.describe('Opponent Captain', () => {
     // The head: where the match is played and each player's vote on the confirmed date, without opening anything.
     await expect(page.getByText('Turnhalle orange, UG, Schule Dennigkofen, Dennigkofenweg 169, 3072 Ostermundigen', {exact: true}))
       .toBeVisible();
-    await expect(opponentPage.teamVotes('Thun'))
+    // The scraped roster is listed too; these two are the ones this test set up.
+    await expect(opponentPage.teamVote('Thun', 'Opponent Alice'))
       .toBeVisible();
-    await expect(opponentPage.teamVotes('Thun')
-      .getByRole('listitem'))
-      .toHaveText(['Opponent Alice No vote (not joined)', 'Bob Yes']);
+    await expect(opponentPage.teamVote('Thun', 'Opponent Alice'))
+      .toHaveText('Opponent Alice No vote (not joined)');
+    await expect(opponentPage.teamVote('Thun', 'Bob'))
+      .toBeVisible();
+    await expect(opponentPage.teamVote('Thun', 'Bob'))
+      .toHaveText('Bob Yes');
     // The status sits in the head's meta line, once; the status card is gone.
     await expect(page.getByText(/^Originally Th January 14 /))
       .toBeVisible();

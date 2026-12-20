@@ -100,8 +100,8 @@ export function opponentTeam(session: Pick<Postponement, 'organizerTeam'>): Team
   return session.organizerTeam === 'home' ? 'away' : 'home';
 }
 
-/** A side's invitation password: the `?token=` of its join page (ADR-0002). */
-export function invitationPassword(
+/** A side's Player Password: the `?token=` of its join page (ADR-0013). */
+export function playerPassword(
   session: Pick<Postponement, 'homePlayerPassword' | 'awayPlayerPassword'>,
   team: Team,
 ): string {

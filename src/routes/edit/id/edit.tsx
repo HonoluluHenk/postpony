@@ -1,7 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../../app';
 import type { Postponement, Team } from '../../../lib/models';
-import { invitationPassword } from '../../../lib/postponement';
+import { playerPassword } from '../../../lib/postponement';
 import { HEADING_IN_CONTENT, pageLayout } from '../../layouts/main';
 import { HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../../partials/match-head';
 import { SharingLinks } from '../../partials/sharing-links';
@@ -41,7 +41,7 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
   const labels = inviteLinkLabels(session, t);
 
   const joinLink = (side: Team): string =>
-    `${baseUrl}/join/${session.id}/${side}?token=${invitationPassword(session, side)}`;
+    `${baseUrl}/join/${session.id}/${side}?token=${playerPassword(session, side)}`;
 
   return (
     <SharingLinks

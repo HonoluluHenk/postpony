@@ -37,9 +37,11 @@ export class OpponentPage {
     return this.page.getByRole('button', {name: /^Copy to clipboard/});
   }
 
-  // Confirmed: the team's votes on the confirmed date by name, in the head.
-  teamVotes(teamName: string): Locator {
-    return this.page.getByRole('list', {name: `Votes team ${teamName}`});
+  // Confirmed: one player's line in the head's list of the team's votes on the confirmed date.
+  teamVote(teamName: string, playerName: string): Locator {
+    return this.page.getByRole('list', {name: `Votes team ${teamName}`})
+      .getByRole('listitem')
+      .filter({hasText: playerName});
   }
 
   get status(): Locator {

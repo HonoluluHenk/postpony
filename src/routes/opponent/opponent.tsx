@@ -4,9 +4,9 @@ import type { Clash } from '../../lib/clashes';
 import type { Player, Postponement, Team } from '../../lib/models';
 import {
   canChangeDatesAndPlayers,
-  invitationPassword,
   opponentTeam,
   type OwnTeamDateResults,
+  playerPassword,
   storedTeamName,
 } from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
@@ -260,7 +260,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
   const team = opponentTeam(props.session);
   const teamName = storedTeamName(props.session, team);
   const invite: SharingLink = {
-    href: `${props.baseUrl}/join/${props.session.id}/${team}?token=${invitationPassword(props.session, team)}`,
+    href: `${props.baseUrl}/join/${props.session.id}/${team}?token=${playerPassword(props.session, team)}`,
     label: teamName === undefined
            ? props.t('invite_link_own_label')
            : props.t('invite_link_own_label_named', {teamName}),
