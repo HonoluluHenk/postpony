@@ -7,18 +7,32 @@ import { logger } from './logger';
  * surface with a retry: click-tt reported an error (ClickTTError), or the host
  * was unreachable (fetch rejects a transport failure with a TypeError). Any
  * other error is non-transient and returns undefined, so callers rethrow it.
- * Transient errors are logged here: callers swallow them into a UI message.
  */
 export function transientScrapeErrorKey(err: unknown): TranslationKeys | undefined {
   if (err instanceof ClickTTError) {
-    logger.warn({message: err.message}, 'click-tt.ch scrape failed');
     return 'scrape_error_click_tt';
   }
   // ponytail: Node fetch surfaces DNS/timeout/reset as TypeError ("fetch failed");
   // both classes are transient and share the retryable UX.
   if (err instanceof TypeError) {
-    logger.warn({message: err.message}, 'click-tt.ch unreachable');
     return 'scrape_error_unreachable';
   }
   return undefined;
+}
+
+/**
+ * Logs a scrape failure its caller swallows, with the operation's inputs so the
+ * failure can be reproduced: `warn` for a transient one, `error` with the stack
+ * for anything else (a likely bug). `inputs` must never hold secrets.
+ */
+export function logScrapeFailure(err: unknown, operation: string, inputs: Record<string, unknown>): void {
+  const error = err instanceof Error ? err : new Error(String(err));
+  // fetch's TypeError("fetch failed") keeps the real reason (DNS, reset) in `cause`.
+  const cause = error.cause instanceof Error ? String(error.cause) : error.cause;
+  const fields = {...inputs, error: error.message, cause};
+  if (transientScrapeErrorKey(err) === undefined) {
+    logger.error({...fields, stack: error.stack}, `${operation} failed`);
+  } else {
+    logger.warn(fields, `${operation} failed`);
+  }
 }

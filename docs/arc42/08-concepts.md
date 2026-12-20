@@ -49,7 +49,7 @@ Each weekday row in the Proposed Dates Generator puts its time input and its Ven
 What gets logged:
 
 - `onError` (`src/build-app.tsx`) warns `{status, path, message}` for 4xx and errors `{err, status, path}` for 5xx.
-- Transient scrape failures never reach `onError`: the scrape wizard and the clash check render them as a UI message. `transientScrapeErrorKey` warns their cause (`click-tt.ch scrape failed` / `click-tt.ch unreachable`, with the upstream status). Any other swallowed error follows the same rule (`CODING_STANDARDS.md`).
+- Transient scrape failures never reach `onError`: the scrape wizard and the clash check render them as a UI message. Each catch logs through `logScrapeFailure` (`src/lib/scrape-errors.ts`): the error message and its `cause` plus the operation's inputs (wizard URL, or session id, team identities, club id and proposed dates); `warn` for a transient failure, `error` with the stack for anything else. The swallowed venue-occupancy scrapes log the same way. Any other swallowed error follows the same rule (`CODING_STANDARDS.md`).
 
 Reading production logs: Cloudflare Workers Observability is on (logs at `headSamplingRate 1`, traces at `0.1`, §7). Stream them live with `npx cf observability tail --worker postpony` (staging: `--worker postpony-staging`; `--filters` narrows by level, see `--help`), or query past events in the dashboard under Workers → Observability.
 

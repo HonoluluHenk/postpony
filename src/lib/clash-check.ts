@@ -1,7 +1,7 @@
 import { computeClashes, type ClashCheckResult, type OriginalMatchIdentity } from './clashes';
 import { fetchClubMeetings, fetchMatches, seasonWindow, type Match } from './click-tt-scraper';
 import { DEFAULT_CLUB_ID, type ClickTtTeamIdentity, type Postponement, type Team } from './models';
-import { transientScrapeErrorKey } from './scrape-errors';
+import { logScrapeFailure, transientScrapeErrorKey } from './scrape-errors';
 import { computeVenueOccupancy, type VenueOccupancyByProposedDate } from './venue-occupancy';
 
 function originalMatchOf(session: Pick<Postponement, 'originalMatchDateTime' | 'homeTeam' | 'guestTeam'>): OriginalMatchIdentity {
@@ -24,6 +24,15 @@ async function fetchHomeClubMeetings(
     return undefined;
   }
   return fetchClubMeetings(session.clubId, window.from, window.to);
+}
+
+/** Inputs of a schedule check worth logging when it fails; the session itself holds secrets. */
+function checkInputs(session: Pick<Postponement, 'id' | 'clubId' | 'proposedDates'>): Record<string, unknown> {
+  return {
+    sessionId: session.id,
+    clubId: session.clubId,
+    proposedDates: session.proposedDates.map((d) => d.dateTimeRange.start),
+  };
 }
 
 /**
@@ -72,7 +81,10 @@ export async function computeClashesForSession(session: Postponement): Promise<C
       // absent. Upgrade path: surface a distinct "occupancy not checked" hint
       // when the club id exists but its scrape failed.
       fetchHomeClubMeetings(session, homeIdentity)
-        .catch(() => undefined),
+        .catch((err: unknown) => {
+          logScrapeFailure(err, 'Venue occupancy scrape', {...checkInputs(session), home: homeIdentity});
+          return undefined;
+        }),
     ]);
     const originalMatch = originalMatchOf(session);
     return {
@@ -90,6 +102,7 @@ export async function computeClashesForSession(session: Postponement): Promise<C
       },
     };
   } catch (err) {
+    logScrapeFailure(err, 'Clash check', {...checkInputs(session), home: homeIdentity, guest: guestIdentity});
     // ponytail: only transient scrape failures are surfaceable; anything else is a
     // likely programming error and keeps today's behaviour (dates save without
     // clash data, a manual refresh keeps the previous snapshot).
@@ -130,13 +143,17 @@ export async function computeOwnSideCheck(
       // failed club scrape resolves to undefined and the previous occupancy
       // snapshot is preserved instead of wiped.
       const homeMeetings = await fetchHomeClubMeetings(session, identity)
-        .catch(() => undefined);
+        .catch((err: unknown) => {
+          logScrapeFailure(err, 'Venue occupancy scrape', {...checkInputs(session), home: identity});
+          return undefined;
+        });
       if (homeMeetings !== undefined) {
         venueOccupancy = computeVenueOccupancy(session.proposedDates, homeMeetings, originalMatchOf(session));
       }
     }
     return {schedule, venueOccupancy};
-  } catch {
+  } catch (err) {
+    logScrapeFailure(err, 'Own-side re-check', {...checkInputs(session), side, identity});
     return undefined;
   }
 }

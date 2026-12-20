@@ -1,6 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { App, ViewContext } from '../../../app';
-import { transientScrapeErrorKey } from '../../../lib/scrape-errors';
+import { logScrapeFailure, transientScrapeErrorKey } from '../../../lib/scrape-errors';
 import { pageLayout } from '../../layouts/main';
 
 export interface ScrapeStepErrorProps extends ViewContext {
@@ -47,6 +47,8 @@ export function renderScrapeStepError(app: App, err: unknown, backHref: string):
   if (messageKey === undefined) {
     throw err;
   }
+  // ponytail: the scrape wizard's URL carries only click-tt ids, no secrets, so it is logged whole.
+  logScrapeFailure(err, 'Scrape step', {url: app.currentUrl()});
   const html = app.render(
     <ScrapeStepError
       {...app.view}
