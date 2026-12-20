@@ -110,6 +110,13 @@ test.describe('Opponent Captain', () => {
       await expect(block)
         .toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     }
+    // One left edge: the unboxed status chip starts where main does.
+    const chipBox = await page.getByText(/^Status: /)
+      .boundingBox();
+    const mainBox = await page.getByRole('main')
+      .boundingBox();
+    expect(chipBox?.x)
+      .toBeCloseTo(mainBox?.x ?? Number.NaN, 0);
 
     // Collapse; the closed state survives a reload.
     await instructions.locator('summary')

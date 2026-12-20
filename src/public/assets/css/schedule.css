@@ -770,6 +770,11 @@
      ------------------------------------------------------------------ */
   .side-block {
     margin-bottom: var(--space-4);
+
+    /* Unboxed, the chip starts on the page's left edge (BeerCSS gives chips a margin). */
+    > .chip {
+      margin: 0;
+    }
   }
 
   /* BeerCSS hides the native disclosure marker; re-add a chevron that points
@@ -808,6 +813,11 @@
 
     /* The workflow steps are prose, not menu rows: BeerCSS `.list > li` forces
        a 3.5rem min-block-size. Let the steps take their natural height. */
+    /* The tip and the confirmed note line up with the steps (BeerCSS list rows pad 1rem). */
+    > p {
+      padding-inline: 1rem;
+    }
+
     ol.list > li {
       min-block-size: 0;
       padding-block: var(--space-1);

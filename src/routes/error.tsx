@@ -10,7 +10,7 @@ export interface ErrorPageProps extends ViewContext {
 
 export function ErrorContent(props: { t: ViewContext['t'] }): JSX.Element {
   return (
-    <div>
+    <div class="mt-4">
       <a href="/" class="button no-margin">{props.t('return_home')}</a>
     </div>
   );
