@@ -44,7 +44,7 @@ Each weekday row in the Proposed Dates Generator puts its time input and its Ven
 
 ## 8.8 Observability
 
-`AppLogger` façade (`src/lib/logger.ts`); console logger always, upgraded to pino on Node only (dynamic import; `external` in the Worker build, where the failed import is swallowed). Reduced observability on Workers (console only) is a known trade-off.
+`AppLogger` façade (`src/lib/logger.ts`); console logger always, upgraded to pino on Node only (dynamic import; `external` in the Worker build, where the failed import is swallowed). On Workers the console logger writes one object per call, `{...fields, msg}` with any `Error` value replaced by its stack (`logEntry`), because Workers Logs indexes only the fields of a single logged object. Reduced observability on Workers (console only) is a known trade-off.
 
 What gets logged:
 
