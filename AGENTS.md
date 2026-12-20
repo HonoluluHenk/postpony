@@ -27,18 +27,18 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 
 ## Quick reference
 
-| Command                | What it does                                                                                                               |
-|------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `npm run dev`          | Dev server with fixtures on port 3000                                                                                      |
-| `npm run dev:live`     | Dev server against live click-tt.ch                                                                                        |
-| `npm run db:dev`       | Ephemeral local Turso (`turso dev`) on `WORKER_DEV_DB_PORT`; needed by `worker:dev`                                        |
-| `npm run worker:dev`   | Cloudflare Worker dev server on `WORKER_DEV_PORT`, against `db:dev` (never a real DB)                                      |
-| `npm run worker:smoke` | Build the Worker, run it against an ephemeral local DB, check key responses (CI runs it before every deploy)               |
-| `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                                        |
-| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                           |
-| `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host` |
-| `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                              |
-| `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                   |
+| Command                | What it does                                                                                                                  |
+|------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `npm run dev`          | Dev server with fixtures on port 3000                                                                                         |
+| `npm run dev:live`     | Dev server against live click-tt.ch                                                                                           |
+| `npm run db:dev`       | Ephemeral local Turso (`turso dev`) on `WORKER_DEV_DB_PORT`; needed by `worker:dev`                                           |
+| `npm run worker:dev`   | Cloudflare Worker dev server on `WORKER_DEV_PORT`, against `db:dev` (never a real DB)                                         |
+| `npm run worker:smoke` | Build the Worker, run it against an ephemeral local DB, check key responses (CI runs it before every deploy)                  |
+| `npm run test`         | Vitest (coverage on, `@/` → `src/`)                                                                                           |
+| `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0`                              |
+| `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host`    |
+| `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                                 |
+| `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                      |
 | `npm run release`      | Verify gate, version bump, `vX.Y.Z` tag; prints the push commands. Deploys run in CI only: `main` → staging, tag → production |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.
