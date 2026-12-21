@@ -67,7 +67,7 @@ The tenant a Postponement belongs to. Every Postponement carries a `clubId`, def
 
 ## Player
 
-A raw player from the roster, scraped from click-tt.ch or added by a captain: `{id, name, teamId}` with `teamId` `'home' | 'away'`. A name is unique within its team, ignoring case, and a team's Players are always listed by name (ADR-0034). No login; identity is per-postponement, held client-side in `localStorage` (see ADR-0013). _Avoid_: member, user
+A raw player from the roster, scraped from click-tt.ch, added by a captain, or added by the Player themselves on the join page: `{id, name, teamId}` with `teamId` `'home' | 'away'`. A name is unique within its team, ignoring case, and a team's Players are always listed by name (ADR-0034). No login; identity is per-postponement, held client-side in `localStorage` (see ADR-0013). _Avoid_: member, user
 
 ## Participant
 

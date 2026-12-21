@@ -110,6 +110,10 @@ test.describe('Opponent Captain', () => {
     await expect(instructions).toHaveAttribute('open', '');
     await expect(instructions.locator('summary')).toHaveText('How it works');
     await expect(instructions.locator('li')).toHaveCount(4);
+    // Step 1 says the roster is optional: players add themselves via the invitation link.
+    await expect(instructions.getByRole('listitem').first()).toContainText(
+      'Add to your roster (optional): your players can also add themselves via the invitation link.',
+    );
     // The availability-sort explanation rides along in the block.
     await expect(instructions).toContainText('Tip: sorting by availability');
     // A page section, not a card (cards only around repeated items); same for the status.
