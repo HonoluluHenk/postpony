@@ -15,16 +15,6 @@ context: |
 
   An abandoned change deletes its Proposed ADRs and reverts its GLOSSARY.md terms.
 
-  Tech stack: TypeScript (strict), Hono, JSX templates, HTMX (default swap style is 'outerHTML'), BeerCSS (Material 3) in @layer vendor with a custom design-token layer, Valibot for validation, Temporal (lib) via @js-temporal for locale-aware dates. Sessions: SQLite via libSQL/Turso; MemorySessionStore only in tests. Deploy: Cloudflare Worker (wrangler, worker.ts) with Workers Assets for static files.
-
-  Repo layout: src/routes/<feature>/ per-feature routers with *-get.ts / *-post.ts handlers and .tsx JSX components; src/lib/<domain>.ts pure domain modules with overridable newId()/now() seams; src/locales/{en.json,de.json} for translations; src/public/assets/css/design-tokens.css for design tokens. e2e-tests/ uses Playwright with a Page Object Model in e2e-tests/pages/.
-
-  Framework conventions: every handler wraps with handleAppRequest(fn) and receives the App wrapper (app.t(), app.render(), app.requireParam(), app.failure(), app.notFound(), app.isPartial), not the raw Hono Context. Any UI element an HTMX partial renders must also exist in the initial template — tests hit the initial render. Thrown errors on a partial request are retargeted into #error-container.
-
-  Localization: AppLocale = 'de-CH' | 'fr-CH' | 'it-CH' | 'en-US' (default de-CH), resolved from ?lang= → 'lang' cookie → Accept-Language prefix. fr-CH/it-CH reuse the English UI text (ADR-0016). Add new user-facing strings to BOTH locales/en.json and locales/de.json. User-facing German uses informal "du".
-
-  Testing: `npm run test` (unit + browser Vitest projects, coverage on, keep >= 95%), `npm run lint` (tsc + eslint --max-warnings 0), `npm run e2e` (Playwright, starts its own server), `npm run e2e-baseline` (local-only build + regenerate all screenshot baselines), `npm run verify` = lint → test → build → e2e (full CI gate; compares committed baselines). E2E tests test what the user or screenreader sees — behavior, not CSS selectors — for the happy path and likely error paths.
-
 rules:
   proposal:
     - "Always include a \"Non-goals\" section."
