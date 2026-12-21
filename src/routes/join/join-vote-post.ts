@@ -1,4 +1,5 @@
 import type { App } from '../../app';
+import { HxResponseHeader } from '../../lib/hx-headers';
 import { PostponementRules } from '../../lib/postponement';
 import { requireSessionAndToken, requireTeam } from './join-utils';
 import { renderVoteStep } from './vote-view';
@@ -14,7 +15,7 @@ export const handleJoinVotePost = async (app: App): Promise<Response> => {
     // ponytail: htmx follows a 302 and would swap the register page into
     // #vote-region, so an HTMX save gets a full-page redirect instruction instead.
     if (app.isPartial) {
-      app.setHeader('HX-Redirect', target);
+      app.setHeader(HxResponseHeader.Redirect, target);
       return app.text('');
     }
     return app.redirect(target);

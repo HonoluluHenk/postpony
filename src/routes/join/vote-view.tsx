@@ -1,4 +1,5 @@
 import type { App } from '../../app';
+import { HxResponseHeader } from '../../lib/hx-headers';
 import type { Player, Postponement } from '../../lib/models';
 import { confirmedDate, PostponementRules } from '../../lib/postponement';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
@@ -49,7 +50,7 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
     // ponytail: an HTMX save that races the organizer's confirmation cannot swap
     // the info page into #vote-region, so tell htmx to reload the page instead.
     if (app.isPartial) {
-      app.setHeader('HX-Refresh', 'true');
+      app.setHeader(HxResponseHeader.Refresh, 'true');
     }
     return renderConfirmedInfo(app, session, { team, token, playerId: player.id });
   }

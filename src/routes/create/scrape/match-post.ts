@@ -7,6 +7,7 @@ import {
   type PlayerOnTeam,
 } from '../../../lib/click-tt-scraper';
 import { generateId, generateRandomPassword, hashPassword } from '../../../lib/crypto-utils';
+import { HxResponseHeader } from '../../../lib/hx-headers';
 import type { ClickTtTeamIdentity, Player, Venue } from '../../../lib/models';
 import { PostponementRules } from '../../../lib/postponement';
 import { parseClickTtDateTime } from '../../../lib/temporal-utils';
@@ -147,7 +148,7 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
 
   const redirectUrl = `/edit/${session.id}?organizerPassword=${organizerCaptainPassword}`;
   if (app.isPartial) {
-    app.setHeader('HX-Redirect', redirectUrl);
+    app.setHeader(HxResponseHeader.Redirect, redirectUrl);
     return app.text('', 200);
   }
   return app.redirect(redirectUrl);

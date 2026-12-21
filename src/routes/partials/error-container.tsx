@@ -1,4 +1,5 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
+import { HxResponseHeader } from '../../lib/hx-headers';
 
 const ERROR_CONTAINER_ID = 'error-container';
 
@@ -11,10 +12,10 @@ const ERROR_CONTAINER_ID = 'error-container';
  * then drops the out-of-band part as well.
  */
 export const ERROR_RETARGET_HEADERS = {
-  'HX-Retarget': `#${ERROR_CONTAINER_ID}`,
-  'HX-Reswap': 'outerHTML',
-  'HX-Push-Url': 'false',
-} as const satisfies Record<string, string>;
+  [HxResponseHeader.Retarget]: `#${ERROR_CONTAINER_ID}`,
+  [HxResponseHeader.Reswap]: 'outerHTML',
+  [HxResponseHeader.PushUrl]: 'false',
+} as const satisfies Partial<Record<HxResponseHeader, string>>;
 
 export interface ErrorContainerProps {
   globalError?: string | undefined;

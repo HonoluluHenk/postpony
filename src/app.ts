@@ -3,6 +3,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
 import { AppError, InternalError, StateError } from './lib/errors';
+import { HxRequestHeader, type HxResponseHeader } from './lib/hx-headers';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
 import { nowInstant } from './lib/temporal-utils';
 import {
@@ -43,7 +44,7 @@ export class App {
   }
 
   static create(c: Context, store?: SessionStore): App {
-    const partial = !!c.req.header('HX-Request');
+    const partial = !!c.req.header(HxRequestHeader.Request);
     return new App(partial, c, store ?? new MemorySessionStore());
   }
 
@@ -67,7 +68,7 @@ export class App {
    * sort from here so a mutation (posted without the query) keeps the order.
    */
   currentUrl(): string {
-    return this.c.req.header('HX-Current-URL') ?? this.c.req.url;
+    return this.c.req.header(HxRequestHeader.CurrentUrl) ?? this.c.req.url;
   }
 
   html(
@@ -87,7 +88,7 @@ export class App {
     return this.c.text(content, status);
   }
 
-  setHeader(name: string, value: string): void {
+  setHeader(name: HxResponseHeader, value: string): void {
     this.c.header(name, value);
   }
 
