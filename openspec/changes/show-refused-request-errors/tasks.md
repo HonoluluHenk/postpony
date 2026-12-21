@@ -23,7 +23,7 @@ One ticket, one implementer subagent, worked in order; commit after each task. I
 - [x] 3.2 Add a dated note to ADR-0028 under its conflict UX (the notice now lands by retarget, not out of band; decision unchanged), and update the HTMX line in `CLAUDE.md` and the error sentence in `openspec/config.yaml` context — verify: `npm run lint` green (skill links, prettier)
 - [x] 3.3 Have the `ux-reviewer` agent check the alert in a stale tab on the Organizer and the Opponent page, at 390 and 1280 px, en and de — verify: no open findings, or each fixed and looked at again (2026-12-21: the alert passed in all 8 cases; finding "Accepted checkbox stays ticked after a refusal" deferred by the user to the follow-up below; finding "players" vs "roster" fixed in 3.4)
 - [x] 3.4 Unify the two refusal messages on the glossary term Player (user decision after 3.3): `opponent_confirmed_changes_closed` says "proposed dates or players" / "Termine oder Spieler" like `confirmed_changes_closed`, not "the roster" / "Aufstellung" — verify: `npx vitest run src/routes/opponent` green; the lead runs `e2e-tests/stale-tab-refusal.e2e.ts`, it passes
-- [ ] 3.5 Run the full gate once — verify: `npm run verify` green (lint, unit + browser tests with coverage >= 95%, build, e2e); report the counts
+- [x] 3.5 Run the full gate once — verify: `npm run verify` green (lint, unit + browser tests with coverage >= 95%, build, e2e); report the counts
 
 ## Workflow follow-up
 
