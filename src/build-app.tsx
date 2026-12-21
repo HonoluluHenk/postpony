@@ -14,7 +14,7 @@ import { ErrorPage } from './routes/error';
 import { handleIndexGet } from './routes/index-get';
 import joinRouter from './routes/join/router';
 import opponentRouter from './routes/opponent/router';
-import { ErrorContainer } from './routes/partials/error-container';
+import { ERROR_RETARGET_HEADERS, ErrorContainer } from './routes/partials/error-container';
 
 type BuiltApp = ReturnType<typeof factory.createApp>;
 
@@ -109,7 +109,10 @@ export function buildApp(sessionStore: SessionStore): BuiltApp {
     }
 
     if (app.isPartial) {
-      return c.html(app.render(<ErrorContainer globalError={message} isOob={true} />), { status });
+      return c.html(app.render(<ErrorContainer globalError={message} />), {
+        status,
+        headers: ERROR_RETARGET_HEADERS,
+      });
     }
 
     return c.html(app.render(<ErrorPage {...app.view} message={message} globalError={message} />), {

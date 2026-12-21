@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp, classifyError } from './build-app';
 import config from './config';
-import { AppError, ClickTTError, ConflictError } from './lib/errors';
+import { AppError, ClickTTError, ConflictError, StateError } from './lib/errors';
 import { createApp } from './lib/__test-utils__/create-app';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
@@ -235,22 +235,35 @@ describe('buildApp error handling', () => {
     expect(await res.text()).toContain('click-tt.ch is currently reporting an error');
   });
 
-  it('maps an AppError to its status and message for partial requests', async () => {
+  /** A partial request's error lands as an alert in the error area, not in the element that sent it. */
+  async function expectRetargetedAlert(
+    res: Response,
+    status: number,
+    alert: string,
+  ): Promise<void> {
+    expect(res.status).toBe(status);
+    expect(Object.fromEntries(res.headers)).toMatchObject({
+      'hx-retarget': '#error-container',
+      'hx-reswap': 'outerHTML',
+      'hx-push-url': 'false',
+    });
+    // Plain content, no hx-swap-oob: ui.js swaps it, an out-of-band-only body it would drop.
+    expect(await res.text()).toBe(
+      `<div id="error-container"><div class="error padding white-text" role="alert"><p>${alert}</p></div></div>`,
+    );
+  }
+
+  it('retargets an AppError on a partial request at the error area', async () => {
     const app = appWithProbe('/boom-apperror', () => {
       throw new AppError('nope', 409);
     });
 
     const res = await app.request('/boom-apperror', { headers: { 'HX-Request': 'true' } });
 
-    expect(res.status).toBe(409);
-    const html = await res.text();
-    expect(html).toContain('nope');
-    expect(html).toContain('id="error-container"');
-    // The app's alert: the text alone, no icon beside it.
-    expect(html).toContain('<div class="error padding white-text" role="alert"><p>nope</p></div>');
+    await expectRetargetedAlert(res, 409, 'nope');
   });
 
-  it('maps a ConflictError to a 409 with the localized message for partial requests', async () => {
+  it('retargets a ConflictError on a partial request with the localized reload message', async () => {
     const app = appWithProbe('/boom-conflict', () => {
       throw new ConflictError('row was updated by another writer');
     });
@@ -259,14 +272,51 @@ describe('buildApp error handling', () => {
       headers: { 'HX-Request': 'true', 'Accept-Language': 'en-US' },
     });
 
-    expect(res.status).toBe(409);
-    const html = await res.text();
-    expect(html).toContain(
+    // The raw internal message never reaches the UI.
+    await expectRetargetedAlert(
+      res,
+      409,
       'Another change was saved in the meantime. Reload the page and try your change again.',
     );
-    expect(html).toContain('id="error-container"');
-    // The raw internal message must never leak into the UI.
-    expect(html).not.toContain('row was updated by another writer');
+  });
+
+  it('retargets a StateError on a partial request with its 404', async () => {
+    const app = appWithProbe('/boom-state', () => {
+      throw new StateError('Session not found');
+    });
+
+    const res = await app.request('/boom-state', { headers: { 'HX-Request': 'true' } });
+
+    await expectRetargetedAlert(res, 404, 'Session not found');
+  });
+
+  it('retargets a server error on a partial request with its 500', async () => {
+    const app = appWithProbe('/boom-500', () => {
+      throw new Error('kaboom');
+    });
+
+    const res = await app.request('/boom-500', { headers: { 'HX-Request': 'true' } });
+
+    await expectRetargetedAlert(res, 500, 'kaboom');
+  });
+
+  it('answers a non-partial request with the full error page and no htmx headers', async () => {
+    const app = appWithProbe('/boom-state-page', () => {
+      throw new StateError('Session not found');
+    });
+
+    const res = await app.request('/boom-state-page', {
+      headers: { Accept: 'text/html', 'Accept-Language': 'en-US' },
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.headers.get('hx-retarget')).toBeNull();
+    const html = await res.text();
+    expect(html).toContain('<html');
+    expect(html).toContain(
+      '<div class="error padding white-text" role="alert"><p>Session not found</p></div>',
+    );
+    expect(html).toContain('Return to home');
   });
 
   it('maps an HTTPException to its status and message on a full page', async () => {
