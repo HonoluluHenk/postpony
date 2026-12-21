@@ -25,25 +25,36 @@ import {
 } from './ui.js';
 
 describe('shouldSwapErrorBody', () => {
-  it('returns true for body with non-out-of-band content', () => {
-    expect(shouldSwapErrorBody('<div>Error message</div>')).toBe(true);
-  });
-
-  it('returns false for body with out-of-band-only content', () => {
-    expect(shouldSwapErrorBody('<div hx-swap-oob="true">Some OOB</div>')).toBe(false);
-  });
-
-  it('returns true for empty string', () => {
-    expect(shouldSwapErrorBody('')).toBe(true);
-  });
-
-  it('returns true for whitespace-only body', () => {
-    expect(shouldSwapErrorBody('   ')).toBe(true);
-  });
-
-  it('returns true for body with both OOB and non-OOB content', () => {
-    const html = '<div hx-swap-oob="true">OOB</div><div>Error</div>';
+  // onError's answer to a thrown error on a partial request: the server retargets it at
+  // the error area, so the alert shows only if the swap runs.
+  it('swaps the retargeted error container, so a refused update shows its alert', () => {
+    const html =
+      '<div id="error-container"><div class="error padding white-text" role="alert">'
+      + '<p>Reopen the postponement to change proposed dates or players.</p></div></div>';
     expect(shouldSwapErrorBody(html)).toBe(true);
+  });
+
+  // A handler's field validation partial (400): the form with its field error, plus
+  // out-of-band parts such as the cleared error area.
+  it('swaps a field-error body with out-of-band parts, so the error shows at its field', () => {
+    const html =
+      '<form id="add-date-form"><span id="proposedDateTime-error" class="error" role="alert">'
+      + 'The date is after the planning window.</span></form>'
+      + '<div id="error-container" hx-swap-oob="true"></div>';
+    expect(shouldSwapErrorBody(html)).toBe(true);
+  });
+
+  // Nothing sends one any more; the guard keeps a stray one from wiping the swap target
+  // with its empty remainder.
+  it('does not swap an out-of-band-only body, so the swap target is not wiped', () => {
+    const html =
+      '<div id="error-container" hx-swap-oob="true"><div role="alert"><p>Session not found</p></div></div>';
+    expect(shouldSwapErrorBody(html)).toBe(false);
+  });
+
+  it('swaps an empty or whitespace-only body: it has no out-of-band part to protect', () => {
+    expect(shouldSwapErrorBody('')).toBe(true);
+    expect(shouldSwapErrorBody('   ')).toBe(true);
   });
 });
 
