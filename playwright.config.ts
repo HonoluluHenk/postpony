@@ -90,6 +90,8 @@ export default defineConfig({
       APP_CLICK_TT_FIXTURES_DIR: './src/lib/__fixtures__',
       // Pin the server clock: the fixture dates are fixed, so "today" must be too.
       APP_FIXED_NOW: E2E_FIXED_NOW,
+      // Let a test move "today" for its own browser context (e2e-tests/test-clock.ts, ADR-0033).
+      APP_TEST_CLOCK: 'true',
     },
     ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
     command: 'npm run start',

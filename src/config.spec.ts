@@ -99,6 +99,28 @@ describe('config required-field validation', () => {
     await expect(freshConfig()).rejects.toThrow('fixed-now');
   });
 
+  it('leaves the test clock off by default', async () => {
+    vi.stubEnv('APP_TEST_CLOCK', undefined);
+    const { default: config } = await freshConfig();
+    expect(config.get('test-clock')).toBe(false);
+  });
+
+  it('turns the test clock on next to the fixtures', async () => {
+    vi.stubEnv('APP_TEST_CLOCK', 'true');
+    vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', './src/lib/__fixtures__');
+    const { default: config } = await freshConfig();
+    expect(config.get('test-clock')).toBe(true);
+  });
+
+  it('refuses the test clock without the fixtures', async () => {
+    vi.stubEnv('APP_TEST_CLOCK', 'true');
+    vi.stubEnv('APP_USE_FIXTURES', 'false');
+    vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '');
+    await expect(freshConfig()).rejects.toThrow(
+      'Config test-clock (APP_TEST_CLOCK) needs use-fixtures (APP_USE_FIXTURES)',
+    );
+  });
+
   it('uses the configured absolute TLS certificate directory', async () => {
     vi.stubEnv('APP_TLS_CERT_DIR', '/container/certs');
     const { default: config } = await freshConfig();

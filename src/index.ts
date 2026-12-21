@@ -8,6 +8,7 @@ import { buildApp } from './build-app';
 import { loadDotEnv } from './config';
 import { logger } from './lib/logger';
 import { SqliteSessionStore } from './lib/session-store';
+import { testClockFor } from './test-clock';
 
 await loadDotEnv();
 
@@ -25,7 +26,9 @@ if (dbPath) {
 const sessionStore = new SqliteSessionStore(dbUrl, dbAuthToken || undefined);
 await sessionStore.migrate();
 
-const app = buildApp(sessionStore);
+// The e2e test clock is Node-only and off unless APP_TEST_CLOCK (with fixtures) asks for it.
+const testClock = config.get('test-clock');
+const app = buildApp(sessionStore, testClock ? { clockFor: testClockFor } : {});
 
 // Resolve absolute paths to avoid CWD differences between dev and test runners
 const publicDir = path.resolve(process.cwd(), 'src/public');
@@ -66,7 +69,7 @@ if (tlsEnabled) {
 }
 
 console.log(`Server is running on ${scheme}://${hostname}:${port}`);
-logger.info({ hostname, port, tls: tlsEnabled }, 'Server started');
+logger.info({ hostname, port, tls: tlsEnabled, testClock }, 'Server started');
 
 process.on('SIGTERM', () => {
   server.close(() => {

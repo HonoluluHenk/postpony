@@ -63,12 +63,14 @@ smoke() {
 
   local failures=0
   check() {
-    local path="$1" status="$2" type="$3" got
-    got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "${base}${path}")"
+    local path="$1" status="$2" type="$3" cookie="${4:-}" got
+    local -a extra=()
+    [[ -z "${cookie}" ]] || extra=(--cookie "${cookie}")
+    got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "${extra[@]}" "${base}${path}")"
     if [[ "${got}" == "${status} ${type}"* ]]; then
-      echo "ok    ${path} -> ${got}"
+      echo "ok    ${path}${cookie:+ (cookie ${cookie})} -> ${got}"
     else
-      echo "FAIL  ${path} -> ${got} (want ${status} ${type})" >&2
+      echo "FAIL  ${path}${cookie:+ (cookie ${cookie})} -> ${got} (want ${status} ${type})" >&2
       failures=$((failures + 1))
     fi
   }
@@ -80,6 +82,9 @@ smoke() {
   check /assets/js/ui.spec.js 404 text/plain
   # The app renders its own 404 page; Workers Assets must not replace it.
   check '/join/does-not-exist/home?token=x' 404 text/html
+  # The e2e test clock is Node-only (ADR-0033): the Worker ignores its cookie. With the
+  # test clock wired, this malformed value would answer 400.
+  check / 200 text/html 'postpony-test-now=not-an-instant'
 
   # pino is Node-only and must stay external (vite.config.ts).
   if compgen -G '.cloudflare/output/v1/workers/default/bundle/assets/pino-*' >/dev/null; then
@@ -87,6 +92,15 @@ smoke() {
     failures=$((failures + 1))
   else
     echo "ok    pino not bundled"
+  fi
+
+  # Nor is the test clock (src/test-clock.ts): its cookie name must not appear in the bundle
+  # (so no bundled text, a config doc included, may name it).
+  if grep -rqF 'postpony-test-now' .cloudflare/output/v1/workers/default/bundle; then
+    echo "FAIL  the e2e test clock is bundled into the Worker" >&2
+    failures=$((failures + 1))
+  else
+    echo "ok    test clock not bundled"
   fi
 
   if ((failures > 0)); then

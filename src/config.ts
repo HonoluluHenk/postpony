@@ -86,6 +86,12 @@ const config = convict({
     default: '',
     env: 'APP_FIXED_NOW',
   },
+  'test-clock': {
+    doc: 'Lets a request move the server clock with a test cookie (src/test-clock.ts, ADR-0033). For e2e and local testing only: needs use-fixtures, and the Worker never reads it.',
+    format: Boolean,
+    default: false,
+    env: 'APP_TEST_CLOCK',
+  },
 });
 
 // Perform validation
@@ -104,6 +110,12 @@ if (config.get('use-fixtures') && !config.get('click-tt-fixtures-dir')) {
 }
 if (config.get('click-tt-fixtures-dir') && !config.get('use-fixtures')) {
   config.set('use-fixtures', true);
+}
+// Fence: the test clock lets any visitor pick "today", so it only runs next to the fixtures.
+if (config.get('test-clock') && !config.get('use-fixtures')) {
+  throw Error(
+    'Config test-clock (APP_TEST_CLOCK) needs use-fixtures (APP_USE_FIXTURES): the test clock is for e2e and local testing only',
+  );
 }
 config.validate({ allowed: 'strict' });
 

@@ -232,6 +232,28 @@ export default tseslint.config(
     },
   },
   {
+    // Production fence for the e2e test clock (ADR-0033): only the Node entry may wire it, so
+    // the Worker bundle (worker.ts and everything it imports) can never contain it. Repeats the
+    // random imports: a later rule entry replaces the base list, it does not merge.
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'worker.ts'],
+    ignores: ['src/index.ts', 'src/test-clock.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: randomImports,
+          patterns: [
+            {
+              group: ['**/test-clock', '**/test-clock.ts'],
+              message:
+                'The e2e test clock is Node-only: only src/index.ts may import src/test-clock.ts (ADR-0033).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The clock seam (`CODING_STANDARDS.md`, *Seams for system resources*): `nowInstant()`
     // is the only reader of the clock, so the `APP_FIXED_NOW` pin reaches every caller.
     files: ['src/lib/temporal-utils.ts'],
