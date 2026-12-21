@@ -5,7 +5,7 @@ One ticket, one implementer subagent, worked in order; commit after each task. I
 ## 1. Failing e2e through real htmx
 
 - [x] 1.1 Add a stale-tab e2e for the Organizer page: two tabs on one Postponement with two Proposed Dates, confirm in tab A, choose "Hide" on a Proposed Date in tab B (still Voting); expect `getByRole('alert')` with "Reopen the postponement to change proposed dates or players.", the row's "Hide" button still present, and `toBeAccessible()` — verify: the lead runs the file and it fails on the missing alert (red recorded in the commit message)
-- [x] 1.2 Add the same for the Opponent page: Opponent tab B opened in Voting, Organizer confirms in tab A, tab B ticks Accepted; expect the alert "The postponement is confirmed: you can no longer change dates or the roster.", the status still "Voting", and `toBeAccessible()` — verify: fails on the missing alert
+- [x] 1.2 Add the same for the Opponent page: Opponent tab B opened in Voting, Organizer confirms in tab A, tab B ticks Accepted; expect the alert "The postponement is confirmed: you can no longer change proposed dates or players.", the status still "Voting", and `toBeAccessible()` — verify: fails on the missing alert
 - [x] 1.3 Add a German case (Organizer page, `?lang=de-CH`) expecting the German `confirmed_changes_closed` text in the alert — verify: fails on the missing alert
 - [x] 1.4 Rewrite "should show HTMX error for invalid updates in edit page" in `e2e-tests/error-handling.e2e.ts` to send the request through htmx (`htmx.ajax('POST', '/edit/invalid-id/players', { target: '#main-content' })` via `page.evaluate`, no `fetch`, no hand-injected HTML); expect the alert "Session not found" by role, `main` still showing the page's content, and `toBeAccessible()` — verify: fails on the missing alert
 
@@ -21,11 +21,13 @@ One ticket, one implementer subagent, worked in order; commit after each task. I
 
 - [x] 3.1 Update arc42: 8.1 (partial error answer is a retargeted `#error-container`; `ui.js` swaps it because it has no out-of-band content), 8.5 (`#error-container` stays an out-of-band target only for clearing by successful partials), 11.2 (new row "Refused partial updates showed nothing", fixed by this change) — verify: `npx prettier --check docs/arc42/08-concepts.md docs/arc42/11-risks.md` green and the text names the three headers
 - [x] 3.2 Add a dated note to ADR-0028 under its conflict UX (the notice now lands by retarget, not out of band; decision unchanged), and update the HTMX line in `CLAUDE.md` and the error sentence in `openspec/config.yaml` context — verify: `npm run lint` green (skill links, prettier)
-- [ ] 3.3 Have the `ux-reviewer` agent check the alert in a stale tab on the Organizer and the Opponent page, at 390 and 1280 px, en and de — verify: no open findings, or each fixed and looked at again
-- [ ] 3.4 Run the full gate once — verify: `npm run verify` green (lint, unit + browser tests with coverage >= 95%, build, e2e); report the counts
+- [x] 3.3 Have the `ux-reviewer` agent check the alert in a stale tab on the Organizer and the Opponent page, at 390 and 1280 px, en and de — verify: no open findings, or each fixed and looked at again (2026-12-21: the alert passed in all 8 cases; finding "Accepted checkbox stays ticked after a refusal" deferred by the user to the follow-up below; finding "players" vs "roster" fixed in 3.4)
+- [x] 3.4 Unify the two refusal messages on the glossary term Player (user decision after 3.3): `opponent_confirmed_changes_closed` says "proposed dates or players" / "Termine oder Spieler" like `confirmed_changes_closed`, not "the roster" / "Aufstellung" — verify: `npx vitest run src/routes/opponent` green; the lead runs `e2e-tests/stale-tab-refusal.e2e.ts`, it passes
+- [ ] 3.5 Run the full gate once — verify: `npm run verify` green (lint, unit + browser tests with coverage >= 95%, build, e2e); report the counts
 
 ## Workflow follow-up
 
 - Possible follow-up: re-render the stale view together with the alert after a refusal.
+- Follow-up (user decision 2026-12-21): undo the client-side toggle of a checkbox whose request was refused (Opponent page: "Accepted" stays ticked after a refusal in a stale tab), for example on `htmx:responseError` in `ui.js`. Part of re-rendering the stale view, or a fix of its own.
 - Possible follow-up: keep the alert in view when the user is scrolled down a long page.
 - Archive the change after review; `ui-conventions` gains the new requirement on archive.

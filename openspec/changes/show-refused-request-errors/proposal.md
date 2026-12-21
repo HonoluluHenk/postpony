@@ -19,6 +19,7 @@ Affected: every error thrown on a partial request. Among them: the Confirmed loc
 ## Non-goals
 
 - Re-rendering the stale view after a refusal. The message tells the user what to do (reopen, or reload). Recorded as a possible follow-up.
+- Undoing the client-side toggle of a checkbox whose request was refused (the Opponent's "Accepted" stays ticked in a stale tab). Found in UX review, deferred by the user; recorded as a follow-up.
 - Keeping the alert in view while the user is scrolled down a long page. The error area stays under the site header and a partial update does not scroll (ui-conventions); screen readers announce the alert. Recorded as a possible follow-up.
 - Any change to which requests the server refuses, or to the status codes.
 - Restyling the error area.
