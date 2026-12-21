@@ -39,9 +39,35 @@ The match-finding wizard SHALL offer the pick steps in order: leagues, groups, t
 - **WHEN** any wizard step is shown
 - **THEN** the page has exactly one `h1`, naming the step, and no second heading with the same text
 
-### Requirement: Matches step lists every Match
+### Requirement: Selection Window
 
-The matches step SHALL list all Matches of the chosen team, played ones included, as a table with the date (weekday in the Locale's abbreviation), the time, the home team, the guest team, a note and a "Select" button. Every row SHALL carry a filled "Select" (a list of equal choices; see ui-conventions), whose accessible name includes the two teams and the date.
+A Match SHALL be in the Selection Window, a league rule, when its original date is today or later. Only the day counts: a Match earlier today is still in the Selection Window. Only a Match in the Selection Window can be postponed.
+
+#### Scenario: Match today
+
+- **WHEN** a Match's original date is today, at a time already past
+- **THEN** the Match is in the Selection Window
+
+#### Scenario: Match yesterday
+
+- **WHEN** a Match's original date is yesterday
+- **THEN** the Match is not in the Selection Window
+
+#### Scenario: Match today on the half-year's last day
+
+- **WHEN** today is 31.12.2027 and a Match's original date is 31.12.2027
+- **THEN** the Match is in the Selection Window and is listed
+- **AND** its Postponement opens with the Planning Window already ended (see proposed-dates)
+
+### Requirement: Matches step lists the Matches in the Selection Window
+
+The matches step SHALL list only the Matches of the chosen team that are in the Selection Window, as a table with the date (weekday in the Locale's abbreviation), the time, the home team, the guest team and a "Select" button. Every row SHALL carry a filled "Select" (a list of equal choices; see ui-conventions), whose accessible name includes the two teams and the date. The list SHALL be the same in the initial render and in every partial update.
+
+#### Scenario: Played Matches are not listed
+
+- **WHEN** the chosen team has Matches before today and Matches from today on
+- **THEN** the table lists only the Matches from today on
+- **AND** no row carries a "Too late" label and the table has no Note column
 
 #### Scenario: German weekdays
 
@@ -51,7 +77,27 @@ The matches step SHALL list all Matches of the chosen team, played ones included
 #### Scenario: Each Select is named for its Match
 
 - **WHEN** a screen-reader user moves through the Select buttons
-- **THEN** each is announced with its Match, for example "Select Thun – Port, Sa 12.12.2026"
+- **THEN** each is announced with its Match, for example "Select Thun – Port, Sa 16.01.2027"
+
+### Requirement: No Match in the Selection Window
+
+When the chosen team has no Match in the Selection Window, the matches step SHALL show one sentence instead of the table: "This team has no upcoming matches to postpone." / "Diese Mannschaft hat keine anstehenden Spiele zum Verschieben." The "Back" link SHALL stay.
+
+#### Scenario: Season over
+
+- **WHEN** every Match of the chosen team is before today
+- **THEN** the step shows the sentence and no table
+- **AND** the "Back" link leads to the teams step
+
+### Requirement: Server refuses a Match outside the Selection Window
+
+The server SHALL refuse to create a Postponement for a Match that is not in the Selection Window, whatever the request carries. It SHALL create nothing and answer with a refusal message that says the Match was played and how to get back to the Matches still listed. A partial request SHALL show the message in the page's error area.
+
+#### Scenario: Stale tab picks yesterday's Match
+
+- **WHEN** a matches step opened yesterday submits "Select" for a Match dated yesterday
+- **THEN** no Postponement is created
+- **AND** the page shows "This match has already been played and can't be postponed. Reload the page to see the matches you can still postpone." ("Dieses Spiel wurde schon gespielt und kann nicht verschoben werden. Lade die Seite neu, um die Spiele zu sehen, die du noch verschieben kannst.")
 
 ### Requirement: Postponed and untimed Matches are labelled
 
@@ -68,24 +114,9 @@ The scraper SHALL read click-tt's markers after the time into typed facts, never
 - **THEN** the time cell shows no "00:00" and is announced as "time not set"
 - **AND** picking the Match creates a Postponement whose original date has no time
 
-### Requirement: Matches whose Planning Window has ended are marked
-
-A Match whose Planning Window has already ended SHALL carry a short label in its row ("Too late" / "Vorbei") whose long text ("4-week window ended" / "4-Wochen-Fenster abgelaufen") is a tooltip reachable by hover and keyboard focus, and the accessible description of both the label and the row's "Select". The rule SHALL be the Planning Window rule of proposed-dates. The Match SHALL stay selectable.
-
-#### Scenario: Match long past
-
-- **WHEN** the matches step lists a Match played more than 4 weeks ago
-- **THEN** its row shows the "Too late" label and its "Select" is described by "4-week window ended"
-- **AND** the Match can still be selected
-
-#### Scenario: Match inside its window
-
-- **WHEN** a Match's Planning Window is still open
-- **THEN** its row shows no such label
-
 ### Requirement: Matches step on phones
 
-On a phone-width screen each Match SHALL take a compact row of two lines (date and time; home – guest with "Select"), without per-field labels and without horizontal scrolling, while remaining a real table for assistive technology. A third line for long team names or for the "Too late" label is acceptable.
+On a phone-width screen each Match SHALL take a compact row of two lines (date and time; home – guest with "Select"), without per-field labels and without horizontal scrolling, while remaining a real table for assistive technology. A third line for long team names is acceptable.
 
 #### Scenario: Phone at 390 px
 
