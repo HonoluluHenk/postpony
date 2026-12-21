@@ -57,6 +57,14 @@ fit the store unchanged (postponement spec requirement):
   `#error-container`, reusing the established error path. There is **no**
   auto-replay or merge in v1.
 
+  > Note (2026-12-21): the notice still lands in `#error-container`, but by
+  > retarget, not out of band: the out-of-band-only answer was never shown
+  > (the client cancelled its swap, and htmx 1.9.12 dropped the out-of-band
+  > part with it). A partial request's error now answers with a plain
+  > `#error-container` and `HX-Retarget: #error-container`,
+  > `HX-Reswap: outerHTML`, `HX-Push-Url: false` (arc42 §8.1). The decision
+  > above is unchanged.
+
 - **`schema_version` — migrate-once on read.** `sessions` gains
   `schema_version INTEGER` defaulting to the current schema version on new
   rows. On `get`, a row whose `schema_version` is older than the current

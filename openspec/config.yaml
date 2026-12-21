@@ -13,7 +13,7 @@ context: |
 
   Repo layout: src/routes/<feature>/ per-feature routers with *-get.ts / *-post.ts handlers and .tsx JSX components; src/lib/<domain>.ts pure domain modules with overridable newId()/now() seams; src/locales/{en.json,de.json} for translations; src/public/assets/css/design-tokens.css for design tokens. e2e-tests/ uses Playwright with a Page Object Model in e2e-tests/pages/.
 
-  Framework conventions: every handler wraps with handleAppRequest(fn) and receives the App wrapper (app.t(), app.render(), app.requireParam(), app.failure(), app.notFound(), app.isPartial), not the raw Hono Context. Any UI element an HTMX partial renders must also exist in the initial template — tests hit the initial render. Errors render via hx-swap-oob="true" into #error-container.
+  Framework conventions: every handler wraps with handleAppRequest(fn) and receives the App wrapper (app.t(), app.render(), app.requireParam(), app.failure(), app.notFound(), app.isPartial), not the raw Hono Context. Any UI element an HTMX partial renders must also exist in the initial template — tests hit the initial render. Thrown errors on a partial request are retargeted into #error-container.
 
   Localization: AppLocale = 'de-CH' | 'fr-CH' | 'it-CH' | 'en-US' (default de-CH), resolved from ?lang= → 'lang' cookie → Accept-Language prefix. fr-CH/it-CH reuse the English UI text (ADR-0016). Add new user-facing strings to BOTH locales/en.json and locales/de.json. User-facing German uses informal "du".
 

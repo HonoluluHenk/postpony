@@ -20,7 +20,7 @@ One ticket, one implementer subagent, worked in order; commit after each task. I
 ## 3. Docs and full gate
 
 - [x] 3.1 Update arc42: 8.1 (partial error answer is a retargeted `#error-container`; `ui.js` swaps it because it has no out-of-band content), 8.5 (`#error-container` stays an out-of-band target only for clearing by successful partials), 11.2 (new row "Refused partial updates showed nothing", fixed by this change) — verify: `npx prettier --check docs/arc42/08-concepts.md docs/arc42/11-risks.md` green and the text names the three headers
-- [ ] 3.2 Add a dated note to ADR-0028 under its conflict UX (the notice now lands by retarget, not out of band; decision unchanged), and update the HTMX line in `CLAUDE.md` and the error sentence in `openspec/config.yaml` context — verify: `npm run lint` green (skill links, prettier)
+- [x] 3.2 Add a dated note to ADR-0028 under its conflict UX (the notice now lands by retarget, not out of band; decision unchanged), and update the HTMX line in `CLAUDE.md` and the error sentence in `openspec/config.yaml` context — verify: `npm run lint` green (skill links, prettier)
 - [ ] 3.3 Have the `ux-reviewer` agent check the alert in a stale tab on the Organizer and the Opponent page, at 390 and 1280 px, en and de — verify: no open findings, or each fixed and looked at again
 - [ ] 3.4 Run the full gate once — verify: `npm run verify` green (lint, unit + browser tests with coverage >= 95%, build, e2e); report the counts
 
