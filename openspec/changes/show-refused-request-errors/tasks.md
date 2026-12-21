@@ -15,7 +15,7 @@ One ticket, one implementer subagent, worked in order; commit after each task. I
 - [x] 2.2 Update `src/public/assets/js/ui.spec.js` to the new contract (D2): the retargeted error container is swapped, a field-error body with out-of-band parts is swapped, an out-of-band-only body is still not swapped, each case named for what it protects — verify: `npx vitest run src/public/assets/js/ui.spec.js` green
 - [x] 2.3 Lead turns the e2e of group 1 green — verify: the lead runs the new e2e file and `e2e-tests/error-handling.e2e.ts`, all pass; if 1.1–1.4 stay red, switch to the fallback in design.md D1 (`HX-Reswap: none` plus a client change), and after two refuted fixes hand over to the `app-debug-hard-problems` agent
 - [ ] 2.4 Add an e2e: after a refusal in tab B, reopen in tab A, then "Hide" in tab B succeeds and the alert is gone — verify: the lead runs the file, it passes
-- [ ] 2.5 Check that field validation errors still show at their field: the existing single-date and generator e2e (`organizer-add-dates.e2e.ts`, `proposed-date-generator.e2e.ts`) and their handler specs stay unchanged and green — verify: `npx vitest run src/routes/edit` green; the e2e run in 3.4 covers the rest
+- [x] 2.5 Check that field validation errors still show at their field: the existing single-date and generator e2e (`organizer-add-dates.e2e.ts`, `proposed-date-generator.e2e.ts`) and their handler specs stay unchanged and green — verify: `npx vitest run src/routes/edit` green; the e2e run in 3.4 covers the rest
 
 ## 3. Docs and full gate
 
