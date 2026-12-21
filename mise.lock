@@ -83,6 +83,15 @@ specifiers = ["1.6.7"]
 [tools."npm:@colbymchenry/codegraph".provenance]
 repository = "github.com/colbymchenry/codegraph"
 
+[[tools."npm:@fission-ai/openspec"]]
+version = "2.4.1"
+aube = { path = ".mise/locks/npm-fission-ai-openspec/2.4.1", digest = "sha256:2a16553d28743c61a7296c5af92a333084fc406ab6479936d4ec639efa77c487" }
+backend = "npm:@fission-ai/openspec"
+specifiers = ["2"]
+
+[tools."npm:@fission-ai/openspec".provenance]
+repository = "github.com/Fission-AI/OpenSpec"
+
 [[tools."npm:github:AdrianKrebs/design-slop-cop"]]
 version = "e2fab6ce71ac5aef06663205d245a5b7ed96da75"
 aube = { path = ".mise/locks/npm-github-adrian-krebs-design-slop-cop/e2fab6ce71ac5aef06663205d245a5b7ed96da75", digest = "sha256:13007f417206d294c3744c5b01662672cf61b1c5eac252143e22c427ab14dfa4" }

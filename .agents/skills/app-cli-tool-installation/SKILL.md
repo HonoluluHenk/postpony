@@ -97,6 +97,7 @@ The canonical list lives in `mise.toml`. As of this writing:
 | `turso`  | `latest`          | `1.0.32`               | Turso CLI (manage the production SQLite database).      |
 | `jq`     | `1`               | `1.8.2`                | Reads the hook JSON in the Claude formatting hook (`.claude/hooks/format-edited-file.sh`). |
 | `design-slop-cop` | commit `e2fab6c` | same | Anti-slop page check (see `app-ux-guidelines`). Installed from GitHub via `npm:github:…`; not on npm. |
+| `openspec` | `2`               | `2.4.1`                | OpenSpec CLI (spec-driven changes, `opsx-*` commands). Not in the mise registry; installed via `npm:@fission-ai/openspec`. |
 
 Note: `cf` (Cloudflare CLI: `worker:build`, `worker:deploy`, secrets,
 types; ADR-0032) is a `devDependency` in `package.json`, resolved from
