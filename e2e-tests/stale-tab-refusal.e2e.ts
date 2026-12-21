@@ -40,6 +40,8 @@ test.describe('Refused partial updates in a stale tab', () => {
       'Reopen the postponement to change proposed dates or players.',
     );
     await expect(stalePage.hideButton(1)).toBeVisible();
+    // The alert does not take focus: the user stays where they clicked.
+    await expect(stalePage.hideButton(1)).toBeFocused();
     await expect(stalePage.status).toHaveText('Status: Voting');
     await expect(staleTab).toBeAccessible();
   });
@@ -86,6 +88,12 @@ test.describe('Refused partial updates in a stale tab', () => {
     );
     await expect(stalePage.status).toHaveText('Status: Voting');
     await expect(staleTab).toBeAccessible();
+    // The refused tick was not saved: the Organizer's reloaded page still shows the date not accepted.
+    await page.reload();
+    await editPage.openDisclosure(editPage.otherProposedDates);
+    await expect(
+      editPage.otherProposedDates.getByText('Opponent captain: not accepted', { exact: true }),
+    ).toBeVisible();
   });
 
   test('Organizer: the refusal is in the page language (German)', async ({ page, context }) => {
