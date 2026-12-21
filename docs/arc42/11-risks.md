@@ -67,6 +67,6 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 Deliberate simplifications, each with a named upgrade path (see inline `// ponytail:` comments):
 
 - Module-scope app/store on Workers → Durable Objects for per-request isolation (`worker.ts`).
-- `newId`/`now` seam → real clock/id only in production.
+- `newId` seam and request clock (`app.clock()`) → real clock/id only in production; the e2e test clock is Node-only and needs the fixtures (ADR-0033).
 - Fixture seam via dynamic `node:fs` → cleaner build-time asset split.
 - O (n) scans (player table, candidate dedup) → bounded by small data; upgrade if counts grow.

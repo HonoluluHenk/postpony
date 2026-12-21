@@ -11,3 +11,5 @@ ADR-0030 records the status-driven, single-column Organizer page and the app-wid
 ADR-0031 records the canonical containerized E2E recipe: all Playwright tests run over HTTPS in a floating `node:26-bookworm` image built locally and in CI, with test-only certificate trust and manually regenerated screenshot baselines.
 
 ADR-0032 moves the Worker tooling from Wrangler to the `cf` CLI with a Vite (`@cloudflare/vite-plugin`) build, atomic secret upload per deploy, placement next to Turso (AWS eu-west-1), and traces.
+
+ADR-0033 gives every request its own clock (`app.clock()`) and lets the e2e suite move "today" per browser context with a cookie (`APP_TEST_CLOCK`, Node only, fenced out of the Worker by lint and `worker:smoke`).

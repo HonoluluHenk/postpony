@@ -204,7 +204,8 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 ### Today in e2e (pinned clock)
 
 - The e2e server's clock is pinned (`APP_FIXED_NOW`, set in `playwright.config.ts`) to `E2E_FIXED_NOW` from `e2e-tests/fixed-now.ts`: "today" is 20.12.2026 on every run. Use fixed dates from the fixtures; when a test needs "today", read `E2E_FIXED_NOW`, never `new Date()`. No masks or hide-styles for dates in baselines.
-- Server code reads the time only through `nowInstant()` / `nowPlainDateTimeIso()` (`src/lib/temporal-utils.ts`); unit tests pin it with `config.set('fixed-now', …)` or spy on `nowPlainDateTimeIso`.
+- **Another day: the test clock** (ADR-0033). When "today" must move between creating a Postponement and viewing it (an ended Planning Window, a half-year end, the Matches step on another day), call `setToday(page, '2027-02-11T08:00:00Z')` (`e2e-tests/test-clock.ts`) and reload, or create on another day with `EditPage.createSession(page, { today, match })` (`match`: a fixture Match by date, in the Selection Window that day). It sets a cookie for this browser context only, so parallel tests keep `E2E_FIXED_NOW`. A malformed instant answers 400. Never seed the database or add fixtures to move "today".
+- Server code reads the time only through the request clock `app.clock()` (`AppClock` in `src/lib/clock.ts`: `now()`, `wallClock()`, `today()`); helpers take `today`/`now` as parameters. Unit specs pass a fixed clock: `createApp({ clock: zurichClockAt('2026-08-25T08:00') })` (`src/lib/__test-utils__/clock.ts`), or the value straight to a helper; never spy on `temporal-utils`.
 - The browser clock stays real; don't add `page.clock.setFixedTime` (a frozen `Date` made HTMX tests flaky).
 
 ### Locale & `Accept-Language` in e2e

@@ -6,7 +6,7 @@ The system is a server-rendered, hypermedia-driven web app with a deliberately s
 
 1. **SSR + HTMX, no SPA.** Every interaction is an HTTP request returning HTML; HTMX swaps fragments (`outerHTML` by default). Server owns all state and rendering. Keeps logic on the server and the client to a thin `ui.js`/`spinner-module.js`.
 
-2. **Pure domain module with an overridable seam.** All postponement rules live in `PostponementRules` (`src/lib/postponement.ts`) as pure `session → session` functions. Non-determinism (ids, clock) sits behind `newId()`/`now()`; tests subclass with a `FakePostponementRules`. This is the primary testability strategy.
+2. **Pure domain module with an overridable seam.** All postponement rules live in `PostponementRules` (`src/lib/postponement.ts`) as pure `session → session` functions. Ids sit behind `newId()` (tests subclass with a `FakePostponementRules`); the time comes in as a value (`create(input, now)`), read by the handler from the request clock `app.clock()` (ADR-0033). This is the primary testability strategy.
 
 3. **Whole-document persistence behind a `SessionStore` seam.** A `Postponement` serialises to one JSON blob in a `sessions(id, club_id, version, schema_version, data)` table. `MemorySessionStore` for tests, `SqliteSessionStore` for dev/prod. The seam isolates storage from the domain and from the HTTP layer. Two storage-only rails harden it (ADR-0028): a `version` column with a guarded upsert (`save(session, version)` throws `ConflictError` on a lost race) and a `schema_version` column with a migrate-once forward migration on read (the former read-time `normalize()` runs once per stale row; every read parses the blob through `PostponementSchema` and a mismatch is an `InternalError`).
 

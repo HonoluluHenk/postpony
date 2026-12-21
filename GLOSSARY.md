@@ -27,7 +27,7 @@ The primary entity: one postponed match, from draft to a confirmed new date. Per
     - `setAccepted` — toggle a Proposed Date's `accepted` flag.
         - `teamCompletion` — whether a team has voted on all votable dates.
         - `ownTeamResults` — the organizer's own team's votes, for the edit view.
-- **Seam** — non-determinism sits behind two overridable methods, `newId` and `now` (an id generator and a clock): real defaults in production, overridden by a `FakePostponementRules` subclass in tests. The class is the test surface.
+- **Seam** — ids sit behind the overridable `newId` method: real in production, overridden by a `FakePostponementRules` subclass in tests. The clock is no method: operations that need the time take it as a value (`create(input, now)`), which the handler reads from the request clock (`app.clock()`, ADR-0033).
 
 ## Match
 

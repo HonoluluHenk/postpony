@@ -38,6 +38,7 @@ Key members:
 - `app.locale` — the resolved `AppLocale` (`'de-CH' | 'fr-CH' | 'it-CH' | 'en-US'`). Use it directly (e.g. for `formatLocalizedDateTime`, `parseLocaleDateTime`, `formatIsoToLocaleTokens`) — there is no `toIntlLocale` mapping anymore.
 - `app.render(component)` — renders a `JSX.Element` to an HTML string via `.toString()`. The `ViewContext` (`t`, `locale`, `languageOptions`, `inputFormat`, `isPartial`, `baseUrl`) is available via `app.view` and passed as props to components. Use `pageLayout(view, content, title?)` from `src/routes/layouts/main.tsx` to handle partial vs full-page rendering. See [ADR 0019](../../../docs/adr/0019-jsx-templates.md).
 - `app.requireParam(name)` / `app.requireParam(name, transform)` — reads a path param, throwing a localized `missing_param` failure if absent; the second form maps the value (e.g. to a number).
+- `app.clock()` — this request's `AppClock` (`src/lib/clock.ts`): `today()` and `wallClock()` in Europe/Zurich, `now()` the instant. The only way a handler or view reads the time; pass the value on to helpers (`buildEditPartialsData(session, locale, app.clock().today())`). The e2e server may give a request a fixed clock (ADR-0033).
 - `app.store` — the session store (`SessionStore` interface). Use `await app.store.get(id)` to read and `await app.store.save(session)` to write. See `src/lib/session-store.ts` for the interface and implementations (`MemorySessionStore` for tests, `SqliteSessionStore` for dev/prod).
 
 ### Signalling errors
