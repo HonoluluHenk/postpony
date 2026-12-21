@@ -1,12 +1,12 @@
 ## Purpose
 
-Clash-check detects whether a Proposed Date collides with the two teams' schedules or with home-club venue usage: a Clash is another scheduled Match of the home or guest team whose start falls inside the date range plus a two-hour buffer, and Venue Occupancy counts the home club's home Matches booked at the referenced Venue in the same window. Team Clashes and Venue Occupancy remain distinct signals; a per-date Venue Occupancy Limit can auto-deselect on organizer-side checks.
+Clash-check detects whether a Proposed Date collides with the two teams' schedules or with home-club Venue usage: a Clash is another scheduled Match of the home or guest team whose start falls inside the date range plus a two-hour buffer, and Venue Occupancy counts the home club's home Matches booked at the referenced Venue in the same window. Team Clashes and Venue Occupancy remain distinct signals; a per-date Venue Occupancy Limit can auto-deselect on organizer-side checks. The capability also defines how the results are shown to each role.
 
 ## Requirements
 
 ### Requirement: Clash window
 
-A Clash SHALL be any scheduled Match of the home or guest team whose start falls within a Proposed Date's `dateTimeRange` extended by `CLASH_BUFFER_HOURS` (2 hours) on either side; the same extended window SHALL be used for Venue Occupancy so both signals share the same edges. A game with no parsable date/time SHALL be skipped.
+A Clash SHALL be any scheduled Match of the home or guest team whose start falls within a Proposed Date's `dateTimeRange` extended by `CLASH_BUFFER_HOURS` (2 hours) on either side; the same extended window SHALL be used for Venue Occupancy so both signals share the same edges. A Match with no parsable date SHALL be skipped.
 
 #### Scenario: Clash inside the buffer
 
@@ -15,21 +15,40 @@ A Clash SHALL be any scheduled Match of the home or guest team whose start falls
 
 #### Scenario: Outside the window
 
-- **WHEN** a scheduled Match starts outside the extended window
+- **WHEN** a scheduled Match with a time starts outside the extended window
 - **THEN** it is not a Clash
+
+### Requirement: A Match without a time is a possible Clash all day
+
+A scheduled Match that click-tt shows without a time (time not set yet) SHALL count as a Clash for every Proposed Date whose `dateTimeRange` touches that Match's day, whatever the time of day, without the two-hour buffer: its start is unknown, so the date MUST NOT read as checked and clear. Venue Occupancy SHALL apply the same rule to home Matches without a time.
+
+#### Scenario: Untimed Match on the same day
+
+- **WHEN** a team has a Match without a time on the day of a Proposed Date at 8:00 PM
+- **THEN** that Match is reported as a Clash for the team
+
+#### Scenario: Untimed Match on another day
+
+- **WHEN** a team's Match without a time lies on the day before a Proposed Date at 00:30
+- **THEN** it is not a Clash, although a timed Match two hours earlier would be
+
+#### Scenario: Untimed home Match counts towards Venue Occupancy
+
+- **WHEN** the home club has a home Match without a time at the Proposed Date's Venue on the same day
+- **THEN** the Venue Occupancy count includes it
 
 ### Requirement: Clash attribution
 
-Each Clash SHALL be attributed to the affected team (home or away) and SHALL carry the opponent's name and the game's start. The postponed Match itself SHALL be excluded — the game being rescheduled is never a Clash. A Postponement without team identities SHALL have no clash data.
+Each Clash SHALL be attributed to the affected team (home or away) and SHALL carry the opponent's name and the Match's start. The postponed Match itself SHALL be excluded — the Match being rescheduled is never a Clash. A Postponement without team identities SHALL have no clash data.
 
 #### Scenario: Clash on the proposed date
 
-- **WHEN** a team has another game inside the window on the Proposed Date
-- **THEN** the date's clash lines show that game, attributed to that team, with the opponent and start time
+- **WHEN** a team has another Match inside the window on the Proposed Date
+- **THEN** the date's clash lines show that Match, attributed to that team, with the opponent and start time
 
 #### Scenario: The postponed match itself is excluded
 
-- **WHEN** the schedule check considers the match being postponed
+- **WHEN** the schedule check considers the Match being postponed
 - **THEN** it is not reported as a Clash on any date
 
 #### Scenario: No identities, no clashes
@@ -39,17 +58,17 @@ Each Clash SHALL be attributed to the affected team (home or away) and SHALL car
 
 ### Requirement: Auto-deselect on clash
 
-A newly proposed date that has a team-schedule Clash SHALL be auto-deselected: its `votable` flag is set to false (ADR-0023), which the organizer can reverse with the votable switch. This rule SHALL apply only to team-schedule Clashes; Venue Occupancy Limit SHALL follow its separate threshold rule.
+A newly proposed date that has a team-schedule Clash SHALL be auto-deselected: its `votable` flag is set to false (ADR-0023), which the Organizer can reverse by showing the date again. This rule SHALL apply only to team-schedule Clashes, a Match without a time on the same day included; Venue Occupancy Limit SHALL follow its separate threshold rule.
 
 #### Scenario: New date clashes
 
-- **WHEN** an organizer proposes a date and the check finds a Clash
+- **WHEN** an Organizer proposes a date and the check finds a Clash
 - **THEN** the date is created non-votable
-- **AND** the organizer can turn voting back on with the votable switch
+- **AND** the Organizer can make it votable again with "Show"
 
 #### Scenario: Venue occupancy does not deselect without a limit
 
-- **WHEN** Venue Occupancy finds the venue busy on a date without a limit
+- **WHEN** Venue Occupancy finds the Venue busy on a date without a limit
 - **THEN** the date stays votable
 
 ### Requirement: Venue Occupancy
@@ -58,9 +77,9 @@ Venue Occupancy SHALL be the count of the home club's home Matches scheduled at 
 
 #### Scenario: Venue busy without a limit
 
-- **WHEN** the home club has home Matches at the date's venue inside the window and no limit is set
-- **THEN** the occupancy count reflects them, excluding the postponed match
-- **AND** the count is shown as information, without changing votability
+- **WHEN** the home club has home Matches at the date's Venue inside the window and no limit is set
+- **THEN** the occupancy count reflects them, excluding the postponed Match
+- **AND** votability is unchanged
 
 #### Scenario: No venue number
 
@@ -69,25 +88,36 @@ Venue Occupancy SHALL be the count of the home club's home Matches scheduled at 
 
 ### Requirement: Venue Occupancy Limit
 
-A Proposed Date MAY have a Venue Occupancy Limit from 1 through 4; absence SHALL mean no limit and SHALL be the default. The limit SHALL compare against the count of other Matches in Venue Occupancy (the postponed Match is excluded). A weekday/time row's selected limit SHALL be copied to every Proposed Date generated from that row; there SHALL be no venue-level default.
+A Proposed Date MAY have a Venue Occupancy Limit from 1 through 4; absence SHALL mean no limit and SHALL be the default. The limit SHALL compare against the count of other Matches in Venue Occupancy (the postponed Match is excluded). A weekday row's selected limit SHALL be copied to every Proposed Date generated from that row; there SHALL be no venue-level default.
 
-On every successful organizer-side check, any Proposed Date whose Venue Occupancy count is greater than or equal to its limit SHALL be made non-votable. This applies to proposal checks and organizer refreshes, including already-existing dates. A later below-limit count SHALL NOT automatically restore votability; another over-limit organizer-side check SHALL deselect the date again. An opponent-triggered refresh MAY update Venue Occupancy but SHALL NOT change the organizer-controlled `votable` flag. Missing Venue Occupancy SHALL NOT be treated as zero or trigger deselection.
+#### Scenario: Limit copied from the generator row
+
+- **WHEN** the Organizer generates dates from a weekday row with a limit of 2
+- **THEN** each generated Proposed Date carries the limit 2
+
+#### Scenario: No limit by default
+
+- **WHEN** a Proposed Date is created without choosing a limit
+- **THEN** it has no Venue Occupancy Limit
+
+### Requirement: Reaching the limit makes a date non-votable
+
+On every successful organizer-side check, a Proposed Date whose Venue Occupancy count is greater than or equal to its limit SHALL be made non-votable, on proposal checks and on Organizer refreshes alike. A later below-limit count SHALL NOT restore votability. An opponent-triggered refresh MAY update Venue Occupancy but SHALL NOT change the `votable` flag. Missing Venue Occupancy SHALL NOT be treated as zero.
 
 #### Scenario: Occupancy reaches the limit
 
-- **WHEN** a Proposed Date has a limit of 2 and the Venue Occupancy count is 2
-- **THEN** the count chip is shown in the error color
-- **AND** the Proposed Date is made non-votable
+- **WHEN** a Proposed Date has a limit of 2 and an organizer-side check finds a Venue Occupancy count of 2
+- **THEN** the Proposed Date is made non-votable
 
 #### Scenario: Organizer re-checks an over-limit date
 
 - **WHEN** an organizer-side check again finds occupancy at or above the limit
-- **THEN** the Proposed Date is made non-votable again, even if the organizer previously re-enabled it
+- **THEN** the Proposed Date is made non-votable again, even if the Organizer previously showed it again
 
 #### Scenario: Occupancy falls below the limit
 
 - **WHEN** a previously auto-deselected date later has an occupancy count below its limit
-- **THEN** it remains non-votable until the organizer re-enables it
+- **THEN** it remains non-votable until the Organizer shows it again
 
 #### Scenario: Opponent refresh finds an over-limit count
 
@@ -103,17 +133,22 @@ On every successful organizer-side check, any Proposed Date whose Venue Occupanc
 
 ### Requirement: Checks happen at proposal and on refresh
 
-Clashes and Venue Occupancy SHALL be computed when dates are proposed and again on a manual refresh (organizer on the edit page, opponent for their own side on the opponent page).
+Clashes and Venue Occupancy SHALL be computed when dates are proposed and again on a manual refresh (the Organizer on the Organizer page, the Opponent Captain for their own side on the opponent page). A refresh SHALL be neither offered nor run on a `Confirmed` Postponement: the server SHALL refuse it before fetching any schedule.
 
 #### Scenario: Initial check on propose
 
-- **WHEN** the organizer proposes dates
+- **WHEN** the Organizer proposes dates
 - **THEN** each date gets its clash and venue-occupancy snapshot from the scrape
 
 #### Scenario: Manual refresh
 
 - **WHEN** a captain triggers a schedule re-check on existing dates
 - **THEN** the checked dates' snapshots are refreshed
+
+#### Scenario: Refresh on a Confirmed Postponement
+
+- **WHEN** a stale tab triggers a schedule re-check on a Confirmed Postponement
+- **THEN** the request is refused, no schedule is fetched and no date changes
 
 ### Requirement: Transient failure never blocks saving
 
@@ -125,3 +160,60 @@ A schedule check that fails transiently SHALL NOT block saving: the Proposed Dat
 - **THEN** the dates keep their last valid clash data
 - **AND** `clashDataStale` is set
 - **AND** a later successful check clears `clashDataStale`
+
+### Requirement: Team schedule results are shown as chips
+
+Each Proposed Date row on the Organizer page SHALL show the team schedule result as chips: "Team schedule: not checked" when no check result exists; one chip per Clash when either team has one; otherwise one neutral chip "No other games", which tells the Organizer the check ran (ADR-0030, dated note). A Clash chip SHALL name the affected side and the Match, for example "Team schedule clash (home): 7:00 PM vs Port". The vote page SHALL show no Clash chips.
+
+#### Scenario: Checked and clear
+
+- **WHEN** the schedule check ran for a date and neither team has a Clash
+- **THEN** the row shows one neutral "No other games" chip and no Clash chip
+
+#### Scenario: A Clash replaces the all-clear chip
+
+- **WHEN** either team has a Clash on a date
+- **THEN** the row shows one chip per Clash, naming the side, and no "No other games" chip
+
+#### Scenario: Never checked
+
+- **WHEN** a date has no team schedule result, also after a failed check
+- **THEN** the row shows "Team schedule: not checked"
+
+#### Scenario: Clash with a Match without a time
+
+- **WHEN** the clashing Match has no time
+- **THEN** its chip ends with "time not set", for example "Team schedule clash (home): vs Port, time not set"
+
+### Requirement: Venue Occupancy is shown only as an exception
+
+The Organizer page SHALL show a Venue Occupancy chip only when the count is at or above the date's Venue Occupancy Limit, as an error chip stating the count, or when Venue Occupancy was not checked ("Venue occupancy: not checked"). A count below the limit, or without a limit, SHALL show no chip on the Organizer page; there SHALL be no all-clear chip for Venue Occupancy. Clash and Venue Occupancy SHALL stay distinct chips when both apply.
+
+#### Scenario: Busy Venue below the limit
+
+- **WHEN** a date's Venue has other home Matches but the count is below the limit, or no limit is set
+- **THEN** the Organizer's row shows no Venue Occupancy chip
+
+#### Scenario: At the limit
+
+- **WHEN** a date's Venue Occupancy count reaches its limit
+- **THEN** the row shows an error chip such as "Venue occupancy: 2 other home matches at this venue"
+
+#### Scenario: Venue Occupancy not checked
+
+- **WHEN** a date has no Venue Occupancy result
+- **THEN** the row shows "Venue occupancy: not checked"
+
+### Requirement: The Venue Occupancy chip lists the occupying Matches
+
+On the Organizer page the at-limit Venue Occupancy chip SHALL be the summary of a native disclosure that lists each occupying Match from the stored snapshot, without a new scrape: its local start time, the home club's team and the opponent ("8:15 PM Thun II vs Port"), or "…, time not set" for a Match without a time. A snapshot stored before the home team was recorded SHALL still render, with the time and opponent only. The disclosure SHALL work with the keyboard and without JavaScript.
+
+#### Scenario: Opening the list
+
+- **WHEN** the Organizer activates the at-limit chip with the keyboard
+- **THEN** the occupying Matches are listed under the row, one per line, each naming the home club's team and the opponent
+
+#### Scenario: Older snapshot
+
+- **WHEN** a stored snapshot has no home team for a Match
+- **THEN** its line shows the time and the opponent only

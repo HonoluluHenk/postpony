@@ -1,0 +1,165 @@
+## Purpose
+
+The join page is what a Player sees after opening their team's player invitation link: first the view to pick or add their name, then the vote view, and once the Postponement is Confirmed the result. This capability defines what these three views show and how they behave. How a Participant's identity is held on the device is defined in participant-identity, the Vote itself in voting, and the rules every page shares in ui-conventions.
+
+## Requirements
+
+### Requirement: Join head
+
+Outside `Confirmed`, every join view SHALL open with the same head as the Organizer page: the match-up ("Home vs Guest") as the page's only `h1`, and beneath it the Match's original date and the Status. The browser tab title SHALL be the match-up. No content heading or line SHALL repeat the title, and a boosted navigation SHALL bring the matching title with it.
+
+#### Scenario: Opening an invitation link
+
+- **WHEN** a Player opens their team's invitation link
+- **THEN** the page's one `h1` names the Match, and the line beneath shows its original date and "Status: Voting"
+- **AND** the tab title names the Match too
+
+#### Scenario: From picking a name to voting
+
+- **WHEN** the Player continues from the pick view to the vote view
+- **THEN** the head with the match-up, the original date and the Status stays the same
+
+### Requirement: Pick or add a Player
+
+The first view SHALL let the visitor pick their name from their team's roster, as a group of radio buttons whose accessible names are the Player names only, or enter a new name in a text field, and continue with one "Continue" button on the form's left edge. With an empty roster the field SHALL be labelled "Your name" instead of "Or enter your name". A device that already holds a Participant identity for this team SHALL go straight to the vote view.
+
+#### Scenario: Roster Player joins
+
+- **WHEN** a visitor selects their name and chooses "Continue"
+- **THEN** they reach the vote view as that Participant
+
+#### Scenario: New name
+
+- **WHEN** a visitor enters a name that is not in the roster and continues
+- **THEN** a Player with that name is added to the team and they reach the vote view
+
+#### Scenario: Radios read the names only
+
+- **WHEN** a screen-reader user moves through the roster radios
+- **THEN** each is announced by the Player's name, with no icon name in front
+
+### Requirement: Pick view error state
+
+Continuing without a selection or a name SHALL re-render the view with one alert ("Select your name or enter a new one."), placed clear of the head. The radio group and the name field SHALL be marked invalid and described by the alert. Focus SHALL move to the first invalid control: the first radio, or the name field when the roster is empty.
+
+#### Scenario: Nothing chosen
+
+- **WHEN** a visitor chooses "Continue" without picking or entering a name
+- **THEN** the alert is shown, the radio group is announced as invalid with the alert as its description, and focus is on the first radio
+
+### Requirement: Vote view
+
+The vote view SHALL list the Proposed Dates the Participant's team is polled on, under the heading "Your availability", grouped by week, each date as a group of three radio options (Yes, If necessary, No) labelled with the date in the page's date format. The view SHALL carry no intro, glossary or hint paragraph.
+
+#### Scenario: Dates read like the head
+
+- **WHEN** a Participant looks at the vote view in German
+- **THEN** each date group is labelled like "Do 14. Januar 20:00 2027", the format the head uses for the original date
+
+#### Scenario: Only the team's poll
+
+- **WHEN** a date is hidden by the Organizer, or taken out of the opponent team's poll by the Opponent Captain
+- **THEN** the affected team's vote view does not list it
+
+#### Scenario: No dates to vote on
+
+- **WHEN** the team's poll holds no date
+- **THEN** the view says that no dates have been proposed yet and that the Organizer is still deciding
+
+### Requirement: Votes save at once
+
+A change of a vote option SHALL be saved at once, without a submit button. The page SHALL say "Votes saved" as a status, and focus SHALL return to the option used without the page scrolling. Without JavaScript a "Save votes" button SHALL submit the form instead.
+
+#### Scenario: Voting
+
+- **WHEN** a Participant selects "If necessary" on a date
+- **THEN** the Vote is saved without a further click, "Votes saved" is announced, and focus is still on that option
+
+#### Scenario: Without JavaScript
+
+- **WHEN** a Participant without JavaScript selects options and chooses "Save votes"
+- **THEN** the Votes are saved and shown as saved on the returned page
+
+### Requirement: Set all
+
+Above the dates the vote view SHALL offer "Set all" with three secondary (bordered) buttons, each named in full for assistive technology ("Set all: Yes"). Choosing one SHALL set every listed date to that value, overwriting earlier picks, and save directly. The three buttons SHALL fit on one line at 390 px width in English and German.
+
+#### Scenario: One answer for every date
+
+- **WHEN** a Participant chooses "Set all: No" after having picked "Yes" on one date
+- **THEN** every date shows "No" and the Votes are saved
+
+### Requirement: Venue on the vote view
+
+The vote view SHALL name a week's Venue at the week heading the first time that Venue appears and wherever it differs from the week before, not on every week. A Venue whose Venue Occupancy is above zero SHALL always be named, with the number of other home Matches at it. A week whose dates use different Venues SHALL name the Venue on each date instead. The vote view SHALL show no Clash chips.
+
+#### Scenario: Same Venue for weeks
+
+- **WHEN** three weeks of dates all use the same Venue and none has other home Matches
+- **THEN** the Venue is named at the first week's heading only
+
+#### Scenario: Busy Venue
+
+- **WHEN** a date's Venue has other home Matches around its time
+- **THEN** the vote view names the Venue with that count
+
+### Requirement: Vote-option tooltips
+
+Every vote option and every "Set all" button SHALL be described by a short explanation ("Yes, I have time", "I'll make it work if needed", "I don't have time"), exposed as its accessible description and shown as a tooltip on hover and on keyboard focus. When one option is focused and another hovered, only the hovered one's tooltip SHALL show.
+
+#### Scenario: Screen reader
+
+- **WHEN** a screen-reader user reaches the "If necessary" option
+- **THEN** they hear its explanation as the option's description, without hovering
+
+#### Scenario: Hover wins
+
+- **WHEN** one option has focus and the pointer rests on another
+- **THEN** only the hovered option's tooltip is shown
+
+### Requirement: Vote-option tooltips sit by their option
+
+A vote-option tooltip SHALL open directly below its own option, stay on screen from 360 px to 1280 px width, and never cover its option, that option's date, or the "Set all" label.
+
+#### Scenario: Keyboard focus
+
+- **WHEN** a keyboard user focuses the "No" option of a date at 390 px width
+- **THEN** its tooltip is fully visible next to that option and covers neither the option nor its date
+
+#### Scenario: Narrow German phone
+
+- **WHEN** a German vote view is shown at 360 px width and the last option is focused
+- **THEN** its tooltip stays inside the screen
+
+### Requirement: Vote summary
+
+Below the form the vote view SHALL show a "Vote summary": one table of the Participant's own team's tally per Proposed Date. It SHALL remain a real table at every width, compact on phones, with dates in the page's date format.
+
+#### Scenario: Summary on a phone
+
+- **WHEN** the summary is shown at 390 px width
+- **THEN** it is a four-column table that fits the screen, and assistive technology still reads it as a table
+
+### Requirement: Calendar export and Switch Participant on the vote view
+
+While its poll holds at least one date, the vote view SHALL offer the calendar export as a secondary (bordered) button; the feed is personalized for the Participant (see ical-export). The view SHALL offer Switch Participant ("Not you? Vote as someone else"), defined in participant-identity. With JavaScript on, the view SHALL have no filled button.
+
+#### Scenario: Export from the vote view
+
+- **WHEN** a Participant chooses the calendar export
+- **THEN** a calendar file with the team's poll dates is downloaded
+
+### Requirement: Confirmed view of the join page
+
+Once the Postponement is `Confirmed`, the invitation link SHALL show the result instead of the pick or vote view: the confirmed date as the `h1`, the match-up beneath, and a meta line with "Originally" and the original date, without the Status. The view SHALL say that voting is closed and SHALL offer the calendar export as its one filled button while the confirmed date is still votable. It SHALL offer neither the form to pick or add a Player nor Switch Participant.
+
+#### Scenario: Opening the link after the date is confirmed
+
+- **WHEN** a Player opens their invitation link for a Confirmed Postponement
+- **THEN** the `h1` is the confirmed date, the match-up is beneath it, and the page says voting is closed
+- **AND** there is no form to register and no control to switch Participant
+
+#### Scenario: Exporting the result
+
+- **WHEN** the Player chooses the calendar export in the Confirmed view
+- **THEN** the downloaded file holds one event, the confirmed date
