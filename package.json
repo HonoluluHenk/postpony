@@ -60,7 +60,6 @@
     "@axe-core/playwright": "^4.11.3",
     "@cloudflare/vite-plugin": "^2.0.0",
     "@eslint/js": "^10.0.1",
-    "@fission-ai/openspec": "^1.13.0",
     "@kjanat/actionlint": "^1.17.0",
     "@playwright/test": "^1.61.0",
     "@types/convict": "^6.1.6",
