@@ -44,6 +44,31 @@ test.describe('Refused partial updates in a stale tab', () => {
     await expect(staleTab).toBeAccessible();
   });
 
+  test('Organizer: after a reopen in another tab, Hide succeeds and clears the alert', async ({
+    page,
+    context,
+  }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const staleTab = await context.newPage();
+    const stalePage = await new EditPage(staleTab).goto(session.editUrl);
+    await confirmFirstDate(editPage, 'Status: Confirmed');
+    await stalePage.hideButton(1).click();
+    await expect(staleTab.getByRole('alert')).toHaveText(
+      'Reopen the postponement to change proposed dates or players.',
+    );
+
+    await editPage.reopen();
+    await expect(editPage.status).toHaveText('Status: Voting');
+    await stalePage.hideButton(1).click();
+
+    await expect(
+      stalePage.proposedDateRows.nth(1).getByText('Hidden', { exact: true }),
+    ).toBeVisible();
+    await expect(stalePage.showButton(1)).toBeVisible();
+    await expect(staleTab.getByRole('alert')).toHaveCount(0);
+    await expect(staleTab).toBeAccessible();
+  });
+
   test('Opponent Captain: Accepted after a confirm in another tab shows the lock', async ({
     page,
     context,
