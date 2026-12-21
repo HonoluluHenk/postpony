@@ -4,10 +4,10 @@ One ticket, one implementer subagent, worked in order; commit after each task. I
 
 ## 1. Failing e2e through real htmx
 
-- [ ] 1.1 Add a stale-tab e2e for the Organizer page: two tabs on one Postponement with two Proposed Dates, confirm in tab A, choose "Hide" on a Proposed Date in tab B (still Voting); expect `getByRole('alert')` with "Reopen the postponement to change proposed dates or players.", the row's "Hide" button still present, and `toBeAccessible()` — verify: the lead runs the file and it fails on the missing alert (red recorded in the commit message)
-- [ ] 1.2 Add the same for the Opponent page: Opponent tab B opened in Voting, Organizer confirms in tab A, tab B ticks Accepted; expect the alert "The postponement is confirmed: you can no longer change dates or the roster.", the status still "Voting", and `toBeAccessible()` — verify: fails on the missing alert
-- [ ] 1.3 Add a German case (Organizer page, `?lang=de-CH`) expecting the German `confirmed_changes_closed` text in the alert — verify: fails on the missing alert
-- [ ] 1.4 Rewrite "should show HTMX error for invalid updates in edit page" in `e2e-tests/error-handling.e2e.ts` to send the request through htmx (`htmx.ajax('POST', '/edit/invalid-id/players', { target: '#main-content' })` via `page.evaluate`, no `fetch`, no hand-injected HTML); expect the alert "Session not found" by role, `main` still showing the page's content, and `toBeAccessible()` — verify: fails on the missing alert
+- [x] 1.1 Add a stale-tab e2e for the Organizer page: two tabs on one Postponement with two Proposed Dates, confirm in tab A, choose "Hide" on a Proposed Date in tab B (still Voting); expect `getByRole('alert')` with "Reopen the postponement to change proposed dates or players.", the row's "Hide" button still present, and `toBeAccessible()` — verify: the lead runs the file and it fails on the missing alert (red recorded in the commit message)
+- [x] 1.2 Add the same for the Opponent page: Opponent tab B opened in Voting, Organizer confirms in tab A, tab B ticks Accepted; expect the alert "The postponement is confirmed: you can no longer change dates or the roster.", the status still "Voting", and `toBeAccessible()` — verify: fails on the missing alert
+- [x] 1.3 Add a German case (Organizer page, `?lang=de-CH`) expecting the German `confirmed_changes_closed` text in the alert — verify: fails on the missing alert
+- [x] 1.4 Rewrite "should show HTMX error for invalid updates in edit page" in `e2e-tests/error-handling.e2e.ts` to send the request through htmx (`htmx.ajax('POST', '/edit/invalid-id/players', { target: '#main-content' })` via `page.evaluate`, no `fetch`, no hand-injected HTML); expect the alert "Session not found" by role, `main` still showing the page's content, and `toBeAccessible()` — verify: fails on the missing alert
 
 ## 2. Retarget the error answer
 

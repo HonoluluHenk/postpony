@@ -1,6 +1,11 @@
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
 
+/** The slice of the page's vendored htmx 1.9 global the tests call inside `page.evaluate`. */
+declare const htmx: {
+  ajax(verb: 'GET' | 'POST', path: string, context: { target: string }): Promise<void>;
+};
+
 test.describe('Error Handling', () => {
   test('should show 404 error page for non-existent session', async ({ page }) => {
     const response = await page.goto('/edit/non-existent-id');
@@ -65,24 +70,17 @@ test.describe('Error Handling', () => {
   });
 
   test('should show HTMX error for invalid updates in edit page', async ({ page }) => {
-    // 1. Create a session first
-    await EditPage.createSession(page);
+    const { editPage } = await EditPage.createSession(page);
 
-    // 2. Manually trigger an HTMX request to a non-existent session's sub-route
-    await page.evaluate(async () => {
-      const response = await fetch('/edit/invalid-id/players', {
-        method: 'POST',
-        headers: { 'HX-Request': 'true' },
-      });
-      const html = await response.text();
-      const div = document.createElement('div');
-      div.id = 'error-test';
-      div.innerHTML = html;
-      document.body.appendChild(div);
+    // Send the request through the page's own htmx, so htmx and ui.js handle the error answer.
+    await page.evaluate(() => {
+      void htmx.ajax('POST', '/edit/invalid-id/players', { target: '#main-content' });
     });
 
-    await expect(page.getByRole('alert').last()).toContainText('Session not found');
-
+    await expect(page.getByRole('alert')).toHaveText('Session not found');
+    // The swap target keeps the Draft page: its add-date form is still there.
+    await expect(page.getByRole('main').getByLabel('Proposed date & time')).toBeVisible();
+    await expect(editPage.heading).toHaveText('Ostermundigen vs Thun');
     await expect(page).toBeAccessible();
   });
 

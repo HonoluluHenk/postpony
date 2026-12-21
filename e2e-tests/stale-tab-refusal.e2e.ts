@@ -1,0 +1,83 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { EditPage, OpponentPage } from './pages';
+import type { SessionFixture } from './test-session';
+
+/** Two Proposed Dates, the first Accepted by the Opponent Captain so the Organizer may confirm it. */
+async function sessionWithAcceptedDate(
+  page: Page,
+): Promise<{ session: SessionFixture; editPage: EditPage }> {
+  const { session, editPage } = await EditPage.createSession(page, [
+    '2027-01-23T18:00',
+    '2027-01-30T18:00',
+  ]);
+  const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+  await opponentPage.toggleAccepted(0);
+  await editPage.goto(session.editUrl);
+  return { session, editPage };
+}
+
+/** The Organizer confirms the first (Accepted) date in tab A. */
+async function confirmFirstDate(editPage: EditPage, confirmedStatus: string): Promise<void> {
+  await editPage.confirmDate(0);
+  await expect(editPage.status).toHaveText(confirmedStatus);
+}
+
+test.describe('Refused partial updates in a stale tab', () => {
+  test('Organizer: Hide after a confirm in another tab shows the reopen hint', async ({
+    page,
+    context,
+  }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const staleTab = await context.newPage();
+    const stalePage = await new EditPage(staleTab).goto(session.editUrl);
+    await expect(stalePage.status).toHaveText('Status: Voting');
+    await confirmFirstDate(editPage, 'Status: Confirmed');
+
+    await stalePage.hideButton(1).click();
+
+    await expect(staleTab.getByRole('alert')).toHaveText(
+      'Reopen the postponement to change proposed dates or players.',
+    );
+    await expect(stalePage.hideButton(1)).toBeVisible();
+    await expect(stalePage.status).toHaveText('Status: Voting');
+    await expect(staleTab).toBeAccessible();
+  });
+
+  test('Opponent Captain: Accepted after a confirm in another tab shows the lock', async ({
+    page,
+    context,
+  }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const staleTab = await context.newPage();
+    const stalePage = await new OpponentPage(staleTab).goto(session.opponentCaptainHref);
+    await expect(stalePage.status).toHaveText('Status: Voting');
+    await confirmFirstDate(editPage, 'Status: Confirmed');
+
+    await stalePage.toggleAccepted(1);
+
+    await expect(staleTab.getByRole('alert')).toHaveText(
+      'The postponement is confirmed: you can no longer change dates or the roster.',
+    );
+    await expect(stalePage.status).toHaveText('Status: Voting');
+    await expect(staleTab).toBeAccessible();
+  });
+
+  test('Organizer: the refusal is in the page language (German)', async ({ page, context }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const germanUrl = new URL(session.editUrl);
+    germanUrl.searchParams.set('lang', 'de-CH');
+    const staleTab = await context.newPage();
+    const stalePage = await new EditPage(staleTab).goto(germanUrl.toString());
+    await expect(stalePage.status).toHaveText('Status: Abstimmung');
+    // ?lang= persists as a cookie for the whole context, so tab A's confirm answers in German too.
+    await confirmFirstDate(editPage, 'Status: Bestätigt');
+
+    await stalePage.hideButton(1).click();
+
+    await expect(staleTab.getByRole('alert')).toHaveText(
+      'Öffne die Verschiebung wieder, bevor du Termine oder Spieler änderst.',
+    );
+    await expect(staleTab).toBeAccessible();
+  });
+});
