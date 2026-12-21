@@ -25,7 +25,7 @@
 
 ## 4. Architecture docs
 
-- [ ] 4.1 Update the arc42 sections the `app-arc42-docs` skill maps to a domain-rule and module change (likely `05-building-block-view.md` for `league-rules.ts`, `08-concepts.md` for the date rules, `12-glossary.md` for Selection Window). — verify: each mention of the Planning Window rule in `docs/arc42/` names `league-rules.ts`, the `LeagueRules` interfaces and the half-year clamp; `grep -rn "proposed-dates-generator" docs/arc42` shows no stale rule location
+- [x] 4.1 Update the arc42 sections the `app-arc42-docs` skill maps to a domain-rule and module change (likely `05-building-block-view.md` for `league-rules.ts`, `08-concepts.md` for the date rules, `12-glossary.md` for Selection Window). — verify: each mention of the Planning Window rule in `docs/arc42/` names `league-rules.ts`, the `LeagueRules` interfaces and the half-year clamp; `grep -rn "proposed-dates-generator" docs/arc42` shows no stale rule location
 
 ## 5. Integration
 

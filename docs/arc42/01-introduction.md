@@ -6,7 +6,7 @@ PostPony lets a table-tennis club postpone a scheduled match to a new date. It s
 
 The following capabilities describe the system **as built** (each is traceable to a route and an e2e spec, see §5 and §6):
 
-1. **Create a postponement** by walking a click-tt scrape wizard (league → group → team → match); the Match, both teams' click-tt identities, the rosters and the home club's venues are scraped and bound permanently. (`/create/scrape/*`, ADR-0024)
+1. **Create a postponement** by walking a click-tt scrape wizard (league → group → team → match); only Matches in the Selection Window (today or later) are listed and accepted. The Match, both teams' click-tt identities, the rosters and the home club's venues are scraped and bound permanently. (`/create/scrape/*`, ADR-0024)
 2. **Manage the roster** — add players to the home or away team. (`POST /edit/:id/players`)
 3. **Propose dates** one at a time, or as a weekly slate through the fixed Monday–Sunday generator; each weekday/time row can set a Venue Occupancy Limit copied to its generated dates, defaulting to no limit. The generator remembers the organizer team's last slate (weekday times + venue) per device and prefills it on the next visit, locale-independently. While the Postponement is a Draft, the edit page shows only these two forms, generator first. (`POST /edit/:id/proposed-dates`, ADR-0021, ADR-0029)
 4. **Rank proposed dates by availability** — the edit and opponent date rails group by the viewing team's own votes under the Postponement's Match Format: Full strength / With if-necessary / Reduced strength / Not playable, with dates closed to that team shown as Not playable. (`?sort=availability`, ADR-0027)
