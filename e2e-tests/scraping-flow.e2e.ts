@@ -87,32 +87,28 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.matchesHeading).toBeVisible();
     // The action column has an accessible (visually-hidden) header.
     await expect(scrapePage.actionsColumnHeader).toBeAttached();
-    // header row + 14 match rows (7 first-half + 7 second-half).
-    await expect(scrapePage.matchRows).toHaveCount(15);
+    // header row + the 7 second-half match rows: the 7 first-half ones are
+    // played at the pinned clock (fixed-now.ts) and not listed.
+    await expect(scrapePage.matchRows).toHaveCount(8);
 
     // Concrete matches from the team-page fixture (matched by their date,
     // which uniquely identifies each leg of the schedule).
-    const firstMatch = scrapePage.matchRow('29.08.2026');
-    await expect(firstMatch).toContainText('16:00');
-    await expect(firstMatch).toContainText('Thun');
-    await expect(firstMatch).toContainText('Ostermundigen');
-
-    // Every match row offers exactly one Select button (the header row has
-    // none): 14 match rows → 14 buttons. A reintroduced per-side button pair
-    // would double this count and fail loudly.
-    await expect(scrapePage.matchRows.getByRole('button')).toHaveCount(14);
-    await expect(scrapePage.matchRowButtons('29.08.2026')).toHaveCount(1);
-    await expect(scrapePage.selectButton('29.08.2026')).toBeVisible();
-
     const returnMatch = scrapePage.matchRow('14.01.2027');
     await expect(returnMatch).toContainText('Ostermundigen');
     await expect(returnMatch).toContainText('Thun');
 
-    // 5. Create a postponement from the first match via the single Select
-    // button (Thun hosts Ostermundigen).
+    // Every match row offers exactly one Select button (the header row has
+    // none): 7 match rows → 7 buttons. A reintroduced per-side button pair
+    // would double this count and fail loudly.
+    await expect(scrapePage.matchRows.getByRole('button')).toHaveCount(7);
+    await expect(scrapePage.matchRowButtons('25.01.2027')).toHaveCount(1);
+    await expect(scrapePage.selectButton('25.01.2027')).toBeVisible();
+
+    // 5. Create a postponement via the single Select button (Port hosts
+    // Ostermundigen on 25.01.2027).
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('29.08.2026').click(),
+      scrapePage.selectButton('25.01.2027').click(),
     ]);
 
     // 6. We land on the edit screen for the scraped match
@@ -121,9 +117,41 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.status).toContainText('Draft');
 
     // 6b. The page heading shows the match and no longer offers scraping.
-    await expect(editPage.heading).toHaveText('Thun vs Ostermundigen');
-    await expect(page.getByText('Sa August 29 4:00 PM 2026', { exact: true })).toBeVisible();
+    await expect(editPage.heading).toHaveText('Port vs Ostermundigen');
+    await expect(page.getByText('Mo January 25 2027', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Find your match (click-tt.ch)' })).toHaveCount(0);
+
+    await expect(page).toBeAccessible();
+  });
+
+  test('played fixture matches are not in the table; the step names no "Too late"', async ({
+    page,
+  }) => {
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await expect(scrapePage.matchesHeading).toBeVisible();
+
+    // The pinned clock (fixed-now.ts) is 20.12.2026: the first half is played.
+    for (const played of [
+      '29.08.2026',
+      '07.09.2026',
+      '28.09.2026',
+      '26.10.2026',
+      '09.11.2026',
+      '23.11.2026',
+      '07.12.2026',
+    ]) {
+      await expect(scrapePage.matchRow(played)).toHaveCount(0);
+    }
+    await expect(
+      page.getByRole('button', { name: 'Select Thun – Ostermundigen, Sa 29.08.2026' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Select Ostermundigen – Thun, Th 14.01.2027', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Note' })).toHaveCount(0);
+    await expect(page.getByText('Too late')).toHaveCount(0);
 
     await expect(page).toBeAccessible();
   });
@@ -233,16 +261,16 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.matchesHeading).toBeVisible();
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('29.08.2026').click(),
+      scrapePage.selectButton('25.01.2027').click(),
     ]);
 
     const editPage = new EditPage(page);
     await expect(editPage.heading).toBeVisible();
 
-    // The referenced Match (home vs guest, original date/time) is shown in the
-    // page heading — Thun hosts Ostermundigen on 29.08.2026 16:00.
-    await expect(editPage.heading).toHaveText('Thun vs Ostermundigen');
-    await expect(page.getByText('Sa August 29 4:00 PM 2026', { exact: true })).toBeVisible();
+    // The referenced Match (home vs guest, original date) is shown in the
+    // page heading — Port hosts Ostermundigen on 25.01.2027, time not set.
+    await expect(editPage.heading).toHaveText('Port vs Ostermundigen');
+    await expect(page.getByText('Mo January 25 2027', { exact: true })).toBeVisible();
 
     // No change-match affordance remains.
     await expect(editPage.changeMatchDetailsLink).toHaveCount(0);
@@ -284,44 +312,25 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.matchRows.filter({ hasText: 'Postponed' })).toHaveCount(2);
 
     // Two lines: date and time, then home, guest and Select; no field labels.
-    const row = scrapePage.matchRow('29.08.2026');
+    const row = scrapePage.matchRow('14.01.2027');
     const top = async (name: string): Promise<number> =>
       (await row.getByRole('cell', { name, exact: true }).boundingBox())?.y ?? Number.NaN;
-    const dateLine = await top('Sa 29.08.2026');
-    expect(await top('16:00')).toBeCloseTo(dateLine, 0);
-    const teamsLine = await top('Thun');
+    const dateLine = await top('Th 14.01.2027');
+    const teamsLine = await top('Ostermundigen');
     expect(teamsLine).toBeGreaterThan(dateLine);
-    expect(await top('Ostermundigen')).toBeCloseTo(teamsLine, 0);
-    const select = await scrapePage.selectButton('29.08.2026').boundingBox();
-    const thun = await row.getByRole('cell', { name: 'Thun', exact: true }).boundingBox();
+    expect(await top('Thun')).toBeCloseTo(teamsLine, 0);
+    const select = await scrapePage.selectButton('14.01.2027').boundingBox();
+    const home = await row.getByRole('cell', { name: 'Ostermundigen', exact: true }).boundingBox();
     expect(
-      select && thun && select.y < thun.y + thun.height && select.y + select.height > thun.y,
+      select && home && select.y < home.y + home.height && select.y + select.height > home.y,
     ).toBe(true);
-    // A long-past match warns that its 4-week window has ended; it stays
-    // selectable, and its Select is described by the warning.
-    // The short label "Too late" carries the long text as a tooltip, which
-    // also describes the label and the row's Select for screen readers.
-    const tooLate = row.getByRole('cell', { name: 'Too late', exact: true }).getByText('Too late');
-    await expect(tooLate).toHaveAccessibleDescription('4-week window ended');
-    await expect(scrapePage.selectButton('29.08.2026')).toHaveAccessibleDescription(
-      '4-week window ended',
-    );
-    await expect(page.getByRole('tooltip', { name: '4-week window ended' }).first()).toBeHidden();
-    await tooLate.focus();
-    await expect(row.getByRole('tooltip', { name: '4-week window ended' })).toBeVisible();
-    // Focused, the tooltip joins the cell's name; leave focus off the page.
-    await page.evaluate(() => {
-      (document.activeElement as HTMLElement | null)?.blur();
-    });
 
-    // Every fixture match keeps Select on the teams' line, and one without
-    // that warning fits its two lines (a third one is ~110 px).
+    // Every fixture match keeps Select on the teams' line and fits its two
+    // lines (a third one is ~110 px).
     expect(await selectOnTeamsLine(scrapePage)).not.toContain(false);
-    for (const height of await scrapePage.matchRows
-      .filter({ hasNotText: 'Too late' })
-      .evaluateAll((rows) =>
-        rows.slice(1).map((element) => element.getBoundingClientRect().height),
-      )) {
+    for (const height of await scrapePage.matchRows.evaluateAll((rows) =>
+      rows.slice(1).map((element) => element.getBoundingClientRect().height),
+    )) {
       expect(height).toBeLessThan(100);
     }
 
@@ -329,10 +338,10 @@ test.describe('Scraping Flow', () => {
     // documented exception to "one filled button per view"), named after its
     // match so a screen reader's button list tells them apart.
     const filled = await filledButtonNames(page);
-    expect(filled).toHaveLength(14);
+    expect(filled).toHaveLength(7);
     expect(filled.every((name) => name.startsWith('Select'))).toBe(true);
     await expect(
-      page.getByRole('button', { name: 'Select Thun – Ostermundigen, Sa 29.08.2026', exact: true }),
+      page.getByRole('button', { name: 'Select Ostermundigen – Thun, Th 14.01.2027', exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -341,27 +350,6 @@ test.describe('Scraping Flow', () => {
     ).toBe(true);
     await expect(page).toBeAccessible();
     await expect(page).toHaveScreenshot('scrape-matches-phone.png', { fullPage: true });
-  });
-
-  test('Escape hides the "Too late" tooltip and leaves focus on the label', async ({ page }) => {
-    await scrapePage.pickLeague('MTTV 2026/27');
-    await scrapePage.pickGroup('O40 1. Liga');
-    await scrapePage.pickTeam('Ostermundigen');
-    await waitForIdle(page);
-    const row = scrapePage.matchRow('29.08.2026');
-    const tooLate = row.getByRole('cell', { name: 'Too late', exact: true }).getByText('Too late');
-    const tooltip = row.getByRole('tooltip', { name: '4-week window ended' });
-
-    await tooLate.focus();
-    await expect(tooltip).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(tooltip).toBeHidden();
-    await expect(tooLate).toBeFocused();
-
-    await scrapePage.selectButton('29.08.2026').focus();
-    await tooLate.focus();
-    await expect(tooltip).toBeVisible();
-    await expect(page).toBeAccessible();
   });
 
   test("phone, German at 360 px: Select stays on the teams' line", async ({ page }) => {
@@ -381,18 +369,10 @@ test.describe('Scraping Flow', () => {
         .matchRow('22.02.2027')
         .getByRole('cell', { name: 'Zeit noch offen Verschoben', exact: true }),
     ).toBeVisible();
-    await expect(
-      scrapePage
-        .matchRow('29.08.2026')
-        .getByRole('cell', { name: 'Vorbei', exact: true })
-        .getByText('Vorbei'),
-    ).toHaveAccessibleDescription('4-Wochen-Fenster abgelaufen');
     expect(await selectOnTeamsLine(scrapePage)).not.toContain(false);
-    for (const height of await scrapePage.matchRows
-      .filter({ hasNotText: 'Vorbei' })
-      .evaluateAll((rows) =>
-        rows.slice(1).map((element) => element.getBoundingClientRect().height),
-      )) {
+    for (const height of await scrapePage.matchRows.evaluateAll((rows) =>
+      rows.slice(1).map((element) => element.getBoundingClientRect().height),
+    )) {
       expect(height).toBeLessThan(100);
     }
   });
@@ -407,15 +387,13 @@ test.describe('Scraping Flow', () => {
     for (const name of ['Date', 'Time', 'Home', 'Guest']) {
       await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
     }
-    await expect(
-      scrapePage.matchRow('29.08.2026').getByRole('cell', { name: 'Too late', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Note' })).toHaveCount(0);
     await expect(page).toBeAccessible();
     await waitForIdle(page);
     await expect(page).toHaveScreenshot('scrape-matches-desktop.png', { fullPage: true });
 
-    // The note column squeezes no cell onto a second line, in German either
-    // (the Postponed chip stays beside its time).
+    // No cell wraps onto a second line, in German either (the Postponed chip
+    // stays beside its time).
     await page.goto(`${page.url()}&lang=de-CH`);
     await expect(
       page.getByRole('heading', { name: 'Wähle das zu verschiebende Spiel', level: 1 }),
@@ -492,14 +470,14 @@ test.describe('Scraping Flow', () => {
     expect(newId).not.toBe(session.id);
 
     // The fresh mint is a live Draft on its own edit page. The harvested form
-    // is the first match row (29.08.2026, Thun hosts Ostermundigen), so the
-    // new Postponement shows that match.
+    // is the first listed match row (14.01.2027, Ostermundigen hosts Thun), so
+    // the new Postponement shows that match.
     const freshResponse = await page.request.get(location, {
       headers: { 'Accept-Language': 'en-US' },
     });
     expect(freshResponse.status()).toBe(200);
     const freshHtml = await freshResponse.text();
-    expect(freshHtml).toContain('Thun vs Ostermundigen');
+    expect(freshHtml).toContain('Ostermundigen vs Thun');
 
     // The original Postponement is untouched: same match, still in its
     // pre-submission state (Voting, because createSession added a date), and

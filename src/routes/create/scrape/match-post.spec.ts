@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../../app';
 import { aPlayer, aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
 import { createApp } from '../../../lib/__test-utils__/create-app';
@@ -6,6 +6,7 @@ import { fetchClubId, fetchPlayers, fetchVenues } from '../../../lib/click-tt-sc
 import { hashPassword, comparePassword } from '../../../lib/crypto-utils';
 import { ClickTTError } from '../../../lib/errors';
 import { DEFAULT_CLUB_ID, type Postponement } from '../../../lib/models';
+import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleScrapeMatchPost } from './match-post';
 
 vi.mock('../../../lib/click-tt-scraper', () => ({
@@ -34,6 +35,65 @@ async function storedSession(app: App): Promise<Postponement | undefined> {
   const id = /\/edit\/([^?]+)/.exec(location)?.[1] ?? '';
   return (await app.store.get(id))?.session;
 }
+
+/** Pins the server's today; MATCH (29.08.2026) is in the Selection Window by default. */
+function pinToday(isoDateTime = '2026-08-01T09:00:00'): void {
+  vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(isoDateTime);
+}
+
+beforeEach(() => {
+  pinToday();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('handleScrapeMatchPost refuses a Match outside the Selection Window', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  async function expectRefused(app: App): Promise<void> {
+    const save = vi.spyOn(app.store, 'save');
+
+    await expect(handleScrapeMatchPost(app)).rejects.toMatchObject({
+      message: "This match has already been played and can't be postponed.",
+      status: 409,
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(fetchPlayers).not.toHaveBeenCalled();
+    expect(fetchClubId).not.toHaveBeenCalled();
+    expect(fetchVenues).not.toHaveBeenCalled();
+  }
+
+  test("yesterday's Match is refused: nothing saved, no scrape called", async () => {
+    pinToday('2026-08-30T09:00:00');
+
+    await expectRefused(
+      createApp({
+        body: { ...MATCH, teamName: 'Thun', teamtable: 'tt-own', opponentTeamtable: 'tt-opp' },
+      }),
+    );
+  });
+
+  test('a date that does not parse is refused', async () => {
+    await expectRefused(createApp({ body: { ...MATCH, teamName: 'Thun', date: '2026-08-29' } }));
+  });
+
+  test('an impossible day is refused', async () => {
+    await expectRefused(createApp({ body: { ...MATCH, teamName: 'Thun', date: '31.02.2027' } }));
+  });
+
+  test("today's Match is created, even after its start time", async () => {
+    pinToday('2026-08-29T22:00:00');
+    const app = createApp({ body: { ...MATCH, teamName: 'Thun' } });
+
+    const stored = await storedSession(app);
+
+    expect(stored?.originalMatchDateTime).toBe('2026-08-29T16:00');
+  });
+});
 
 describe('handleScrapeMatchPost', () => {
   beforeEach(() => {

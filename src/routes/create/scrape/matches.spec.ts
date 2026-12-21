@@ -20,7 +20,6 @@ function row(overrides: Partial<ScrapeMatchRow> = {}): ScrapeMatchRow {
     date: '29.08.2026',
     time: '16:00',
     postponed: false,
-    planningWindowEnded: false,
     homeTeam: 'Thun',
     guestTeam: 'Ostermundigen',
     opponentTeamtable: '1732195',
@@ -28,11 +27,16 @@ function row(overrides: Partial<ScrapeMatchRow> = {}): ScrapeMatchRow {
   };
 }
 
-function render(matches: ScrapeMatchRow[], locale: AppLocale = 'en-US'): string {
+function render(
+  matches: ScrapeMatchRow[],
+  locale: AppLocale = 'en-US',
+  teamHasMatches = matches.length > 0,
+): string {
   return (
     ScrapeMatchesPage({
       ...view(locale),
       matches,
+      teamHasMatches,
       players: [],
       leagueName: 'MTTV',
       groupName: '3. Liga',
@@ -103,23 +107,37 @@ describe('ScrapeMatchesPage', () => {
     );
   });
 
-  test("warns on a match whose 4-week window has ended: a short label, the long text as its tooltip and as its Select's description", () => {
-    const html = render([row(), row({ date: '05.09.2026', planningWindowEnded: true })]);
+  test('has no Note column and no "Too late" label', () => {
+    const html = render([row()]);
 
-    expect(html).toContain('<th scope="col"><span class="visually-hidden">Note</span></th>');
-    expect(html).toContain('<td class="match-picker__note"></td>');
-    expect(html).toContain(
-      '<td class="match-picker__note"><span class="chip match-picker__warning" tabindex="0" aria-describedby="match-note-1">Too late<span class="tooltip" role="tooltip" id="match-note-1">4-week window ended</span></span></td>',
-    );
-    expect(html.match(/aria-describedby="match-note-1"/g)).toHaveLength(2);
-    expect(html).not.toContain('match-note-0');
+    expect(html).not.toContain('Note');
+    expect(html).not.toContain('Too late');
+    expect(html).not.toContain('aria-describedby');
+    expect((html.match(/<th scope="col">/g) ?? []).length).toBe(5);
   });
 
-  test('words the ended window in German', () => {
-    const html = render([row({ planningWindowEnded: true })], 'de-CH');
+  test('a team without any Match says so, with no table and the Back link', () => {
+    const html = render([], 'en-US', false);
 
+    expect(html).toContain('<p>No matches found for this team.</p>');
+    expect(html).not.toContain('<table');
+    expect(html).toContain('>Back</a>');
+  });
+
+  test('a team whose Matches are all played says it has no upcoming ones, with no table and the Back link', () => {
+    const html = render([], 'en-US', true);
+
+    expect(html).toContain('<p>This team has no upcoming matches to postpone.</p>');
+    expect(html).not.toContain('No matches found');
+    expect(html).not.toContain('<table');
     expect(html).toContain(
-      '>Vorbei<span class="tooltip" role="tooltip" id="match-note-0">4-Wochen-Fenster abgelaufen</span>',
+      'href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;groupName=3.%20Liga&amp;leagueName=MTTV"',
+    );
+  });
+
+  test('says it in German', () => {
+    expect(render([], 'de-CH', true)).toContain(
+      '<p>Diese Mannschaft hat keine anstehenden Spiele zum Verschieben.</p>',
     );
   });
 });

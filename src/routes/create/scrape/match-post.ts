@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill';
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import {
@@ -10,8 +11,9 @@ import { generateId, generateRandomPassword, hashPassword } from '../../../lib/c
 import { HxResponseHeader } from '../../../lib/hx-headers';
 import type { ClickTtTeamIdentity, Player, Venue } from '../../../lib/models';
 import { PostponementRules } from '../../../lib/postponement';
-import { parseClickTtDateTime } from '../../../lib/temporal-utils';
+import { nowPlainDateTimeIso, parseClickTtDateTime } from '../../../lib/temporal-utils';
 import { renderScrapeStepError } from './scrape-step-error';
+import { isInSelectionWindow } from './selection-window';
 
 const MatchSchema = v.object({
   date: v.pipe(v.string(), v.minLength(1)),
@@ -52,6 +54,11 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
     app.failure(app.t('missing_param', { name: 'match' }));
   }
   const m = validation.output;
+  // A stale tab or a hand-made request can carry a played Match: refuse it
+  // before any scraping, so nothing is saved and click-tt is not asked.
+  if (!isInSelectionWindow(m, Temporal.PlainDate.from(nowPlainDateTimeIso()))) {
+    app.failure(app.t('scrape_match_not_selectable'), 409);
+  }
 
   const originalMatchDateTime = parseClickTtDateTime(m.date, m.time);
 

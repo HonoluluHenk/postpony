@@ -218,6 +218,29 @@ describe('scrape wizard GET handlers', () => {
   });
 
   describe('handleScrapeMatchesGet', () => {
+    const OSTERMUNDIGEN = {
+      championship: 'MTTV 26/27',
+      group: '219397',
+      teamtable: '1732193',
+      teamName: 'Ostermundigen',
+    };
+
+    /** The fixture team's listed match dates, seen on `today`. */
+    async function listedDates(today: string): Promise<string[]> {
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(today);
+      const html = await (
+        await handleScrapeMatchesGet(createApp({ queries: OSTERMUNDIGEN }))
+      ).text();
+      return [...html.matchAll(/name="date" value="(\d{2}\.\d{2}\.\d{4})"/g)].map(
+        (match) => match[1] ?? '',
+      );
+    }
+
+    // The e2e clock: the fixture's 7 first-half matches are played, its 7 second-half ones are not.
+    beforeEach(() => {
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue('2026-12-20T09:00:00');
+    });
+
     test('shows German weekday labels in the German UI', async () => {
       const app = createApp({
         locale: 'de-CH',
@@ -236,34 +259,39 @@ describe('scrape wizard GET handlers', () => {
       expect(html).not.toMatch(/Thu\.|Tue\./);
     });
 
-    test('warns on the matches whose 4-week window has ended; they stay selectable', async () => {
-      // 23.11.2026 + 4 weeks = 21.12.2026: the window ends on its last day.
-      async function rowsWithNote(today: string): Promise<string[]> {
-        vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(today);
-        const app = createApp({
-          queries: {
-            championship: 'MTTV 26/27',
-            group: '219397',
-            teamtable: '1732193',
-            teamName: 'Ostermundigen',
-          },
-        });
-        const html = await (await handleScrapeMatchesGet(app)).text();
-        const rows = html.split('<tr>').filter((row) => row.includes('role="tooltip"'));
-        for (const row of rows) {
-          expect(row).toContain('<button type="submit"');
-        }
-        return rows.map((row) => /\d{2}\.\d{2}\.\d{4}/.exec(row)?.[0] ?? '');
-      }
-
-      expect(await rowsWithNote('2026-12-20T23:59:00')).toEqual([
-        '29.08.2026',
-        '07.09.2026',
-        '28.09.2026',
-        '26.10.2026',
-        '09.11.2026',
+    test('played Matches are not listed', async () => {
+      expect(await listedDates('2026-12-20T09:00:00')).toEqual([
+        '14.01.2027',
+        '25.01.2027',
+        '08.02.2027',
+        '22.02.2027',
+        '04.03.2027',
+        '15.03.2027',
+        '30.03.2027',
       ]);
-      expect(await rowsWithNote('2026-12-21T00:00:00')).toContain('23.11.2026');
+    });
+
+    test('a Match earlier today is listed: only the day counts', async () => {
+      const dates = await listedDates('2027-01-14T23:59:00');
+
+      expect(dates[0]).toBe('14.01.2027');
+      expect(await listedDates('2027-01-15T00:00:00')).not.toContain('14.01.2027');
+    });
+
+    test('season over: one sentence instead of the table, and the Back link stays', async () => {
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue('2027-03-31T09:00:00');
+      const app = createApp({
+        queries: { ...OSTERMUNDIGEN, leagueName: 'MTTV 2026/27', groupName: 'O40 1. Liga' },
+      });
+
+      const html = await (await handleScrapeMatchesGet(app)).text();
+
+      expect(html).toContain('<p>This team has no upcoming matches to postpone.</p>');
+      expect(html).not.toContain('No matches found for this team.');
+      expect(html).not.toContain('<table');
+      expect(html).toContain(
+        'href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;groupName=O40%201.%20Liga&amp;leagueName=MTTV%202026%2F27"',
+      );
     });
 
     test('lists the team matches with one select form per match and opponent teamtables', async () => {
@@ -284,26 +312,25 @@ describe('scrape wizard GET handlers', () => {
       expect(html).toContain('class="site-header__title">Choose the match to reschedule</h1>');
       // One page title: the header h1, not repeated in the content.
       expect(html).not.toMatch(/<h2|<caption/);
-      // The weekday comes from the date in the UI's own labels, not click-tt's "Sat.".
-      expect(html).toContain('>Sa 29.08.2026</td>');
-      expect(html).toContain('16:00');
+      // The weekday comes from the date in the UI's own labels, not click-tt's "Thu.".
+      expect(html).toContain('>Th 14.01.2027</td>');
       expect(html).toContain('Thun');
       expect(html).toContain('Ostermundigen');
-      // 14 match rows + 1 header row in the schedule table.
-      expect((html.match(/<tr>/g) ?? []).length).toBe(15);
-      // Exactly one submit button per match row (14 rows → 14 buttons),
+      // 7 unplayed match rows + 1 header row in the schedule table.
+      expect((html.match(/<tr>/g) ?? []).length).toBe(8);
+      // Exactly one submit button per match row (7 rows → 7 buttons),
       // none carrying the team as a button value.
-      expect((html.match(/<button type="submit"/g) ?? []).length).toBe(14);
+      expect((html.match(/<button type="submit"/g) ?? []).length).toBe(7);
       expect(html).not.toContain('<button type="submit" name="teamName"');
       // The chosen team travels in every match form as a hidden field:
-      // 14 match rows, each carrying the picked team.
-      expect((html.match(/name="teamName"/g) ?? []).length).toBe(14);
+      // 7 match rows, each carrying the picked team.
+      expect((html.match(/name="teamName"/g) ?? []).length).toBe(7);
       expect(html).toContain('name="teamName" value="Ostermundigen"');
-      // Thun (the 29.08.2026 opponent) resolves to the team-thun teamtable.
+      // Thun (the 14.01.2027 opponent) resolves to the team-thun teamtable.
       expect(html).toContain('name="opponentTeamtable" value="1732195"');
       // The picked team's roster is threaded as playerName hidden inputs in
-      // every match form: 3 players × 14 match rows.
-      expect((html.match(/name="playerName"/g) ?? []).length).toBe(42);
+      // every match form: 3 players × 7 match rows.
+      expect((html.match(/name="playerName"/g) ?? []).length).toBe(21);
       expect(html).toContain('name="playerName" value="Linder, Christoph"');
       expect(html).toContain('name="playerName" value="Schmid, Oliver"');
       expect(html).toContain(
@@ -362,7 +389,7 @@ describe('scrape wizard GET handlers', () => {
 
       const html = await (await handleScrapeMatchesGet(app)).text();
 
-      expect((html.match(/name="opponentTeamtable" value=""/g) ?? []).length).toBe(14);
+      expect((html.match(/name="opponentTeamtable" value=""/g) ?? []).length).toBe(7);
     });
 
     test('shows the empty message when the team has no matches', async () => {

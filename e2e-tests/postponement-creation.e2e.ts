@@ -67,7 +67,7 @@ test.describe('Postponement Creation', () => {
     await expect(scrapePage.matchesHeading).toBeVisible();
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('29.08.2026').click(),
+      scrapePage.selectButton('25.01.2027').click(),
     ]);
     const editPage = new EditPage(page);
     await expect(editPage.heading).toBeVisible();

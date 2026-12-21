@@ -114,9 +114,13 @@ A Participant's `Yes` / `No` / `IfNecessary` on one Proposed Date. At most one V
 
 The edit-page interaction for proposing a weekly slate of candidate times in one step. It renders a fixed Monday–Sunday grid; for each day the organizer either enters a time (which produces Proposed Dates inside the planning window, anchored on the Match's `originalMatchDateTime`, using that row's Venue Occupancy Limit) or leaves the row empty (which is skipped). The weekdays are locked and cannot be added, removed, or re-labelled. _Avoid_: add-row/remove-row generator, free-form slate
 
+## Selection Window
+
+Which Matches can be postponed, a league rule: a Match is in the Selection Window when its original date is today or later. Only the day counts, so a Match earlier today still qualifies. The match-finding wizard's matches step lists only Matches in the Selection Window (a team with Matches but none in it gets one sentence instead of the table), and the server refuses to create a Postponement for any other Match. The rule sits behind `LeagueRules` (`src/lib/league-rules.ts`). _Avoid_: eligible, eligibility window, postponable
+
 ## Planning Window
 
-The range within which the Organizer can propose dates, a league rule: up to 4 weeks after the Match's `originalMatchDateTime` (`planningWindowEnd`; without an original match, 4 weeks from today). Both the Proposed Dates Generator and the single-date form refuse a date after its last day, and a day before today. The window has **ended** once its last day is today or earlier: no generator range passes any more, so the Organizer page shows a note naming the last day instead of the generator and the single-date form, and the server refuses both. The match-finding wizard's matches step marks a Match whose window has already ended ("Vorbei", the long text as a tooltip); it stays selectable. _Avoid_: suggestion horizon
+The range within which the Organizer can propose dates, a league rule: up to 4 weeks after the Match's `originalMatchDateTime` (`planningWindowEnd`; without an original match, 4 weeks from today). Both the Proposed Dates Generator and the single-date form refuse a date after its last day, and a day before today. The window has **ended** once its last day is today or earlier: no generator range passes any more, so the Organizer page shows a note naming the last day instead of the generator and the single-date form, and the server refuses both. _Avoid_: suggestion horizon
 
 ## iCal Export
 

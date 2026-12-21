@@ -414,8 +414,7 @@
 
   /* ------------------------------------------------------------------
      Match picker (scrape wizard). Below 993px each match takes two lines,
-     "date time [Postponed]" over "home – guest … Select" (a third for the
-     ended-window warning), with no
+     "date time [Postponed]" over "home – guest … Select", with no
      per-field labels; the header row is visually hidden but keeps the
      table semantics. Select shares the teams' line, not the date's: the
      date's line has to fit the Postponed chip at 360 px.
@@ -481,17 +480,6 @@
     .match-picker__guest {
       order: 2;
     }
-
-    /* The ended-window warning takes a third line; rows without one have
-       an empty note cell, which takes no space. */
-    .match-picker__note {
-      order: 3;
-      flex-basis: 100%;
-
-      &:empty {
-        display: none;
-      }
-    }
   }
 
   .match-picker__date,
@@ -512,53 +500,16 @@
     }
   }
 
-  /* The note column must not squeeze the date, or the time and its
-     Postponed chip, onto two lines. */
+  /* The date, and the time with its Postponed chip, stay on one line. */
   .match-picker__date,
   .match-picker__time {
     white-space: nowrap;
   }
 
-  /* The chip brings its own padding; the column takes no more than it. */
-  .match-picker__note {
-    padding-inline: 0;
-  }
-
   /* Narrow side padding: on a phone it keeps Select on the teams' line at
-     360 px for most names (longer ones push it to a third line); on desktop
-     it leaves room for the note column in German. */
+     360 px for most names (longer ones push it to a third line). */
   .match-picker__action > form > button {
     padding-inline: var(--space-3);
-  }
-
-  /* The ended-window label: the vote tooltips' pattern. The chip is the
-     positioned trigger; beer reveals .tooltip on :hover of it, and
-     :focus-within reveals it for keyboard users who tab to it. */
-  .match-picker__warning {
-    position: relative;
-
-    > .tooltip {
-      white-space: normal;
-      inline-size: max-content;
-      max-inline-size: min(16rem, 80vw);
-    }
-
-    &:focus-within > .tooltip {
-      visibility: visible;
-      opacity: 1;
-      transform: translate(-50%, -100%) scale(1);
-    }
-
-    /* On a phone the chip sits on the row's start edge: a centred tooltip
-       would run off the screen, so it opens from the chip's start. */
-    @media (max-width: 992px) {
-      > .tooltip,
-      &:hover > .tooltip,
-      &:focus-within > .tooltip {
-        inset-inline-start: 0;
-        transform: translate(0, -100%);
-      }
-    }
   }
 
   /* Same compact chip as a date row's exception chips. */
