@@ -7,6 +7,8 @@ context: |
 
   Domain vocabulary lives in GLOSSARY.md at the repo root and ADRs in docs/adr/ — read them before writing and use the glossary's exact terms, never synonyms. Story/spec work for NEW features goes through OpenSpec changes (openspec/changes/), NOT the legacy .scratch/ tracker. .scratch/ remains only as archives of finished features.
 
+  In explore mode: read GLOSSARY.md before the first question and challenge any term that conflicts with it. Interview the user relentlessly until you reach a shared understanding.
+
   Tech stack: TypeScript (strict), Hono, JSX templates, HTMX (default swap style is 'outerHTML'), BeerCSS (Material 3) in @layer vendor with a custom design-token layer, Valibot for validation, Temporal (lib) via @js-temporal for locale-aware dates. Sessions: SQLite via libSQL/Turso; MemorySessionStore only in tests. Deploy: Cloudflare Worker (wrangler, worker.ts) with Workers Assets for static files.
 
   Repo layout: src/routes/<feature>/ per-feature routers with *-get.ts / *-post.ts handlers and .tsx JSX components; src/lib/<domain>.ts pure domain modules with overridable newId()/now() seams; src/locales/{en.json,de.json} for translations; src/public/assets/css/design-tokens.css for design tokens. e2e-tests/ uses Playwright with a Page Object Model in e2e-tests/pages/.
