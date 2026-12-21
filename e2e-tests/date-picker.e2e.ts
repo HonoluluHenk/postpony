@@ -115,9 +115,13 @@ test.describe('Proposed date picker', () => {
       // An open From/To picker passes the accessibility check.
       await expect(page).toBeAccessible();
 
-      // Click an in-month day (exclude -other-month- filler cells); From/To
-      // prefill to the Planning Window's first and last day, so an in-month day exists.
-      await picker.locator('[data-iso-date]:not(.-other-month-)').first().click();
+      // Click an in-month day other than the prefilled one (clicking the
+      // selected day toggles it off); From/To prefill to the Planning Window's
+      // first and last day, so such a day exists.
+      await picker
+        .locator('[data-iso-date]:not(.-other-month-):not(.-selected-):not(.-disabled-)')
+        .first()
+        .click();
 
       // The picker writes the locale's date-only token format (en-US MM/dd/yyyy).
       await expect(input).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
