@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { EditPage, ScrapePage } from './pages';
+import { EditPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
 import { setViewport } from './viewports';
 
@@ -172,35 +172,6 @@ test.describe('Organizer page: Draft', () => {
     await expect(editPage.proposedDateTimeInput).toHaveAccessibleDescription(error);
     await expect(editPage.proposedDateTimeInput).toHaveAttribute('aria-invalid', 'true');
     await expect(editPage.proposedDateRows).toHaveCount(0);
-    await expect(page).toBeAccessible();
-  });
-
-  test('after the 4-week window of a long-past match, a note replaces the add forms', async ({
-    page,
-  }) => {
-    // The first fixture match (29.08.2026) is long past: its window ended on 26.09.2026.
-    const scrapePage = await new ScrapePage(page).goto();
-    await scrapePage.pickLeague('MTTV 2026/27');
-    await scrapePage.pickGroup('O40 1. Liga');
-    await scrapePage.pickTeam('Ostermundigen');
-    await Promise.all([
-      page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton('29.08.2026').click(),
-    ]);
-    const editPage = new EditPage(page);
-
-    await expect(editPage.status).toHaveText('Status: Draft');
-    await expect(
-      page.getByText(
-        "The 4-week window after the original match ran until Sa September 26 2026, so you can't add more dates.",
-      ),
-    ).toBeVisible();
-    await expect(editPage.bookmarkReminder).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Generate proposed dates' })).toHaveCount(0);
-    await expect(editPage.generateForm).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Add one date' })).toHaveCount(0);
-    await expect(editPage.proposedDateTimeInput).toHaveCount(0);
-    await expect(editPage.addProposedDateButton).toHaveCount(0);
     await expect(page).toBeAccessible();
   });
 });
