@@ -20,7 +20,12 @@ import {
 } from '../../../lib/temporal-utils';
 import { defaultVenueNumber } from '../../../lib/venues';
 import { inputHint, localeConfig } from '../../../locales';
-import { dayLine, FALLBACK_VENUE_COUNT } from './proposed-dates-section';
+import {
+  afterLastDayMessage,
+  beforeFirstDayMessage,
+  toAfterLastDayMessage,
+} from './planning-window-messages';
+import { FALLBACK_VENUE_COUNT, planningWindowEndedMessage } from './proposed-dates-section';
 import {
   addFormDefaults,
   type EditPartialExtras,
@@ -225,13 +230,16 @@ function buildSingleDateSchema(
       ),
       // On or after the window's first day, like the generator's From; an
       // unparseable value already failed above.
-      v.check((val: string): boolean => {
-        const parsed = parseLocaleDateTime(val, app.locale);
-        return (
-          parsed === undefined
-          || Temporal.PlainDate.compare(parsed.toPlainDate(), window.first.day) >= 0
-        );
-      }, app.t('proposed_dates_generate_from_invalid')),
+      v.check(
+        (val: string): boolean => {
+          const parsed = parseLocaleDateTime(val, app.locale);
+          return (
+            parsed === undefined
+            || Temporal.PlainDate.compare(parsed.toPlainDate(), window.first.day) >= 0
+          );
+        },
+        beforeFirstDayMessage(app.view, window.first),
+      ),
       // Capped like the generator's To; an unparseable value already failed above.
       v.check(
         (val: string): boolean => {
@@ -241,11 +249,7 @@ function buildSingleDateSchema(
             || Temporal.PlainDate.compare(parsed.toPlainDate(), window.last.day) <= 0
           );
         },
-        app.t(
-          session.originalMatchDateTime !== undefined
-            ? 'proposed_date_after_planning_window'
-            : 'proposed_date_after_planning_window_no_anchor',
-        ),
+        afterLastDayMessage(app.view, window.last),
       ),
     ),
     venueNumber: venueNumberSchema(app, session.venues),
@@ -411,7 +415,7 @@ function handleTupleSubmit(
         return renderPartial(app, session, {
           times,
           venueOccupancyLimits: rawVenueOccupancyLimits,
-          generatorFromError: app.t('proposed_dates_generate_from_invalid'),
+          generatorFromError: beforeFirstDayMessage(app.view, window.first),
           fromDate: fromDateToken,
           toDate: toDateToken,
         });
@@ -430,14 +434,10 @@ function handleTupleSubmit(
 
       // Validate to <= cap
       if (Temporal.PlainDate.compare(toDatePlain, window.last.day) > 0) {
-        const toErrorKey =
-          session.originalMatchDateTime !== undefined
-            ? 'proposed_dates_generate_to_invalid'
-            : 'proposed_dates_generate_to_invalid_no_anchor';
         return renderPartial(app, session, {
           times,
           venueOccupancyLimits: rawVenueOccupancyLimits,
-          generatorToError: app.t(toErrorKey),
+          generatorToError: toAfterLastDayMessage(app.view, window.last),
           fromDate: fromDateToken,
           toDate: toDateToken,
         });
@@ -522,8 +522,10 @@ function handleSingleSubmit(
       // hand-made request is refused too. Generate's To cap already refuses.
       const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
       if (window.ended) {
-        const lastDay = window.last.day.toString();
-        app.failure(app.t('planning_window_ended', { date: dayLine(lastDay, locale) }), 409);
+        app.failure(
+          planningWindowEndedMessage(app.view, window.last.day.toString(), window.last.kind),
+          409,
+        );
       }
       const rawDateTime =
         typeof values['proposedDateTime'] === 'string' ? values['proposedDateTime'] : '';

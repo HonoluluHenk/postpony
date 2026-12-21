@@ -1,5 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
+import { assertNever } from '../../../lib/assert-never';
 import { type Clash, type DateClashes, isDateClashing } from '../../../lib/clashes';
+import type { UpperBound } from '../../../lib/league-rules';
 import {
   type MatchFormat,
   type PostponementStatus,
@@ -91,8 +93,10 @@ export type EditPartialsData = TeamVotesView & {
   planningWindowEnded: boolean;
   /** The Planning Window's last day (ISO date): named in the note, the single-date picker's max. */
   planningWindowLastDay: string;
-  /** Today (ISO date): the single-date picker's min, like the server's "today or later" rule. */
-  today: string;
+  /** Which rule decided the last day: the note says why the window ended there. */
+  planningWindowEndKind: UpperBound['kind'];
+  /** The Planning Window's first day (ISO date): the single-date picker's min, like the server's lower bound. */
+  planningWindowFirstDay: string;
 };
 
 /** The edit view interface: the data builder's output plus the view/extra fields the page and its partials take. */
@@ -716,7 +720,7 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
       proposedDateTime={props.proposedDateTime}
       error={props.error}
       organizerPassword={props.organizerPassword}
-      minDate={props.today}
+      minDate={props.planningWindowFirstDay}
       maxDate={props.planningWindowLastDay}
     />
   );
@@ -736,13 +740,30 @@ export function PlanningWindowEndedNote(props: {
   t: TranslateFn;
   locale: AppLocale;
   lastDay: string;
+  endKind: UpperBound['kind'];
   class?: string;
 }): JSX.Element {
   return (
-    <p class={props.class}>
-      {props.t('planning_window_ended', { date: dayLine(props.lastDay, props.locale) })}
-    </p>
+    <p class={props.class}>{planningWindowEndedMessage(props, props.lastDay, props.endKind)}</p>
   );
+}
+
+/** The ended-window sentence: names the last day and why the window ends there. The note and the server's refusal share it. */
+export function planningWindowEndedMessage(
+  view: { t: TranslateFn; locale: AppLocale },
+  lastDay: string,
+  endKind: UpperBound['kind'],
+): string {
+  const params = { date: dayLine(lastDay, view.locale) };
+  switch (endKind) {
+    case 'fourWeeks':
+    case 'fourWeeksNoAnchor':
+      return view.t('planning_window_ended', params);
+    case 'halfYearEnd':
+      return view.t('planning_window_ended_half_year', params);
+    default:
+      return assertNever(endKind);
+  }
 }
 
 /** The venue `<option>`s both add forms offer: the scraped venues, or 1..FALLBACK_VENUE_COUNT without them. */
@@ -981,6 +1002,7 @@ function VotingDates(props: EditGridProps): JSX.Element {
           t={props.t}
           locale={props.locale}
           lastDay={props.planningWindowLastDay}
+          endKind={props.planningWindowEndKind}
           class="confirm-unavailable"
         />
       ) : (

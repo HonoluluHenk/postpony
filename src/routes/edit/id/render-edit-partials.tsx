@@ -32,8 +32,8 @@ export function planningWindowOf(session: Postponement, today: Temporal.PlainDat
 }
 
 /**
- * Locale-token defaults for the generator's From/To fields: From is today, To
- * the Planning Window's last day. Shared by the edit page GET and every partial
+ * Locale-token defaults for the generator's From/To fields: the Planning
+ * Window's first and last day. Shared by the edit page GET and every partial
  * re-render of the generator. Once the window has ended To is not after From,
  * but then the generator is not rendered.
  */
@@ -44,13 +44,10 @@ function defaultGeneratorDateRange(
   fromDate: string;
   toDate: string;
 } {
-  const todayDate = Temporal.PlainDate.from(nowPlainDateTimeIso());
+  const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
   return {
-    fromDate: formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale),
-    toDate: formatIsoToDateOnlyLocaleTokens(
-      planningWindowOf(session, todayDate).last.day.toString(),
-      locale,
-    ),
+    fromDate: formatIsoToDateOnlyLocaleTokens(window.first.day.toString(), locale),
+    toDate: formatIsoToDateOnlyLocaleTokens(window.last.day.toString(), locale),
   };
 }
 
@@ -86,8 +83,7 @@ export function buildEditPartialsData(
 ): EditPartialsData {
   const rules = new PostponementRules();
   const dates = sortedProposedDates(session.proposedDates);
-  const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
-  const planningWindow = planningWindowOf(session, today);
+  const planningWindow = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
     const counts = rules.tallyFor(session, pd);
@@ -133,7 +129,8 @@ export function buildEditPartialsData(
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindow.ended,
     planningWindowLastDay: planningWindow.last.day.toString(),
-    today: today.toString(),
+    planningWindowEndKind: planningWindow.last.kind,
+    planningWindowFirstDay: planningWindow.first.day.toString(),
     ...buildTeamVotesView(session, locale),
   };
 }

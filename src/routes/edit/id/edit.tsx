@@ -107,6 +107,7 @@ export function EditGrid(props: EditPageProps): JSX.Element {
             t={props.t}
             locale={props.locale}
             lastDay={props.planningWindowLastDay}
+            endKind={props.planningWindowEndKind}
           />
         </div>
       );

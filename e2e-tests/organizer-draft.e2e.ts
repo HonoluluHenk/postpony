@@ -160,18 +160,16 @@ test.describe('Organizer page: Draft', () => {
     await expect(editPage.proposedDateRows).toHaveCount(1);
   });
 
-  test('a single date in the past is refused at the field', async ({ page }) => {
+  test('a single date before the half-year start is refused at the field', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page);
+    // After the pinned today (20.12.2026), before the 14.01.2027 match's half-year.
+    const error = "Date must be on or after 01/01/2027, in the original match's half-year";
 
-    await editPage.proposedDateTimeInput.fill('01/05/2026 08:00 pm');
+    await editPage.proposedDateTimeInput.fill('12/30/2026 08:00 pm');
     await editPage.addProposedDateButton.click();
 
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'Date must be today or later' }),
-    ).toBeVisible();
-    await expect(editPage.proposedDateTimeInput).toHaveAccessibleDescription(
-      'Date must be today or later',
-    );
+    await expect(page.getByRole('alert').filter({ hasText: error })).toBeVisible();
+    await expect(editPage.proposedDateTimeInput).toHaveAccessibleDescription(error);
     await expect(editPage.proposedDateTimeInput).toHaveAttribute('aria-invalid', 'true');
     await expect(editPage.proposedDateRows).toHaveCount(0);
     await expect(page).toBeAccessible();

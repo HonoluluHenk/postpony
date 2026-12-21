@@ -3207,6 +3207,226 @@ describe('edit handlers', () => {
     });
   });
 
+  describe('Planning Window clamped to the half-year', () => {
+    // Today 2026-12-20, original match 2027-01-14: the window runs from the
+    // half-year start 2027-01-01 to 2027-02-11 (original + 4 weeks).
+    const NEXT_HALF_YEAR = { today: '2026-12-20', original: '2027-01-14T19:00' };
+    // Today 2027-12-15, original match 2027-12-20: the window runs from today
+    // to the half-year end 2027-12-31 (original + 4 weeks would be 2028-01-17).
+    const LATE_IN_HALF_YEAR = { today: '2027-12-15', original: '2027-12-20T19:00' };
+    // Today 2027-06-10, original match 2027-06-20: the window ends on 2027-06-30.
+    const LATE_IN_FIRST_HALF = { today: '2027-06-10', original: '2027-06-20T19:00' };
+    const BEFORE_HALF_YEAR =
+      'Date must be on or after 01/01/2027, in the original match&#39;s half-year';
+
+    async function seeded(
+      setup: { today: string; original: string },
+      options: Omit<MockOptions, 'params'> = {},
+      overrides: Parameters<typeof aSession>[0] = {},
+    ): Promise<{ app: App; session: Postponement }> {
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(`${setup.today}T08:00`);
+      const session = seedSession({ originalMatchDateTime: setup.original, ...overrides });
+      const app = editApp({ params: { id: session.id }, ...options });
+      await app.store.save(session, 0);
+      return { app, session };
+    }
+
+    async function savedCount(app: App, session: Postponement): Promise<number> {
+      return (await app.store.get(session.id))?.session.proposedDates.length ?? -1;
+    }
+
+    describe('a single date', () => {
+      test.each([
+        [NEXT_HALF_YEAR, '12/30/2026 08:00 pm', BEFORE_HALF_YEAR],
+        [
+          LATE_IN_HALF_YEAR,
+          '01/03/2028 08:00 pm',
+          'Date must be on or before 12/31/2027, in the original match&#39;s half-year',
+        ],
+      ])(
+        'outside the half-year is refused next to the field (%o, %s)',
+        async (setup, date, error) => {
+          const { app, session } = await seeded(setup, {
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: date },
+          });
+
+          const response = await handleEditProposedDatesPost(app);
+
+          expect(response.status).toBe(400);
+          expect(await response.text()).toContain(
+            `<span id="proposedDateTime-error" class="error" role="alert">${error}</span>`,
+          );
+          expect(await savedCount(app, session)).toBe(0);
+        },
+      );
+
+      test('names the half-year start in the German date format', async () => {
+        const { app } = await seeded(NEXT_HALF_YEAR, {
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '30.12.2026 20:00' },
+          locale: 'de-CH',
+        });
+
+        expect(await (await handleEditProposedDatesPost(app)).text()).toContain(
+          'Datum muss am 01.01.2027 oder später sein, im Halbjahr des Originalspiels',
+        );
+      });
+
+      test.each([
+        [NEXT_HALF_YEAR, '01/01/2027 08:00 am'],
+        [LATE_IN_HALF_YEAR, '12/31/2027 11:30 pm'],
+      ])('on the half-year bound is added (%o, %s)', async (setup, date) => {
+        const { app, session } = await seeded(setup, {
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: date },
+        });
+
+        await handleEditProposedDatesPost(app);
+
+        expect(await savedCount(app, session)).toBe(1);
+      });
+    });
+
+    describe('Generate', () => {
+      async function generate(
+        setup: { today: string; original: string },
+        fromDate: string,
+        toDate: string,
+      ): Promise<{ html: string; saved: number }> {
+        const { app, session } = await seeded(setup, {
+          headers: { 'HX-Request': 'true' },
+          body: { generate: 'tuple', 'time[]': ['8:00 pm'], fromDate, toDate },
+        });
+        const html = await (await handleEditProposedDatesPost(app)).text();
+        return { html, saved: await savedCount(app, session) };
+      }
+
+      test('a From before the half-year start is refused at From', async () => {
+        const { html, saved } = await generate(NEXT_HALF_YEAR, '12/28/2026', '02/11/2027');
+
+        expect(html).toContain(
+          `<span id="fromDate-error" class="error" role="alert">${BEFORE_HALF_YEAR}</span>`,
+        );
+        expect(html).toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
+        expect(saved).toBe(0);
+      });
+
+      test('a To after the half-year end is refused at To', async () => {
+        const { html, saved } = await generate(LATE_IN_FIRST_HALF, '06/10/2027', '07/05/2027');
+
+        expect(html).toContain(
+          '<span id="toDate-error" class="error" role="alert">Date must be after &#39;From&#39; and on or before 06/30/2027, in the original match&#39;s half-year</span>',
+        );
+        expect(html).toMatch(/id="toDate"[^>]*aria-invalid="true"/);
+        expect(saved).toBe(0);
+      });
+
+      test('the whole clamped window is accepted', async () => {
+        // 2027-01-01 to 2027-02-11 holds six Mondays.
+        const { saved } = await generate(NEXT_HALF_YEAR, '01/01/2027', '02/11/2027');
+
+        expect(saved).toBe(6);
+      });
+    });
+
+    describe('the add forms read the clamped window', () => {
+      function expectWindow(
+        html: string,
+        from: string,
+        to: string,
+        min: string,
+        max: string,
+      ): void {
+        expect(html).toContain(`id="fromDate" type="text" name="fromDate" value="${from}"`);
+        expect(html).toContain(`id="toDate" type="text" name="toDate" value="${to}"`);
+        expect(html).toMatch(
+          new RegExp(`<input[^>]* id="proposedDateTime"[^>]* data-min-date="${min}"`),
+        );
+        expect(html).toMatch(
+          new RegExp(`<input[^>]* id="proposedDateTime"[^>]* data-max-date="${max}"`),
+        );
+      }
+
+      test.each([
+        [NEXT_HALF_YEAR, '01/01/2027', '02/11/2027', '2027-01-01', '2027-02-11'],
+        [LATE_IN_FIRST_HALF, '06/10/2027', '06/30/2027', '2027-06-10', '2027-06-30'],
+      ])('in the full page (%o)', async (setup, from, to, min, max) => {
+        const { app } = await seeded(setup);
+
+        expectWindow(await (await handleEditGet(app)).text(), from, to, min, max);
+      });
+
+      test.each([
+        [NEXT_HALF_YEAR, '01/01/2027', '02/11/2027', '2027-01-01', '2027-02-11'],
+        [LATE_IN_FIRST_HALF, '06/10/2027', '06/30/2027', '2027-06-10', '2027-06-30'],
+      ])('in a partial (%o)', async (setup, from, to, min, max) => {
+        const { app } = await seeded(setup, {
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: 'not-a-date' },
+        });
+
+        expectWindow(await (await handleEditProposedDatesPost(app)).text(), from, to, min, max);
+      });
+    });
+
+    describe('ended by the half-year', () => {
+      // Original match on 2027-12-31, seen that day: the half-year ends today.
+      const LAST_DAY = { today: '2027-12-31', original: '2027-12-31T19:00' };
+      const NOTE =
+        'The original match&#39;s half-year ran until Fr December 31 2027, so you can&#39;t add more dates.';
+      const aDate = (): ReturnType<typeof aProposedDate> =>
+        aProposedDate({
+          id: 'pd-1',
+          dateTimeRange: { start: '2027-12-30T20:00', end: '2027-12-30T20:00' },
+        });
+
+      test('the full page shows the half-year note', async () => {
+        const { app } = await seeded(LAST_DAY);
+
+        const html = await (await handleEditGet(app)).text();
+
+        expect(html).toContain(NOTE);
+        expect(html).not.toContain('4-week window');
+      });
+
+      test("the German note names the last day in the page's date format", async () => {
+        const { app } = await seeded(LAST_DAY, { locale: 'de-CH' });
+
+        expect(await (await handleEditGet(app)).text()).toContain(
+          'Das Halbjahr des Originalspiels lief bis Fr 31. Dezember 2027, du kannst keine Termine mehr hinzufügen.',
+        );
+      });
+
+      test('a partial shows the half-year note', async () => {
+        const { app } = await seeded(
+          LAST_DAY,
+          {
+            headers: { 'HX-Request': 'true' },
+            queries: { proposedDateId: 'pd-1', votable: 'false' },
+          },
+          { proposedDates: [aDate()], status: 'Voting' },
+        );
+
+        expect(await (await handleProposedDateVisibilityPost(app)).text()).toContain(NOTE);
+      });
+
+      test('a stale tab is refused with the half-year note', async () => {
+        const { app, session } = await seeded(LAST_DAY, {
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '12/31/2027 08:00 pm' },
+        });
+
+        await expect(handleEditProposedDatesPost(app)).rejects.toMatchObject({
+          status: 409,
+          message:
+            "The original match's half-year ran until Fr December 31 2027, so you can't add more dates.",
+        });
+        expect(await savedCount(app, session)).toBe(0);
+      });
+    });
+  });
+
   test('addFormDefaults leaves the single date empty when the original match has no time yet, so the placeholder shows the format', () => {
     expect(
       addFormDefaults(aSession({ originalMatchDateTime: '2027-01-14' }), 'de-CH').proposedDateTime,
@@ -3214,22 +3434,41 @@ describe('edit handlers', () => {
   });
 
   describe('addFormDefaults generator range', () => {
-    // From is today, To the Planning Window's last day (clamped to the original
-    // match's half-year). Once the window has ended the generator is not
-    // rendered, so its defaults do not matter.
+    // From and To are the Planning Window's first and last day, both clamped to
+    // the original match's half-year. Once the window has ended the generator
+    // is not rendered, so its defaults do not matter.
     test.each([
-      ['original match today: To clamped to the half-year end', '2026-12-20T19:00', '12/31/2026'],
-      ['original match in the future', '2027-01-10T19:00', '02/07/2027'],
-      ['no original match', undefined, '01/17/2027'],
-    ])('%s', (_case, originalMatchDateTime, expectedTo) => {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue('2026-12-20T08:00');
+      [
+        'original match today: To clamped to the half-year end',
+        '2026-12-20',
+        '2026-12-20T19:00',
+        '12/20/2026',
+        '12/31/2026',
+      ],
+      [
+        'original match in the next half-year: From at its start',
+        '2026-12-20',
+        '2027-01-10T19:00',
+        '01/01/2027',
+        '02/07/2027',
+      ],
+      [
+        'original match late in its half-year: To at its end',
+        '2027-06-10',
+        '2027-06-20T19:00',
+        '06/10/2027',
+        '06/30/2027',
+      ],
+      ['no original match', '2026-12-20', undefined, '12/20/2026', '01/17/2027'],
+    ])('%s', (_case, today, originalMatchDateTime, expectedFrom, expectedTo) => {
+      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(`${today}T08:00`);
 
       const { fromDate, toDate } = addFormDefaults(
         aSession(originalMatchDateTime === undefined ? {} : { originalMatchDateTime }),
         'en-US',
       );
 
-      expect({ fromDate, toDate }).toEqual({ fromDate: '12/20/2026', toDate: expectedTo });
+      expect({ fromDate, toDate }).toEqual({ fromDate: expectedFrom, toDate: expectedTo });
     });
   });
 });

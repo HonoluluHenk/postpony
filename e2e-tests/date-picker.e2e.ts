@@ -44,9 +44,9 @@ test.describe('Proposed date picker', () => {
     await expect(page).toBeAccessible();
 
     // The fixture match has no time yet, so the input starts empty and the
-    // picker opens on the current month. Click its first pickable day:
-    // exclude -other-month- (adjacent-month filler) and -disabled- (before
-    // today, or after the Planning Window) cells.
+    // picker opens on the current month, moved into the Planning Window. Click
+    // its first pickable day: exclude -other-month- (adjacent-month filler) and
+    // -disabled- (outside the Planning Window) cells.
     await picker.locator('[data-iso-date]:not(.-other-month-):not(.-disabled-)').first().click();
 
     // The picker writes the locale's token format (en-US default in e2e).
@@ -116,7 +116,7 @@ test.describe('Proposed date picker', () => {
       await expect(page).toBeAccessible();
 
       // Click an in-month day (exclude -other-month- filler cells); From/To
-      // prefill to today/this week's range, so an in-month day exists.
+      // prefill to the Planning Window's first and last day, so an in-month day exists.
       await picker.locator('[data-iso-date]:not(.-other-month-)').first().click();
 
       // The picker writes the locale's date-only token format (en-US MM/dd/yyyy).

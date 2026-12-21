@@ -1,14 +1,13 @@
-import { E2E_FIXED_NOW } from './fixed-now';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { isoToLocaleDateTokens } from './pages/locale-tokens';
 import { setViewport, viewports } from './viewports';
 
 // The session's anchor is the scraped fixture match (14.01.2027, the
-// createSession default), so the generator's
-// `[max(today, anchor − 8w), anchor + 4w]` window reaches from the pinned e2e
-// today (20.12.2026, fixed-now.ts) to 11.02.2027 — wide enough to produce 10+
-// future candidates for any weekday + time pattern we feed. The assertions
+// createSession default), so its Planning Window reaches from the half-year
+// start 01.01.2027 (later than the pinned e2e today, 20.12.2026, fixed-now.ts)
+// to 11.02.2027 (anchor + 4 weeks) — wide enough to produce 10+ future
+// candidates for any weekday + time pattern we feed. The assertions
 // check the `toast.count === list.count` invariant, not the absolute date list.
 
 // Two NON-adjacent weekdays (Wednesday 3, Saturday 6): every blank row
@@ -70,19 +69,18 @@ function stripWeekdayPrefix(displayText: string): string {
   return displayText.replace(/^[A-Za-z]{2}, /, '');
 }
 
-// The from/to window is bounded below by max(today, anchor − 8w): build the
-// fill values relative to the pinned e2e "today", at local noon to dodge UTC day-roll.
+// The Planning Window's first day: the default match's half-year start.
+const WINDOW_FIRST_DAY = '2027-01-01';
+
+// Fill values relative to the Planning Window's first day, at UTC noon so
+// adding days never rolls over a date boundary.
 function isoDate(offsetDays: number): string {
-  const d = new Date(E2E_FIXED_NOW);
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + offsetDays);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  const d = new Date(`${WINDOW_FIRST_DAY}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
 }
 
-const FROM = isoDate(1); // tomorrow
+const FROM = isoDate(1); // the window's second day
 const TO = isoDate(22); // ~3 weeks after FROM
 
 test.describe('Proposed Date Generator', () => {
@@ -302,7 +300,7 @@ test.describe('Proposed Date Generator', () => {
 
     // Fill from/to with a valid range inside the allowed window
     // Anchor is the scraped match (2027-01-14), cap is 2027-02-11 (4 weeks after)
-    // from=tomorrow, to=FROM+21d — both ≥ the pinned today, both ≤ cap.
+    // from=window start + 1d, to=FROM+21d — both inside the window.
     await editPage.fillFromDate(FROM);
     await editPage.fillToDate(TO);
     await editPage.generateProposedDates([...TUPLES]);
@@ -330,20 +328,22 @@ test.describe('Proposed Date Generator', () => {
     }
   });
 
-  test('from before today shows error and no dates added', async ({ page }) => {
+  test('from before the half-year start shows error and no dates added', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page);
 
     const initialCount = await editPage.proposedDateRows.count();
 
-    // Set from to a date in the past
-    await editPage.fillFromDate('2020-01-01');
-    await editPage.fillToDate('2026-10-01');
+    // After the pinned today, but before the original match's half-year.
+    await editPage.fillFromDate('2026-12-28');
+    await editPage.fillToDate('2027-02-01');
     await editPage.generateProposedDates([...TUPLES]);
 
     await expect(editPage.fromDateError).toBeVisible();
-    await expect(editPage.fromDateError).toContainText('Date must be today or later');
+    await expect(editPage.fromDateError).toHaveText(
+      "Date must be on or after 01/01/2027, in the original match's half-year",
+    );
     // The invalid from stays in the field as the submitted en-US token.
-    await expect(editPage.fromDateInput).toHaveValue('01/01/2020');
+    await expect(editPage.fromDateInput).toHaveValue('12/28/2026');
 
     const finalCount = await editPage.proposedDateRows.count();
     expect(finalCount).toBe(initialCount);
@@ -354,8 +354,8 @@ test.describe('Proposed Date Generator', () => {
 
     const initialCount = await editPage.proposedDateRows.count();
 
-    // to = today, from = tomorrow: to ≤ from triggers the To error while both
-    // stay ≥ today, so the From "today or later" check cannot preempt it.
+    // to = window start, from = the day after: to ≤ from triggers the To error
+    // while both stay inside the window, so the From check cannot preempt it.
     const from = isoDate(1);
     const to = isoDate(0);
     await editPage.fillFromDate(from);
@@ -394,9 +394,9 @@ test.describe('Proposed Date Generator', () => {
   test('custom from/to with anchor generates within specified range', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page);
 
-    // Narrow window: 7 consecutive days starting tomorrow (of the pinned e2e
-    // today). Anchor is the scraped match (2027-01-14), cap is 2027-02-11
-    // (4 weeks after), so [tomorrow, tomorrow+6] is inside the window.
+    // Narrow window: 7 consecutive days from the window's second day. Anchor
+    // is the scraped match (2027-01-14), cap is 2027-02-11 (4 weeks after),
+    // so [01.01.2027 + 1, + 7] is inside the window.
     const from = isoDate(1);
     const to = isoDate(7);
     await editPage.fillFromDate(from);
