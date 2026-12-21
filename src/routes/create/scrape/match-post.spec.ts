@@ -58,7 +58,8 @@ describe('handleScrapeMatchPost refuses a Match outside the Selection Window', (
     const save = vi.spyOn(app.store, 'save');
 
     await expect(handleScrapeMatchPost(app)).rejects.toMatchObject({
-      message: "This match has already been played and can't be postponed.",
+      message:
+        "This match has already been played and can't be postponed. Reload the page to see the matches you can still postpone.",
       status: 409,
     });
     expect(save).not.toHaveBeenCalled();

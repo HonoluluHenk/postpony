@@ -52,13 +52,13 @@ When the chosen team has no Match in the Selection Window, the matches step SHAL
 
 ### Requirement: Server refuses a Match outside the Selection Window
 
-The server SHALL refuse to create a Postponement for a Match that is not in the Selection Window, whatever the request carries. It SHALL create nothing and answer with "This match has already been played and can't be postponed." / "Dieses Spiel wurde schon gespielt und kann nicht verschoben werden." A partial request SHALL show the message in the page's error area.
+The server SHALL refuse to create a Postponement for a Match that is not in the Selection Window, whatever the request carries. It SHALL create nothing and answer with a refusal message that says the Match was played and how to get back to the Matches still listed. A partial request SHALL show the message in the page's error area.
 
 #### Scenario: Stale tab picks yesterday's Match
 
 - **WHEN** a matches step opened yesterday submits "Select" for a Match dated yesterday
 - **THEN** no Postponement is created
-- **AND** the page shows the refusal message
+- **AND** the page shows "This match has already been played and can't be postponed. Reload the page to see the matches you can still postpone." ("Dieses Spiel wurde schon gespielt und kann nicht verschoben werden. Lade die Seite neu, um die Spiele zu sehen, die du noch verschieben kannst.")
 
 ## MODIFIED Requirements
 

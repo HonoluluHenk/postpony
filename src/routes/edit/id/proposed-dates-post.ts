@@ -421,12 +421,12 @@ function handleTupleSubmit(
         });
       }
 
-      // Validate to > from
+      // Validate to > from: the message names the last day's bound too
       if (Temporal.PlainDate.compare(toDatePlain, fromDatePlain) <= 0) {
         return renderPartial(app, session, {
           times,
           venueOccupancyLimits: rawVenueOccupancyLimits,
-          generatorToError: app.t('proposed_dates_generate_to_invalid'),
+          generatorToError: toAfterLastDayMessage(app.view, window.last),
           fromDate: fromDateToken,
           toDate: toDateToken,
         });
@@ -522,10 +522,7 @@ function handleSingleSubmit(
       // hand-made request is refused too. Generate's To cap already refuses.
       const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
       if (window.ended) {
-        app.failure(
-          planningWindowEndedMessage(app.view, window.last.day.toString(), window.last.kind),
-          409,
-        );
+        app.failure(planningWindowEndedMessage(app.view, window.last), 409);
       }
       const rawDateTime =
         typeof values['proposedDateTime'] === 'string' ? values['proposedDateTime'] : '';

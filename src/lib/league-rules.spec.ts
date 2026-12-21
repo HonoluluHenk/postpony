@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
-import { leagueRulesFor, type LowerBound, type UpperBound } from './league-rules';
+import { leagueRulesFor, type LowerBound, type SeasonHalf, type UpperBound } from './league-rules';
 
 /**
  * Spec through the `LeagueRules` interface only: the resolver hands out the
@@ -12,19 +12,26 @@ function day(iso: string): Temporal.PlainDate {
   return Temporal.PlainDate.from(iso);
 }
 
+interface BoundView<Kind> {
+  kind: Kind;
+  day: string;
+  seasonHalf?: SeasonHalf;
+}
+
 interface WindowView {
-  first: { kind: LowerBound['kind']; day: string };
-  last: { kind: UpperBound['kind']; day: string };
+  first: BoundView<LowerBound['kind']>;
+  last: BoundView<UpperBound['kind']>;
   ended: boolean;
+}
+
+function boundView<Bound extends LowerBound | UpperBound>(bound: Bound): BoundView<Bound['kind']> {
+  const view = { kind: bound.kind, day: bound.day.toString() };
+  return 'seasonHalf' in bound ? { ...view, seasonHalf: bound.seasonHalf } : view;
 }
 
 function windowFor(originalMatchDateTime: string | undefined, today: string): WindowView {
   const window = rules.planningWindow.windowFor(originalMatchDateTime, day(today));
-  return {
-    first: { kind: window.first.kind, day: window.first.day.toString() },
-    last: { kind: window.last.kind, day: window.last.day.toString() },
-    ended: window.ended,
-  };
+  return { first: boundView(window.first), last: boundView(window.last), ended: window.ended };
 }
 
 describe('leagueRulesFor', () => {
@@ -61,6 +68,7 @@ describe('Planning Window', () => {
       expect(windowFor('2027-01-14T19:00', '2026-12-20').first).toEqual({
         kind: 'halfYearStart',
         day: '2027-01-01',
+        seasonHalf: 'second',
       });
     });
 
@@ -68,6 +76,7 @@ describe('Planning Window', () => {
       expect(windowFor('2027-07-10T19:00', '2027-06-20').first).toEqual({
         kind: 'halfYearStart',
         day: '2027-07-01',
+        seasonHalf: 'first',
       });
     });
 
@@ -85,17 +94,19 @@ describe('Planning Window', () => {
       });
     });
 
-    test('a Match on 30.06 belongs to the first half-year', () => {
+    test('a Match on 30.06 belongs to January–June, the second half of the season', () => {
       expect(windowFor('2027-06-30T19:00', '2026-12-20').first).toEqual({
         kind: 'halfYearStart',
         day: '2027-01-01',
+        seasonHalf: 'second',
       });
     });
 
-    test('a Match on 01.07 belongs to the second half-year', () => {
+    test('a Match on 01.07 belongs to July–December, the first half of the season', () => {
       expect(windowFor('2027-07-01T19:00', '2027-06-20').first).toEqual({
         kind: 'halfYearStart',
         day: '2027-07-01',
+        seasonHalf: 'first',
       });
     });
   });
@@ -112,6 +123,7 @@ describe('Planning Window', () => {
       expect(windowFor('2027-12-20T19:00', '2027-12-01').last).toEqual({
         kind: 'halfYearEnd',
         day: '2027-12-31',
+        seasonHalf: 'first',
       });
     });
 
@@ -119,6 +131,7 @@ describe('Planning Window', () => {
       expect(windowFor('2027-06-20T19:00', '2027-06-10').last).toEqual({
         kind: 'halfYearEnd',
         day: '2027-06-30',
+        seasonHalf: 'second',
       });
     });
 
@@ -126,6 +139,7 @@ describe('Planning Window', () => {
       expect(windowFor('2027-06-30T19:00', '2027-06-10').last).toEqual({
         kind: 'halfYearEnd',
         day: '2027-06-30',
+        seasonHalf: 'second',
       });
     });
 
@@ -178,6 +192,7 @@ describe('Planning Window', () => {
       expect(windowFor('2027-12-31T19:00', '2027-12-31').last).toEqual({
         kind: 'halfYearEnd',
         day: '2027-12-31',
+        seasonHalf: 'first',
       });
     });
   });

@@ -1731,6 +1731,26 @@ describe('edit handlers', () => {
       );
     });
 
+    test('toDate on or before fromDate without an anchor: redraws with the no-anchor to-field error', async () => {
+      const { originalMatchDateTime: _anchor, ...session } = windowSession();
+      const app = editApp({
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body: {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: '09/01/2026',
+          toDate: '09/01/2026',
+        },
+      });
+      await app.store.save(session, 0);
+
+      const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
+
+      expect(html).toContain('Date must be after &#39;From&#39; and at most 4 weeks from today');
+    });
+
     test('toDate beyond the today-based cap without an anchor: redraws with the no-anchor to-field error', async () => {
       const { originalMatchDateTime: _anchor, ...session } = windowSession();
       const app = editApp({
@@ -3216,8 +3236,9 @@ describe('edit handlers', () => {
     const LATE_IN_HALF_YEAR = { today: '2027-12-15', original: '2027-12-20T19:00' };
     // Today 2027-06-10, original match 2027-06-20: the window ends on 2027-06-30.
     const LATE_IN_FIRST_HALF = { today: '2027-06-10', original: '2027-06-20T19:00' };
-    const BEFORE_HALF_YEAR =
-      'Date must be on or after 01/01/2027, in the original match&#39;s half-year';
+    // Today 2026-12-01, original match 2026-12-07: the window ends on 2026-12-31.
+    const LATE_IN_SECOND_HALF = { today: '2026-12-01', original: '2026-12-07T19:00' };
+    const BEFORE_HALF_YEAR = 'Date must be in the second half of the season: 01/01/2027 or later';
 
     async function seeded(
       setup: { today: string; original: string },
@@ -3241,7 +3262,7 @@ describe('edit handlers', () => {
         [
           LATE_IN_HALF_YEAR,
           '01/03/2028 08:00 pm',
-          'Date must be on or before 12/31/2027, in the original match&#39;s half-year',
+          'Date must be in the first half of the season: 12/31/2027 or earlier',
         ],
       ])(
         'outside the half-year is refused next to the field (%o, %s)',
@@ -3261,7 +3282,7 @@ describe('edit handlers', () => {
         },
       );
 
-      test('names the half-year start in the German date format', async () => {
+      test('names the Rückrunde and its start in the German date format', async () => {
         const { app } = await seeded(NEXT_HALF_YEAR, {
           headers: { 'HX-Request': 'true' },
           body: { proposedDateTime: '30.12.2026 20:00' },
@@ -3269,7 +3290,7 @@ describe('edit handlers', () => {
         });
 
         expect(await (await handleEditProposedDatesPost(app)).text()).toContain(
-          'Datum muss am 01.01.2027 oder später sein, im Halbjahr des Originalspiels',
+          'Datum muss in der Rückrunde liegen: 01.01.2027 oder später',
         );
       });
 
@@ -3316,7 +3337,17 @@ describe('edit handlers', () => {
         const { html, saved } = await generate(LATE_IN_FIRST_HALF, '06/10/2027', '07/05/2027');
 
         expect(html).toContain(
-          '<span id="toDate-error" class="error" role="alert">Date must be after &#39;From&#39; and on or before 06/30/2027, in the original match&#39;s half-year</span>',
+          '<span id="toDate-error" class="error" role="alert">Date must be after &#39;From&#39; and in the second half of the season: 06/30/2027 or earlier</span>',
+        );
+        expect(html).toMatch(/id="toDate"[^>]*aria-invalid="true"/);
+        expect(saved).toBe(0);
+      });
+
+      test('a To not after From names the half-year end that bounds To', async () => {
+        const { html, saved } = await generate(LATE_IN_SECOND_HALF, '12/20/2026', '12/15/2026');
+
+        expect(html).toContain(
+          '<span id="toDate-error" class="error" role="alert">Date must be after &#39;From&#39; and in the first half of the season: 12/31/2026 or earlier</span>',
         );
         expect(html).toMatch(/id="toDate"[^>]*aria-invalid="true"/);
         expect(saved).toBe(0);
@@ -3374,7 +3405,7 @@ describe('edit handlers', () => {
       // Original match on 2027-12-31, seen that day: the half-year ends today.
       const LAST_DAY = { today: '2027-12-31', original: '2027-12-31T19:00' };
       const NOTE =
-        'The original match&#39;s half-year ran until Fr December 31 2027, so you can&#39;t add more dates.';
+        'The first half of the season ran until Fr December 31 2027, so you can&#39;t add more dates.';
       const aDate = (): ReturnType<typeof aProposedDate> =>
         aProposedDate({
           id: 'pd-1',
@@ -3394,7 +3425,7 @@ describe('edit handlers', () => {
         const { app } = await seeded(LAST_DAY, { locale: 'de-CH' });
 
         expect(await (await handleEditGet(app)).text()).toContain(
-          'Das Halbjahr des Originalspiels lief bis Fr 31. Dezember 2027, du kannst keine Termine mehr hinzufügen.',
+          'Die Vorrunde lief bis Fr 31. Dezember 2027, du kannst keine Termine mehr hinzufügen.',
         );
       });
 
@@ -3420,7 +3451,7 @@ describe('edit handlers', () => {
         await expect(handleEditProposedDatesPost(app)).rejects.toMatchObject({
           status: 409,
           message:
-            "The original match's half-year ran until Fr December 31 2027, so you can't add more dates.",
+            "The first half of the season ran until Fr December 31 2027, so you can't add more dates.",
         });
         expect(await savedCount(app, session)).toBe(0);
       });

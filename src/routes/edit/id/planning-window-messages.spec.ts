@@ -1,11 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
 import { InternalError } from '../../../lib/errors';
-import type { LowerBound, UpperBound } from '../../../lib/league-rules';
+import type { LowerBound, SeasonHalf, UpperBound } from '../../../lib/league-rules';
 import { getTranslation } from '../../../locales';
 import {
   afterLastDayMessage,
   beforeFirstDayMessage,
+  seasonHalfName,
   toAfterLastDayMessage,
 } from './planning-window-messages';
 import { planningWindowEndedMessage } from './proposed-dates-section';
@@ -28,12 +29,14 @@ describe('a bound kind without a message', () => {
     ['before the first day', (): string => beforeFirstDayMessage(view, unknownLower)],
     ['after the last day', (): string => afterLastDayMessage(view, unknownUpper)],
     ['To after the last day', (): string => toAfterLastDayMessage(view, unknownUpper)],
-    [
-      'the ended note',
-      (): string =>
-        planningWindowEndedMessage(view, day.toString(), 'newRule' as UpperBound['kind']),
-    ],
+    ['the ended note', (): string => planningWindowEndedMessage(view, unknownUpper)],
   ])('%s throws an InternalError', (_case, message) => {
     expect(message).toThrow(InternalError);
   });
+});
+
+// A season half the types do not know (a league with a third round) must not
+// fall back to a wrong round name.
+test('a season half without a name throws an InternalError', () => {
+  expect(() => seasonHalfName(view, 'third' as SeasonHalf)).toThrow(InternalError);
 });

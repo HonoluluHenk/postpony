@@ -32,6 +32,14 @@
 - [x] 5.1 Run the full gate once on the integration branch: `npm run verify` (lint, test with coverage ≥ 95 % on every metric, build, e2e). Regenerate the matches-step and edit-page screenshot baselines with `npm run e2e-baseline` only where the Note column or From default changed, and review the image diff. — verify: `npm run verify` exits 0
 - [x] 5.2 Have the `ux-reviewer` agent review the matches step (empty and filled) and the edit page's half-year errors and half-year ended note. — verify: the reviewer reports no blocking finding
 
+## 6. UX review follow-ups
+
+- [x] 6.1 Name the season half in the bounds: export `SeasonHalf = 'first' | 'second'` from `league-rules.ts` (first = July–December = Vorrunde, second = January–June = Rückrunde) and add `seasonHalf` to the `halfYearStart` and `halfYearEnd` variants only. — verify: `npx vitest run src/lib/league-rules.spec.ts` is green at 100% coverage of the module; design D1 sketch matches
+- [x] 6.2 Shorter, reason-first half-year texts that name the round: add `season_half_first` and `season_half_second`, map `SeasonHalf` to them with an exhaustive `switch`, and interpolate `<%= it.round %>` into the three half-year refusals and the half-year ended note. Update tests, delta specs, GLOSSARY.md and arc42. — verify: `grep -rn ", in the original match\|Halbjahr des" src e2e-tests` finds no old text
+- [x] 6.3 Bound-aware "To not after From" message: the To ≤ From branch uses `toAfterLastDayMessage`. — verify: the handler spec covers From 12/20/2026, To 12/15/2026 for a Match on 07.12.2026 at today 01.12.2026, with the first-half-of-season To message naming 12/31/2026
+- [x] 6.4 Select flush right on wide screens: the matches step's action column hugs the right edge at desktop width. — verify: one rule in `style.css`; the phone layout is unchanged
+- [x] 6.5 Way out after a stale pick: `scrape_match_not_selectable` tells the user to reload. — verify: `npx vitest run src/routes/create/scrape/match-post.spec.ts` is green; the `match-creation` delta spec quotes the new text
+
 ## Workflow follow-up
 
 - Archive the change with `openspec-archive-change` once it is merged to `main`.

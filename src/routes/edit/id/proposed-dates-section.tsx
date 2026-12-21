@@ -35,6 +35,7 @@ import {
 } from '../../partials/sort-control';
 import { VenueChip } from '../../partials/venues';
 import { withOrganizerPassword } from './edit-auth';
+import { seasonHalfName } from './planning-window-messages';
 import type { TeamVotesView } from './team-votes-view';
 
 export interface ProposedDateTallyItem extends VoteTallyItem {
@@ -91,10 +92,8 @@ export type EditPartialsData = TeamVotesView & {
   generatorMemoryKey?: string | undefined;
   /** No date can be added any more: the add forms give way to a note (Draft and Voting). */
   planningWindowEnded: boolean;
-  /** The Planning Window's last day (ISO date): named in the note, the single-date picker's max. */
-  planningWindowLastDay: string;
-  /** Which rule decided the last day: the note says why the window ended there. */
-  planningWindowEndKind: UpperBound['kind'];
+  /** The Planning Window's last day and the rule that decided it: the single-date picker's max; the note names the day and says why the window ended there. */
+  planningWindowLast: UpperBound;
   /** The Planning Window's first day (ISO date): the single-date picker's min, like the server's lower bound. */
   planningWindowFirstDay: string;
 };
@@ -721,7 +720,7 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
       error={props.error}
       organizerPassword={props.organizerPassword}
       minDate={props.planningWindowFirstDay}
-      maxDate={props.planningWindowLastDay}
+      maxDate={props.planningWindowLast.day.toString()}
     />
   );
 }
@@ -739,30 +738,29 @@ export function EditAddDateForm(props: EditGridProps): JSX.Element {
 export function PlanningWindowEndedNote(props: {
   t: TranslateFn;
   locale: AppLocale;
-  lastDay: string;
-  endKind: UpperBound['kind'];
+  last: UpperBound;
   class?: string;
 }): JSX.Element {
-  return (
-    <p class={props.class}>{planningWindowEndedMessage(props, props.lastDay, props.endKind)}</p>
-  );
+  return <p class={props.class}>{planningWindowEndedMessage(props, props.last)}</p>;
 }
 
 /** The ended-window sentence: names the last day and why the window ends there. The note and the server's refusal share it. */
 export function planningWindowEndedMessage(
   view: { t: TranslateFn; locale: AppLocale },
-  lastDay: string,
-  endKind: UpperBound['kind'],
+  last: UpperBound,
 ): string {
-  const params = { date: dayLine(lastDay, view.locale) };
-  switch (endKind) {
+  const date = dayLine(last.day.toString(), view.locale);
+  switch (last.kind) {
     case 'fourWeeks':
     case 'fourWeeksNoAnchor':
-      return view.t('planning_window_ended', params);
+      return view.t('planning_window_ended', { date });
     case 'halfYearEnd':
-      return view.t('planning_window_ended_half_year', params);
+      return view.t('planning_window_ended_half_year', {
+        round: seasonHalfName(view, last.seasonHalf),
+        date,
+      });
     default:
-      return assertNever(endKind);
+      return assertNever(last);
   }
 }
 
@@ -1001,8 +999,7 @@ function VotingDates(props: EditGridProps): JSX.Element {
         <PlanningWindowEndedNote
           t={props.t}
           locale={props.locale}
-          lastDay={props.planningWindowLastDay}
-          endKind={props.planningWindowEndKind}
+          last={props.planningWindowLast}
           class="confirm-unavailable"
         />
       ) : (

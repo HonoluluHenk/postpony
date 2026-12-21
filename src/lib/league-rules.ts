@@ -21,16 +21,27 @@ export interface LeagueRules {
   readonly planningWindow: PlanningWindowRule;
 }
 
+/** Which half of the season a half-year is: `first` = July–December (Vorrunde), `second` = January–June (Rückrunde). */
+export type SeasonHalf = 'first' | 'second';
+
 /** The first day of a Planning Window and the rule that decided it. */
 export type LowerBound =
   | { readonly kind: 'today'; readonly day: Temporal.PlainDate }
-  | { readonly kind: 'halfYearStart'; readonly day: Temporal.PlainDate };
+  | {
+      readonly kind: 'halfYearStart';
+      readonly day: Temporal.PlainDate;
+      readonly seasonHalf: SeasonHalf;
+    };
 
 /** The last day of a Planning Window and the rule that decided it. */
 export type UpperBound =
   | { readonly kind: 'fourWeeks'; readonly day: Temporal.PlainDate }
   | { readonly kind: 'fourWeeksNoAnchor'; readonly day: Temporal.PlainDate }
-  | { readonly kind: 'halfYearEnd'; readonly day: Temporal.PlainDate };
+  | {
+      readonly kind: 'halfYearEnd';
+      readonly day: Temporal.PlainDate;
+      readonly seasonHalf: SeasonHalf;
+    };
 
 export interface PlanningWindow {
   readonly first: LowerBound;
@@ -49,13 +60,23 @@ const HALF_YEAR_START_MONTHS = [1, 7] as const;
 interface HalfYear {
   readonly start: Temporal.PlainDate;
   readonly end: Temporal.PlainDate;
+  readonly seasonHalf: SeasonHalf;
 }
 
+/** The season starts in July: July–December is its first half, January–June its second. */
 function halfYearOf(date: Temporal.PlainDate): HalfYear {
-  const [firstHalfStart, secondHalfStart] = HALF_YEAR_START_MONTHS;
-  const startMonth = date.month >= secondHalfStart ? secondHalfStart : firstHalfStart;
-  const start = Temporal.PlainDate.from({ year: date.year, month: startMonth, day: 1 });
-  return { start, end: start.add({ months: 6 }).subtract({ days: 1 }) };
+  const [januaryStart, julyStart] = HALF_YEAR_START_MONTHS;
+  const inJulyHalf = date.month >= julyStart;
+  const start = Temporal.PlainDate.from({
+    year: date.year,
+    month: inJulyHalf ? julyStart : januaryStart,
+    day: 1,
+  });
+  return {
+    start,
+    end: start.add({ months: 6 }).subtract({ days: 1 }),
+    seasonHalf: inJulyHalf ? 'first' : 'second',
+  };
 }
 
 function isBefore(a: Temporal.PlainDate, b: Temporal.PlainDate): boolean {
@@ -64,7 +85,7 @@ function isBefore(a: Temporal.PlainDate, b: Temporal.PlainDate): boolean {
 
 function firstDay(halfYear: HalfYear, today: Temporal.PlainDate): LowerBound {
   if (isBefore(today, halfYear.start)) {
-    return { kind: 'halfYearStart', day: halfYear.start };
+    return { kind: 'halfYearStart', day: halfYear.start, seasonHalf: halfYear.seasonHalf };
   }
   return { kind: 'today', day: today };
 }
@@ -73,7 +94,7 @@ function firstDay(halfYear: HalfYear, today: Temporal.PlainDate): LowerBound {
 function lastDay(original: Temporal.PlainDate, halfYear: HalfYear): UpperBound {
   const fourWeeks = original.add({ weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL });
   if (isBefore(halfYear.end, fourWeeks)) {
-    return { kind: 'halfYearEnd', day: halfYear.end };
+    return { kind: 'halfYearEnd', day: halfYear.end, seasonHalf: halfYear.seasonHalf };
   }
   return { kind: 'fourWeeks', day: fourWeeks };
 }

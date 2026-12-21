@@ -482,6 +482,14 @@
     }
   }
 
+  /* On desktop the last column takes the table's slack: Select hugs the
+     right edge, where Back ends. */
+  @media (min-width: 993px) {
+    .match-picker__action {
+      text-align: end;
+    }
+  }
+
   .match-picker__date,
   .match-picker__time {
     font-variant-numeric: tabular-nums;

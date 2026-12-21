@@ -128,8 +128,7 @@ export function buildEditPartialsData(
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindow.ended,
-    planningWindowLastDay: planningWindow.last.day.toString(),
-    planningWindowEndKind: planningWindow.last.kind,
+    planningWindowLast: planningWindow.last,
     planningWindowFirstDay: planningWindow.first.day.toString(),
     ...buildTeamVotesView(session, locale),
   };

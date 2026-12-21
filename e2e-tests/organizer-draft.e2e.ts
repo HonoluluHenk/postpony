@@ -163,7 +163,7 @@ test.describe('Organizer page: Draft', () => {
   test('a single date before the half-year start is refused at the field', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page);
     // After the pinned today (20.12.2026), before the 14.01.2027 match's half-year.
-    const error = "Date must be on or after 01/01/2027, in the original match's half-year";
+    const error = 'Date must be in the second half of the season: 01/01/2027 or later';
 
     await editPage.proposedDateTimeInput.fill('12/30/2026 08:00 pm');
     await editPage.addProposedDateButton.click();

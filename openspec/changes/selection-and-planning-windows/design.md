@@ -48,19 +48,22 @@ interface PlanningWindow {
   readonly ended: boolean; // last.day <= today
 }
 
+// first = July–December (Vorrunde), second = January–June (Rückrunde)
+type SeasonHalf = 'first' | 'second';
+
 type LowerBound =
   | { kind: 'today'; day: Temporal.PlainDate }
-  | { kind: 'halfYearStart'; day: Temporal.PlainDate };
+  | { kind: 'halfYearStart'; day: Temporal.PlainDate; seasonHalf: SeasonHalf };
 
 type UpperBound =
   | { kind: 'fourWeeks'; day: Temporal.PlainDate }
   | { kind: 'fourWeeksNoAnchor'; day: Temporal.PlainDate }
-  | { kind: 'halfYearEnd'; day: Temporal.PlainDate };
+  | { kind: 'halfYearEnd'; day: Temporal.PlainDate; seasonHalf: SeasonHalf };
 
 function leagueRulesFor(championship: string | undefined): LeagueRules;
 ```
 
-- **One implementation today**, `halfYearLeagueRules: LeagueRules`. It holds the constants as private module values: `MAX_FORWARD_WEEKS_FROM_ORIGINAL` (moved from the generator), `HALF_YEAR_START_MONTHS = [1, 7] as const`, and a private `halfYearOf(date)` that returns `{ start, end }`.
+- **One implementation today**, `halfYearLeagueRules: LeagueRules`. It holds the constants as private module values: `MAX_FORWARD_WEEKS_FROM_ORIGINAL` (moved from the generator), `HALF_YEAR_START_MONTHS = [1, 7] as const`, and a private `halfYearOf(date)` that returns `{ start, end, seasonHalf }`.
   - Selection Window: the original date is on or after today.
   - Planning Window: the first day is the later of today and the half-year start; the last day is the earlier of original + 4 weeks and the half-year end. Without an anchor, the window runs from today to today + 4 weeks.
   - A tie (original + 4 weeks equals the half-year end) reports `fourWeeks`, so the familiar sentence wins.
@@ -107,20 +110,22 @@ The single-date schema and the generator's range check both call `leagueRulesFor
   - `halfYearEnd`: the new `proposed_dates_generate_to_after_half_year`.
 - The ended note: `fourWeeks` and `fourWeeksNoAnchor` keep `planning_window_ended`. `halfYearEnd` uses the new `planning_window_ended_half_year`. The section and the 409 refusal in `proposed-dates-post.ts` both read the kind, so the note is the same in the initial render, in partials and in the refusal.
 
-Every half-year message takes `<%= it.date %>`, formatted by the existing date-only locale formatter. The note uses `dayLine`, like today.
+Every half-year message takes `<%= it.date %>`, formatted by the existing date-only locale formatter, and `<%= it.round %>`, the round named from the bound's `seasonHalf` (`season_half_first`: "first half of the season" / "Vorrunde"; `season_half_second`: "second half of the season" / "Rückrunde"), mapped by an exhaustive `switch` in `planning-window-messages.ts`. The texts lead with the reason: "Date must be in the second half of the season: 01/01/2027 or later". The note uses `dayLine`, like today.
+
+A To not after From gets the To cap's message for the window's last-day `kind`, so it names the bound that applies (4 weeks, no anchor, or the half-year end); every To message starts with "Date must be after 'From' and …".
 
 The ended-window guard (`windowFor(...).ended`) keeps its rule: the last day is today or earlier. The first day is never after the last day while the window is open. The reason: the half-year start ≤ the original date ≤ the half-year end, and the original date < original + 4 weeks. So when the first day is today, the window is open only if today ≤ last day. When the first day is the half-year start, that start ≤ the original date ≤ the last day.
 
 ### D5: Defaults and the picker read the clamped window
 
 - `defaultGeneratorDateRange` sets From from `windowFor(...).first.day` and To from `.last.day`.
-- `EditPartialsData.today` is renamed `planningWindowFirstDay` (ISO date) and feeds the picker's `minDate`. `planningWindowLastDay` (already the picker's `maxDate`) now carries the clamped day. `EditPartialsData` gets `planningWindowEndKind` so the note picks its sentence. The doc comments change to match.
+- `EditPartialsData.today` is renamed `planningWindowFirstDay` (ISO date) and feeds the picker's `minDate`. `planningWindowLastDay` and the kind give way to `planningWindowLast`, the clamped `UpperBound` itself: its day feeds the picker's `maxDate`, and its `kind` and `seasonHalf` let the note pick its sentence and round. The doc comments change to match.
 
 All of them sit in the initial render and in every partial, because they go through the shared `render-edit-partials.tsx` path.
 
 ### D6: Locale keys (en and de)
 
-- Add `scrape_no_upcoming_matches`, `scrape_match_not_selectable`, `proposed_date_before_half_year`, `proposed_date_after_half_year`, `proposed_dates_generate_to_after_half_year` and `planning_window_ended_half_year`. The texts are fixed in the delta specs. German uses "du" where a pronoun appears.
+- Add `scrape_no_upcoming_matches`, `scrape_match_not_selectable`, `proposed_date_before_half_year`, `proposed_date_after_half_year`, `proposed_dates_generate_to_after_half_year`, `planning_window_ended_half_year`, `season_half_first` and `season_half_second`. The texts are fixed in the delta specs. German uses "du" where a pronoun appears.
 - Remove `scrape_match_window_ended`, `scrape_match_window_ended_tooltip` and `scrape_match_note`. `TranslationKeys` derives from en.json, so the compiler finds every leftover use.
 
 ### No ADR

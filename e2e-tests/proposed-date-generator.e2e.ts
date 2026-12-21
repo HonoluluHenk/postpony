@@ -340,7 +340,7 @@ test.describe('Proposed Date Generator', () => {
 
     await expect(editPage.fromDateError).toBeVisible();
     await expect(editPage.fromDateError).toHaveText(
-      "Date must be on or after 01/01/2027, in the original match's half-year",
+      'Date must be in the second half of the season: 01/01/2027 or later',
     );
     // The invalid from stays in the field as the submitted en-US token.
     await expect(editPage.fromDateInput).toHaveValue('12/28/2026');

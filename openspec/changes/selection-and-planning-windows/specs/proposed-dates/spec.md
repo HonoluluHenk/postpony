@@ -32,11 +32,17 @@ The generator's From SHALL default to the Planning Window's first day and its To
 - **THEN** the error appears at the From or To field it concerns
 - **AND** no dates are added
 
+#### Scenario: To not after From names the bound on To
+
+- **WHEN** today is 01.12.2026, the original Match is on 07.12.2026, and the Organizer generates with From 20.12.2026 and To 15.12.2026
+- **THEN** no dates are added
+- **AND** To shows "Date must be after 'From' and in the first half of the season: 12/31/2026 or earlier" ("Datum muss nach «Von» und in der Vorrunde liegen: 31.12.2026 oder früher"), the same message as a To after the Planning Window's last day
+
 #### Scenario: To after the half-year end
 
 - **WHEN** the original Match is on 20.06.2027 and the Organizer generates with To 05.07.2027
 - **THEN** no dates are added
-- **AND** To shows "Date must be after 'From' and on or before 06/30/2027, in the original match's half-year" ("Datum muss nach «Von» und am 30.06.2027 oder früher sein, im Halbjahr des Originalspiels"), with the date in the Locale's format
+- **AND** To shows "Date must be after 'From' and in the second half of the season: 06/30/2027 or earlier" ("Datum muss nach «Von» und in der Rückrunde liegen: 30.06.2027 oder früher"), with the date in the Locale's format
 
 ### Requirement: Planning Window
 
@@ -52,7 +58,12 @@ Proposed Dates SHALL be placeable only within the Planning Window, a league rule
 
 - **WHEN** the original Match is on 20.12.2027 and the Organizer submits a single date on 03.01.2028
 - **THEN** no date is created
-- **AND** the field shows "Date must be on or before 12/31/2027, in the original match's half-year" ("Datum muss am 31.12.2027 oder früher sein, im Halbjahr des Originalspiels"), with the date in the Locale's format
+- **AND** the field shows "Date must be in the first half of the season: 12/31/2027 or earlier" ("Datum muss in der Vorrunde liegen: 31.12.2027 oder früher"), with the date in the Locale's format
+
+#### Scenario: A half-year message names the round
+
+- **WHEN** a date is refused at a half-year bound
+- **THEN** the message names the original Match's round: the "first half of the season" ("Vorrunde") for 1 July–31 December, the "second half of the season" ("Rückrunde") for 1 January–30 June
 
 #### Scenario: Date in the past is refused
 
@@ -64,7 +75,7 @@ Proposed Dates SHALL be placeable only within the Planning Window, a league rule
 
 - **WHEN** today is 20.12.2026, the original Match is on 14.01.2027, and the Organizer submits a single date on 30.12.2026
 - **THEN** no date is created
-- **AND** the field shows "Date must be on or after 01/01/2027, in the original match's half-year" ("Datum muss am 01.01.2027 oder später sein, im Halbjahr des Originalspiels"), with the date in the Locale's format
+- **AND** the field shows "Date must be in the second half of the season: 01/01/2027 or later" ("Datum muss in der Rückrunde liegen: 01.01.2027 oder später"), with the date in the Locale's format
 
 #### Scenario: Generator From before the half-year start is refused
 
@@ -121,7 +132,7 @@ The Planning Window has ended once its last day is today or earlier. From then o
 #### Scenario: Window ended by the half-year
 
 - **WHEN** today is 31.12.2027 and the original Match is on 31.12.2027
-- **THEN** the note says "The original match's half-year ran until 12/31/2027, so you can't add more dates." ("Das Halbjahr des Originalspiels lief bis 31.12.2027, du kannst keine Termine mehr hinzufügen."), with the date in the page's date format
+- **THEN** the note says "The first half of the season ran until 12/31/2027, so you can't add more dates." ("Die Vorrunde lief bis 31.12.2027, du kannst keine Termine mehr hinzufügen."), with the date in the page's date format
 
 #### Scenario: Window ended by the 4 weeks
 
