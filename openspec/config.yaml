@@ -7,7 +7,13 @@ context: |
 
   Domain vocabulary lives in GLOSSARY.md at the repo root and ADRs in docs/adr/ — read them before writing and use the glossary's exact terms, never synonyms. Story/spec work for NEW features goes through OpenSpec changes (openspec/changes/), NOT the legacy .scratch/ tracker. .scratch/ remains only as archives of finished features.
 
-  In explore mode: read GLOSSARY.md before the first question and challenge any term that conflicts with it. Interview the user relentlessly until you reach a shared understanding.
+  In explore mode: read GLOSSARY.md before the first question and challenge any term that conflicts with it. Load the `grilling` skill and interview in its text rounds, with the whole frontier batched per round. Decisions stay in the conversation: the grill that runs when the change is created writes GLOSSARY.md and the ADRs.
+
+  ADR bar: a decision becomes an ADR only when it is hard to reverse, surprising without context, and the result of a real trade-off. ADRs follow the format of the existing files in docs/adr/ and start with status Proposed.
+
+  While writing an artifact, stop and ask when one of these is undecided: scope, externally observable behavior, a glossary term (missing or conflicting), or a decision that meets the ADR bar. Assume everything else and record the assumption under "Decisions" in design.md. Write a settled term to GLOSSARY.md and a settled ADR to docs/adr/ at once, and commit them on main as a docs-only commit.
+
+  An abandoned change deletes its Proposed ADRs and reverts its GLOSSARY.md terms.
 
   Tech stack: TypeScript (strict), Hono, JSX templates, HTMX (default swap style is 'outerHTML'), BeerCSS (Material 3) in @layer vendor with a custom design-token layer, Valibot for validation, Temporal (lib) via @js-temporal for locale-aware dates. Sessions: SQLite via libSQL/Turso; MemorySessionStore only in tests. Deploy: Cloudflare Worker (wrangler, worker.ts) with Workers Assets for static files.
 
@@ -29,9 +35,9 @@ rules:
     - "Map the change to the ADRs it touches, and say explicitly when it
       contradicts one."
   specs:
-    - "Use ONLY the vocabulary defined in GLOSSARY.md. For a term not yet in the
-      glossary, define it in the spec and add it to GLOSSARY.md in the same
-      change."
+    - "Use ONLY the vocabulary defined in GLOSSARY.md. A term not yet in the
+      glossary is undecided: settle it with the user and write it to
+      GLOSSARY.md before the spec uses it."
     - "Requirements use SHALL/MUST wording and every one has at least one
       WHEN/THEN scenario (4 hashtags)."
     - "Capture externally observable behavior (dates, votes, clashes, secrets,
@@ -39,14 +45,22 @@ rules:
     - "Accessibility is a hard requirement: Use semantic html. Note when a
       partial must be reflected in the initial render."
   design:
-    - "Decisions that transcend the current feature (domain rules, security, new
-      external dependency, deploy shape) become a new ADR in
-      docs/adr/NNNN-<slug>.md following the existing format. Note which
+    - "A decision that meets the ADR bar becomes a new ADR in
+      docs/adr/NNNN-<slug>.md. Look for candidates among domain rules,
+      security, new external dependencies and deploy shape. Note which
       decisions do NOT need an ADR."
+    - "Read CODING_STANDARDS.md before writing the design."
+    - "Name the test seams: prefer existing seams and the highest seam
+      possible."
     - "Use typed data over \"stringly\" typings; Valibot schemas for input
       validation mapped to UI errors with mapValidationToErrors()."
-    - "Consider the `ponytail` lazyc senior developer skill"
+    - "Consider the `ponytail` lazy senior developer skill"
   tasks:
+    - "Each task group is a vertical slice: a complete path through every
+      layer, demoable on its own, sized for one fresh context window.
+      Prefactoring comes first."
+    - "Each task group carries a \"Blocked by:\" line under its heading: the
+      groups that must finish first, or \"none\"."
     - "One task per line, checkbox format \"- [ ] N.N description — verify:
       <test|command|observable behavior>\"."
     - "Progress markers: each task may be tracked by commits; start a task by
@@ -54,20 +68,39 @@ rules:
       tasks.md checkboxes as they complete."
     - "Every task includes its tests and completes only when `npm run verify`
       (lint → test → build → e2e) is green for the change."
-    - "Follow the 'implement' skill: one subagent per ticket, commit after each
+    - "Read .agents/skills/implement/SKILL.md by hand (the Skill tool cannot
+      load it) and follow it: one subagent per task group, commit after each
       task."
     - "Coverage must stay >= 95% for all metrics."
 
 operations:
   apply:
     guidance:
+      - "Work the frontier: the task groups whose \"Blocked by:\" groups are
+        done. Independent groups may run in parallel subagents."
       - "Keep test summaries concise."
       - "Run `npm run verify` before finishing and report the gate result."
   archive:
     guidance:
       - "Summarize the archive outcome before finishing."
+      - "Set the status of the change's Proposed ADRs to Accepted."
       - "When the change touched code, update the matching docs/arc42 sections
         and bump the \"last verified against commit\" line in
         docs/arc42/README.md (app-arc42-docs skill). Add ADR references to
         specs/ when a capability spec already encodes the decision."
+
+lifecycle:
+  actions:
+    grill:
+      title: Grill the change
+      description: Interview until scope, vocabulary and decisions are settled.
+      instructions: |
+        Read .agents/skills/grill-with-docs/SKILL.md by hand (the Skill tool cannot load it) and follow it.
+        - Skip decisions this conversation already settled. If the frontier is empty, say so and continue.
+        - Write a settled term to GLOSSARY.md and a settled ADR to docs/adr/ at once, without asking again. An ADR must meet the ADR bar from the project context.
+        - When the user confirms the shared understanding, commit GLOSSARY.md and docs/adr/ on main as one docs-only commit. Leave the push to the user.
+  triggers:
+    - on: change.create.before
+      action: grill
+      mode: auto
 skillsScope: project
