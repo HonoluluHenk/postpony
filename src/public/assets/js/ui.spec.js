@@ -1,4 +1,7 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import airDatepickerSource from '../vendor/js/air-datepicker.min.js?raw';
+import airDatepickerLocalesSource from '../vendor/js/air-datepicker-locales.js?raw';
 import {
   decideLanguageRedirect,
   initClipboard,
@@ -2267,5 +2270,42 @@ describe('initGeneratorMemory', () => {
     document.dispatchEvent(new Event('htmx:afterSettle'));
 
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('06:00 pm');
+  });
+});
+
+describe('initDatePicker with the real air-datepicker', () => {
+  // The vendor bundles are classic scripts that set window globals; run them
+  // as such, then remove the globals so the no-op specs above stay valid.
+  beforeAll(() => {
+    for (const source of [airDatepickerSource, airDatepickerLocalesSource]) {
+      const script = document.createElement('script');
+      script.textContent = source;
+      document.head.appendChild(script);
+    }
+    document.documentElement.lang = 'de-CH';
+  });
+
+  afterAll(() => {
+    delete window.AirDatepicker;
+    delete window.AirDatepickerLocale;
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('keeps a prefilled date when the user clicks the selected day to confirm it', async () => {
+    const input = document.createElement('input');
+    input.value = '11.02.2027';
+    const button = document.createElement('button');
+    document.body.append(input, button);
+    initDatePicker(input, button);
+
+    button.click();
+    const selectedDay = document.querySelector('.air-datepicker-cell.-day-.-selected-');
+    expect(selectedDay?.textContent).toBe('11');
+    await userEvent.click(selectedDay);
+
+    expect(input.value).toBe('11.02.2027');
   });
 });

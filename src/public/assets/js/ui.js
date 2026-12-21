@@ -176,6 +176,9 @@ function mountPicker(input, button, options) {
   const build = (selectedDates) =>
     new AirDatepicker(input, {
       ...options,
+      // The vendor default deselects on a second click, so confirming the
+      // prefilled day (From opens on the Planning Window's first day) emptied the field.
+      toggleSelected: false,
       onShow: () => patchTimeSliderLabels(picker),
       selectedDates,
     });
