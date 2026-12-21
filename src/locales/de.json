@@ -91,7 +91,7 @@
   "opponent_accepted_toggle": "Diesen Termin annehmen — der Organisator kann ihn bestätigen",
   "opponent_accepted_toggle_aria": "Angenommen: <%= it.date %>",
   "opponent_accepted_unset": "Annahme entfernt",
-  "opponent_confirmed_changes_closed": "Die Verschiebung ist bestätigt: Du kannst Termine und Aufstellung nicht mehr ändern.",
+  "opponent_confirmed_changes_closed": "Die Verschiebung ist bestätigt: Du kannst Termine oder Spieler nicht mehr ändern.",
   "opponent_roster_heading": "Deine Mannschaftsaufstellung",
   "opponent_state_accepted": "Gegner-Kapitän: angenommen",
   "opponent_state_hidden": "Gegner-Kapitän: ausgeblendet",

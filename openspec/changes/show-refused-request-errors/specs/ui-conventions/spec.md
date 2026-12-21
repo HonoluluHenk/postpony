@@ -16,7 +16,7 @@ When the server refuses or fails a partial page update, its message SHALL appear
 #### Scenario: Opponent Captain in a stale tab after a confirm
 
 - **WHEN** the Opponent Captain's tab still shows the Voting view after the Organizer confirmed a date, and the Opponent Captain marks a Proposed Date Accepted
-- **THEN** the tab shows an alert "The postponement is confirmed: you can no longer change dates or the roster."
+- **THEN** the tab shows an alert "The postponement is confirmed: you can no longer change proposed dates or players."
 - **AND** the Proposed Dates and the head of the tab are not re-rendered
 - **AND** after a reload the date is not Accepted
 - **AND** the automated accessibility check passes

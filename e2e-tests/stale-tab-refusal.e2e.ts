@@ -82,7 +82,7 @@ test.describe('Refused partial updates in a stale tab', () => {
     await stalePage.toggleAccepted(1);
 
     await expect(staleTab.getByRole('alert')).toHaveText(
-      'The postponement is confirmed: you can no longer change dates or the roster.',
+      'The postponement is confirmed: you can no longer change proposed dates or players.',
     );
     await expect(stalePage.status).toHaveText('Status: Voting');
     await expect(staleTab).toBeAccessible();

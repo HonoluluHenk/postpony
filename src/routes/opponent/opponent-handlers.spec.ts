@@ -41,7 +41,7 @@ function opponentApp(options: MockOptions = {}): App {
 }
 
 const OPPONENT_CONFIRMED_MESSAGE =
-  'The postponement is confirmed: you can no longer change dates or the roster.';
+  'The postponement is confirmed: you can no longer change proposed dates or players.';
 
 // A stale tab or a hand-made request must not change a Confirmed Postponement (user decision: toggles too).
 async function expectOpponentConfirmedRejected(

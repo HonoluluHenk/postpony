@@ -55,7 +55,7 @@ With D1 the client function needs no code change. Its unit spec states the new c
 
 - New e2e (in `e2e-tests/error-handling.e2e.ts` or a new `stale-tab-refusal.e2e.ts`): two tabs on one Postponement, the Organizer confirms in tab A; tab B acts:
   - Organizer page in tab B, still in Voting: "Hide" on a Proposed Date → alert "Reopen the postponement to change proposed dates or players." by role and text; the row's "Hide" button is still there; axe passes.
-  - Opponent page in tab B, still in Voting: tick Accepted → alert "The postponement is confirmed: you can no longer change dates or the roster."; the status still reads Voting (not re-rendered); axe passes.
+  - Opponent page in tab B, still in Voting: tick Accepted → alert "The postponement is confirmed: you can no longer change proposed dates or players."; the status still reads Voting (not re-rendered); axe passes.
   - One German case for the page's language.
   - A success after a refusal clears the alert (for example: reopen in tab A, act again in tab B).
   - The existing pattern for two tabs is `opponent-captain.e2e.ts` ("replaces the Voting steps in a stale tab …").
