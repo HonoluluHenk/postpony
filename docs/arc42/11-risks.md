@@ -59,6 +59,7 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | Single date not capped by the Planning Window | The single-date form now refuses a date after the window's last day with a field error, like Generate's To cap (`planningWindowEnd`) | fixed, ticket 24 |
 | Single date in the past accepted | The single-date form now refuses a day before today with a field error, like Generate's From (`isBeforeToday`; days, not times: any time today passes) | fixed, ticket 31 |
 | Calendar export links to `/edit/:id` | Every export now links to the join page of the team it was exported for, never to `/edit/:id`; the Participants' export holds only the confirmed date once Confirmed (§6.5) | fixed, ticket 42 |
+| Refused partial updates showed nothing | A thrown error on a partial request (Confirmed lock in a stale tab, 409 conflict, unknown Postponement) answered with an out-of-band-only `#error-container`; `ui.js` cancelled the swap and htmx 1.9.12 dropped the out-of-band part with it. Now retargeted into `#error-container` (`HX-Retarget`, `HX-Reswap: outerHTML`, `HX-Push-Url: false`, §8.1) | fixed, change `show-refused-request-errors` |
 | e2e fixture season ends | The default e2e match (14.01.2027) leaves its Planning Window on 11.02.2027; from then on the add forms are hidden and the e2e suite fails. Refresh the fixtures (`app-update-test-fixtures` skill) before then | open, ticket 23 |
 
 ## 11.3 Known ceilings (ponytail markers)
