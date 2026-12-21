@@ -272,22 +272,14 @@ const TIME_24H_PATTERN = /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/;
 const TIME_12H_PATTERN = /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?\s*(am|pm)$/i;
 
 /**
- * The server's one clock: every "now" and "today" reads it. `APP_FIXED_NOW`
- * pins it (the e2e server sets it so the suite gives the same result on any
- * day); otherwise it is the real clock.
+ * The server's one clock reader: `serverClock` (`clock.ts`) derives every
+ * "now" and "today" from it. `APP_FIXED_NOW` pins it (the e2e server sets it
+ * so the suite gives the same result on any day); otherwise it is the real
+ * clock.
  */
 export function nowInstant(): Temporal.Instant {
   const fixedNow = config.get('fixed-now');
   return fixedNow ? Temporal.Instant.from(fixedNow) : Temporal.Now.instant();
-}
-
-/**
- * Today as a wall-clock `PlainDateTime` ISO string in `Europe/Zurich`. Spied
- * on in tests so handler specs get a deterministic `todayIso` for the pure
- * generator.
- */
-export function nowPlainDateTimeIso(): string {
-  return nowInstant().toZonedDateTimeISO('Europe/Zurich').toPlainDateTime().toString();
 }
 
 /**

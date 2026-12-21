@@ -1,12 +1,13 @@
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { App } from './app';
+import { type AppClock, serverClock } from './lib/clock';
 import { aiTxt, isBotUserAgent, isCrawlerAllowedPath, robotsTxt } from './lib/crawl-policy';
 import { AppError, ClickTTError, ConflictError } from './lib/errors';
 import { factory, handleAppRequest } from './lib/hono-factory';
 import { logger } from './lib/logger';
 import { languageMiddleware } from './lib/middleware/language';
-import type { SessionStore } from './lib/session-store';
+import { MemorySessionStore, type SessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
 import createRouter from './routes/create/router';
 import editRouter from './routes/edit/router';
@@ -50,12 +51,23 @@ export function classifyError(err: unknown, t: (key: TranslationKeys) => string)
   return { status: 500, message: 'Internal Server Error' };
 }
 
-export function buildApp(sessionStore: SessionStore): BuiltApp {
+export interface BuildAppOptions {
+  /**
+   * Picks the clock a request reads. Absent, every request reads
+   * `serverClock`. Only the Node entry passes one, for the e2e test clock
+   * (`src/test-clock.ts`, ADR-0033); the Worker never does.
+   */
+  clockFor?: (request: Request) => AppClock;
+}
+
+export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = {}): BuiltApp {
   const app = factory.createApp();
+  const { clockFor } = options;
 
   app.use('*', languageMiddleware);
   app.use('*', async (c, next) => {
     c.set('sessionStore', sessionStore);
+    c.set('clock', clockFor ? clockFor(c.req.raw) : serverClock);
     await next();
   });
   // ponytail: co-located client-side spec files live under the served asset root
@@ -99,7 +111,9 @@ export function buildApp(sessionStore: SessionStore): BuiltApp {
   app.route('/opponent', opponentRouter);
 
   app.onError((err, c): Response => {
-    const app = App.create(c);
+    // The error page needs neither the store nor a request clock, and the
+    // request clock may be the very thing that failed to parse.
+    const app = App.create(c, new MemorySessionStore(), serverClock);
     const { status, message, logMessage } = classifyError(err, (key) => app.t(key));
 
     if (status >= 500) {

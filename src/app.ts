@@ -2,10 +2,10 @@ import type { Context } from 'hono';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
+import type { AppClock } from './lib/clock';
 import { AppError, InternalError, StateError } from './lib/errors';
 import { HxRequestHeader, type HxResponseHeader } from './lib/hx-headers';
-import { MemorySessionStore, type SessionStore } from './lib/session-store';
-import { nowInstant } from './lib/temporal-utils';
+import type { SessionStore } from './lib/session-store';
 import {
   type AppLocale,
   defaultLocale,
@@ -37,15 +37,21 @@ export class App {
     readonly isPartial: boolean,
     private readonly c: Context,
     store: SessionStore,
+    private readonly requestClock: AppClock,
   ) {
     this.store = store;
     const locale: unknown = c.get(LOCALE_KEY);
     this.locale = isLocale(locale) ? locale : defaultLocale;
   }
 
-  static create(c: Context, store?: SessionStore): App {
+  static create(c: Context, store: SessionStore, clock: AppClock): App {
     const partial = !!c.req.header(HxRequestHeader.Request);
-    return new App(partial, c, store ?? new MemorySessionStore());
+    return new App(partial, c, store, clock);
+  }
+
+  /** This request's clock: every "now" and "today" a handler or view needs. */
+  clock(): AppClock {
+    return this.requestClock;
   }
 
   query(name: string): string | undefined {
@@ -102,7 +108,7 @@ export class App {
       isPartial: this.isPartial,
       baseUrl,
       languageOptions: languageOptions(),
-      year: nowInstant().toZonedDateTimeISO('Europe/Zurich').year,
+      year: this.requestClock.today().year,
     };
   }
 

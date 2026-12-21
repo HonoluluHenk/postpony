@@ -13,7 +13,6 @@ import {
   intersectDateTimeRanges,
   intersectRanges,
   nowInstant,
-  nowPlainDateTimeIso,
   parseClickTtDateTime,
   parseLocaleDateOnly,
   parseLocaleDateTime,
@@ -78,13 +77,6 @@ describe('Temporal Utils', () => {
     expect(intersection?.end.toString()).toBe('2026-05-10T12:00:00');
   });
 
-  test('nowPlainDateTimeIso produces a parseable wall-clock ISO string in Europe/Zurich', () => {
-    const iso = nowPlainDateTimeIso();
-
-    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
-    expect(Temporal.PlainDateTime.from(iso).equals(Temporal.PlainDateTime.from(iso))).toBe(true);
-  });
-
   describe('pinned clock (APP_FIXED_NOW)', () => {
     afterEach(() => {
       config.set('fixed-now', '');
@@ -94,8 +86,6 @@ describe('Temporal Utils', () => {
       config.set('fixed-now', '2027-01-04T22:30:00Z');
 
       expect(nowInstant().toString()).toBe('2027-01-04T22:30:00Z');
-      // Wall clock in Europe/Zurich: 23:30 the same day (CET, UTC+1).
-      expect(nowPlainDateTimeIso()).toBe('2027-01-04T23:30:00');
     });
 
     test('without a pin, now follows the system clock', () => {

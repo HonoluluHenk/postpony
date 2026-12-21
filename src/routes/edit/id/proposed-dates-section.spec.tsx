@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill';
 import merge from 'lodash-es/merge';
 import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
@@ -10,6 +11,9 @@ import {
   ProposedDates,
 } from './proposed-dates-section';
 import { buildEditPartialsData } from './render-edit-partials';
+
+// A fixed today, before every Planning Window here ends.
+const TODAY = Temporal.PlainDate.from('2026-08-25');
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
   getTranslation('en-US', key, params);
@@ -68,7 +72,7 @@ function railProps(session: Postponement, overrides: Partial<EditGridProps> = {}
     t,
     locale: 'en-US',
     baseUrl: BASE_URL,
-    ...buildEditPartialsData(session, 'en-US'),
+    ...buildEditPartialsData(session, 'en-US', TODAY),
     ...overrides,
   };
 }
@@ -1381,6 +1385,7 @@ describe('buildEditPartialsData page-head date', () => {
     const data = buildEditPartialsData(
       buildSession({ originalMatchDateTime: '2027-01-14T20:00' }),
       'en-US',
+      TODAY,
     );
 
     expect(data.originalMatchDateTimeDisplay).toBe('Th January 14 8:00 PM 2027');
@@ -1390,6 +1395,7 @@ describe('buildEditPartialsData page-head date', () => {
     const data = buildEditPartialsData(
       buildSession({ originalMatchDateTime: '2027-01-14' }),
       'en-US',
+      TODAY,
     );
 
     expect(data.originalMatchDateTimeDisplay).toBe('Th January 14 2027');

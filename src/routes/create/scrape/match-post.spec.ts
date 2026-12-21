@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../../app';
 import { aPlayer, aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
-import { createApp } from '../../../lib/__test-utils__/create-app';
+import type { AppClock } from '../../../lib/clock';
+import { zurichClockAt } from '../../../lib/__test-utils__/clock';
+import {
+  createApp as createMockApp,
+  type MockOptions,
+} from '../../../lib/__test-utils__/create-app';
 import { fetchClubId, fetchPlayers, fetchVenues } from '../../../lib/click-tt-scraper';
 import { hashPassword, comparePassword } from '../../../lib/crypto-utils';
 import { ClickTTError } from '../../../lib/errors';
 import { DEFAULT_CLUB_ID, type Postponement } from '../../../lib/models';
-import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleScrapeMatchPost } from './match-post';
 
 vi.mock('../../../lib/click-tt-scraper', () => ({
@@ -36,9 +40,16 @@ async function storedSession(app: App): Promise<Postponement | undefined> {
   return (await app.store.get(id))?.session;
 }
 
-/** Pins the server's today; MATCH (29.08.2026) is in the Selection Window by default. */
+let clock: AppClock;
+
+/** Pins the request clock's today; MATCH (29.08.2026) is in the Selection Window by default. */
 function pinToday(isoDateTime = '2026-08-01T09:00:00'): void {
-  vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(isoDateTime);
+  clock = zurichClockAt(isoDateTime);
+}
+
+/** The spec's apps read the pinned clock. */
+function createApp(options: MockOptions = {}): App {
+  return createMockApp({ clock, ...options });
 }
 
 beforeEach(() => {
@@ -94,6 +105,15 @@ describe('handleScrapeMatchPost refuses a Match outside the Selection Window', (
 
     expect(stored?.originalMatchDateTime).toBe('2026-08-29T16:00');
   });
+});
+
+test('stamps createdAt with the request clock', async () => {
+  pinToday('2026-08-29T22:00:00');
+
+  const stored = await storedSession(createApp({ body: { ...MATCH, teamName: 'Thun' } }));
+
+  // 22:00 in Zurich (CEST, UTC+2) is 20:00 UTC.
+  expect(stored?.createdAt).toBe('2026-08-29T20:00:00.000Z');
 });
 
 describe('handleScrapeMatchPost', () => {

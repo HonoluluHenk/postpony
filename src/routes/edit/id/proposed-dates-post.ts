@@ -13,7 +13,6 @@ import {
 } from '../../../lib/proposed-dates-generator';
 import {
   formatIsoToDateOnlyLocaleTokens,
-  nowPlainDateTimeIso,
   parseLocaleDateOnly,
   parseLocaleDateTime,
   parseLocaleTimeOnly,
@@ -220,7 +219,7 @@ function buildSingleDateSchema(
   app: App,
   session: Postponement,
 ): v.BaseSchema<unknown, SingleDateOutput, v.BaseIssue<unknown>> {
-  const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
+  const window = planningWindowOf(session, app.clock().today());
   return v.object({
     proposedDateTime: v.pipe(
       v.string(),
@@ -404,8 +403,8 @@ function handleTupleSubmit(
       }
 
       // Validate from/to date constraints
-      const nowIso = nowPlainDateTimeIso();
-      const window = planningWindowOf(session, Temporal.PlainDate.from(nowIso));
+      const wallClock = app.clock().wallClock();
+      const window = planningWindowOf(session, wallClock.toPlainDate());
 
       const fromDatePlain = Temporal.PlainDate.from(fromDate);
       const toDatePlain = Temporal.PlainDate.from(toDate);
@@ -459,7 +458,7 @@ function handleTupleSubmit(
       const generated = generateProposedDates({
         fromIso,
         toIso,
-        todayIso: nowIso,
+        todayIso: wallClock.toString(),
         tuples: parsed.tuples,
         existingStarts,
       });
@@ -520,7 +519,7 @@ function handleSingleSubmit(
       requireDateCreationOpen(app, session);
       // The form is hidden once the window has ended; a stale tab or a
       // hand-made request is refused too. Generate's To cap already refuses.
-      const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
+      const window = planningWindowOf(session, app.clock().today());
       if (window.ended) {
         app.failure(planningWindowEndedMessage(app.view, window.last), 409);
       }
@@ -543,7 +542,7 @@ function handleSingleSubmit(
               proposedDateTime: rawDateTime,
               error: errors.fields['proposedDateTime'],
               globalError: errors.fields['venueNumber'] ?? errors.global,
-              ...generatorRange(session, locale),
+              ...generatorRange(app, session),
             },
             400,
           );
@@ -563,7 +562,7 @@ function handleSingleSubmit(
       extras = {
         success: true,
         // The single-date field starts empty after an add, so the next date is typed fresh.
-        ...generatorRange(session, locale),
+        ...generatorRange(app, session),
       };
       return updated;
     },
@@ -597,10 +596,10 @@ function renderAddDates(
 }
 
 function generatorRange(
+  app: App,
   session: Postponement,
-  locale: App['locale'],
 ): Pick<EditPartialExtras, 'fromDate' | 'toDate'> {
-  const { fromDate, toDate } = addFormDefaults(session, locale);
+  const { fromDate, toDate } = addFormDefaults(session, app.locale, app.clock().today());
   return { fromDate, toDate };
 }
 
@@ -614,7 +613,7 @@ function renderPartial(
     // A failed Generate keeps the single-date field's start value; the
     // generator's own fields are echoed in `extras`.
     return renderAddDates(app, updatedSession, {
-      ...addFormDefaults(session, app.locale),
+      ...addFormDefaults(session, app.locale, app.clock().today()),
       ...extras,
     });
   }

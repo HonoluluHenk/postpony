@@ -2,7 +2,8 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
-const CLOCK_MESSAGE = 'Read the clock through its seam: nowInstant() in temporal-utils.ts.';
+const CLOCK_MESSAGE =
+  'Read the clock through its seam: app.clock() in handlers, nowInstant() in temporal-utils.ts underneath.';
 const RANDOM_MESSAGE =
   'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
 const clockProperties = [{ object: 'Date', property: 'now', message: CLOCK_MESSAGE }];
@@ -152,7 +153,7 @@ export default tseslint.config(
       'no-lonely-if': 'error',
       // A rethrown error keeps its cause, so the log shows the root of the failure.
       'preserve-caught-error': 'error',
-      // Clock, randomness and ids go through their seams (`nowInstant()` in `temporal-utils.ts`,
+      // Clock, randomness and ids go through their seams (`app.clock()` over `nowInstant()` in `temporal-utils.ts`,
       // `PostponementRules.newId()`, `crypto-utils.ts`), so tests stay deterministic. Each seam
       // file is exempt below from its own ban only.
       'no-restricted-properties': ['error', ...clockProperties, ...randomProperties],

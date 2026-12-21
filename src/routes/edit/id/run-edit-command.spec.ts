@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
 import { aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
-import * as temporalUtils from '../../../lib/temporal-utils';
-import { createApp, type MockOptions } from '../../../lib/__test-utils__/create-app';
+import { zurichClockAt } from '../../../lib/__test-utils__/clock';
+import {
+  createApp as createMockApp,
+  type MockOptions,
+} from '../../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../../lib/crypto-utils';
 import { AppError } from '../../../lib/errors';
 import { handleConfirmDatePost } from './confirm-date-post';
@@ -16,6 +19,11 @@ import { handleReopenPost } from './reopen-post';
 import { runEditCommand } from './run-edit-command';
 
 const FIXED_TODAY_ISO = '2026-08-25T08:00';
+
+/** The spec's apps read a clock pinned to FIXED_TODAY_ISO. */
+function createApp(options: MockOptions = {}): App {
+  return createMockApp({ clock: zurichClockAt(FIXED_TODAY_ISO), ...options });
+}
 
 const ORGANIZER_PASSWORD = 'organizer-pw';
 // ponytail: one precomputed hash shared by every seeded session, so the
@@ -45,10 +53,6 @@ async function expectForbidden(promise: Promise<Response>): Promise<void> {
 }
 
 describe('runEditCommand', () => {
-  beforeEach(() => {
-    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(FIXED_TODAY_ISO);
-  });
-
   test('throws the localized not-found error when the session does not exist', async () => {
     const app = editApp({ params: { id: 'missing' } });
 
@@ -300,10 +304,6 @@ const pipelineCases: PipelineCase[] = [
 ];
 
 describe('edit POST handlers through the command seam', () => {
-  beforeEach(() => {
-    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(FIXED_TODAY_ISO);
-  });
-
   describe.each(pipelineCases)(
     '$name',
     ({ handler, session: makeSession, queries, body, message, redirectLocation, saves = true }) => {

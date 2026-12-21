@@ -1,7 +1,9 @@
 // app-handler.spec.ts
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { serverClock } from './lib/clock';
 import { AppError } from './lib/errors';
+import { MemorySessionStore } from './lib/session-store';
 
 const mockContext = {
   get: vi.fn(),
@@ -14,7 +16,7 @@ const mockContext = {
 
 describe('App.requireParam', () => {
   function createApp(mockedContext: any): App {
-    return App.create(mockedContext);
+    return App.create(mockedContext, new MemorySessionStore(), serverClock);
   }
 
   beforeEach(() => {

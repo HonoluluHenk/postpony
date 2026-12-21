@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createApp } from '../../../lib/__test-utils__/create-app';
+import type { App } from '../../../app';
+import { type AppClock, serverClock } from '../../../lib/clock';
+import { zurichClockAt } from '../../../lib/__test-utils__/clock';
+import {
+  createApp as createMockApp,
+  type MockOptions,
+} from '../../../lib/__test-utils__/create-app';
 import { ClickTTError } from '../../../lib/errors';
-import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleScrapeGroupsGet } from './groups-get';
 import { handleScrapeLeaguesGet } from './leagues-get';
 import { handleScrapeMatchesGet } from './matches-get';
@@ -65,8 +70,16 @@ function stubEmptyClickTt(): void {
   );
 }
 
+let clock: AppClock = serverClock;
+
+/** The spec's apps read `clock`, which a test pins to a day. */
+function createApp(options: MockOptions = {}): App {
+  return createMockApp({ clock, ...options });
+}
+
 beforeEach(() => {
   stubClickTtFetch();
+  clock = serverClock;
 });
 
 afterEach(() => {
@@ -227,7 +240,7 @@ describe('scrape wizard GET handlers', () => {
 
     /** The fixture team's listed match dates, seen on `today`. */
     async function listedDates(today: string): Promise<string[]> {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(today);
+      clock = zurichClockAt(today);
       const html = await (
         await handleScrapeMatchesGet(createApp({ queries: OSTERMUNDIGEN }))
       ).text();
@@ -238,7 +251,7 @@ describe('scrape wizard GET handlers', () => {
 
     // The e2e clock: the fixture's 7 first-half matches are played, its 7 second-half ones are not.
     beforeEach(() => {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue('2026-12-20T09:00:00');
+      clock = zurichClockAt('2026-12-20T09:00:00');
     });
 
     test('shows German weekday labels in the German UI', async () => {
@@ -279,7 +292,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('season over: one sentence instead of the table, and the Back link stays', async () => {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue('2027-03-31T09:00:00');
+      clock = zurichClockAt('2027-03-31T09:00:00');
       const app = createApp({
         queries: { ...OSTERMUNDIGEN, leagueName: 'MTTV 2026/27', groupName: 'O40 1. Liga' },
       });

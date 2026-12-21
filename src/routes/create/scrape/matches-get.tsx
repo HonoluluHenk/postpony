@@ -1,7 +1,5 @@
-import { Temporal } from '@js-temporal/polyfill';
 import type { App } from '../../../app';
 import { fetchMatches, fetchPlayers, fetchTeams } from '../../../lib/click-tt-scraper';
-import { nowPlainDateTimeIso } from '../../../lib/temporal-utils';
 import { ScrapeMatchesPage } from './matches';
 import { renderScrapeStepError } from './scrape-step-error';
 import { isInSelectionWindow } from './selection-window';
@@ -36,7 +34,7 @@ export const handleScrapeMatchesGet = async (app: App): Promise<Response> => {
     }
 
     // Only a Match in the Selection Window can be postponed; match-post re-checks it.
-    const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
+    const today = app.clock().today();
     const matchesWithOpponent = matches
       .filter((m) => isInSelectionWindow({ championship, date: m.date }, today))
       .map((m) => {

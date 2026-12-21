@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
-import { createApp, type MockOptions } from '../../../lib/__test-utils__/create-app';
+import { Temporal } from '@js-temporal/polyfill';
+import type { AppClock } from '../../../lib/clock';
+import { zurichClockAt } from '../../../lib/__test-utils__/clock';
+import {
+  createApp as createMockApp,
+  type MockOptions,
+} from '../../../lib/__test-utils__/create-app';
 import { fetchClubMeetings, fetchMatches } from '../../../lib/click-tt-scraper';
 import { hashPassword } from '../../../lib/crypto-utils';
 import { AppError, ClickTTError } from '../../../lib/errors';
 import type { Postponement } from '../../../lib/models';
 import { generateProposedDates } from '../../../lib/proposed-dates-generator';
-import * as temporalUtils from '../../../lib/temporal-utils';
 import { handleConfirmDatePost } from './confirm-date-post';
 import { handleEditGet } from './edit-id-get';
 import { handleEditPlayersPost } from './players-post';
@@ -32,6 +37,12 @@ const mockFetchMatches = vi.mocked(fetchMatches);
 const mockFetchClubMeetings = vi.mocked(fetchClubMeetings);
 
 const FIXED_TODAY_ISO = '2026-08-25T08:00';
+let clock: AppClock = zurichClockAt(FIXED_TODAY_ISO);
+
+/** The spec's apps read `clock`: FIXED_TODAY_ISO unless a test pins another day. */
+function createApp(options: MockOptions = {}): App {
+  return createMockApp({ clock, ...options });
+}
 // en-US date tokens the generator's From/To fields submit for the fixed "today"
 // (2026-08-25) and the default windows: anchor+4w and today+4w respectively.
 const FROM_TOKEN = '08/25/2026';
@@ -117,7 +128,7 @@ async function expectForbidden(promise: Promise<Response>): Promise<void> {
 
 describe('edit handlers', () => {
   beforeEach(() => {
-    vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(FIXED_TODAY_ISO);
+    clock = zurichClockAt(FIXED_TODAY_ISO);
     mockFetchMatches.mockReset();
     mockFetchClubMeetings.mockReset();
   });
@@ -3245,7 +3256,7 @@ describe('edit handlers', () => {
       options: Omit<MockOptions, 'params'> = {},
       overrides: Parameters<typeof aSession>[0] = {},
     ): Promise<{ app: App; session: Postponement }> {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(`${setup.today}T08:00`);
+      clock = zurichClockAt(`${setup.today}T08:00`);
       const session = seedSession({ originalMatchDateTime: setup.original, ...overrides });
       const app = editApp({ params: { id: session.id }, ...options });
       await app.store.save(session, 0);
@@ -3460,7 +3471,11 @@ describe('edit handlers', () => {
 
   test('addFormDefaults leaves the single date empty when the original match has no time yet, so the placeholder shows the format', () => {
     expect(
-      addFormDefaults(aSession({ originalMatchDateTime: '2027-01-14' }), 'de-CH').proposedDateTime,
+      addFormDefaults(
+        aSession({ originalMatchDateTime: '2027-01-14' }),
+        'de-CH',
+        Temporal.PlainDate.from('2026-08-25'),
+      ).proposedDateTime,
     ).toBe('');
   });
 
@@ -3492,11 +3507,10 @@ describe('edit handlers', () => {
       ],
       ['no original match', '2026-12-20', undefined, '12/20/2026', '01/17/2027'],
     ])('%s', (_case, today, originalMatchDateTime, expectedFrom, expectedTo) => {
-      vi.spyOn(temporalUtils, 'nowPlainDateTimeIso').mockReturnValue(`${today}T08:00`);
-
       const { fromDate, toDate } = addFormDefaults(
         aSession(originalMatchDateTime === undefined ? {} : { originalMatchDateTime }),
         'en-US',
+        Temporal.PlainDate.from(today),
       );
 
       expect({ fromDate, toDate }).toEqual({ fromDate: expectedFrom, toDate: expectedTo });

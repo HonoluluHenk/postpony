@@ -6,7 +6,6 @@ import {
   icalResponseHeaders,
 } from '../../lib/ical';
 import type { Team } from '../../lib/models';
-import { PostponementRules } from '../../lib/postponement';
 import { requireSessionAndToken, requireTeam } from './join-utils';
 
 /**
@@ -39,7 +38,7 @@ export const handleJoinIcalGet = async (app: App): Promise<Response> => {
   const body = buildIcal(session, {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
-    now: new Date(new PostponementRules().now()),
+    now: new Date(app.clock().now().epochMilliseconds),
     ...links,
   });
   return new Response(body, {

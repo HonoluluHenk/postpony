@@ -1,6 +1,5 @@
 import type { App } from '../../../app';
 import { buildIcal, icalFilename, icalResponseHeaders } from '../../../lib/ical';
-import { PostponementRules } from '../../../lib/postponement';
 
 /**
  * The Organizer's calendar export. The edit page needs the Organizer password;
@@ -21,7 +20,7 @@ export const handleEditIcalGet = async (app: App): Promise<Response> => {
   const body = buildIcal(session, {
     baseUrl: app.view.baseUrl,
     locale: app.locale,
-    now: new Date(new PostponementRules().now()),
+    now: new Date(app.clock().now().epochMilliseconds),
     link: { kind: 'joinPage', team: session.organizerTeam },
     linkLabels: { open: app.t('ical_open_postponement') },
   });

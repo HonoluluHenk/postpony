@@ -70,7 +70,7 @@ export interface IcalPollLink {
 export interface IcalBuildOptions {
   baseUrl: string;
   locale: AppLocale;
-  /** DTSTAMP value: the current time, read by the caller through `PostponementRules.now()`. */
+  /** DTSTAMP value: the current time, read by the caller from the request clock (`app.clock()`). */
   now: Date;
   link: IcalLink;
   /** Pretty anchor texts for the `X-ALT-DESC` HTML links; absent → raw URLs as anchors. */

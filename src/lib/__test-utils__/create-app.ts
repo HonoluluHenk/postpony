@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { App } from '../../app';
 import { type AppLocale, LOCALE_KEY } from '../../locales';
+import { type AppClock, serverClock } from '../clock';
 import { MemorySessionStore, type SessionStore } from '../session-store';
 
 export interface MockOptions {
@@ -11,6 +12,8 @@ export interface MockOptions {
   locale?: AppLocale;
   url?: string;
   store?: SessionStore;
+  /** The request clock; defaults to the server clock. */
+  clock?: AppClock;
 }
 
 const DEFAULT_URL = 'https://game-scheduler.localhost:3000/';
@@ -31,6 +34,7 @@ export function createApp(options: MockOptions = {}): App {
     locale = 'en-US',
     url = DEFAULT_URL,
     store = new MemorySessionStore(),
+    clock = serverClock,
   } = options;
   const responseHeaders: Record<string, string> = {};
   const variables: Record<string, string> = { [LOCALE_KEY]: locale };
@@ -61,5 +65,5 @@ export function createApp(options: MockOptions = {}): App {
     },
   } as unknown as Context;
 
-  return App.create(context, store);
+  return App.create(context, store, clock);
 }

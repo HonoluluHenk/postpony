@@ -21,6 +21,7 @@ export const handleEditGet = async (app: App): Promise<Response> => {
   const locale = app.locale;
 
   const sort = currentSortParam(app);
+  const today = app.clock().today();
 
   const props: EditPageProps = {
     ...app.view,
@@ -28,8 +29,8 @@ export const handleEditGet = async (app: App): Promise<Response> => {
     session,
     organizerPassword,
     currentUrl: app.currentUrl(),
-    ...addFormDefaults(session, locale),
-    ...buildEditPartialsData(session, locale, sort),
+    ...addFormDefaults(session, locale, today),
+    ...buildEditPartialsData(session, locale, today, sort),
   };
 
   // The sort radio GETs this route with `#edit-grid` as the swap target, so an

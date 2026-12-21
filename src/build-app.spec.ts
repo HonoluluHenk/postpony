@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Temporal } from '@js-temporal/polyfill';
 import { buildApp, classifyError } from './build-app';
 import config from './config';
+import { fixedClock } from './lib/clock';
 import { AppError, ClickTTError, ConflictError, StateError } from './lib/errors';
 import { createApp } from './lib/__test-utils__/create-app';
 import { MemorySessionStore, type SessionStore } from './lib/session-store';
@@ -76,6 +78,32 @@ describe('buildApp seam', () => {
     // have consulted the injected instance — not a default one.
     expect(res.status).toBe(404);
     expect(store.getCalled).toBe(true);
+  });
+
+  it('gives each request the clock clockFor picks for it', async () => {
+    const app = buildApp(new MemorySessionStore(), {
+      clockFor: (request) =>
+        fixedClock(Temporal.Instant.from(request.headers.get('x-test-now') ?? '')),
+    });
+
+    const html = await (
+      await app.request('/', { headers: { 'x-test-now': '2031-06-01T10:00:00Z' } })
+    ).text();
+
+    expect(html).toContain('\u00a9 2031 PostPony');
+  });
+
+  it('renders the error page when clockFor refuses the request', async () => {
+    const app = buildApp(new MemorySessionStore(), {
+      clockFor: () => {
+        throw new AppError('Bad clock', 400);
+      },
+    });
+
+    const res = await app.request('/');
+
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain('Bad clock');
   });
 
   it('never serves client-side spec files from the asset root', async () => {

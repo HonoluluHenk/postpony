@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
-import config from '../config';
+import { Temporal } from '@js-temporal/polyfill';
 import { aPlayer, aProposedDate, aSession, aVote } from './__test-utils__/builders';
 import { ConfirmedLockError } from './errors';
 import {
@@ -28,15 +28,13 @@ import {
  * Deterministic PostponementRules for assertions: overrides the `newId` and `now` seams so ids
  * and timestamps are predictable in tests.
  */
+const CREATED_AT = Temporal.Instant.from('2025-01-01T00:00:00Z');
+
 class FakePostponementRules extends PostponementRules {
   private n = 0;
 
   override newId(): string {
     return `id-${++this.n}`;
-  }
-
-  override now(): string {
-    return '2025-01-01T00:00:00.000Z';
   }
 }
 
@@ -1642,23 +1640,26 @@ describe('postponement', () => {
   });
 
   describe('create', () => {
-    test('builds a Draft Postponement with the draft invariants and the id/clock from the seam', () => {
-      const session = new FakePostponementRules().create({
-        homeTeam: 'Thun',
-        guestTeam: 'Ostermundigen',
-        originalMatchDateTime: '2026-08-29T16:00',
-        locale: 'de-CH',
-        organizerTeam: 'home',
-        players: [aPlayer()],
-        venues: [],
-        organizerCaptainPasswordHash: 'organizer-captain-hash',
-        opponentCaptainPasswordHash: 'opponent-captain-hash',
-        homePlayerPasswordHash: 'home-player-hash',
-        awayPlayerPasswordHash: 'away-player-hash',
-        opponentCaptainPassword: 'opponent-captain-pw',
-        homePlayerPassword: 'home-player-pw',
-        awayPlayerPassword: 'away-player-pw',
-      });
+    test('builds a Draft Postponement with the draft invariants, the id from the seam and the given createdAt', () => {
+      const session = new FakePostponementRules().create(
+        {
+          homeTeam: 'Thun',
+          guestTeam: 'Ostermundigen',
+          originalMatchDateTime: '2026-08-29T16:00',
+          locale: 'de-CH',
+          organizerTeam: 'home',
+          players: [aPlayer()],
+          venues: [],
+          organizerCaptainPasswordHash: 'organizer-captain-hash',
+          opponentCaptainPasswordHash: 'opponent-captain-hash',
+          homePlayerPasswordHash: 'home-player-hash',
+          awayPlayerPasswordHash: 'away-player-hash',
+          opponentCaptainPassword: 'opponent-captain-pw',
+          homePlayerPassword: 'home-player-pw',
+          awayPlayerPassword: 'away-player-pw',
+        },
+        CREATED_AT,
+      );
 
       expect(session).toEqual({
         id: 'id-1',
@@ -1687,43 +1688,49 @@ describe('postponement', () => {
     });
 
     test('stamps the default match format and the creation input exposes no format field', () => {
-      const session = new FakePostponementRules().create({
-        homeTeam: 'Home',
-        guestTeam: 'Guest',
-        locale: 'en-US',
-        organizerTeam: 'home',
-        players: [],
-        venues: [],
-        organizerCaptainPasswordHash: 'organizer-captain-hash',
-        opponentCaptainPasswordHash: 'opponent-captain-hash',
-        homePlayerPasswordHash: 'home-player-hash',
-        awayPlayerPasswordHash: 'away-player-hash',
-        opponentCaptainPassword: 'opponent-captain-pw',
-        homePlayerPassword: 'home-player-pw',
-        awayPlayerPassword: 'away-player-pw',
-      });
+      const session = new FakePostponementRules().create(
+        {
+          homeTeam: 'Home',
+          guestTeam: 'Guest',
+          locale: 'en-US',
+          organizerTeam: 'home',
+          players: [],
+          venues: [],
+          organizerCaptainPasswordHash: 'organizer-captain-hash',
+          opponentCaptainPasswordHash: 'opponent-captain-hash',
+          homePlayerPasswordHash: 'home-player-hash',
+          awayPlayerPasswordHash: 'away-player-hash',
+          opponentCaptainPassword: 'opponent-captain-pw',
+          homePlayerPassword: 'home-player-pw',
+          awayPlayerPassword: 'away-player-pw',
+        },
+        CREATED_AT,
+      );
 
       expect(session.matchFormat).toEqual(DEFAULT_MATCH_FORMAT);
       expectTypeOf<CreatePostponementInput>().not.toHaveProperty('matchFormat');
     });
 
     test('takes the club id when given and leaves hashing to the caller', () => {
-      const session = new FakePostponementRules().create({
-        homeTeam: 'Home',
-        guestTeam: 'Guest',
-        locale: 'en-US',
-        clubId: 'club-42',
-        organizerTeam: 'away',
-        players: [],
-        venues: [],
-        organizerCaptainPasswordHash: 'organizer-captain-hash',
-        opponentCaptainPasswordHash: 'opponent-captain-hash',
-        homePlayerPasswordHash: 'home-player-hash',
-        awayPlayerPasswordHash: 'away-player-hash',
-        opponentCaptainPassword: 'opponent-captain-pw',
-        homePlayerPassword: 'home-player-pw',
-        awayPlayerPassword: 'away-player-pw',
-      });
+      const session = new FakePostponementRules().create(
+        {
+          homeTeam: 'Home',
+          guestTeam: 'Guest',
+          locale: 'en-US',
+          clubId: 'club-42',
+          organizerTeam: 'away',
+          players: [],
+          venues: [],
+          organizerCaptainPasswordHash: 'organizer-captain-hash',
+          opponentCaptainPasswordHash: 'opponent-captain-hash',
+          homePlayerPasswordHash: 'home-player-hash',
+          awayPlayerPasswordHash: 'away-player-hash',
+          opponentCaptainPassword: 'opponent-captain-pw',
+          homePlayerPassword: 'home-player-pw',
+          awayPlayerPassword: 'away-player-pw',
+        },
+        CREATED_AT,
+      );
 
       expect(session.clubId).toBe('club-42');
       expect(session.name).toBe('Home vs Guest');
@@ -1733,20 +1740,10 @@ describe('postponement', () => {
   });
 
   describe('default seams', () => {
-    test('produce distinct ids and an ISO timestamp', () => {
+    test('produce distinct ids', () => {
       const rules = new PostponementRules();
 
       expect(rules.newId()).not.toBe(rules.newId());
-      expect(rules.now()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    });
-
-    test('now reads the pinned server clock', () => {
-      config.set('fixed-now', '2027-01-04T22:30:00Z');
-      try {
-        expect(new PostponementRules().now()).toBe('2027-01-04T22:30:00.000Z');
-      } finally {
-        config.set('fixed-now', '');
-      }
     });
   });
 });

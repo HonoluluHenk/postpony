@@ -1,4 +1,3 @@
-import { Temporal } from '@js-temporal/polyfill';
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import {
@@ -11,7 +10,7 @@ import { generateId, generateRandomPassword, hashPassword } from '../../../lib/c
 import { HxResponseHeader } from '../../../lib/hx-headers';
 import type { ClickTtTeamIdentity, Player, Venue } from '../../../lib/models';
 import { PostponementRules } from '../../../lib/postponement';
-import { nowPlainDateTimeIso, parseClickTtDateTime } from '../../../lib/temporal-utils';
+import { parseClickTtDateTime } from '../../../lib/temporal-utils';
 import { renderScrapeStepError } from './scrape-step-error';
 import { isInSelectionWindow } from './selection-window';
 
@@ -56,7 +55,7 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
   const m = validation.output;
   // A stale tab or a hand-made request can carry a played Match: refuse it
   // before any scraping, so nothing is saved and click-tt is not asked.
-  if (!isInSelectionWindow(m, Temporal.PlainDate.from(nowPlainDateTimeIso()))) {
+  if (!isInSelectionWindow(m, app.clock().today())) {
     app.failure(app.t('scrape_match_not_selectable'), 409);
   }
 
@@ -131,25 +130,28 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
     hashPassword(homePlayerPassword),
     hashPassword(awayPlayerPassword),
   ]);
-  const session = new PostponementRules().create({
-    clubId,
-    homeTeam: m.homeTeam,
-    guestTeam: m.guestTeam,
-    originalMatchDateTime,
-    locale: app.locale,
-    organizerTeam: selectedTeamId,
-    homeTeamIdentity,
-    guestTeamIdentity,
-    players,
-    venues,
-    organizerCaptainPasswordHash,
-    opponentCaptainPasswordHash,
-    homePlayerPasswordHash,
-    awayPlayerPasswordHash,
-    opponentCaptainPassword,
-    homePlayerPassword,
-    awayPlayerPassword,
-  });
+  const session = new PostponementRules().create(
+    {
+      clubId,
+      homeTeam: m.homeTeam,
+      guestTeam: m.guestTeam,
+      originalMatchDateTime,
+      locale: app.locale,
+      organizerTeam: selectedTeamId,
+      homeTeamIdentity,
+      guestTeamIdentity,
+      players,
+      venues,
+      organizerCaptainPasswordHash,
+      opponentCaptainPasswordHash,
+      homePlayerPasswordHash,
+      awayPlayerPasswordHash,
+      opponentCaptainPassword,
+      homePlayerPassword,
+      awayPlayerPassword,
+    },
+    app.clock().now(),
+  );
 
   await app.store.save(session, 0);
 

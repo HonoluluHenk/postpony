@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, it } from 'vitest';
 import merge from 'lodash-es/merge';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
@@ -5,6 +6,9 @@ import type { Postponement } from '../../../lib/models';
 import { getTranslation, languageOptions, type TranslationKeys } from '../../../locales';
 import { EditGrid, EditPage, type EditPageProps } from './edit';
 import { buildEditPartialsData } from './render-edit-partials';
+
+// A fixed today, before every Planning Window here ends.
+const TODAY = Temporal.PlainDate.from('2026-08-25');
 
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
   getTranslation('en-US', key, params);
@@ -83,7 +87,7 @@ function baseProps(options: PageOptions = {}): EditPageProps {
     baseUrl: BASE_URL,
     languageOptions: languageOptions(),
     year: 2026,
-    ...buildEditPartialsData(session, 'en-US'),
+    ...buildEditPartialsData(session, 'en-US', TODAY),
     organizerPassword: options.organizerPassword,
     currentUrl: options.currentUrl ?? `${BASE_URL}/edit/sess-1`,
     originalMatchDateTimeDisplay:
@@ -598,7 +602,7 @@ describe('buildEditPartialsData accepted flag', () => {
       ],
     });
 
-    const data = buildEditPartialsData(session, 'en-US');
+    const data = buildEditPartialsData(session, 'en-US', TODAY);
 
     expect(data.proposedDates).toMatchObject([
       { id: 'pd-accepted', accepted: true },

@@ -1,4 +1,4 @@
-import { Temporal } from '@js-temporal/polyfill';
+import type { Temporal } from '@js-temporal/polyfill';
 import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import { leagueRulesFor, type PlanningWindow } from '../../../lib/league-rules';
@@ -10,7 +10,6 @@ import {
   formatProposedDateDisplay,
   formatProposedDateDisplayShort,
   isoHasTime,
-  nowPlainDateTimeIso,
 } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
 import { ErrorContainer } from '../../partials/error-container';
@@ -40,11 +39,12 @@ export function planningWindowOf(session: Postponement, today: Temporal.PlainDat
 function defaultGeneratorDateRange(
   locale: AppLocale,
   session: Postponement,
+  today: Temporal.PlainDate,
 ): {
   fromDate: string;
   toDate: string;
 } {
-  const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
+  const window = planningWindowOf(session, today);
   return {
     fromDate: formatIsoToDateOnlyLocaleTokens(window.first.day.toString(), locale),
     toDate: formatIsoToDateOnlyLocaleTokens(window.last.day.toString(), locale),
@@ -60,13 +60,14 @@ function defaultGeneratorDateRange(
 export function addFormDefaults(
   session: Postponement,
   locale: AppLocale,
+  today: Temporal.PlainDate,
 ): Pick<EditPageProps, 'proposedDateTime' | 'fromDate' | 'toDate'> {
   return {
     proposedDateTime:
       session.originalMatchDateTime !== undefined && isoHasTime(session.originalMatchDateTime)
         ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
         : '',
-    ...defaultGeneratorDateRange(locale, session),
+    ...defaultGeneratorDateRange(locale, session, today),
   };
 }
 
@@ -79,11 +80,12 @@ export function addFormDefaults(
 export function buildEditPartialsData(
   session: Postponement,
   locale: AppLocale,
+  today: Temporal.PlainDate,
   sort: DateSort = 'date',
 ): EditPartialsData {
   const rules = new PostponementRules();
   const dates = sortedProposedDates(session.proposedDates);
-  const planningWindow = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
+  const planningWindow = planningWindowOf(session, today);
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
     const counts = rules.tallyFor(session, pd);
@@ -187,7 +189,12 @@ export function renderEditPartials(
   session: Postponement,
   extra: EditPartialExtras = {},
 ): string {
-  const data = buildEditPartialsData(session, app.locale, currentSortParam(app));
+  const data = buildEditPartialsData(
+    session,
+    app.locale,
+    app.clock().today(),
+    currentSortParam(app),
+  );
   const props: EditPageProps = {
     ...app.view,
     ...data,

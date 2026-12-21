@@ -1,3 +1,4 @@
+import type { Temporal } from '@js-temporal/polyfill';
 import thenby from 'thenby';
 import type { AppLocale } from '../locales';
 import { generateId } from './crypto-utils';
@@ -15,7 +16,7 @@ import {
   VOTE_TYPES,
   type VoteType,
 } from './models';
-import { formatIsoToLocaleTokens, nowInstant } from './temporal-utils';
+import { formatIsoToLocaleTokens } from './temporal-utils';
 
 // tsx resolves 'thenby' to its CJS build, whose named export (firstBy)
 // the ESM loader doesn't detect; the real function always hangs off the default,
@@ -188,20 +189,14 @@ export class PostponementRules {
     return generateId();
   }
 
-  // Creation and any future timestamped operation read the current time through here so
-  // tests can override it; it derives from the one server clock, `nowInstant()`.
-  now(): string {
-    return new Date(nowInstant().epochMilliseconds).toISOString();
-  }
-
   /**
    * Creates a new Draft Postponement from scraped match details and already-computed
    * password hashes (hashing happens in the route, at the trust boundary). Owns the
    * Draft invariants — status, organizer team, empty Proposed Dates and Votes — derives
-   * the display name, and mints the id and `createdAt` through `newId`/`now` so creation
-   * is deterministic under test.
+   * the display name, mints the id through `newId` and stamps `createdAt` with `now`, the
+   * request clock's instant, so creation is deterministic under test.
    */
-  create(input: CreatePostponementInput): Postponement {
+  create(input: CreatePostponementInput, now: Temporal.Instant): Postponement {
     return {
       id: this.newId(),
       clubId: input.clubId ?? DEFAULT_CLUB_ID,
@@ -235,7 +230,7 @@ export class PostponementRules {
       ...(input.originalMatchDateTime === undefined
         ? {}
         : { originalMatchDateTime: input.originalMatchDateTime }),
-      createdAt: this.now(),
+      createdAt: now.toString({ smallestUnit: 'millisecond' }),
     };
   }
 
