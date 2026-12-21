@@ -1,6 +1,6 @@
 # prettier: Prettier Replaces the IntelliJ Formatter
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 
