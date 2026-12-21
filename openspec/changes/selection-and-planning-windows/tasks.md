@@ -29,8 +29,8 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run the full gate once on the integration branch: `npm run verify` (lint, test with coverage ≥ 95 % on every metric, build, e2e). Regenerate the matches-step and edit-page screenshot baselines with `npm run e2e-baseline` only where the Note column or From default changed, and review the image diff. — verify: `npm run verify` exits 0
-- [ ] 5.2 Have the `ux-reviewer` agent review the matches step (empty and filled) and the edit page's half-year errors and half-year ended note. — verify: the reviewer reports no blocking finding
+- [x] 5.1 Run the full gate once on the integration branch: `npm run verify` (lint, test with coverage ≥ 95 % on every metric, build, e2e). Regenerate the matches-step and edit-page screenshot baselines with `npm run e2e-baseline` only where the Note column or From default changed, and review the image diff. — verify: `npm run verify` exits 0
+- [x] 5.2 Have the `ux-reviewer` agent review the matches step (empty and filled) and the edit page's half-year errors and half-year ended note. — verify: the reviewer reports no blocking finding
 
 ## Workflow follow-up
 
