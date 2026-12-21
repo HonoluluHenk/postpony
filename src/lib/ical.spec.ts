@@ -303,9 +303,12 @@ describe('buildIcal', () => {
     expect(eventBlock(ical, 'proposed-date-1')).not.toContain('LOCATION:');
   });
 
-  test('builds SUMMARY as "Verschiebung: <match> (<home> vs <guest>)"', () => {
+  test.each([
+    ['de-CH', 'SUMMARY:Verschiebung: Thun vs Ostermundigen'],
+    ['en-US', 'SUMMARY:Postponement: Thun vs Ostermundigen'],
+  ] as const)('names the two teams in the SUMMARY, in the language of %s', (locale, summary) => {
     const session = aSession({
-      name: 'Thun vs Ostermundigen',
+      name: 'Thun vs Ostermundigen – 29.08.2026 16:00',
       homeTeam: 'Thun',
       guestTeam: 'Ostermundigen',
       proposedDates: [aProposedDate()],
@@ -313,12 +316,27 @@ describe('buildIcal', () => {
 
     const ical = buildIcal(session, {
       baseUrl: BASE_URL,
-      locale: 'de-CH',
+      locale,
       now: new Date('2026-09-01T10:00:00Z'),
       link: { kind: 'joinPage', team: 'home' },
     });
 
-    expect(ical).toContain('SUMMARY:Verschiebung: Thun vs Ostermundigen (Thun vs Ostermundigen)');
+    expect(propertyLines(ical, 'SUMMARY:')).toEqual([summary]);
+  });
+
+  test('names a side without a stored club name by its role in the SUMMARY', () => {
+    const session = aSession({ homeTeam: '', guestTeam: '', proposedDates: [aProposedDate()] });
+
+    const ical = buildIcal(session, {
+      baseUrl: BASE_URL,
+      locale: 'en-US',
+      now: new Date('2026-09-01T10:00:00Z'),
+      link: { kind: 'joinPage', team: 'home' },
+    });
+
+    expect(propertyLines(ical, 'SUMMARY:')).toEqual([
+      'SUMMARY:Postponement: Home team vs Away team',
+    ]);
   });
 
   test('puts the locale-formatted original match date and the linked page into DESCRIPTION', () => {
@@ -341,12 +359,13 @@ describe('buildIcal', () => {
     });
 
     expect(descriptionOf(icalDe, 'proposed-date-1').split('\n')).toEqual([
-      'Original match: 29.08.2026 16:00',
+      'Ursprünglicher Termin: 29.08.2026 16:00',
       `${BASE_URL}/join/${session.id}/home?token=home-player-pw`,
     ]);
     // Unfold continuation lines so the English date can be found whole.
     const blockEn = eventBlock(icalEn.replace(/\r\n /g, ''), 'proposed-date-1');
-    expect(blockEn).toContain('08/29/2026 04:00 pm');
+    expect(blockEn).toContain('DESCRIPTION:Original Date: 08/29/2026 04:00 pm\\n');
+    expect(blockEn).toContain('<b>Original Date: 08/29/2026 04:00 pm</b>');
   });
 
   test('names an original match without a time by its date alone', () => {
@@ -363,9 +382,11 @@ describe('buildIcal', () => {
     });
 
     expect(descriptionOf(ical, 'proposed-date-1').split('\n')[0]).toBe(
-      'Original match: 29.08.2026',
+      'Ursprünglicher Termin: 29.08.2026',
     );
-    expect(altDescOf(ical, 'proposed-date-1')).toContain('<b>Original match: 29.08.2026</b>');
+    expect(altDescOf(ical, 'proposed-date-1')).toContain(
+      '<b>Ursprünglicher Termin: 29.08.2026</b>',
+    );
   });
 
   test('emits an X-ALT-DESC HTML rendition of the description with a pretty join-page link', () => {
@@ -384,7 +405,7 @@ describe('buildIcal', () => {
     });
 
     expect(altDescOf(ical, 'proposed-date-1')).toBe(
-      `<b>Original match: 29.08.2026 16:00</b><br><a href="${BASE_URL}/join/sess-1/home?token=home-player-pw">Open the postponement</a>`,
+      `<b>Ursprünglicher Termin: 29.08.2026 16:00</b><br><a href="${BASE_URL}/join/sess-1/home?token=home-player-pw">Open the postponement</a>`,
     );
     expect(ical).toContain('X-ALT-DESC;FMTTYPE=text/html:');
   });
@@ -431,7 +452,7 @@ describe('buildIcal', () => {
   test('serializes with CRLF line endings and escapes text values', () => {
     const session = aSession({
       name: 'Special; Match, Co',
-      homeTeam: 'Thun',
+      homeTeam: 'Thun; Club, 1',
       guestTeam: 'Ostermundigen',
       venues: [venue({ name: 'Turnhalle, orange; UG' })],
       proposedDates: [aProposedDate()],
@@ -446,7 +467,7 @@ describe('buildIcal', () => {
 
     expect(ical).not.toMatch(/(^|[^\r])\n/);
     expect(lines(ical)).toContain('X-WR-CALNAME:Special\\; Match\\, Co');
-    expect(ical).toContain('SUMMARY:Verschiebung: Special\\; Match\\, Co (Thun vs Ostermundigen)');
+    expect(ical).toContain('SUMMARY:Verschiebung: Thun\\; Club\\, 1 vs Ostermundigen');
     expect(ical).toContain(
       'LOCATION:Turnhalle\\, orange\\; UG\\, Dennigkofenweg 169\\, 3072 Ostermundigen',
     );
@@ -636,7 +657,7 @@ describe('buildIcal vote links (join export)', () => {
     expect(urlOf(personalized, 'date-a')).not.toContain('vote-');
   });
 
-  test('uses the labels exactly as given, locale-neutral in the builder', () => {
+  test('uses the vote labels exactly as given', () => {
     const session = aSession({
       id: 'sess-1',
       status: 'Voting',
@@ -663,7 +684,7 @@ describe('buildIcal vote links (join export)', () => {
 
     const desc = descriptionOf(ical, 'date-a');
     expect(desc.split('\n')).toEqual([
-      'Original match: 29.08.2026 16:00',
+      'Ursprünglicher Termin: 29.08.2026 16:00',
       // The poll itself names the page, as `URL:` does.
       `${BASE_URL}/join/sess-1/home/vote?token=tok-123`,
       'Stimm ab:',

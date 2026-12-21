@@ -1,7 +1,13 @@
-import type { AppLocale } from '../locales';
+import { type AppLocale, getTranslation } from '../locales';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import type { Postponement, ProposedDate, Team, Vote } from './models';
-import { confirmedDate, joinPageUrl, PostponementRules } from './postponement';
+import {
+  confirmedDate,
+  joinPageUrl,
+  matchUpLine,
+  PostponementRules,
+  teamName,
+} from './postponement';
 import { formatIsoToLocaleTokens, parseIsoToPlainDateTime } from './temporal-utils';
 import { resolveVenue, venueLine } from './venues';
 
@@ -9,14 +15,15 @@ import { resolveVenue, venueLine } from './venues';
  * The iCal export module: a pure function turning a Postponement into an RFC
  * 5545 `text/calendar` string. One VEVENT per currently votable Proposed Date,
  * marked TENTATIVE; once Confirmed the file holds the confirmed date alone,
- * marked CONFIRMED. Every
- * export links to the join page of the team it was exported for, never to a
- * password-protected page. No I/O — handlers load the session, run the guard,
- * and call `buildIcal`.
+ * marked CONFIRMED. Every export links to the join page of the team it was
+ * exported for, never to a password-protected page. The event title and the
+ * original-date line are written in `options.locale`, the downloader's
+ * language. No I/O — handlers load the session, run the guard, and call
+ * `buildIcal`.
  */
 export const ICAL_PRODUCT_ID = '-//PostPony//PostPony//EN';
 
-/** Localized labels for the per-date Vote links, resolved by the caller so the builder stays pure and I/O-free. */
+/** Localized labels for the per-date Vote links, resolved by the caller (the Players' export only). */
 export interface IcalVoteLabels {
   /** Line label before the choice links, e.g. "Vote". */
   action: string;
@@ -27,7 +34,7 @@ export interface IcalVoteLabels {
 
 /**
  * Pretty anchor texts for the HTML links in the `X-ALT-DESC` rendition.
- * Resolved by the caller so the builder stays locale-neutral. The vote anchors
+ * Resolved by the caller, since each export names its page its own way. The vote anchors
  * are join-export only and fall back to the short vote label / raw value when
  * absent.
  */
@@ -119,7 +126,7 @@ function eventLines(
     `DTSTAMP:${formatUtcStamp(now)}`,
     `DTSTART;TZID=Europe/Zurich:${formatPlainDateTime(start)}`,
     `DTEND;TZID=Europe/Zurich:${formatPlainDateTime(end)}`,
-    `SUMMARY:${escapeText(summary(session))}`,
+    `SUMMARY:${escapeText(summary(session, options.locale))}`,
   ];
   if (venue) {
     lines.push(`LOCATION:${escapeText(venueLine(venue))}`);
@@ -135,8 +142,18 @@ function eventLines(
   return lines;
 }
 
-function summary(session: Postponement): string {
-  return `Verschiebung: ${session.name} (${session.homeTeam} vs ${session.guestTeam})`;
+/** The event title: the two teams, in the downloader's language (the match name would repeat its date). */
+function summary(session: Postponement, locale: AppLocale): string {
+  function t(key: 'home_team' | 'away_team'): string {
+    return getTranslation(locale, key);
+  }
+  const matchUp = matchUpLine(teamName(session, 'home', t), teamName(session, 'away', t));
+  return getTranslation(locale, 'ical_summary', { matchUp });
+}
+
+/** The description's first line, worded as click-tt marks a rescheduled match. */
+function originalDateLine(date: string, locale: AppLocale): string {
+  return getTranslation(locale, 'ical_original_date', { date });
 }
 
 function description(
@@ -149,7 +166,7 @@ function description(
   const originalMatch = session.originalMatchDateTime
     ? formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale)
     : '';
-  const lines = [`Original match: ${originalMatch}`, page];
+  const lines = [originalDateLine(originalMatch, options.locale), page];
   if (vote) {
     lines.push(`${vote.labels.action}:`);
     for (const [value, label] of [
@@ -179,7 +196,7 @@ function htmlDescription(
   const parts: string[] = [];
   if (session.originalMatchDateTime) {
     const original = formatIsoToLocaleTokens(session.originalMatchDateTime, options.locale);
-    parts.push(`<b>Original match: ${escapeHtml(original)}</b>`);
+    parts.push(`<b>${escapeHtml(originalDateLine(original, options.locale))}</b>`);
   }
   parts.push(`<a href="${escapeHtml(page)}">${escapeHtml(linkLabels?.open ?? page)}</a>`);
   if (vote) {

@@ -151,7 +151,7 @@ describe('handleJoinIcalGet', () => {
     const body = await unfoldedIcal(await handleJoinIcalGet(app));
 
     expect(body).toContain(
-      `DESCRIPTION:Original match: \\nhttps://game-scheduler.localhost:3000/join/${session.id}/away/vote?token=${TOKEN}\\n`,
+      `DESCRIPTION:Original Date: \\nhttps://game-scheduler.localhost:3000/join/${session.id}/away/vote?token=${TOKEN}\\n`,
     );
     expect(body).not.toContain('/edit/');
   });

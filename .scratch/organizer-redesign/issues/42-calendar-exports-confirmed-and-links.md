@@ -21,4 +21,4 @@ Decided with the risk named: the Organizer export route (`GET /edit/:id/calendar
 - [x] e2e on the join page's Confirmed view: the downloaded file holds one event, the confirmed date.
 - [x] arc42 sections for the export routes are updated.
 
-Seen on the way, not in scope (for the user to decide): the event summary is hard-coded German ("Verschiebung: …") and the description's "Original match:" is hard-coded English, in every locale.
+Seen on the way, not in scope (for the user to decide): the event summary is hard-coded German ("Verschiebung: …") and the description's "Original match:" is hard-coded English, in every locale. Fixed after the ticket, as the user decided: the summary names the two teams ("Verschiebung: Thun vs Ostermundigen" / "Postponement: …"), and the first description line uses click-tt's wording ("Ursprünglicher Termin: …" / "Original Date: …"), both in the downloader's language.
