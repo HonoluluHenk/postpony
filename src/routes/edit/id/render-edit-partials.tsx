@@ -1,9 +1,9 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { App, ViewContext } from '../../../app';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
+import { leagueRulesFor, type PlanningWindow } from '../../../lib/league-rules';
 import type { Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates } from '../../../lib/postponement';
-import { planningWindowEnd, planningWindowEnded } from '../../../lib/proposed-dates-generator';
 import {
   formatIsoToDateOnlyLocaleTokens,
   formatIsoToLocaleTokens,
@@ -22,6 +22,15 @@ import { organizerPasswordFromRequest } from './edit-auth';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 import { buildTeamVotesView } from './team-votes-view';
 
+/** The session's Planning Window. Both teams play in one group, so the home
+ *  team's championship picks the league rules. */
+export function planningWindowOf(session: Postponement, today: Temporal.PlainDate): PlanningWindow {
+  return leagueRulesFor(session.homeTeamIdentity?.championship).planningWindow.windowFor(
+    session.originalMatchDateTime,
+    today,
+  );
+}
+
 /**
  * Locale-token defaults for the generator's From/To fields: From is today, To
  * the Planning Window's last day. Shared by the edit page GET and every partial
@@ -30,7 +39,7 @@ import { buildTeamVotesView } from './team-votes-view';
  */
 function defaultGeneratorDateRange(
   locale: AppLocale,
-  originalMatchDateTime: string | undefined,
+  session: Postponement,
 ): {
   fromDate: string;
   toDate: string;
@@ -39,7 +48,7 @@ function defaultGeneratorDateRange(
   return {
     fromDate: formatIsoToDateOnlyLocaleTokens(todayDate.toString(), locale),
     toDate: formatIsoToDateOnlyLocaleTokens(
-      planningWindowEnd(originalMatchDateTime, todayDate).toString(),
+      planningWindowOf(session, todayDate).last.day.toString(),
       locale,
     ),
   };
@@ -60,7 +69,7 @@ export function addFormDefaults(
       session.originalMatchDateTime !== undefined && isoHasTime(session.originalMatchDateTime)
         ? formatIsoToLocaleTokens(session.originalMatchDateTime, locale)
         : '',
-    ...defaultGeneratorDateRange(locale, session.originalMatchDateTime),
+    ...defaultGeneratorDateRange(locale, session),
   };
 }
 
@@ -78,6 +87,7 @@ export function buildEditPartialsData(
   const rules = new PostponementRules();
   const dates = sortedProposedDates(session.proposedDates);
   const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
+  const planningWindow = planningWindowOf(session, today);
 
   const proposedDates: EditPartialsData['proposedDates'] = dates.map((pd) => {
     const counts = rules.tallyFor(session, pd);
@@ -121,8 +131,8 @@ export function buildEditPartialsData(
     clashDataStale: session.clashDataStale === true,
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
-    planningWindowEnded: planningWindowEnded(session.originalMatchDateTime, today),
-    planningWindowLastDay: planningWindowEnd(session.originalMatchDateTime, today).toString(),
+    planningWindowEnded: planningWindow.ended,
+    planningWindowLastDay: planningWindow.last.day.toString(),
     today: today.toString(),
     ...buildTeamVotesView(session, locale),
   };

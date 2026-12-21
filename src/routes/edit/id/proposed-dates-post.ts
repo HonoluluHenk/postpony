@@ -8,10 +8,7 @@ import type { Postponement, Venue, VenueOccupancyLimit } from '../../../lib/mode
 import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
 import {
   generateProposedDates,
-  isBeforeToday,
   MAX_TUPLES,
-  planningWindowEnd,
-  planningWindowEnded,
   type ProposedDateTuple,
 } from '../../../lib/proposed-dates-generator';
 import {
@@ -27,6 +24,7 @@ import { dayLine, FALLBACK_VENUE_COUNT } from './proposed-dates-section';
 import {
   addFormDefaults,
   type EditPartialExtras,
+  planningWindowOf,
   renderEditPartials,
 } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
@@ -217,8 +215,7 @@ function buildSingleDateSchema(
   app: App,
   session: Postponement,
 ): v.BaseSchema<unknown, SingleDateOutput, v.BaseIssue<unknown>> {
-  const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
-  const lastDay = planningWindowEnd(session.originalMatchDateTime, today);
+  const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
   return v.object({
     proposedDateTime: v.pipe(
       v.string(),
@@ -226,17 +223,22 @@ function buildSingleDateSchema(
         (val: string): boolean => parseLocaleDateTime(val, app.locale) !== undefined,
         invalidDateTimeMessage(app),
       ),
-      // Today or later, like the generator's From; an unparseable value already failed above.
+      // On or after the window's first day, like the generator's From; an
+      // unparseable value already failed above.
       v.check((val: string): boolean => {
         const parsed = parseLocaleDateTime(val, app.locale);
-        return parsed === undefined || !isBeforeToday(parsed.toPlainDate(), today);
+        return (
+          parsed === undefined
+          || Temporal.PlainDate.compare(parsed.toPlainDate(), window.first.day) >= 0
+        );
       }, app.t('proposed_dates_generate_from_invalid')),
       // Capped like the generator's To; an unparseable value already failed above.
       v.check(
         (val: string): boolean => {
           const parsed = parseLocaleDateTime(val, app.locale);
           return (
-            parsed === undefined || Temporal.PlainDate.compare(parsed.toPlainDate(), lastDay) <= 0
+            parsed === undefined
+            || Temporal.PlainDate.compare(parsed.toPlainDate(), window.last.day) <= 0
           );
         },
         app.t(
@@ -399,13 +401,13 @@ function handleTupleSubmit(
 
       // Validate from/to date constraints
       const nowIso = nowPlainDateTimeIso();
-      const todayDate = Temporal.PlainDate.from(nowIso);
+      const window = planningWindowOf(session, Temporal.PlainDate.from(nowIso));
 
       const fromDatePlain = Temporal.PlainDate.from(fromDate);
       const toDatePlain = Temporal.PlainDate.from(toDate);
 
-      // Validate from >= today
-      if (isBeforeToday(fromDatePlain, todayDate)) {
+      // Validate from >= the window's first day
+      if (Temporal.PlainDate.compare(fromDatePlain, window.first.day) < 0) {
         return renderPartial(app, session, {
           times,
           venueOccupancyLimits: rawVenueOccupancyLimits,
@@ -427,9 +429,7 @@ function handleTupleSubmit(
       }
 
       // Validate to <= cap
-      const capDate = planningWindowEnd(session.originalMatchDateTime, todayDate);
-
-      if (Temporal.PlainDate.compare(toDatePlain, capDate) > 0) {
+      if (Temporal.PlainDate.compare(toDatePlain, window.last.day) > 0) {
         const toErrorKey =
           session.originalMatchDateTime !== undefined
             ? 'proposed_dates_generate_to_invalid'
@@ -520,9 +520,9 @@ function handleSingleSubmit(
       requireDateCreationOpen(app, session);
       // The form is hidden once the window has ended; a stale tab or a
       // hand-made request is refused too. Generate's To cap already refuses.
-      const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
-      if (planningWindowEnded(session.originalMatchDateTime, today)) {
-        const lastDay = planningWindowEnd(session.originalMatchDateTime, today).toString();
+      const window = planningWindowOf(session, Temporal.PlainDate.from(nowPlainDateTimeIso()));
+      if (window.ended) {
+        const lastDay = window.last.day.toString();
         app.failure(app.t('planning_window_ended', { date: dayLine(lastDay, locale) }), 409);
       }
       const rawDateTime =

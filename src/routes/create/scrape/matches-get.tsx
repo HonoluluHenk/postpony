@@ -1,7 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { App } from '../../../app';
 import { fetchMatches, fetchPlayers, fetchTeams } from '../../../lib/click-tt-scraper';
-import { planningWindowEnded } from '../../../lib/proposed-dates-generator';
+import { leagueRulesFor } from '../../../lib/league-rules';
 import { nowPlainDateTimeIso, parseClickTtDateTime } from '../../../lib/temporal-utils';
 import { ScrapeMatchesPage } from './matches';
 import { renderScrapeStepError } from './scrape-step-error';
@@ -38,12 +38,14 @@ export const handleScrapeMatchesGet = async (app: App): Promise<Response> => {
     // A match picked after its Planning Window would mint a dead-end Draft;
     // the row warns but stays selectable.
     const today = Temporal.PlainDate.from(nowPlainDateTimeIso());
+    const { planningWindow } = leagueRulesFor(championship);
     const matchesWithOpponent = matches.map((m) => {
       const opponentName = m.homeTeam === teamName ? m.guestTeam : m.homeTeam;
       return {
         ...m,
         opponentTeamtable: teamtableByName[opponentName] ?? '',
-        planningWindowEnded: planningWindowEnded(parseClickTtDateTime(m.date, m.time), today),
+        planningWindowEnded: planningWindow.windowFor(parseClickTtDateTime(m.date, m.time), today)
+          .ended,
       };
     });
 

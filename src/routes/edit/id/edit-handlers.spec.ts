@@ -3214,10 +3214,11 @@ describe('edit handlers', () => {
   });
 
   describe('addFormDefaults generator range', () => {
-    // From is today, To the Planning Window's last day. Once the window has
-    // ended the generator is not rendered, so its defaults do not matter.
+    // From is today, To the Planning Window's last day (clamped to the original
+    // match's half-year). Once the window has ended the generator is not
+    // rendered, so its defaults do not matter.
     test.each([
-      ['original match today', '2026-12-20T19:00', '01/17/2027'],
+      ['original match today: To clamped to the half-year end', '2026-12-20T19:00', '12/31/2026'],
       ['original match in the future', '2027-01-10T19:00', '02/07/2027'],
       ['no original match', undefined, '01/17/2027'],
     ])('%s', (_case, originalMatchDateTime, expectedTo) => {

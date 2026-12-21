@@ -1,45 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
 
-/** Maximum number of weeks the planning window extends forward from the
- *  original match date. Exported so callers can derive the same boundary
- *  without hardcoding a magic number. */
-export const MAX_FORWARD_WEEKS_FROM_ORIGINAL = 4;
-
-/**
- * Last day of the Planning Window (a league rule): the original match + 4
- * weeks, or today + 4 weeks without an original match. The one copy of the
- * rule: the generator's To cap and the edit page's defaults read it.
- */
-export function planningWindowEnd(
-  originalMatchDateTime: string | undefined,
-  today: Temporal.PlainDate,
-): Temporal.PlainDate {
-  return Temporal.PlainDate.from(originalMatchDateTime ?? today).add({
-    weeks: MAX_FORWARD_WEEKS_FROM_ORIGINAL,
-  });
-}
-
-/**
- * The Planning Window has ended once its last day is today or earlier: the
- * server needs From >= today, To > From and To <= the last day, so no range
- * passes any more. Without an original match it never ends.
- */
-export function planningWindowEnded(
-  originalMatchDateTime: string | undefined,
-  today: Temporal.PlainDate,
-): boolean {
-  return Temporal.PlainDate.compare(planningWindowEnd(originalMatchDateTime, today), today) <= 0;
-}
-
-/**
- * A proposed day must be today or later: the one copy of the rule, read by
- * Generate's From and the single date. It compares days, not times, so a time
- * earlier today still passes (the generator itself skips slots already past).
- */
-export function isBeforeToday(day: Temporal.PlainDate, today: Temporal.PlainDate): boolean {
-  return Temporal.PlainDate.compare(day, today) < 0;
-}
-
 /** Maximum number of (weekday, hh, mm) tuples processed per call. Exported so
  *  the handler and the section re-use one cap value rather than mirror a
  *  literal. The server's enforcement is the security-relevant check; this is
