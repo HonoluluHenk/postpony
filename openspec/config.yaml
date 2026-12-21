@@ -20,22 +20,40 @@ context: |
 rules:
   proposal:
     - "Always include a \"Non-goals\" section."
-    - "List capabilities with their exact paths under openspec/specs/ (reuse existing capability paths verbatim; new ones kebab-case). If no REQUIREMENT changes (pure refactor, tooling, docs), set skip_specs: true on the change instead of inventing requirements."
-    - "Map the change to the ADRs it touches, and say explicitly when it contradicts one."
+    - "List capabilities with their exact paths under openspec/specs/ (reuse
+      existing capability paths verbatim; new ones kebab-case). If no
+      REQUIREMENT changes (pure refactor, tooling, docs), set skip_specs: true
+      on the change instead of inventing requirements."
+    - "Map the change to the ADRs it touches, and say explicitly when it
+      contradicts one."
   specs:
-    - "Use ONLY the vocabulary defined in GLOSSARY.md. For a term not yet in the glossary, define it in the spec and add it to GLOSSARY.md in the same change."
-    - "Requirements use SHALL/MUST wording and every one has at least one WHEN/THEN scenario (4 hashtags)."
-    - "Capture externally observable behavior (dates, votes, clashes, secrets, locale, URLs) — never internal class/function names or framework choices."
-    - "Accessibility is a hard requirement: Use semantic html. Note when a partial must be reflected in the initial render."
+    - "Use ONLY the vocabulary defined in GLOSSARY.md. For a term not yet in the
+      glossary, define it in the spec and add it to GLOSSARY.md in the same
+      change."
+    - "Requirements use SHALL/MUST wording and every one has at least one
+      WHEN/THEN scenario (4 hashtags)."
+    - "Capture externally observable behavior (dates, votes, clashes, secrets,
+      locale, URLs) — never internal class/function names or framework choices."
+    - "Accessibility is a hard requirement: Use semantic html. Note when a
+      partial must be reflected in the initial render."
   design:
-    - "Decisions that transcend the current feature (domain rules, security, new external dependency, deploy shape) become a new ADR in docs/adr/NNNN-<slug>.md following the existing format. Note which decisions do NOT need an ADR."
-    - "Use typed data over \"stringly\" typings; Valibot schemas for input validation mapped to UI errors with mapValidationToErrors()."
+    - "Decisions that transcend the current feature (domain rules, security, new
+      external dependency, deploy shape) become a new ADR in
+      docs/adr/NNNN-<slug>.md following the existing format. Note which
+      decisions do NOT need an ADR."
+    - "Use typed data over \"stringly\" typings; Valibot schemas for input
+      validation mapped to UI errors with mapValidationToErrors()."
     - "Consider the `ponytail` lazyc senior developer skill"
   tasks:
-    - "One task per line, checkbox format \"- [ ] N.N description — verify: <test|command|observable behavior>\"."
-    - "Progress markers: each task may be tracked by commits; start a task by committing progress as 'in-progress', end by updating to 'done'. Update tasks.md checkboxes as they complete."
-    - "Every task includes its tests and completes only when `npm run verify` (lint → test → build → e2e) is green for the change."
-    - "Follow the 'implement' skill: one subagent per ticket, commit after each task."
+    - "One task per line, checkbox format \"- [ ] N.N description — verify:
+      <test|command|observable behavior>\"."
+    - "Progress markers: each task may be tracked by commits; start a task by
+      committing progress as 'in-progress', end by updating to 'done'. Update
+      tasks.md checkboxes as they complete."
+    - "Every task includes its tests and completes only when `npm run verify`
+      (lint → test → build → e2e) is green for the change."
+    - "Follow the 'implement' skill: one subagent per ticket, commit after each
+      task."
     - "Coverage must stay >= 90% for all metrics."
 
 operations:
@@ -46,4 +64,8 @@ operations:
   archive:
     guidance:
       - "Summarize the archive outcome before finishing."
-      - "When the change touched code, update the matching docs/arc42 sections and bump the \"last verified against commit\" line in docs/arc42/README.md (app-arc42-docs skill). Add ADR references to specs/ when a capability spec already encodes the decision."
+      - "When the change touched code, update the matching docs/arc42 sections
+        and bump the \"last verified against commit\" line in
+        docs/arc42/README.md (app-arc42-docs skill). Add ADR references to
+        specs/ when a capability spec already encodes the decision."
+skillsScope: project
