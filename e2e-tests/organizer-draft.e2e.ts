@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
+import { setToday } from './test-clock';
 import { setViewport } from './viewports';
 
 /** Marks the document so a reload (which would drop the mark) can be detected. */
@@ -173,5 +174,76 @@ test.describe('Organizer page: Draft', () => {
     await expect(editPage.proposedDateTimeInput).toHaveAttribute('aria-invalid', 'true');
     await expect(editPage.proposedDateRows).toHaveCount(0);
     await expect(page).toBeAccessible();
+  });
+
+  test.describe('on another day (test clock)', () => {
+    // 07.12.2026 is the first half's last fixture Match; on 01.12.2026 it is not played yet.
+    const LATE_IN_FIRST_HALF = { today: '2026-12-01T08:00:00Z', match: '07.12.2026' } as const;
+
+    async function expectAddFormsGone(page: Page, editPage: EditPage): Promise<void> {
+      await expect(page.getByRole('heading', { name: 'Generate proposed dates' })).toHaveCount(0);
+      await expect(editPage.generateForm).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Add one date' })).toHaveCount(0);
+      await expect(editPage.proposedDateTimeInput).toHaveCount(0);
+      await expect(editPage.addProposedDateButton).toHaveCount(0);
+    }
+
+    test('on the last day of the 4-week window, a note replaces the add forms', async ({
+      page,
+    }) => {
+      // The default match (14.01.2027), created on the pinned day: its window ends on 11.02.2027.
+      const { editPage } = await EditPage.createSession(page);
+
+      await setToday(page, '2027-02-11T08:00:00Z');
+      await page.reload();
+
+      await expect(editPage.status).toHaveText('Status: Draft');
+      await expect(
+        page.getByText(
+          "The 4-week window after the original match ran until Th February 11 2027, so you can't add more dates.",
+        ),
+      ).toBeVisible();
+      await expectAddFormsGone(page, editPage);
+      await expect(page).toBeAccessible();
+    });
+
+    test('on the last day of the first half of the season, a note replaces the add forms', async ({
+      page,
+    }) => {
+      // The 07.12.2026 match's window stops at the half-year end, 31.12.2026.
+      const { editPage } = await EditPage.createSession(page, LATE_IN_FIRST_HALF);
+
+      await setToday(page, '2026-12-31T08:00:00Z');
+      await page.reload();
+
+      await expect(editPage.status).toHaveText('Status: Draft');
+      await expect(
+        page.getByText(
+          "The first half of the season ran until Th December 31 2026, so you can't add more dates.",
+        ),
+      ).toBeVisible();
+      await expectAddFormsGone(page, editPage);
+      await expect(page).toBeAccessible();
+    });
+
+    test('a single date after the half-year end is refused at the field', async ({ page }) => {
+      const { editPage } = await EditPage.createSession(page, LATE_IN_FIRST_HALF);
+      // 4 weeks after 07.12.2026 would be 04.01.2027, but the first half ends on 31.12.2026.
+      const error = 'Date must be in the first half of the season: 12/31/2026 or earlier';
+
+      await editPage.proposedDateTimeInput.fill('01/01/2027 08:00 pm');
+      await editPage.addProposedDateButton.click();
+
+      await expect(page.getByRole('alert').filter({ hasText: error })).toBeVisible();
+      await expect(editPage.proposedDateTimeInput).toHaveAccessibleDescription(error);
+      await expect(editPage.proposedDateTimeInput).toHaveAttribute('aria-invalid', 'true');
+      await expect(editPage.proposedDateRows).toHaveCount(0);
+      await expect(page).toBeAccessible();
+
+      // The half-year's last day itself is still allowed.
+      await editPage.proposedDateTimeInput.fill('12/31/2026 08:00 pm');
+      await editPage.addProposedDateButton.click();
+      await expect(editPage.proposedDateRows).toHaveCount(1);
+    });
   });
 });

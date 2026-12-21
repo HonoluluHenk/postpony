@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures';
 import { EditPage, ScrapePage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
+import { setToday } from './test-clock';
 import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
@@ -153,6 +154,21 @@ test.describe('Scraping Flow', () => {
     await expect(page.getByRole('columnheader', { name: 'Note' })).toHaveCount(0);
     await expect(page.getByText('Too late')).toHaveCount(0);
 
+    await expect(page).toBeAccessible();
+  });
+
+  test('on another day, the Matches still ahead are listed (test clock)', async ({ page }) => {
+    // 01.12.2026: of the first half, only 07.12.2026 is still to be played.
+    await setToday(page, '2026-12-01T08:00:00Z');
+
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await expect(scrapePage.matchesHeading).toBeVisible();
+
+    await expect(scrapePage.selectButton('07.12.2026')).toBeVisible();
+    await expect(scrapePage.selectButton('14.01.2027')).toBeVisible();
+    await expect(scrapePage.matchRow('23.11.2026')).toHaveCount(0);
     await expect(page).toBeAccessible();
   });
 

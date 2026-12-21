@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../fixtures';
+import { setToday } from '../test-clock';
 import type { SessionFixture } from '../test-session';
 import { isoToLocaleDateTokens, isoToLocaleTokens } from './locale-tokens';
 import { OpponentPage } from './OpponentPage';
@@ -14,6 +15,17 @@ const SCRAPE_GROUP = 'O40 1. Liga';
 const SCRAPE_TEAM = 'Ostermundigen';
 const SCRAPE_MATCH = '14.01.2027';
 
+export interface CreateSessionOptions {
+  /** The server's "today" for this context, an ISO instant (`setToday`). */
+  today?: string;
+  /** The fixture Match to postpone, by its date (`dd.mm.yyyy`); default 14.01.2027. */
+  match?: string;
+}
+
+function isDateList(value: readonly string[] | CreateSessionOptions): value is readonly string[] {
+  return Array.isArray(value);
+}
+
 export class EditPage {
   constructor(private readonly page: Page) {}
 
@@ -26,16 +38,30 @@ export class EditPage {
    * Mints a Postponement through the scrape wizard and lands on its edit page.
    * Without dates it stays a Draft, which renders no sharing links, so only
    * the edit page comes back; with dates the sharing links are read as well.
+   * `today` moves the server's clock for this context before scraping (see
+   * `setToday`); `match` picks another fixture Match by its date, which then
+   * has to be in the Selection Window on that day.
    */
-  static async createSession(page: Page): Promise<{ editPage: EditPage }>;
+  static async createSession(
+    page: Page,
+    options?: CreateSessionOptions,
+  ): Promise<{ editPage: EditPage }>;
   static async createSession(
     page: Page,
     dates: readonly [string, ...string[]],
+    options?: CreateSessionOptions,
   ): Promise<{ session: SessionFixture; editPage: EditPage }>;
   static async createSession(
     page: Page,
-    dates: readonly string[] = [],
+    datesOrOptions: readonly string[] | CreateSessionOptions = [],
+    maybeOptions: CreateSessionOptions = {},
   ): Promise<{ session?: SessionFixture; editPage: EditPage }> {
+    const [dates, options] = isDateList(datesOrOptions)
+      ? [datesOrOptions, maybeOptions]
+      : [[], datesOrOptions];
+    if (options.today !== undefined) {
+      await setToday(page, options.today);
+    }
     const scrapePage = await new ScrapePage(page).goto();
     await scrapePage.pickLeague(SCRAPE_LEAGUE);
     await scrapePage.pickGroup(SCRAPE_GROUP);
@@ -43,7 +69,7 @@ export class EditPage {
     await expect(scrapePage.matchesHeading).toBeVisible();
     await Promise.all([
       page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton(SCRAPE_MATCH).click(),
+      scrapePage.selectButton(options.match ?? SCRAPE_MATCH).click(),
     ]);
     const editPage = new EditPage(page);
 

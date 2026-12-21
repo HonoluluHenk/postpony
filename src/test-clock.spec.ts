@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { serverClock } from './lib/clock';
 import { AppError } from './lib/errors';
@@ -37,4 +39,11 @@ describe('testClockFor', () => {
       );
     },
   );
+});
+
+test("the e2e helper's copy of the cookie name matches the server's", () => {
+  // e2e-tests/test-clock.ts cannot import server code, so it duplicates the name.
+  const helper = readFileSync(join(__dirname, '../e2e-tests/test-clock.ts'), 'utf-8');
+
+  expect(helper).toContain(`const TEST_CLOCK_COOKIE = '${TEST_CLOCK_COOKIE}';`);
 });
