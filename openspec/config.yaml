@@ -44,6 +44,12 @@ rules:
       locale, URLs) — never internal class/function names or framework choices."
     - "Accessibility is a hard requirement: Use semantic html. Note when a
       partial must be reflected in the initial render."
+    - "Every new user-facing text a delta spec adds (label, button, message,
+      error) follows the Copy section of docs/ux-guidelines.md: short and
+      plain (French and Italian speakers read the English), sentence case,
+      \"du\" in German, no exclamation marks or filler \"please\"/\"sorry\",
+      no helper text unless a field fails without it, one word per concept.
+      Check each text against its \"Instead of / Write\" table."
   design:
     - "A decision that meets the ADR bar becomes a new ADR in
       docs/adr/NNNN-<slug>.md. Look for candidates among domain rules,
