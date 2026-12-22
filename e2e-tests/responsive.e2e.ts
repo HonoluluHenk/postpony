@@ -208,9 +208,9 @@ test("the Opponent page's German clash chip fits its row at the phone viewport",
   await expect(page).toBeAccessible();
 });
 
-// The Organizer's German all-clear chip sits beside a "not checked" Venue
-// Occupancy chip; both must fit the row on a phone (ticket 41).
-test('the Organizer\'s German all-clear chip fits its row beside a "not checked" chip at the phone viewport', async ({
+// The Organizer's German all-clear chip sits beside the "not checked" Venue
+// Occupancy text; both must fit the row on a phone (ticket 41).
+test('the Organizer\'s German all-clear chip fits its row beside the "not checked" text at the phone viewport', async ({
   page,
 }) => {
   await setViewport(page, 'phone');
@@ -220,7 +220,7 @@ test('the Organizer\'s German all-clear chip fits its row beside a "not checked"
   await page.goto(germanUrl.toString());
   const row = editPage.proposedDateRows.nth(0);
   const clean = row.getByText('Keine anderen Spiele', { exact: true });
-  const notChecked = row.getByText('Belegung am Austragungsort: nicht geprüft', { exact: true });
+  const notChecked = row.getByText('Hallenbelegung nicht geprüft', { exact: true });
   await expect(clean).toBeVisible();
   await expect(notChecked).toBeVisible();
   await expectFullyWithin(row, clean);

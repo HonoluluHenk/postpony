@@ -54,7 +54,7 @@ test.describe('Clash checks', () => {
     await expect(editPage.proposedDateRows).toHaveCount(2);
     await expect(editPage.proposedDateRows.nth(0).getByText(/Team schedule/)).toHaveCount(0);
     await expect(
-      editPage.proposedDateRows.nth(0).getByText('No other games', { exact: true }),
+      editPage.proposedDateRows.nth(0).getByText('No other matches', { exact: true }),
     ).toBeVisible();
     await expect(editPage.hideButton(0)).toBeVisible();
     await expect(editPage.showButton(1)).toBeVisible();
@@ -81,7 +81,7 @@ test.describe('Clash checks', () => {
     await expect(
       joinPage.voteForm.getByText('Team schedule clash (away): 1:00 PM vs Bern'),
     ).toHaveCount(0);
-    await expect(joinPage.voteForm.getByText(/Team schedule|No other games/)).toHaveCount(0);
+    await expect(joinPage.voteForm.getByText(/Team schedule|No other matches/)).toHaveCount(0);
   });
 
   test('a keyboard re-check keeps the focus on its button, whose tooltip names the new Check Time', async ({
@@ -147,8 +147,8 @@ test.describe('Clash checks', () => {
     // match at the venue is below any limit (a single date has none), so
     // Venue Occupancy shows no chip.
     const occupiedRow = editPage.proposedDateRows.nth(0);
-    await expect(occupiedRow.getByText(/Team schedule|Venue occupancy/)).toHaveCount(0);
-    await expect(occupiedRow.getByText('No other games', { exact: true })).toBeVisible();
+    await expect(occupiedRow.getByText(/Team schedule|Venue occupancy|Venue limit/)).toHaveCount(0);
+    await expect(occupiedRow.getByText('No other matches', { exact: true })).toBeVisible();
     // Venue Occupancy alone is informational and does not close the date.
     await expect(editPage.hideButton(0)).toBeVisible();
 
@@ -165,7 +165,7 @@ test.describe('Clash checks', () => {
     ).toHaveCount(0);
   });
 
-  test('a generated venue occupancy limit closes the date; its error chip opens to the conflicting match', async ({
+  test('a generated venue occupancy limit closes the date; its error chip opens a popup with the conflicting match', async ({
     page,
   }) => {
     const scrapePage = await new ScrapePage(page).goto();
@@ -189,16 +189,26 @@ test.describe('Clash checks', () => {
     await tuesdayLimit.selectOption('1');
     await editPage.generateSubmitButton.click();
 
-    const occupancyChip = editPage.occupancyMatches(0).locator('summary');
-    await expect(occupancyChip).toHaveText(/^Venue occupancy: 1 other home match at this venue/);
+    const occupancyChip = editPage.occupancyChip(0);
+    const occupancyMatches = editPage.occupancyMatches(0);
+    await expect(occupancyChip).toHaveAccessibleName(/^Venue limit reached: 1 match · Tu, Mar 30/);
     await expect(occupancyChip).toHaveCSS('background-color', 'rgb(253, 236, 236)');
     await expect(editPage.showButton(0)).toBeVisible();
+    await expect(occupancyMatches).toHaveCount(0);
 
-    // The chip opens with the keyboard to the conflicting match from the stored snapshot.
-    await expect(editPage.occupancyConflictItems(0)).toBeHidden();
-    await occupancyChip.focus();
-    await page.keyboard.press('Enter');
-    await expect(editPage.occupancyConflictItems(0)).toHaveText(['8:15 PM Ostermundigen vs Port']);
+    // Keyboard: Enter opens the popup with the match from the stored snapshot, Escape closes it.
+    await occupancyChip.press('Enter');
+    await expect(occupancyMatches).toHaveText(['8:15 PM Ostermundigen vs Port']);
+    await expect(page.getByText('Your venue occupancy limit: 1')).toBeVisible();
     await expect(page).toBeAccessible();
+    await page.keyboard.press('Escape');
+    await expect(occupancyMatches).toHaveCount(0);
+    await expect(occupancyChip).toBeFocused();
+
+    // Pointer: a click on the chip opens it, a click elsewhere closes it.
+    await occupancyChip.click();
+    await expect(occupancyMatches).toHaveCount(1);
+    await editPage.heading.click();
+    await expect(occupancyMatches).toHaveCount(0);
   });
 });

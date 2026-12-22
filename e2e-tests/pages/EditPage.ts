@@ -408,18 +408,16 @@ export class EditPage {
     return this.ownTeamVotes(dateIndex).getByRole('listitem');
   }
 
-  // Venue Occupancy at its limit: the chip is the summary of a disclosure listing the conflicting matches.
-  occupancyMatches(dateIndex: number): Locator {
+  // Venue Occupancy at its limit: a chip that opens a popup with the occupying matches.
+  occupancyChip(dateIndex: number): Locator {
     return this.proposedDateRows
       .nth(dateIndex)
-      .getByRole('group')
-      .filter({ has: this.page.locator('summary', { hasText: 'Venue occupancy' }) });
+      .getByRole('button', { name: /^Venue limit reached: / });
   }
 
-  occupancyConflictItems(dateIndex: number): Locator {
-    return this.occupancyMatches(dateIndex)
-      .getByRole('list', { name: 'Matches at this venue' })
-      .getByRole('listitem');
+  /** The matches in the open popup; none while it is closed. */
+  occupancyMatches(dateIndex: number): Locator {
+    return this.proposedDateRows.nth(dateIndex).getByRole('listitem').filter({ hasText: ' vs ' });
   }
 
   // Confirmed: the Proposed Dates other than the confirmed one, in a closed disclosure.

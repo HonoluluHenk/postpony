@@ -542,7 +542,7 @@ test.describe('Opponent Captain', () => {
     ).toBeVisible();
 
     // Clean date: the clean chip.
-    await expect(opponentPage.dateChips(0)).toContainText('No other games');
+    await expect(opponentPage.dateChips(0)).toContainText('No other matches');
 
     // Both-sides date: exactly the opponent side's line.
     await expect(opponentPage.clashChips(3)).toHaveCount(1);
@@ -555,7 +555,7 @@ test.describe('Opponent Captain', () => {
 
     // Organizer-only date: the opponent side is checked-clean, so it shows
     // the clean chip — and none of the organizer side's clash info.
-    await expect(opponentPage.dateChips(1)).toContainText('No other games');
+    await expect(opponentPage.dateChips(1)).toContainText('No other matches');
     await expect(page.getByText('vs Port')).toHaveCount(0);
 
     // No organizer-side info anywhere: no team name, no home-side chip.
@@ -564,7 +564,7 @@ test.describe('Opponent Captain', () => {
 
     // Screen-reader groups: two clash groups, two clean groups.
     await expect(page.getByRole('group', { name: 'Schedule clash' })).toHaveCount(2);
-    await expect(page.getByRole('group', { name: 'No other games' })).toHaveCount(2);
+    await expect(page.getByRole('group', { name: 'No other matches' })).toHaveCount(2);
 
     await expect(page).toBeAccessible();
   });
@@ -605,7 +605,7 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.clashChips(3)).toHaveText(
       'Team schedule clash (away): vs Solothurn, time not set',
     );
-    await expect(opponentPage.dateChips(0)).toContainText('No other games');
+    await expect(opponentPage.dateChips(0)).toContainText('No other matches');
     await expect(opponentPage.clashChips(2)).toHaveText(
       'Team schedule clash (away): 1:00 PM vs Bern',
     );
