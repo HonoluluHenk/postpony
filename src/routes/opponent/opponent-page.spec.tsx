@@ -1024,7 +1024,7 @@ describe('OpponentPage schedule re-check', () => {
       OpponentPage(pageProps(checkableSession(), 'en-US', { checkNotice })),
     );
 
-    expect(html).toContain(`role="alert">${text}</p>`);
+    expect(html).toContain(`<p class="error-text mt-2" role="alert">${text}</p>`);
     expect(html.match(/role="alert"/g)).toHaveLength(1);
   });
 

@@ -378,7 +378,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
             ) : null}
           </div>
           {props.checkNotice === undefined ? null : (
-            <p class="error mt-2" role="alert">
+            <p class="error-text mt-2" role="alert">
               {props.t(CHECK_NOTICE_TEXT[props.checkNotice])}
             </p>
           )}

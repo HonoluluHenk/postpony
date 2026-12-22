@@ -1031,25 +1031,30 @@
   }
 
   /* ------------------------------------------------------------------
-     Refresh-schedule-check tooltip: same pattern as the vote and
-     availability-band tooltips. The wrapper is the positioned trigger; beer
-     reveals .tooltip on :hover of it, and :focus-within reveals it for
-     keyboard users who tab to the button.
+     Refresh-schedule-check tooltip: the wrapper is the positioned trigger,
+     revealed on :hover and for keyboard focus. Not on :focus-within like the
+     other tooltips: the button keeps the focus after a re-check, and after a
+     tap the open tooltip would cover the calendar export above it and take its
+     taps. It starts at the wrapper's left edge, because `main` clips what
+     reaches past the content column.
      ------------------------------------------------------------------ */
   .refresh-check-tooltip {
     position: relative;
     display: inline-block;
 
     > .tooltip {
+      inset: 0 auto auto 0;
       white-space: normal;
       inline-size: max-content;
-      max-inline-size: min(16rem, 80vw);
+      max-inline-size: min(20rem, 80vw);
+      transform: translate(0, -100%) scale(0.9);
     }
 
-    &:focus-within > .tooltip {
+    &:hover > .tooltip,
+    &:has(:focus-visible) > .tooltip {
       visibility: visible;
       opacity: 1;
-      transform: translate(-50%, -100%) scale(1);
+      transform: translate(0, -100%) scale(1);
     }
   }
 

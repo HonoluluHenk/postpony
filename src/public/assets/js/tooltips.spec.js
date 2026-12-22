@@ -127,3 +127,62 @@ describe('Escape dismisses a tooltip', () => {
     expect(isShown(yesTip)).toBe(true);
   });
 });
+
+// The refresh button of the captain pages, with a control in front of it as on a phone.
+function renderRefreshCheck() {
+  document.body.innerHTML = `
+    <div style="padding: 10rem 1rem">
+      <div class="refresh-check-tooltip">
+        <button type="button" class="button border" aria-describedby="refresh-tip">Refresh schedule check</button>
+        <span class="tooltip" role="tooltip" id="refresh-tip">Re-check your team's schedule on click-tt.ch. Last checked: Tu December 22 2:05 PM 2026.</span>
+      </div>
+    </div>
+    <input id="elsewhere" aria-label="Elsewhere">`;
+  return {
+    button: document.querySelector('button'),
+    tip: document.getElementById('refresh-tip'),
+    elsewhere: document.getElementById('elsewhere'),
+  };
+}
+
+describe('The refresh button tooltip', () => {
+  beforeAll(() => {
+    injectAppStyles();
+  });
+
+  afterEach(async () => {
+    await userEvent.unhover(document.body);
+    document.body.innerHTML = '';
+  });
+
+  it('shows on keyboard focus', async () => {
+    const { button, tip } = renderRefreshCheck();
+    await userEvent.keyboard('{Tab}');
+
+    expect(document.activeElement).toBe(button);
+    expect(isShown(tip)).toBe(true);
+  });
+
+  it('does not stay open over its neighbours once a click has focused the button', async () => {
+    const { button, tip, elsewhere } = renderRefreshCheck();
+    await userEvent.click(button);
+    await userEvent.hover(elsewhere);
+
+    expect(document.activeElement).toBe(button);
+    expect(isShown(tip)).toBe(false);
+  });
+
+  it.each(['hover', 'keyboard'])(
+    'starts at the left edge of the button row and above the button on %s',
+    async (way) => {
+      const { button, tip } = renderRefreshCheck();
+      await (way === 'hover' ? userEvent.hover(button) : userEvent.keyboard('{Tab}'));
+
+      expect(isShown(tip)).toBe(true);
+      const tipBox = tip.getBoundingClientRect();
+      // Not left of its wrapper: `main` clips there.
+      expect(tipBox.left).toBeCloseTo(tip.parentElement.getBoundingClientRect().left, 0);
+      expect(tipBox.bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top);
+    },
+  );
+});
