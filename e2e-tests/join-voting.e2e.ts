@@ -356,6 +356,8 @@ test.describe('Join and Voting', () => {
 
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Bob');
+    // Leaving before the vote page has stored the player would leave nothing to redirect by.
+    await joinPage.storedPlayerId(session.id, 'home');
 
     // Revisiting the plain join link auto-redirects to the vote step for the stored player.
     await page.goto(session.homeHref);
