@@ -8,7 +8,7 @@ Specs: `specs/clash-check`, `specs/opponent-page`, `specs/join-page`, `specs/ui-
 
 Blocked by: none
 
-- [ ] 1.1 `src/routes/partials/chip.tsx`: the `Chip` component (D1, D2). — verify: unit, `npx vitest run src/routes/partials/chip.spec.tsx` covers the button type, the popover target pointing at the popup's id, the hidden row label in the name, the icon hidden from assistive tech, and each tone.
+- [x] 1.1 `src/routes/partials/chip.tsx`: the `Chip` component (D1, D2). — verify: unit, `npx vitest run src/routes/partials/chip.spec.tsx` covers the button type, the popover target pointing at the popup's id, the hidden row label in the name, the icon hidden from assistive tech, and each tone.
 - [ ] 1.2 `src/public/assets/css/schedule.css`: the shared chip and popup rules (D8); remove `.occupancy-matches`. — verify: browser level because the evidence is layout, `npx vitest run src/public/assets/js/target-size.spec.js` covers a chip of at least 24 px and a popup inside a 360 px viewport for a chip at the left and at the right edge.
 - [ ] 1.3 Look at an open popup in Firefox and WebKit (Playwright's builds) at 390 px. — verify: a screenshot per browser shows the popup fully on screen; the result is noted under this task.
 - [ ] 1.4 `canCheckVenueOccupancy` in `src/lib/clash-check.ts` (D5). — verify: unit, `npx vitest run src/lib/clash-check.spec.ts` covers a known club, the default club, a championship without a season window, and no team identity.
