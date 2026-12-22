@@ -4,6 +4,7 @@ import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
 import { filledButtonNames } from './semantic-asserts';
 import type { SessionFixture } from './test-session';
+import { setToday } from './test-clock';
 import { setViewport } from './viewports';
 
 function fontSize(heading: Locator): Promise<string> {
@@ -448,6 +449,27 @@ test.describe('Opponent Captain', () => {
     await opponentPage.toggleOpponentVotable(0);
     await page.goto(voteUrl);
     await expect(joinPage.voteGroup(0)).toBeVisible();
+  });
+
+  test("a keyboard re-check keeps the focus on its button, whose tooltip names the own side's new Check Time", async ({
+    page,
+  }) => {
+    // The Organizer's check ran when the date was added, at the suite's pinned time (20.12.2026).
+    const { session } = await EditPage.createSession(page, ['2027-01-23T18:00']);
+    const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+    // Two days later, 14:05 in Switzerland.
+    await setToday(page, '2026-12-22T13:05:00Z');
+
+    await opponentPage.refreshButton.press('Enter');
+
+    await expect(opponentPage.refreshButton).toHaveAccessibleDescription(
+      "Re-check your team's schedule on click-tt.ch. Last checked: Tu December 22 2:05 PM 2026.",
+    );
+    await expect(opponentPage.refreshButton).toBeFocused();
+    await expect(
+      page.getByRole('tooltip').filter({ hasText: 'Last checked: Tu December 22' }),
+    ).toBeVisible();
+    await expect(page).toBeAccessible();
   });
 
   test('shows the own clash lines and clean chip while hiding organizer-side info', async ({

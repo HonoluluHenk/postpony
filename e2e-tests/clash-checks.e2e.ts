@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, ScrapePage } from './pages';
 import { isoToLocaleTokens } from './pages/locale-tokens';
+import { setToday } from './test-clock';
 
 /**
  * Full-flow tests for the schedule clash feature (issue 07): a scrape-created
@@ -80,6 +81,27 @@ test.describe('Clash checks', () => {
       joinPage.voteForm.getByText('Team schedule clash (away): 1:00 PM vs Bern'),
     ).toHaveCount(0);
     await expect(joinPage.voteForm.getByText(/Team schedule|No other games/)).toHaveCount(0);
+  });
+
+  test('a keyboard re-check keeps the focus on its button, whose tooltip names the new Check Time', async ({
+    page,
+  }) => {
+    // Checked when the date was added, at the suite's pinned time (20.12.2026).
+    await EditPage.createSession(page, ['2027-01-23T18:00']);
+    const refreshButton = page.getByRole('button', { name: 'Refresh schedule check' });
+    // Two days later, 14:05 in Switzerland.
+    await setToday(page, '2026-12-22T13:05:00Z');
+
+    await refreshButton.press('Enter');
+
+    await expect(refreshButton).toHaveAccessibleDescription(
+      "Re-check both teams' schedules and the venue occupancy on click-tt.ch. Last checked: Tu December 22 2:05 PM 2026.",
+    );
+    await expect(refreshButton).toBeFocused();
+    await expect(
+      page.getByRole('tooltip').filter({ hasText: 'Last checked: Tu December 22' }),
+    ).toBeVisible();
+    await expect(page).toBeAccessible();
   });
 
   test('scrape-created match counts venue occupancy for the poll without an edit-page chip below the limit', async ({
