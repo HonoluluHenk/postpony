@@ -3,10 +3,10 @@
  * on read. Bump it whenever the stored Postponement shape breaks; add one
  * forward-migration step in `migrateStoredData` per new version.
  */
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 // History: v0 → v1 introduced migrate-once (`normalize()`); v1 → v2 re-runs the
 // extended `normalize()`, because v1 rows can still hold values it once let
-// through (`Maybe` votes, free-string teams, missing fields).
+// through (`Maybe` votes, free-string teams, missing fields); v2 → v3 adds `checkTimes`.
 
 /**
  * A session as read from the store, paired with the storage-level `version` it
@@ -22,6 +22,8 @@ import type { Client } from '@libsql/client/web';
 import * as v from 'valibot';
 import { ConflictError, InternalError } from './errors';
 import {
+  type CheckSource,
+  type CheckTimes,
   DEFAULT_MATCH_FORMAT,
   type Postponement,
   POSTPONEMENT_STATUSES,
@@ -49,6 +51,17 @@ const TeamSchema = v.picklist(TEAMS);
 const StatusSchema = v.picklist(POSTPONEMENT_STATUSES);
 const VoteTypeSchema = v.picklist(VOTE_TYPES);
 const VenueOccupancyLimitSchema = v.picklist(VENUE_OCCUPANCY_LIMITS);
+const CheckTimeSchema = v.pipe(v.string(), v.isoTimestamp());
+// `satisfies` makes a new source a compile error here. The transform names the output type:
+// nested in `PostponementSchema`, `v.readonly()` fails the exact match with the model below.
+const CheckTimesSchema = v.pipe(
+  v.object({
+    home: v.exactOptional(CheckTimeSchema),
+    away: v.exactOptional(CheckTimeSchema),
+    venueOccupancy: v.exactOptional(CheckTimeSchema),
+  } satisfies Record<CheckSource, unknown>),
+  v.transform((checkTimes): CheckTimes => checkTimes),
+);
 const ClashSchema = v.object({ opponent: v.string(), start: v.string() });
 const TeamIdentitySchema = v.object({
   championship: v.string(),
@@ -100,6 +113,7 @@ const PostponementSchema = v.object({
   reopenCount: v.number(),
   confirmedProposedDateId: v.exactOptional(v.string()),
   clashDataStale: v.exactOptional(v.boolean()),
+  checkTimes: CheckTimesSchema,
   players: v.array(v.object({ id: v.string(), name: v.string(), teamId: TeamSchema })),
   venues: v.array(
     v.object({
@@ -212,7 +226,7 @@ function repairPlayer(player: Record<string, unknown>): Record<string, unknown> 
  * `votable`, `organizerTeam`, `reopenCount`, `confirmedProposedDateId`, `venues` and
  * the team names, used removed statuses, vote types and teams, carried the retired
  * `vetoed`/`acceptable` date flags, and may lack fields the old read path left
- * `undefined`. It is idempotent on a current-shape row. This is the forward migration
+ * `undefined`. Rows before v3 have no Check Times. It is idempotent on a current-shape row. This is the forward migration
  * to `CURRENT_SCHEMA_VERSION`: applied exactly once per stale row, then persisted.
  */
 export function normalize(id: string, data: Record<string, unknown>): Postponement {
@@ -249,7 +263,28 @@ export function normalize(id: string, data: Record<string, unknown>): Postponeme
     proposedDates: repairList(data['proposedDates'], normalizeProposedDate),
     venues: data['venues'] ?? [],
     matchFormat: data['matchFormat'] ?? DEFAULT_MATCH_FORMAT,
+    checkTimes: data['checkTimes'] ?? defaultCheckTimes(data),
   });
+}
+
+/**
+ * Check Times of a row stored before they existed: its creation time for every source it
+ * holds data from, so the shown age is never newer than the truth (ADR-0035). An empty or
+ * unreadable creation time gives none rather than failing the parse.
+ */
+function defaultCheckTimes(data: Record<string, unknown>): CheckTimes {
+  const createdAt = data['createdAt'];
+  if (!v.is(CheckTimeSchema, createdAt)) {
+    return {};
+  }
+  const dates: unknown[] = Array.isArray(data['proposedDates']) ? data['proposedDates'] : [];
+  function has(key: string): boolean {
+    return dates.some((date) => isRecord(date) && date[key] !== undefined);
+  }
+  return {
+    ...(has('clashes') ? { home: createdAt, away: createdAt } : {}),
+    ...(has('venueOccupancy') ? { venueOccupancy: createdAt } : {}),
+  };
 }
 
 function normalizeProposedDate(pd: Record<string, unknown>): Record<string, unknown> {

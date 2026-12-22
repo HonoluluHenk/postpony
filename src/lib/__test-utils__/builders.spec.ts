@@ -84,6 +84,7 @@ describe('builders', () => {
         status: 'Draft',
         organizerTeam: 'home',
         reopenCount: 0,
+        checkTimes: {},
         players: [],
         venues: [],
         proposedDates: [],

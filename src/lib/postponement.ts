@@ -223,6 +223,7 @@ export class PostponementRules {
         ? {}
         : { guestTeamIdentity: input.guestTeamIdentity }),
       reopenCount: 0,
+      checkTimes: {},
       players: [...input.players],
       venues: [...input.venues],
       proposedDates: [],

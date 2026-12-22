@@ -33,6 +33,13 @@ export type VoteType = (typeof VOTE_TYPES)[number];
 export const VENUE_OCCUPANCY_LIMITS = [1, 2, 3, 4] as const;
 export type VenueOccupancyLimit = (typeof VENUE_OCCUPANCY_LIMITS)[number];
 
+/** A source of a schedule check: a team's schedule, or the home club's schedule that feeds Venue Occupancy. */
+export const CHECK_SOURCES = ['home', 'away', 'venueOccupancy'] as const;
+export type CheckSource = (typeof CHECK_SOURCES)[number];
+
+/** Check Time per source, an ISO instant like `createdAt`; a source that was never fetched has no entry (ADR-0035). */
+export type CheckTimes = Readonly<Partial<Record<CheckSource, string>>>;
+
 /** click-tt identity of a team; the scraper addresses teams by this triple (ADR-0022). */
 export interface ClickTtTeamIdentity {
   championship: string;
@@ -81,6 +88,7 @@ export interface Postponement {
   confirmedProposedDateId?: string;
   /** True when the last schedule check failed transiently, so dates saved around then may lack fresh clash data. Cleared by the next successful check. */
   clashDataStale?: boolean;
+  checkTimes: CheckTimes;
   players: Player[];
   venues: Venue[];
   proposedDates: ProposedDate[];

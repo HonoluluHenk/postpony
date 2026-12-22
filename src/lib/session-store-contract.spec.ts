@@ -131,6 +131,7 @@ function currentSession(id = 'current-1'): Postponement {
     organizerTeam: 'away',
     reopenCount: 1,
     confirmedProposedDateId: 'pd-1',
+    checkTimes: {},
     players: [],
     venues: [],
     proposedDates: [],

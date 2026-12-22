@@ -8,9 +8,11 @@ import {
   computeClashes,
   isDateClashing,
   mergeOwnSideClashes,
+  oldestCheckTime,
   withVenueOccupancy,
 } from './clashes';
 import type { Match } from './click-tt-scraper';
+import { CHECK_SOURCES } from './models';
 
 const HOME = 'Thun';
 const AWAY = 'Ostermundigen';
@@ -287,6 +289,38 @@ describe('isDateClashing', () => {
   test('is false for a clean date or missing clash data', () => {
     expect(isDateClashing({ home: [], away: [] })).toBe(false);
     expect(isDateClashing(undefined)).toBe(false);
+  });
+});
+
+describe('oldestCheckTime', () => {
+  const checkTimes = {
+    home: '2026-12-22T13:05:00.000Z',
+    away: '2026-12-20T08:00:00.000Z',
+    venueOccupancy: '2026-12-21T08:00:00.000Z',
+  };
+
+  test('names the earliest of the asked sources', () => {
+    expect(oldestCheckTime(checkTimes, CHECK_SOURCES)).toBe(checkTimes.away);
+    expect(oldestCheckTime(checkTimes, ['home', 'venueOccupancy'])).toBe(checkTimes.venueOccupancy);
+  });
+
+  test('compares instants, not their text', () => {
+    // 09:30+02:00 is 07:30Z, half an hour before 08:00Z.
+    expect(
+      oldestCheckTime(
+        { home: '2026-09-01T08:00:00Z', away: '2026-09-01T09:30:00+02:00' },
+        CHECK_SOURCES,
+      ),
+    ).toBe('2026-09-01T09:30:00+02:00');
+  });
+
+  test('skips a source without a Check Time', () => {
+    expect(oldestCheckTime({ home: checkTimes.home }, CHECK_SOURCES)).toBe(checkTimes.home);
+  });
+
+  test('is absent when no asked source has a Check Time', () => {
+    expect(oldestCheckTime({}, CHECK_SOURCES)).toBeUndefined();
+    expect(oldestCheckTime({ away: checkTimes.away }, ['home'])).toBeUndefined();
   });
 });
 

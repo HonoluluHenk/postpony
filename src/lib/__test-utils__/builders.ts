@@ -94,6 +94,7 @@ export function aSession(overrides: DeepPartial<Postponement> = {}): Postponemen
       status: 'Draft',
       organizerTeam: 'home',
       reopenCount: 0,
+      checkTimes: {},
       players: [],
       venues: [],
       proposedDates: [],

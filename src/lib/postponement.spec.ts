@@ -1678,6 +1678,7 @@ describe('postponement', () => {
         status: 'Draft',
         organizerTeam: 'home',
         reopenCount: 0,
+        checkTimes: {},
         players: [aPlayer()],
         venues: [],
         proposedDates: [],

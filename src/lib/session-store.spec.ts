@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { aProposedDate } from './__test-utils__/builders';
+import { aProposedDate, aSession } from './__test-utils__/builders';
 import { DEFAULT_MATCH_FORMAT, type Postponement } from './models';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -61,6 +61,7 @@ function currentSession(id = 'current-1'): Postponement {
     organizerTeam: 'away',
     reopenCount: 1,
     confirmedProposedDateId: 'pd-1',
+    checkTimes: {},
     players: [],
     venues: [],
     proposedDates: [],
@@ -539,6 +540,91 @@ describe('SqliteSessionStore', () => {
     await store.save(session, 0);
 
     expect((await store.get(session.id))?.session.proposedDates[0]?.venueOccupancyLimit).toBe(2);
+  });
+});
+
+describe('Check Times of a row stored before they existed', () => {
+  const CREATED_AT = '2026-11-03T18:00:00.000Z';
+  const checked = { clashes: { home: [], away: [] } };
+  const counted = { venueOccupancy: { count: 1, matches: [] } };
+
+  /** A schema-version-2 blob: the current shape without `checkTimes`. */
+  function versionTwoBlob(overrides: Parameters<typeof aSession>[0]): Record<string, unknown> {
+    const { checkTimes: _checkTimes, ...blob } = aSession({ createdAt: CREATED_AT, ...overrides });
+    return blob;
+  }
+
+  async function loadVersionTwo(
+    overrides: Parameters<typeof aSession>[0],
+  ): Promise<{ store: MemorySessionStore; session: Postponement | undefined }> {
+    const store = new MemorySessionStore();
+    store.seedStaleRow('test-session', versionTwoBlob(overrides), 2);
+    return { store, session: (await store.get('test-session'))?.session };
+  }
+
+  test('clash data and counts: all three sources get the creation time', async () => {
+    // The data may sit on different dates: one date with it is enough.
+    const { session } = await loadVersionTwo({
+      proposedDates: [
+        aProposedDate({ id: 'pd-new' }),
+        aProposedDate({ id: 'pd-checked', ...checked }),
+        aProposedDate({ id: 'pd-counted', ...counted }),
+      ],
+    });
+
+    expect(session?.checkTimes).toEqual({
+      home: CREATED_AT,
+      away: CREATED_AT,
+      venueOccupancy: CREATED_AT,
+    });
+  });
+
+  test('clash data only: both team schedules get it, the home club none', async () => {
+    const { session } = await loadVersionTwo({ proposedDates: [aProposedDate(checked)] });
+
+    expect(session?.checkTimes).toEqual({ home: CREATED_AT, away: CREATED_AT });
+  });
+
+  test('never checked: no Check Time', async () => {
+    const { session } = await loadVersionTwo({ proposedDates: [aProposedDate()] });
+
+    expect(session?.checkTimes).toEqual({});
+  });
+
+  test.each([
+    ['an empty', ''],
+    ['an unreadable', 'long ago'],
+  ])('%s creation time: no Check Time, and the row still loads', async (_kind, createdAt) => {
+    const { session } = await loadVersionTwo({
+      createdAt,
+      proposedDates: [aProposedDate({ ...checked, ...counted })],
+    });
+
+    expect(session).toMatchObject({ createdAt, checkTimes: {} });
+  });
+
+  test('a second read changes nothing', async () => {
+    const { store, session } = await loadVersionTwo({
+      proposedDates: [aProposedDate({ ...checked, ...counted })],
+    });
+
+    expect((await store.get('test-session'))?.session).toEqual(session);
+  });
+
+  test('normalizing a row that has Check Times keeps them', () => {
+    const checkTimes = { away: '2026-12-22T13:05:00.000Z' };
+    const session = aSession({ checkTimes, proposedDates: [aProposedDate(checked)] });
+
+    expect(normalize(session.id, { ...session })).toEqual(session);
+  });
+
+  test('refuses a malformed stored time, naming the field', async () => {
+    const store = new MemorySessionStore();
+    await store.save(aSession({ checkTimes: { venueOccupancy: 'yesterday' } }), 0);
+
+    await expect(store.get('test-session')).rejects.toThrow(
+      'Session test-session: stored data does not match the Postponement shape at checkTimes.venueOccupancy',
+    );
   });
 });
 

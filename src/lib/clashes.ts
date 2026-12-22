@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { Match } from './click-tt-scraper';
-import type { Postponement, ProposedDate, Team } from './models';
+import type { CheckSource, CheckTimes, Postponement, ProposedDate, Team } from './models';
 import { canChangeDatesAndPlayers, PostponementRules } from './postponement';
 import { isoHasTime, parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
 import type { VenueOccupancyByProposedDate } from './venue-occupancy';
@@ -164,6 +164,16 @@ function clashesInRange(
  */
 export function isDateClashing(clashes: DateClashes | undefined): boolean {
   return clashes !== undefined && (clashes.home.length > 0 || clashes.away.length > 0);
+}
+
+/** The earliest Check Time among the named sources; a source without one is skipped. */
+export function oldestCheckTime(
+  checkTimes: CheckTimes,
+  sources: readonly CheckSource[],
+): string | undefined {
+  return sources
+    .flatMap((source) => checkTimes[source] ?? [])
+    .toSorted((a, b) => Temporal.Instant.compare(a, b))[0];
 }
 
 /**
