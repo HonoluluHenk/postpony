@@ -21,6 +21,7 @@ import {
 import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
+import { CHECK_NOTICE_TEXT, type CheckNotice } from '../../partials/check-notice';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
@@ -85,8 +86,6 @@ export type EditPartialsData = TeamVotesView & {
   availabilityBands: AvailabilityBand[];
   proposedDates: ProposedDateTallyItem[];
   clashCheckable: boolean;
-  /** The last schedule check failed transiently; clash data may be out of date. */
-  clashDataStale: boolean;
   venues: Venue[];
   /** Storage key the generator's "slate memory" uses; absent when the organizer team has no click-tt identity. */
   generatorMemoryKey?: string | undefined;
@@ -115,7 +114,8 @@ export interface EditGridProps extends EditPartialsData {
   generatorSuccessCount?: number;
   generatorFromError?: string | undefined;
   generatorToError?: string | undefined;
-  refreshError?: boolean;
+  /** Shown once, in the response to the request whose schedule check failed. */
+  checkNotice?: CheckNotice | undefined;
   confirmClashWarning?: boolean;
   fromDate?: string | undefined;
   toDate?: string | undefined;
@@ -1036,16 +1036,11 @@ function VotingDates(props: EditGridProps): JSX.Element {
           </div>
         ) : null}
       </div>
-      {props.refreshError ? (
+      {props.checkNotice === undefined ? null : (
         <p class="error-text mt-2" role="alert">
-          {props.t('clash_check_refresh_failed')}
+          {props.t(CHECK_NOTICE_TEXT[props.checkNotice])}
         </p>
-      ) : null}
-      {props.clashDataStale && !props.refreshError ? (
-        <p class="error-text mt-2" role="alert">
-          {props.t('clash_data_stale')}
-        </p>
-      ) : null}
+      )}
 
       {props.proposedDates.length > 1 ? (
         <SortControl

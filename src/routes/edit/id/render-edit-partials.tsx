@@ -126,7 +126,6 @@ export function buildEditPartialsData(
     proposedDates,
     clashCheckable:
       session.homeTeamIdentity !== undefined && session.guestTeamIdentity !== undefined,
-    clashDataStale: session.clashDataStale === true,
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindow.ended,

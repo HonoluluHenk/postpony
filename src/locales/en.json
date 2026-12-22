@@ -27,7 +27,7 @@
   "clash_check_refresh_failed": "Couldn't refresh the schedule check — showing the previous results.",
   "clash_check_refresh_tooltip": "Re-check both teams' click-tt.ch schedules for clashes with these dates.",
   "clash_check_refreshed": "Schedule check refreshed",
-  "clash_data_stale": "Schedule check failed — the dates were saved without clash data. Refresh the check to try again.",
+  "clash_check_failed": "Schedule check failed. Try again with \"Refresh schedule check\".",
   "clash_line_away": "Team schedule clash (away): <%= it.game %>",
   "clash_line_home": "Team schedule clash (home): <%= it.game %>",
   "clash_row_label": "Schedule clash: <%= it.date %>",

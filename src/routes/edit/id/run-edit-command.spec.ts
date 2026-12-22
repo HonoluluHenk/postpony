@@ -18,6 +18,13 @@ import { handleRefreshClashesPost } from './refresh-clashes-post';
 import { handleReopenPost } from './reopen-post';
 import { runEditCommand } from './run-edit-command';
 
+// The re-check's success path without click-tt: both schedules arrive empty.
+vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/click-tt-scraper')>()),
+  fetchMatches: vi.fn().mockResolvedValue([]),
+  fetchClubMeetings: vi.fn().mockResolvedValue([]),
+}));
+
 const FIXED_TODAY_ISO = '2026-08-25T08:00';
 
 /** The spec's apps read a clock pinned to FIXED_TODAY_ISO. */
@@ -245,8 +252,6 @@ interface PipelineCase {
   body?: Record<string, unknown>;
   message: string;
   redirectLocation: (id: string) => string;
-  /** Whether the operation changes the session (the seam's save-when-changed). */
-  saves?: boolean;
 }
 
 const pipelineCases: PipelineCase[] = [
@@ -296,17 +301,21 @@ const pipelineCases: PipelineCase[] = [
   {
     name: 'refresh-clashes',
     handler: handleRefreshClashesPost,
-    session: () => seedSession({ proposedDates: [aProposedDate()] }),
+    session: () =>
+      seedSession({
+        homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+        guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+        proposedDates: [aProposedDate()],
+      }),
     message: 'Schedule check refreshed',
     redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
-    saves: false,
   },
 ];
 
 describe('edit POST handlers through the command seam', () => {
   describe.each(pipelineCases)(
     '$name',
-    ({ handler, session: makeSession, queries, body, message, redirectLocation, saves = true }) => {
+    ({ handler, session: makeSession, queries, body, message, redirectLocation }) => {
       test('rejects a missing session with the shared not-found error', async () => {
         const app = editApp({ params: { id: 'missing' }, queries, body });
 
@@ -321,9 +330,7 @@ describe('edit POST handlers through the command seam', () => {
         await expectForbidden(handler(app));
       });
 
-      test(`${
-        saves ? 'saves once and renders' : 'renders without saving'
-      } the partial with its outcome message`, async () => {
+      test('saves once and renders the partial with its outcome message', async () => {
         const session = makeSession();
         const app = editApp({
           params: { id: session.id },
@@ -336,7 +343,7 @@ describe('edit POST handlers through the command seam', () => {
 
         const html = await (await handler(app)).text();
 
-        expect(saveSpy).toHaveBeenCalledTimes(saves ? 1 : 0);
+        expect(saveSpy).toHaveBeenCalledTimes(1);
         expect(occurrenceCount(html, `<p id="clipboard-status"`)).toBe(1);
         expect(html).toContain(message);
       });

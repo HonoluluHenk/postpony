@@ -92,6 +92,9 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
   expect(saveSpy).not.toHaveBeenCalled();
 }
 
+const CHECK_FAILED_ALERT =
+  'role="alert">Schedule check failed. Try again with &quot;Refresh schedule check&quot;.</p>';
+
 // A stale tab or a hand-made request must not change a Confirmed Postponement.
 async function expectConfirmedChangeRejected(
   handler: (app: App) => Promise<Response>,
@@ -1414,7 +1417,7 @@ describe('edit handlers', () => {
         ['an upstream error', new ClickTTError('click-tt is down')],
         ['a timeout', new ClickTTTimeoutError('https://www.click-tt.ch/x', 10_000)],
       ])(
-        'single add: a transient scrape failure marks the clash data stale (%s)',
+        'single add: a transient scrape failure is reported once and leaves no trace (%s)',
         async (_kind, failure) => {
           const session = clashSession();
           mockFetchMatches.mockRejectedValue(failure);
@@ -1428,35 +1431,34 @@ describe('edit handlers', () => {
           const html = await (await handleEditProposedDatesPost(app)).text();
 
           const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.clashDataStale).toBe(true);
           expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
-          expect(html).toContain('without clash data');
+          expect(stored).not.toHaveProperty('clashDataStale');
+          expect(stored?.checkTimes).toEqual({});
+          expect(html).toContain(CHECK_FAILED_ALERT);
+          expect(html).toContain('Proposed date added');
+
+          // After a reload nothing says that the attempt failed.
+          const reloaded = await (await handleEditGet(app)).text();
+          expect(reloaded).toContain('Team schedule: not checked');
+          expect(reloaded).not.toContain('Schedule check failed');
         },
       );
 
-      test('single add: a successful check clears a previous stale flag', async () => {
-        const session = clashSession({ clashDataStale: true });
-        mockFetchMatches.mockResolvedValue([
-          {
-            day: 'Di',
-            date: '01.09.2026',
-            time: '19:00',
-            homeTeam: 'Home Team',
-            guestTeam: 'Guest Team',
-          },
-        ]);
+      test('single add without a partial update: saves, redirects, and the page shows no notice', async () => {
+        const session = clashSession();
+        mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
         const app = editApp({
           params: { id: session.id },
-          headers: { 'HX-Request': 'true' },
           body: { proposedDateTime: '09/01/2026 08:00 pm' },
         });
         await app.store.save(session, 0);
 
-        const html = await (await handleEditProposedDatesPost(app)).text();
+        const response = await handleEditProposedDatesPost(app);
 
-        const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.clashDataStale).toBeUndefined();
-        expect(html).not.toContain('without clash data');
+        expect(response.status).toBe(302);
+        const page = await (await handleEditGet(app)).text();
+        expect(page).toContain('Team schedule: not checked');
+        expect(page).not.toContain('Schedule check failed');
       });
 
       test('generator run: a failed scrape still saves the generated dates without clash data', async () => {
@@ -1464,7 +1466,7 @@ describe('edit handlers', () => {
         session.originalMatchDateTime = '2026-09-02T16:00';
         session.proposedDates = [];
         session.status = 'Draft';
-        mockFetchMatches.mockRejectedValue(new Error('network down'));
+        mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
         const app = editApp({
           params: { id: session.id },
           headers: { 'HX-Request': 'true' },
@@ -1478,12 +1480,13 @@ describe('edit handlers', () => {
         await app.store.save(session, 0);
         const saveSpy = vi.spyOn(app.store, 'save');
 
-        await handleEditProposedDatesPost(app);
+        const html = await (await handleEditProposedDatesPost(app)).text();
 
         const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates.length).toBeGreaterThan(0);
         expect(stored?.proposedDates.every((pd) => pd.clashes === undefined)).toBe(true);
         expect(saveSpy).toHaveBeenCalledTimes(1);
+        expect(html).toContain(CHECK_FAILED_ALERT);
       });
 
       test('hand-entered session: never fetches and renders the "not checked" hint', async () => {
@@ -2599,53 +2602,35 @@ describe('edit handlers', () => {
       );
     });
 
-    test('a failed refresh keeps the previous snapshot, marks the clash data stale, and renders the failure notice', async () => {
-      const session = checkedSession();
-      mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
-      const saveSpy = vi.spyOn(app.store, 'save');
+    test.each([
+      ['transient', new ClickTTError('click-tt is down')],
+      ['non-transient', new Error('unexpected markup')],
+    ])(
+      'a failed refresh (%s) keeps the previous snapshot, saves nothing and says so',
+      async (_kind, failure) => {
+        const session = checkedSession();
+        mockFetchMatches.mockRejectedValue(failure);
+        const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+        await app.store.save(session, 0);
+        const saveSpy = vi.spyOn(app.store, 'save');
 
-      const html = await (await handleRefreshClashesPost(app)).text();
+        const html = await (await handleRefreshClashesPost(app)).text();
 
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.clashes).toEqual({
-        home: [{ opponent: 'Old Opp', start: '2025-09-01T08:00' }],
-        away: [],
-      });
-      // The stale flag is the only change, so the session is written once.
-      expect(saveSpy).toHaveBeenCalledTimes(1);
-      expect(stored?.clashDataStale).toBe(true);
-      // The stale snapshot still renders, and the organizer sees the failure notice.
-      expect(html).toContain('Team schedule clash (home): 8:00 AM vs Old Opp');
-      expect(html).toContain('showing the previous results');
-      // The failure notice already explains the state, so the stale notice is suppressed.
-      expect(html).not.toContain('without clash data');
-    });
+        const stored = (await app.store.get(session.id))?.session;
+        expect(stored?.proposedDates[0]?.clashes).toEqual({
+          home: [{ opponent: 'Old Opp', start: '2025-09-01T08:00' }],
+          away: [],
+        });
+        expect(saveSpy).not.toHaveBeenCalled();
+        // The previous snapshot still renders, and the organizer sees the failure notice.
+        expect(html).toContain('Team schedule clash (home): 8:00 AM vs Old Opp');
+        expect(html).toContain('showing the previous results');
+        expect(html).not.toContain('Schedule check failed');
+        expect(html).not.toContain('Schedule check refreshed');
+      },
+    );
 
-    test('a successful refresh clears a previously stale flag', async () => {
-      const session = checkedSession();
-      session.clashDataStale = true;
-      mockFetchMatches.mockResolvedValue([
-        {
-          day: 'Mo',
-          date: '01.09.2025',
-          time: '19:00',
-          homeTeam: 'Home Team',
-          guestTeam: 'Guest Team',
-        },
-      ]);
-      const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
-
-      const html = await (await handleRefreshClashesPost(app)).text();
-
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.clashDataStale).toBeUndefined();
-      expect(html).not.toContain('without clash data');
-    });
-
-    test('hand-entered session: never fetches and renders no failure notice', async () => {
+    test('hand-entered session: a hand-made request never fetches and announces no refresh', async () => {
       const session = seedSession({ proposedDates: [aProposedDate()] });
       const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
@@ -2654,9 +2639,13 @@ describe('edit handlers', () => {
 
       expect(mockFetchMatches).not.toHaveBeenCalled();
       expect(html).not.toContain('showing the previous results');
+      expect(html).not.toContain('Schedule check refreshed');
     });
 
-    test('first check fails: no snapshot existed, so no "previous results" notice renders', async () => {
+    test.each([
+      ['transient', new ClickTTError('click-tt is down')],
+      ['non-transient', new Error('unexpected markup')],
+    ])('first check fails (%s): the notice claims no previous results', async (_kind, failure) => {
       const session = seedSession({
         homeTeam: 'Home Team',
         guestTeam: 'Guest Team',
@@ -2664,13 +2653,18 @@ describe('edit handlers', () => {
         guestTeamIdentity: identities.away,
         proposedDates: [aProposedDate({ id: 'pd-1' })],
       });
-      mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
+      mockFetchMatches.mockRejectedValue(failure);
       const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
       await app.store.save(session, 0);
 
+      const saveSpy = vi.spyOn(app.store, 'save');
+
       const html = await (await handleRefreshClashesPost(app)).text();
 
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(html).toContain(CHECK_FAILED_ALERT);
       expect(html).not.toContain('showing the previous results');
+      expect(html).not.toContain('Schedule check refreshed');
     });
 
     test('re-fetches the club meetings and replaces the stored occupancy snapshot alongside the clashes', async () => {

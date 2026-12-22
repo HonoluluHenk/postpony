@@ -19,6 +19,7 @@ import {
 } from '../../../lib/temporal-utils';
 import { defaultVenueNumber } from '../../../lib/venues';
 import { inputHint, localeConfig } from '../../../locales';
+import type { CheckNotice } from '../../partials/check-notice';
 import {
   afterLastDayMessage,
   beforeFirstDayMessage,
@@ -270,29 +271,21 @@ export const handleEditProposedDatesPost = async (app: App): Promise<Response> =
  * Fetches a fresh clash check and applies the pure session rule: attach the
  * snapshot and auto-deselect the newly added clashing dates. An `unchanged`
  * outcome leaves the session untouched — the dates are saved clash-free. A
- * transient scrape failure also saves the dates, but marks `clashDataStale` so
- * the edit page shows a retryable stale notice until the next good check.
+ * transient scrape failure also saves the dates and is reported by the notice,
+ * in this response only (ADR-0035).
  */
 async function withClashCheck(
   app: App,
   session: Postponement,
   addedIds: readonly string[],
-): Promise<Postponement> {
+): Promise<{ session: Postponement; notice?: CheckNotice }> {
   const outcome = await computeClashesForSession(session);
   if (outcome.state === 'ok') {
-    // A good check clears the stale flag.
-    const { clashDataStale: _stale, ...checked } = applyClashCheckResult(
-      session,
-      outcome.result,
-      app.clock().now(),
-      addedIds,
-    );
-    return checked;
+    return {
+      session: applyClashCheckResult(session, outcome.result, app.clock().now(), addedIds),
+    };
   }
-  if (outcome.state === 'transient-failure') {
-    return { ...session, clashDataStale: true };
-  }
-  return session;
+  return outcome.state === 'transient-failure' ? { session, notice: 'check-failed' } : { session };
 }
 
 function handleTupleSubmit(
@@ -490,7 +483,7 @@ function handleTupleSubmit(
         updated = proposed.session;
         addedIds.push(proposed.proposedDate.id);
       }
-      updated = await withClashCheck(app, updated, addedIds);
+      const checked = await withClashCheck(app, updated, addedIds);
 
       extras = {
         times,
@@ -498,9 +491,10 @@ function handleTupleSubmit(
         generatorSuccessCount: generated.added.length,
         fromDate: fromDateToken,
         toDate: toDateToken,
+        checkNotice: checked.notice,
       };
       message = app.t('proposed_dates_generate_added', { count: String(generated.added.length) });
-      return updated;
+      return checked.session;
     },
     message: () => message,
     extras: () => ({ ...extras, addDatesOpen: true }),
@@ -559,14 +553,15 @@ function handleSingleSubmit(
       // Use ?-chained parse so the lint ban on non-null assertions stays clean.
       const parsedOrFail = parsed ?? app.failure(invalidDateTimeMessage(app));
       const proposed = proposeDateOrFail(app, rules, session, parsedOrFail.toString(), venueNumber);
-      const updated = await withClashCheck(app, proposed.session, [proposed.proposedDate.id]);
+      const checked = await withClashCheck(app, proposed.session, [proposed.proposedDate.id]);
 
       extras = {
         success: true,
         // The single-date field starts empty after an add, so the next date is typed fresh.
         ...generatorRange(app, session),
+        checkNotice: checked.notice,
       };
-      return updated;
+      return checked.session;
     },
     message: app.t('proposed_date_added'),
     extras: () => ({ ...extras, addDatesOpen: true }),

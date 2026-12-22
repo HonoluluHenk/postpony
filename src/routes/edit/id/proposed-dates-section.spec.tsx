@@ -714,7 +714,6 @@ describe('ProposedDates in Confirmed (history)', () => {
     buildSession({
       status: 'Confirmed',
       confirmedProposedDateId: 'pd-1',
-      clashDataStale: true,
       proposedDates: [at('pd-1', '01', { accepted: true }), at('pd-2', '08'), at('pd-3', '15')],
     });
 
@@ -741,8 +740,10 @@ describe('ProposedDates in Confirmed (history)', () => {
   });
 
   // Spec review 6: no alert inside the closed history disclosure.
-  it('renders no refresh-failure or stale-data alert', () => {
-    const html = renderToString(ProposedDates(railProps(history(), { refreshError: true })));
+  it('renders no check notice', () => {
+    const html = renderToString(
+      ProposedDates(railProps(history(), { checkNotice: 'refresh-failed' })),
+    );
 
     expect(html).not.toContain('role="alert"');
   });
@@ -816,29 +817,20 @@ describe('ProposedDates rail-level controls', () => {
     expect(html).toContain('click-tt.ch schedules for clashes with these dates.');
   });
 
-  it('announces a refresh failure when set', () => {
-    const session = buildSession();
-    const html = renderToString(ProposedDates(railProps(session, { refreshError: true })));
+  it.each([
+    ['refresh-failed', 'Couldn&#39;t refresh the schedule check — showing the previous results.'],
+    ['check-failed', 'Schedule check failed. Try again with &quot;Refresh schedule check&quot;.'],
+  ] as const)('shows the %s notice as one alert', (checkNotice, text) => {
+    const html = renderToString(ProposedDates(railProps(buildSession(), { checkNotice })));
 
-    expect(html).toContain(
-      'Couldn&#39;t refresh the schedule check — showing the previous results.',
-    );
+    expect(html).toContain(`<p class="error-text mt-2" role="alert">${text}</p>`);
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
   });
 
-  it('warns that the clash data is stale when the last check failed transiently', () => {
-    const session = buildSession({ clashDataStale: true });
-    const html = renderToString(ProposedDates(railProps(session)));
+  it('shows no alert without a check notice', () => {
+    const html = renderToString(ProposedDates(railProps(buildSession())));
 
-    expect(html).toContain(
-      'Schedule check failed — the dates were saved without clash data. Refresh the check to try again.',
-    );
-  });
-
-  it('hides the stale notice while the refresh-failure notice is shown', () => {
-    const session = buildSession({ clashDataStale: true });
-    const html = renderToString(ProposedDates(railProps(session, { refreshError: true })));
-
-    expect(html).not.toContain('without clash data');
+    expect(html).not.toContain('role="alert"');
   });
 
   it('renders the success toast after a date is added', () => {

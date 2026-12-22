@@ -27,7 +27,7 @@
   "clash_check_refresh_failed": "Spielplanprüfung konnte nicht aktualisiert werden — die vorherigen Ergebnisse werden angezeigt.",
   "clash_check_refresh_tooltip": "Beide Team-Spielpläne auf click-tt.ch erneut auf Terminkollisionen mit diesen Terminen prüfen.",
   "clash_check_refreshed": "Spielplanprüfung aktualisiert",
-  "clash_data_stale": "Spielplanprüfung fehlgeschlagen — die Termine wurden ohne Überschneidungsdaten gespeichert. Aktualisiere die Prüfung, um es erneut zu versuchen.",
+  "clash_check_failed": "Spielplanprüfung fehlgeschlagen. Versuche es mit «Spielplanprüfung aktualisieren» noch einmal.",
   "clash_line_away": "Überschneidung im Team-Spielplan (Gast): <%= it.game %>",
   "clash_line_home": "Überschneidung im Team-Spielplan (Heim): <%= it.game %>",
   "clash_row_label": "Überschneidung: <%= it.date %>",
