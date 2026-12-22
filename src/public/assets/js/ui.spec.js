@@ -2120,6 +2120,10 @@ describe('initGeneratorMemory', () => {
       const input = document.createElement('input');
       input.setAttribute('name', 'time[]');
       form.appendChild(input);
+      const limit = document.createElement('select');
+      limit.setAttribute('name', 'venueOccupancyLimit[]');
+      limit.append(...['', '1', '2', '3', '4'].map((value) => new Option(value, value)));
+      form.appendChild(limit);
     }
     const select = document.createElement('select');
     select.id = 'generateVenueNumber';
@@ -2132,6 +2136,10 @@ describe('initGeneratorMemory', () => {
     form.appendChild(select);
     document.body.appendChild(form);
     return form;
+  }
+
+  function limitSelects(form) {
+    return form.querySelectorAll('select[name="venueOccupancyLimit[]"]');
   }
 
   let realLocale;
@@ -2187,6 +2195,49 @@ describe('initGeneratorMemory', () => {
 
     expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
       times: { 0: { h: 18, m: 0 } },
+    });
+  });
+
+  it('persists the limits of rows with and without a time', () => {
+    const form = installGeneratorForm();
+    form.querySelectorAll('input[name="time[]"]')[5].value = '08:00 pm';
+    limitSelects(form)[5].value = '2';
+    limitSelects(form)[2].value = '3';
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
+
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
+      times: { 5: { h: 20, m: 0 } },
+      limits: { 2: 3, 5: 2 },
+    });
+  });
+
+  it('forgets a stored limit when its row is submitted with "No limit"', () => {
+    localStorage.setItem(
+      'postpony-generator-test',
+      JSON.stringify({ times: {}, limits: { 2: 3, 5: 2 } }),
+    );
+    const form = installGeneratorForm();
+    limitSelects(form)[2].value = '3';
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
+
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
+      times: {},
+      limits: { 2: 3 },
+    });
+  });
+
+  it('keeps the limits when every time is cleared', () => {
+    const form = installGeneratorForm();
+    const inputs = form.querySelectorAll('input[name="time[]"]');
+    inputs[5].value = '08:00 pm';
+    limitSelects(form)[5].value = '2';
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
+    inputs[5].value = '';
+    form.dispatchEvent(new Event('submit', { bubbles: true }));
+
+    expect(JSON.parse(localStorage.getItem('postpony-generator-test'))).toEqual({
+      times: {},
+      limits: { 5: 2 },
     });
   });
 

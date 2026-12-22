@@ -756,11 +756,11 @@ function resolveClock24() {
 }
 
 /**
- * Reads the remembered generator slate (unversioned JSON `{venue, times}`)
+ * Reads the remembered generator slate (unversioned JSON `{venue, times, limits}`)
  * under `key`. Best-effort: returns undefined on absent, unparseable, or
  * shape-mismatched storage (including a browser with localStorage disabled).
  * @param {string} key
- * @returns {{venue?: number, times?: Record<string, {h: number, m: number}>} | undefined}
+ * @returns {{venue?: number, times?: Record<string, {h: number, m: number}>, limits?: Record<string, number>} | undefined}
  */
 export function readGeneratorSlate(key) {
   let raw;
@@ -784,7 +784,7 @@ export function readGeneratorSlate(key) {
  * Writes the canonical slate (unversioned JSON) under `key`. Best-effort: a
  * browser with localStorage disabled (private mode) silences the write.
  * @param {string} key
- * @param {{venue?: number, times: Record<string, {h: number, m: number}>}} slate
+ * @param {{venue?: number, times: Record<string, {h: number, m: number}>, limits?: Record<string, number>}} slate
  */
 export function writeGeneratorSlate(key, slate) {
   try {
@@ -827,7 +827,7 @@ function prefillGeneratorForm(form) {
 
 /**
  * Wires the generator "slate memory": a delegated submit listener that
- * canonicalises the `time[]` rows plus the venue and saves them on every
+ * canonicalises the `time[]` rows plus the limits and the venue and saves them on every
  * generator submit (including failed validation), and a prefill pass run on
  * initial load and re-run after every HTMX settle. Scoped to
  * `form[data-generator-memory-key]`, so the memory is inert when the organizer
@@ -853,6 +853,11 @@ export function initGeneratorMemory() {
       if (parsed) times[String(index)] = parsed;
     });
     const slate = { times };
+    const limits = {};
+    form.querySelectorAll('select[name="venueOccupancyLimit[]"]').forEach((select, index) => {
+      if (select.value !== '') limits[String(index)] = Number(select.value);
+    });
+    if (Object.keys(limits).length > 0) slate.limits = limits;
     const select = form.querySelector('#generateVenueNumber');
     if (select && select.selectedIndex > 0) {
       slate.venue = Number(select.value);
