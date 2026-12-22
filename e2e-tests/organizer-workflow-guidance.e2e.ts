@@ -62,9 +62,7 @@ test.describe('Organizer workflow guidance', () => {
     await page.keyboard.press('Enter');
     await expect(workflowInstructions.getByRole('listitem')).toHaveCount(5);
     await expect(workflowInstructions.getByText('Propose dates.', { exact: true })).toBeVisible();
-    await expect(
-      workflowInstructions.getByText('Players not on the list add themselves.'),
-    ).toBeVisible();
+    await expect(workflowInstructions.getByText('Anyone missing adds themselves.')).toBeVisible();
     await expect(page).toBeAccessible();
 
     const germanUrl = new URL(session.editUrl);

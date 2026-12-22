@@ -7,7 +7,7 @@
 ## What Changes
 
 - Opponent page, "How it works" step 1: reworded to say that maintaining the roster is optional, because Players can add themselves via the invitation link; the roster section stays the place to add or remove Players in advance. Step stays first; still four steps.
-- Organizer page, "How it works" step 2 ("Invite your team"): adds that Players missing from the list add themselves when they open the link. Still five steps.
+- Organizer page, "How it works" step 2 ("Invite your team"): adds that Players who are missing add themselves when they open the link. Still five steps.
 - Both locales (en.json, de.json) change; fr-CH and it-CH reuse English (ADR-0016).
 
 ## Non-goals
@@ -26,7 +26,7 @@ None.
 ### Modified Capabilities
 
 - `opponent-page`: new requirement "Roster step is optional on the opponent page": the roster step states it is optional and that Players can add themselves.
-- `organizer-page`: new requirement "Invite step says Players add themselves": the invite-your-team step states that Players missing from the list add themselves.
+- `organizer-page`: new requirement "Invite step says Players add themselves": the invite-your-team step states that missing Players add themselves.
 
 ## Impact
 

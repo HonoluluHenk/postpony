@@ -24,10 +24,10 @@ Edit `workflow_opponent_step1` and `workflow_organizer_step2` in place. Alternat
 
 | Key | de.json | en.json |
 |---|---|---|
-| `workflow_opponent_step1` | Aufstellung ergänzen (optional): Deine Spieler können sich über den Einladungslink auch selbst eintragen. Unter «Deine Mannschaftsaufstellung» kannst du Spieler im Voraus erfassen oder entfernen. | Add to your roster (optional): your players can also add themselves via the invitation link. In 'Your team roster' you can add or remove players in advance. |
-| `workflow_organizer_step2` | Deine Mannschaft einladen: Schick ihr den «Einladungslink für meine Mannschaft». Wer nicht in der Liste steht, trägt sich selbst ein. | Invite your team: send them 'My team invitation link'. Players not on the list add themselves. |
+| `workflow_opponent_step1` | Aufstellung prüfen (optional): Ergänze oder entferne Spieler unter «Deine Mannschaftsaufstellung». Wer fehlt, kann sich über den Einladungslink selbst eintragen. | Check your roster (optional): add or remove players in 'Your team roster'. Anyone missing can add themselves via the invitation link. |
+| `workflow_organizer_step2` | Deine Mannschaft einladen: Schick ihr den «Einladungslink für meine Mannschaft». Wer fehlt, trägt sich selbst ein. | Invite your team: send them 'My team invitation link'. Anyone missing adds themselves. |
 
-Assumption: the user approved the German opponent wording; the English text and the organizer sentence follow it and match the existing tone (informal "du", «» quotes in German, '' in English). The quoted labels ("Deine Mannschaftsaufstellung", "Your team roster", "Einladungslink für meine Mannschaft", "My team invitation link") match the visible headings and link names on the pages.
+The user chose both strings after the UX review (opponent: old lead plus "(optional)", place first, reason second; organizer: "Anyone missing", since Draft shows no list to point at); the English text follows the German one and match the existing tone (informal "du", «» quotes in German, '' in English). The quoted labels ("Deine Mannschaftsaufstellung", "Your team roster", "Einladungslink für meine Mannschaft", "My team invitation link") match the visible headings and link names on the pages.
 
 ### Test seams
 
