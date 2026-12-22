@@ -1,6 +1,6 @@
 import type { Temporal } from '@js-temporal/polyfill';
 import thenby from 'thenby';
-import type { AppLocale } from '../locales';
+import { type AppLocale, getTranslation } from '../locales';
 import { generateId } from './crypto-utils';
 import { ConfirmedLockError } from './errors';
 import {
@@ -53,17 +53,9 @@ export interface VoteSubmission {
 }
 
 /**
- * The "Home vs Guest" match-up of the stored display name and the calendar export,
- * the same in every Locale. Pages say it in the reader's language (`match_up`).
- */
-export function matchUpLine(homeTeam: string, guestTeam: string): string {
-  return `${homeTeam} vs ${guestTeam}`;
-}
-
-/**
  * Derives a Postponement's display name from its typed match details:
- * "Home vs Guest – <original date/time>" in the given locale's input tokens
- * (e.g. `Thun vs Ostermundigen – 29.08.2026 16:00`). Shared by the manual and
+ * "Home vs Guest – <original date/time>" in the given locale's words and input
+ * tokens (e.g. `Thun gegen Ostermundigen – 29.08.2026 16:00`). Shared by the manual and
  * click-tt creation paths so both name the session identically.
  */
 export function derivePostponementName(
@@ -75,7 +67,7 @@ export function derivePostponementName(
   const dateTime = originalMatchDateTime
     ? formatIsoToLocaleTokens(originalMatchDateTime, locale)
     : '';
-  const base = matchUpLine(homeTeam, guestTeam);
+  const base = getTranslation(locale, 'match_up', { homeTeam, guestTeam });
   return dateTime ? `${base} – ${dateTime}` : base;
 }
 

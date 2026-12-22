@@ -51,9 +51,9 @@ function successfulProposal(
 
 describe('postponement', () => {
   describe('derivePostponementName', () => {
-    test('formats "Home vs Guest – date time" in de-CH locale tokens', () => {
+    test('formats "Home gegen Guest – date time" in de-CH locale tokens', () => {
       expect(derivePostponementName('Thun', 'Ostermundigen', '2026-08-29T16:00', 'de-CH')).toBe(
-        'Thun vs Ostermundigen – 29.08.2026 16:00',
+        'Thun gegen Ostermundigen – 29.08.2026 16:00',
       );
     });
 
@@ -65,7 +65,7 @@ describe('postponement', () => {
 
     test('omits the date part when the original match datetime is unknown', () => {
       expect(derivePostponementName('Thun', 'Ostermundigen', undefined, 'de-CH')).toBe(
-        'Thun vs Ostermundigen',
+        'Thun gegen Ostermundigen',
       );
     });
   });
@@ -1664,7 +1664,7 @@ describe('postponement', () => {
       expect(session).toEqual({
         id: 'id-1',
         clubId: DEFAULT_CLUB_ID,
-        name: 'Thun vs Ostermundigen – 29.08.2026 16:00',
+        name: 'Thun gegen Ostermundigen – 29.08.2026 16:00',
         matchFormat: DEFAULT_MATCH_FORMAT,
         homeTeam: 'Thun',
         guestTeam: 'Ostermundigen',

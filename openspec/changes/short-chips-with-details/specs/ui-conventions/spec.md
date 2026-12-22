@@ -112,7 +112,7 @@ Wherever a page head or Status block shows the Status, its chip SHALL open to th
 
 ### Requirement: Match-ups use the reader's language
 
-Pages SHALL join the teams of a Match with "vs" in English and "gegen" in German, in the page head and in the lines that list Matches alike.
+Pages SHALL join the teams of a Match with "vs" in English and "gegen" in German, in the page head and in the lines that list Matches alike. The name stored with a Postponement SHALL be worded in its creator's Locale.
 
 #### Scenario: German page head
 

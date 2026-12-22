@@ -1,13 +1,7 @@
 import { type AppLocale, getTranslation } from '../locales';
 import { CLASH_BUFFER_HOURS } from './clashes';
 import type { Postponement, ProposedDate, Team, Vote } from './models';
-import {
-  confirmedDate,
-  joinPageUrl,
-  matchUpLine,
-  PostponementRules,
-  teamName,
-} from './postponement';
+import { confirmedDate, joinPageUrl, PostponementRules, teamName } from './postponement';
 import { formatIsoToLocaleTokens, parseIsoToPlainDateTime } from './temporal-utils';
 import { resolveVenue, venueLine } from './venues';
 
@@ -147,7 +141,10 @@ function summary(session: Postponement, locale: AppLocale): string {
   function t(key: 'home_team' | 'away_team'): string {
     return getTranslation(locale, key);
   }
-  const matchUp = matchUpLine(teamName(session, 'home', t), teamName(session, 'away', t));
+  const matchUp = getTranslation(locale, 'match_up', {
+    homeTeam: teamName(session, 'home', t),
+    guestTeam: teamName(session, 'away', t),
+  });
   return getTranslation(locale, 'ical_summary', { matchUp });
 }
 

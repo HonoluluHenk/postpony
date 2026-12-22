@@ -28,7 +28,8 @@ None.
 - `clash-check`: one schedule chip for both teams with a count; a team without a result counts as not checked; new chip texts; the occupying Matches move from a disclosure to a popup.
 - `opponent-page`: both teams' Clashes instead of the own team's only; "Schedule not checked" is shown there too.
 - `join-page`: the Venue chip opens the address and the Matches; a week with a busy date names the Venue per date.
-- `ui-conventions`: how a chip's details open and close; the Status chip's next steps; the Venue Occupancy example leaves the disclosure rule.
+- `ui-conventions`: how a chip's details open and close; the Status chip's next steps; the Venue Occupancy example leaves the disclosure rule; match-ups use the reader's language.
+- `ical-export`: the German event title says "gegen".
 
 The Postponed label in `match-creation` and the Status text in `organizer-page` keep their requirements: both specify the text, which does not change.
 

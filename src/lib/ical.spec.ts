@@ -304,7 +304,7 @@ describe('buildIcal', () => {
   });
 
   test.each([
-    ['de-CH', 'SUMMARY:Verschiebung: Thun vs Ostermundigen'],
+    ['de-CH', 'SUMMARY:Verschiebung: Thun gegen Ostermundigen'],
     ['en-US', 'SUMMARY:Postponement: Thun vs Ostermundigen'],
   ] as const)('names the two teams in the SUMMARY, in the language of %s', (locale, summary) => {
     const session = aSession({
@@ -467,7 +467,7 @@ describe('buildIcal', () => {
 
     expect(ical).not.toMatch(/(^|[^\r])\n/);
     expect(lines(ical)).toContain('X-WR-CALNAME:Special\\; Match\\, Co');
-    expect(ical).toContain('SUMMARY:Verschiebung: Thun\\; Club\\, 1 vs Ostermundigen');
+    expect(ical).toContain('SUMMARY:Verschiebung: Thun\\; Club\\, 1 gegen Ostermundigen');
     expect(ical).toContain(
       'LOCATION:Turnhalle\\, orange\\; UG\\, Dennigkofenweg 169\\, 3072 Ostermundigen',
     );

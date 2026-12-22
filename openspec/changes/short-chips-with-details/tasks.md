@@ -60,7 +60,8 @@ Blocked by: 5
 
 - [x] 6.1 The Organizer's Status popup starts with "Show a date." while every date is hidden, and the head follows Hide and Show. — verify: unit `status-chip.spec.tsx`, `edit-handlers.spec.ts`; e2e `organizer-date-row.e2e.ts`.
 - [x] 6.2 Page heads and the join tab title say "gegen" in German. — verify: `join-utils.spec.ts`, and the German match-up in `vote-view.spec.tsx`.
-- [x] 6.3 The full gate is green again. — verify: `npm run verify`.
+- [x] 6.3 The calendar event and the name of a new Postponement say "gegen" in German. — verify: `ical.spec.ts`, `postponement.spec.ts`.
+- [x] 6.4 The full gate is green again. — verify: `npm run verify`.
 
 ## Workflow follow-up
 
