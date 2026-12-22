@@ -6,13 +6,13 @@ Domain glossary for PostPony — one shared vocabulary for humans and agents. Se
 
 The primary entity: one postponed match, from draft to a confirmed new date. Persisted as a `Postponement` (`src/lib/models.ts`); its rules live in the `PostponementRules` module (`src/lib/postponement.ts`). _Avoid_: Reschedule, session, reschedule
 
-- **State** is a plain, serializable `Postponement`, so it fits the session store unchanged — MemorySessionStore for tests, SqliteSessionStore (`@libsql/client`) for development and production (Turso for production).
+- **State** is a plain, serializable `Postponement`, loaded and saved whole through the session store (SqliteSessionStore, `@libsql/client`; Turso for production), which keeps it as rows per Player, Venue, Proposed Date and Vote (ADR-0033).
 - **Voting model** — `organizerTeam` (`'home' | 'away'`, the side the organizer manages), `reopenCount` (number of soft reopens, starts `0`), and `confirmedProposedDateId` (the locked date, kept as history when reopened).
 - **Contract** — operations are pure methods that take a session and return a new session; handlers write the returned session back to the store.
 - **Operations** (pure `session → session` methods on `PostponementRules`):
     - `create` — build a new Draft Postponement from scraped Match data, empty dates/votes, `reopenCount` 0.
     - `registerParticipant` — join or match a participant on a team.
-    - `addPlayer` — add a roster Player from the edit view.
+    - `addPlayer` — add a roster Player from the edit view; refuses a name already on that team.
     - `proposeDate` — add a Proposed Date.
     - `castVote` — record or update a Vote, one per participant per date.
     - `applyVotes` — apply a batch of submissions, dropping non-votable dates and non-whitelisted values.
@@ -67,7 +67,7 @@ The tenant a Postponement belongs to. Every Postponement carries a `clubId`, def
 
 ## Player
 
-A raw player from the roster, scraped from click-tt.ch or added by a captain: `{id, name, teamId}` with `teamId` `'home' | 'away'`. No login; identity is per-postponement, held client-side in `localStorage` (see ADR-0013). _Avoid_: member, user
+A raw player from the roster, scraped from click-tt.ch or added by a captain: `{id, name, teamId}` with `teamId` `'home' | 'away'`. A name is unique within its team, ignoring case, and a team's Players are always listed by name (ADR-0033). No login; identity is per-postponement, held client-side in `localStorage` (see ADR-0013). _Avoid_: member, user
 
 ## Participant
 
