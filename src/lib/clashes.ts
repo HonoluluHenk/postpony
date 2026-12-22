@@ -31,9 +31,10 @@ export interface OriginalMatchIdentity {
   guestTeam?: string | undefined;
 }
 
+/** Each team's Clashes on one Proposed Date. An absent side: that team's schedule was never checked for the date. */
 export interface DateClashes {
-  home: Clash[];
-  away: Clash[];
+  home?: Clash[];
+  away?: Clash[];
 }
 
 export type ClashesByProposedDate = Record<string, DateClashes>;
@@ -166,12 +167,27 @@ function clashesInRange(
   }));
 }
 
+/** Both teams' schedule result for one Proposed Date. */
+export type ScheduleResult =
+  { state: 'clash'; count: number } | { state: 'clear' } | { state: 'not-checked' };
+
 /**
- * True when a Proposed Date carries at least one Clash on either side. Missing
- * clash data (never checked, or the scrape failed) is not a clash.
+ * The single reading of a Proposed Date's clash data: any known Clash wins, the
+ * date is clear only when both teams were checked. Clashes count per team, so a
+ * Match on both teams' schedules counts twice.
  */
+export function scheduleResult(clashes: DateClashes | undefined): ScheduleResult {
+  const { home, away } = clashes ?? {};
+  const count = (home?.length ?? 0) + (away?.length ?? 0);
+  if (count > 0) {
+    return { state: 'clash', count };
+  }
+  return { state: home && away ? 'clear' : 'not-checked' };
+}
+
+/** True when a Proposed Date carries at least one known Clash on either side. */
 export function isDateClashing(clashes: DateClashes | undefined): boolean {
-  return clashes !== undefined && (clashes.home.length > 0 || clashes.away.length > 0);
+  return scheduleResult(clashes).state === 'clash';
 }
 
 /** The Postponement's Check Times with the named sources set to `checkedAt`, stored like `createdAt`. */
@@ -261,8 +277,8 @@ export function keepsVenueOccupancy(session: Postponement, result: ClashCheckRes
  * The pure own-side merge rule for single-team re-checks: recomputes the named
  * side's clash lines from a fresh single-team schedule and replaces only those
  * lines on every Proposed Date, preserving the other side's stored lines and
- * the Venue Occupancy snapshot. A date with no previous snapshot keeps an
- * absent (empty) other side. Votable is never touched — a refresh must not
+ * the Venue Occupancy snapshot. An other side that was never checked stays
+ * absent. Votable is never touched — a refresh must not
  * pull dates out of anyone's poll. Only that side's Check Time becomes `checkedAt`.
  */
 export function mergeOwnSideClashes(
@@ -285,16 +301,10 @@ export function mergeOwnSideClashes(
   return {
     ...session,
     checkTimes: withCheckTimes(session.checkTimes, [side], checkedAt),
-    proposedDates: session.proposedDates.map((pd) => {
-      const own = fresh[pd.id]?.[side] ?? [];
-      return {
-        ...pd,
-        clashes:
-          side === 'home'
-            ? { home: own, away: pd.clashes?.away ?? [] }
-            : { home: pd.clashes?.home ?? [], away: own },
-      };
-    }),
+    proposedDates: session.proposedDates.map((pd) => ({
+      ...pd,
+      clashes: { ...pd.clashes, [side]: fresh[pd.id]?.[side] ?? [] },
+    })),
   };
 }
 

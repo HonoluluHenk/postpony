@@ -29,8 +29,10 @@ const NEW_STRING_KEYS = [
 
 const PROPOSED_DATE_STATUS_KEYS = [
   'clash_check_not_checked',
-  'clash_line_away',
-  'clash_line_home',
+  'clash_count',
+  'clash_count_one',
+  'clash_details_title',
+  'clash_team_not_checked',
   'team_schedule_clash_row_label',
   'venue_limit_reached',
   'venue_limit_reached_one',
@@ -80,16 +82,10 @@ describe('translations registry', () => {
 
   describe('Proposed Date schedule and venue status labels', () => {
     it('distinguishes team-schedule Clash results from Venue Occupancy in English and German', () => {
-      expect(getTranslation('en-US', 'clash_check_not_checked')).toBe('Team schedule: not checked');
-      expect(getTranslation('de-CH', 'clash_check_not_checked')).toBe(
-        'Team-Spielplan: nicht geprüft',
-      );
-      expect(getTranslation('en-US', 'clash_line_home', { game: '7:30 PM vs Burgdorf' })).toBe(
-        'Team schedule clash (home): 7:30 PM vs Burgdorf',
-      );
-      expect(getTranslation('de-CH', 'clash_line_home', { game: '19:30 gegen Burgdorf' })).toBe(
-        'Überschneidung im Team-Spielplan (Heim): 19:30 gegen Burgdorf',
-      );
+      expect(getTranslation('en-US', 'clash_check_not_checked')).toBe('Schedule not checked');
+      expect(getTranslation('de-CH', 'clash_check_not_checked')).toBe('Spielplan nicht geprüft');
+      expect(getTranslation('en-US', 'clash_count', { count: '3' })).toBe('3 clashes');
+      expect(getTranslation('de-CH', 'clash_count', { count: '3' })).toBe('3 Überschneidungen');
       expect(getTranslation('en-US', 'venue_occupancy_not_checked')).toBe(
         'Venue occupancy not checked',
       );

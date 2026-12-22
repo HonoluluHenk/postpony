@@ -21,11 +21,11 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 `src/lib/clashes.ts` and `src/lib/session-store.ts`: a side may be absent, `scheduleResult`, `isDateClashing` on top of it, `mergeOwnSideClashes` without the invented side (D3). — verify: unit, `npx vitest run src/lib/clashes.spec.ts src/lib/session-store.spec.ts` covers every combination of absent, empty and filled sides, a first single-team merge, and the round-trip of a date with one side.
-- [ ] 2.2 `src/routes/partials/schedule-chip.tsx` (D4) replaces `ClashChip` and `ClashCheckCleanChip` on the Organizer page; remove `clash_line_home` and `clash_line_away`. — verify: unit, `npx vitest run src/routes/partials/schedule-chip.spec.tsx src/routes/edit/id/proposed-dates-section.spec.tsx src/locales` covers the scenarios of "The team schedule result is one chip" and "The schedule chip's popup names both teams".
-- [ ] 2.3 Opponent page: `buildOpponentViewData` passes both sides, the row uses the same chip and `refreshFills` holds the own side only (D4). — verify: unit, `npx vitest run src/routes/opponent` covers the scenarios of "Opponent sees both teams' Clashes", "A single-team re-check leaves the other team not checked" and "Opponent Captain, only the other team missing".
+- [x] 2.1 `src/lib/clashes.ts` and `src/lib/session-store.ts`: a side may be absent, `scheduleResult`, `isDateClashing` on top of it, `mergeOwnSideClashes` without the invented side (D3). — verify: unit, `npx vitest run src/lib/clashes.spec.ts src/lib/session-store.spec.ts` covers every combination of absent, empty and filled sides, a first single-team merge, and the round-trip of a date with one side.
+- [x] 2.2 `src/routes/partials/schedule-chip.tsx` (D4) replaces `ClashChip` and `ClashCheckCleanChip` on the Organizer page; remove `clash_line_home` and `clash_line_away`. — verify: unit, `npx vitest run src/routes/partials/schedule-chip.spec.tsx src/routes/edit/id/proposed-dates-section.spec.tsx src/locales` covers the scenarios of "The team schedule result is one chip" and "The schedule chip's popup names both teams".
+- [x] 2.3 Opponent page: `buildOpponentViewData` passes both sides, the row uses the same chip and `refreshFills` holds the own side only (D4). — verify: unit, `npx vitest run src/routes/opponent` covers the scenarios of "Opponent sees both teams' Clashes", "A single-team re-check leaves the other team not checked" and "Opponent Captain, only the other team missing".
 - [ ] 2.4 e2e: adapt the chip expectations in `clash-checks`, `opponent-captain`, `organizer-date-row` and `responsive` and the page objects; the test that asserted hidden Organizer-side Clashes now asserts that both teams are shown. No new scan: the open popup is scanned in 1.6. — verify: green in the final `npm run verify` (5.3).
-- [ ] 2.5 arc42 §1 (Opponent Captain's view), §5 (chips of both captain pages) and §6 (opponent flow: both teams' Clashes shown, one side refreshed, the other left absent). — verify: `grep -n "never reach the template" docs/arc42` finds nothing.
+- [x] 2.5 arc42 §1 (Opponent Captain's view), §5 (chips of both captain pages) and §6 (opponent flow: both teams' Clashes shown, one side refreshed, the other left absent). — verify: `grep -n "never reach the template" docs/arc42` finds nothing.
 
 ## 3. Venue chip on the vote page
 
@@ -49,7 +49,7 @@ Blocked by: 1
 
 Blocked by: 1, 2, 3, 4
 
-- [ ] 5.1 No leftover: every chip goes through `Chip`. — verify: `grep -rnE 'class="chip|chip chip--' src --include='*.tsx'` finds only `src/routes/partials/chip.tsx` and specs; `grep -n Austragungsort src/locales/de.json` finds nothing.
+- [x] 5.1 No leftover: every chip goes through `Chip`. — verify: `grep -rnE 'class="chip|chip chip--' src --include='*.tsx'` finds only `src/routes/partials/chip.tsx` and specs; `grep -n Austragungsort src/locales/de.json` finds nothing. The first grep also lists the helper classes `chip-text` and `chip-details-*`, which are no chips.
 - [ ] 5.2 Regenerate the screenshot baselines with `npm run e2e-baseline` and look at each changed image. — verify: the differences are chips and the "Postponed" label only.
 - [ ] 5.3 Run the full gate on the integration branch. — verify: `npm run verify` (lint → test → build → e2e) is green and coverage is at or above 95% for every metric.
 - [ ] 5.4 `ux-reviewer` agent on the Organizer, opponent, vote and wizard pages at 390 px and 1280 px, in German and English. — verify: every finding is fixed or answered in the report.

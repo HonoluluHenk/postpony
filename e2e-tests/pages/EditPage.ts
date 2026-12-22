@@ -5,6 +5,7 @@ import { setToday } from '../test-clock';
 import type { SessionFixture } from '../test-session';
 import { isoToLocaleDateTokens, isoToLocaleTokens } from './locale-tokens';
 import { OpponentPage } from './OpponentPage';
+import { SCHEDULE_CHIP } from './schedule-chip';
 
 // The wizard's Matches step that backs every e2e session: MTTV 2026/27 → O40
 // 1. Liga → Ostermundigen. The return match (14.01.2027) has Ostermundigen as
@@ -408,6 +409,11 @@ export class EditPage {
     return this.ownTeamVotes(dateIndex).getByRole('listitem');
   }
 
+  // Both teams' schedule result: a chip that opens a popup naming both teams.
+  scheduleChip(dateIndex: number): Locator {
+    return this.proposedDateRows.nth(dateIndex).getByRole('button', { name: SCHEDULE_CHIP });
+  }
+
   // Venue Occupancy at its limit: a chip that opens a popup with the occupying matches.
   occupancyChip(dateIndex: number): Locator {
     return this.proposedDateRows
@@ -415,8 +421,8 @@ export class EditPage {
       .getByRole('button', { name: /^Venue limit reached: / });
   }
 
-  /** The matches in the open popup; none while it is closed. */
-  occupancyMatches(dateIndex: number): Locator {
+  /** The matches in a chip's open popup; none while it is closed. */
+  popupMatches(dateIndex: number): Locator {
     return this.proposedDateRows.nth(dateIndex).getByRole('listitem').filter({ hasText: ' vs ' });
   }
 

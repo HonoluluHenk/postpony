@@ -6,7 +6,7 @@ import { waitForIdle } from './wait-for-idle';
 
 /**
  * Full-flow tests for the schedule clash feature (issue 07): a scrape-created
- * match shows clash lines and the clean-check state on the edit page, while the
+ * match shows its Clashes and the clean-check state on the edit page, while the
  * vote page hides clash info entirely. Every Postponement is now minted through
  * the scrape wizard, so no session lacks click-tt identities — there is no
  * reachable "not checked" state to assert.
@@ -21,7 +21,7 @@ import { waitForIdle } from './wait-for-idle';
  * still saves and renders").
  */
 test.describe('Clash checks', () => {
-  test('scrape-created match shows clash lines on the edit page only', async ({ page }) => {
+  test('scrape-created match shows its Clash on the edit page only', async ({ page }) => {
     // 1. Scrape the Ostermundigen vs Thun return match (fixture mode; its
     // Planning Window is still open): Thun is the away side.
     const { editPage } = await EditPage.createSession(page);
@@ -34,11 +34,11 @@ test.describe('Clash checks', () => {
     await expect(
       page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
     ).toBeVisible();
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern', {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(editPage.scheduleChip(0)).toHaveAccessibleName(/^1 clash · /);
+    // The popup names both teams; the Match is the away team's.
+    await editPage.scheduleChip(0).click();
+    await expect(editPage.popupMatches(0)).toHaveText(['1:00 PM vs Bern']);
+    await page.keyboard.press('Escape');
     // Auto-deselected: the clashing date stays in the list with its clash chip,
     // hidden.
     await expect(editPage.showButton(0)).toBeVisible();
@@ -52,18 +52,11 @@ test.describe('Clash checks', () => {
     // all-clear chip instead of a Clash and stays votable; the clashing date
     // (30 Jan) follows and stays hidden.
     await expect(editPage.proposedDateRows).toHaveCount(2);
-    await expect(editPage.proposedDateRows.nth(0).getByText(/Team schedule/)).toHaveCount(0);
-    await expect(
-      editPage.proposedDateRows.nth(0).getByText('No other matches', { exact: true }),
-    ).toBeVisible();
+    await expect(editPage.scheduleChip(0)).toHaveAccessibleName(/^No other matches · /);
     await expect(editPage.hideButton(0)).toBeVisible();
     await expect(editPage.showButton(1)).toBeVisible();
-    // The clashing date still shows its line after the re-check.
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern', {
-        exact: true,
-      }),
-    ).toBeVisible();
+    // The clashing date still shows its Clash after the re-check.
+    await expect(editPage.scheduleChip(1)).toHaveAccessibleName(/^1 clash · /);
 
     // 4. The manual refresh action exists and keeps the same snapshot.
     await expect(page.getByRole('button', { name: 'Refresh schedule check' })).toBeVisible();
@@ -73,15 +66,12 @@ test.describe('Clash checks', () => {
     // date is shown.
 
     // 6. Vote page hides clash info entirely: neither the clashing date's
-    // line nor the clean date's all-clear chip appear in the poll. The away
+    // Clash nor the clean date's all-clear chip appear in the poll. The away
     // invite link lives on the opponent captain page now.
     const awayHref = await editPage.getOpponentTeamInviteHref();
     const joinPage = await new JoinPage(page).goto(awayHref);
     await joinPage.join('Clash Watcher');
-    await expect(
-      joinPage.voteForm.getByText('Team schedule clash (away): 1:00 PM vs Bern'),
-    ).toHaveCount(0);
-    await expect(joinPage.voteForm.getByText(/Team schedule|No other matches/)).toHaveCount(0);
+    await expect(joinPage.voteForm.getByText(/\d clash|vs Bern|No other matches/)).toHaveCount(0);
   });
 
   test('a keyboard re-check keeps the focus on its button, whose tooltip names the new Check Time', async ({
@@ -147,8 +137,8 @@ test.describe('Clash checks', () => {
     // match at the venue is below any limit (a single date has none), so
     // Venue Occupancy shows no chip.
     const occupiedRow = editPage.proposedDateRows.nth(0);
-    await expect(occupiedRow.getByText(/Team schedule|Venue occupancy|Venue limit/)).toHaveCount(0);
-    await expect(occupiedRow.getByText('No other matches', { exact: true })).toBeVisible();
+    await expect(editPage.scheduleChip(0)).toHaveAccessibleName(/^No other matches · /);
+    await expect(occupiedRow.getByText(/Venue occupancy|Venue limit/)).toHaveCount(0);
     // Venue Occupancy alone is informational and does not close the date.
     await expect(editPage.hideButton(0)).toBeVisible();
 
@@ -184,7 +174,7 @@ test.describe('Clash checks', () => {
     await editPage.generateSubmitButton.click();
 
     const occupancyChip = editPage.occupancyChip(0);
-    const occupancyMatches = editPage.occupancyMatches(0);
+    const occupancyMatches = editPage.popupMatches(0);
     await expect(occupancyChip).toHaveAccessibleName(/^Venue limit reached: 1 match · Tu, Mar 30/);
     await expect(occupancyChip).toHaveCSS('background-color', 'rgb(253, 236, 236)');
     await expect(editPage.showButton(0)).toBeVisible();

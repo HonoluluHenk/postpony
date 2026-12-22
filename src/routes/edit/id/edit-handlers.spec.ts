@@ -1184,8 +1184,9 @@ describe('edit handlers', () => {
           away: [{ opponent: 'Home Team', start: '2026-09-01T19:00' }],
         });
         expect(saveSpy).toHaveBeenCalledTimes(1);
-        expect(html).toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
-        expect(html).toContain('Team schedule clash (away): 7:00 PM vs Home Team');
+        expect(html).toContain('<span>2 clashes</span>');
+        expect(html).toContain('<li>7:00 PM vs Guest Team</li>');
+        expect(html).toContain('<li>7:00 PM vs Home Team</li>');
       });
 
       test('generator run: fetches once per team, attaches the clash data to every added date, and saves once', async () => {
@@ -1413,7 +1414,7 @@ describe('edit handlers', () => {
         expect(stored?.proposedDates[0]?.votable).toBe(true);
         expect(saveSpy).toHaveBeenCalledTimes(1);
         expect(html).toContain('id="proposed-dates-management"');
-        expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
+        expect(html).toContain('<span>Schedule not checked</span>');
       });
 
       test.each([
@@ -1442,7 +1443,7 @@ describe('edit handlers', () => {
 
           // After a reload nothing says that the attempt failed.
           const reloaded = await (await handleEditGet(app)).text();
-          expect(reloaded).toContain('Team schedule: not checked');
+          expect(reloaded).toContain('Schedule not checked');
           expect(reloaded).not.toContain('Schedule check failed');
         },
       );
@@ -1475,7 +1476,7 @@ describe('edit handlers', () => {
 
         expect(response.status).toBe(302);
         const page = await (await handleEditGet(app)).text();
-        expect(page).toContain('Team schedule: not checked');
+        expect(page).toContain('Schedule not checked');
         expect(page).not.toContain('Schedule check failed');
       });
 
@@ -1522,7 +1523,7 @@ describe('edit handlers', () => {
         const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
         expect(stored?.proposedDates[0]?.votable).toBe(true);
-        expect(html).toContain('Team schedule: not checked');
+        expect(html).toContain('Schedule not checked');
       });
 
       describe('venue occupancy', () => {
@@ -2618,7 +2619,7 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates[0]?.votable).toBe(true);
       expect(saveSpy).toHaveBeenCalledTimes(1);
       // The refreshed rows render immediately, without a failure notice.
-      expect(html).toContain('Team schedule clash (home): 7:00 PM vs Guest Team');
+      expect(html).toContain('<li>7:00 PM vs Guest Team</li>');
       expect(html).not.toContain('showing the previous results');
       // A successful refresh announces a short polite status.
       expect(html).toContain(
@@ -2647,7 +2648,7 @@ describe('edit handlers', () => {
         });
         expect(saveSpy).not.toHaveBeenCalled();
         // The previous snapshot still renders, and the organizer sees the failure notice.
-        expect(html).toContain('Team schedule clash (home): 8:00 AM vs Old Opp');
+        expect(html).toContain('<li>8:00 AM vs Old Opp</li>');
         expect(html).toContain('showing the previous results');
         expect(html).not.toContain('Schedule check failed');
         expect(html).not.toContain('Schedule check refreshed');

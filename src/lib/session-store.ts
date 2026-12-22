@@ -79,7 +79,12 @@ const ProposedDateSchema = v.object({
   votable: v.boolean(),
   opponentVotable: v.boolean(),
   accepted: v.boolean(),
-  clashes: v.exactOptional(v.object({ home: v.array(ClashSchema), away: v.array(ClashSchema) })),
+  clashes: v.exactOptional(
+    v.object({
+      home: v.exactOptional(v.array(ClashSchema)),
+      away: v.exactOptional(v.array(ClashSchema)),
+    }),
+  ),
   venueOccupancy: v.exactOptional(
     v.object({
       count: v.number(),

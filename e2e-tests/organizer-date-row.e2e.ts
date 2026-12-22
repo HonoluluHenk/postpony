@@ -5,7 +5,7 @@ import { setViewport } from './viewports';
 
 const CONFIRM_REASON =
   'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.';
-const CHECK_CHIP = /^(Team schedule|Venue occupancy|No other matches)/;
+const CHECK_CHIP = /^(\d+ clash|No other matches|Schedule not checked|Venue limit|Venue occupancy)/;
 
 test.describe('Organizer page: Proposed Date row', () => {
   test('Hide takes a date out of voting and marks it hidden; Show brings it back', async ({
@@ -117,11 +117,11 @@ test.describe('Organizer page: Proposed Date row', () => {
 
       const clear = editPage.proposedDateRows.nth(0);
       const clash = editPage.proposedDateRows.nth(1);
-      await expect(clear.getByText(CHECK_CHIP)).toHaveText(['No other matches']);
-      await expect(clear.getByText('(1) Turnhalle orange')).toBeVisible();
-      await expect(clash.getByText(CHECK_CHIP)).toHaveText([
-        'Team schedule clash (away): 1:00 PM vs Bern',
+      await expect(clear.getByRole('button', { name: CHECK_CHIP })).toHaveText([
+        /^No other matches · /,
       ]);
+      await expect(clear.getByText('(1) Turnhalle orange')).toBeVisible();
+      await expect(clash.getByRole('button', { name: CHECK_CHIP })).toHaveText([/^1 clash · /]);
     }
 
     await expect(page).toBeAccessible();
@@ -130,9 +130,11 @@ test.describe('Organizer page: Proposed Date row', () => {
   test('a date whose venue cannot be checked says "not checked"', async ({ page }) => {
     const editPage = await EditPage.createSessionWithUncheckedVenue(page, '2027-01-23T18:00');
 
-    await expect(editPage.proposedDateRows.nth(0).getByText(CHECK_CHIP)).toHaveText([
-      'No other matches',
-      'Venue occupancy not checked',
+    const row = editPage.proposedDateRows.nth(0);
+    // Plain text, not a chip: no check can deliver this championship's Venue Occupancy.
+    await expect(row.getByText('Venue occupancy not checked', { exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: CHECK_CHIP })).toHaveText([
+      /^No other matches · /,
     ]);
     await expect(page).toBeAccessible();
   });
