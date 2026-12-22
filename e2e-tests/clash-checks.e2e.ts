@@ -2,6 +2,7 @@ import { expect, test } from './fixtures';
 import { EditPage, JoinPage, ScrapePage } from './pages';
 import { isoToLocaleTokens } from './pages/locale-tokens';
 import { setToday } from './test-clock';
+import { waitForIdle } from './wait-for-idle';
 
 /**
  * Full-flow tests for the schedule clash feature (issue 07): a scrape-created
@@ -102,6 +103,16 @@ test.describe('Clash checks', () => {
       page.getByRole('tooltip').filter({ hasText: 'Last checked: Tu December 22' }),
     ).toBeVisible();
     await expect(page).toBeAccessible();
+
+    // Dismissed with Escape, the tooltip stays hidden through the next re-check.
+    await page.keyboard.press('Escape');
+    await setToday(page, '2026-12-23T13:05:00Z');
+    await refreshButton.press('Enter');
+    await expect(refreshButton).toHaveAccessibleDescription(/Last checked: We December 23/);
+    await expect(refreshButton).toBeFocused();
+    // A tooltip that came back would still be fading in here.
+    await waitForIdle(page);
+    await expect(page.getByRole('tooltip')).toBeHidden();
   });
 
   test('scrape-created match counts venue occupancy for the poll without an edit-page chip below the limit', async ({

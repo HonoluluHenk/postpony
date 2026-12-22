@@ -870,7 +870,8 @@ export function initGeneratorMemory() {
  * returns to the control. Delegated on `document`, so swapped-in tooltips work too.
  * A focused option whose tooltip a hovered sibling hides (schedule.css) is marked
  * too, so it stays hidden when the pointer moves off; Escape meant "no tooltips".
- * A vote save carries the mark over to the re-rendered control (restoreVoteFocus).
+ * An htmx swap that puts focus back on the re-rendered control carries the mark
+ * over; a vote save does so itself, with its own focus record (restoreVoteFocus).
  */
 export function initTooltipDismiss() {
   document.addEventListener('keydown', (event) => {
@@ -890,4 +891,19 @@ export function initTooltipDismiss() {
   };
   document.addEventListener('focusout', release);
   document.addEventListener('mouseout', release);
+
+  // htmx restores focus by id between these two events. A control that did not get
+  // it back starts fresh: no focusout would ever clear its mark.
+  let dismissedIds = [];
+  document.addEventListener('htmx:beforeSwap', () => {
+    dismissedIds = [
+      ...document.querySelectorAll('[data-tooltip-dismissed] > [role="tooltip"]'),
+    ].map((tooltip) => tooltip.id);
+  });
+  document.addEventListener('htmx:afterSwap', () => {
+    for (const id of dismissedIds) {
+      const trigger = document.getElementById(id)?.parentElement;
+      if (trigger?.matches(':focus-within')) trigger.setAttribute('data-tooltip-dismissed', '');
+    }
+  });
 }

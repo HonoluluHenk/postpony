@@ -118,6 +118,48 @@ describe('Escape dismisses a tooltip', () => {
     expect(isShown(yesTip)).toBe(false);
   });
 
+  // What htmx does when the refresh button's response arrives: it swaps the whole
+  // section and focuses the new element with the same id, between the two events.
+  function swapRefreshCheck() {
+    document.body.dispatchEvent(new CustomEvent('htmx:beforeSwap', { bubbles: true }));
+    const swapped = renderRefreshCheck();
+    swapped.button.focus();
+    document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
+    return swapped;
+  }
+
+  it('keeps the tooltip hidden on the re-rendered control until focus leaves and comes back', async () => {
+    renderRefreshCheck();
+    await userEvent.keyboard('{Tab}{Escape}');
+
+    const { button, tip, elsewhere } = swapRefreshCheck();
+    expect(document.activeElement).toBe(button);
+    expect(isShown(tip)).toBe(false);
+
+    elsewhere.focus();
+    button.focus();
+    expect(isShown(tip)).toBe(true);
+  });
+
+  it('shows the tooltip of a re-rendered control when nobody dismissed it', async () => {
+    renderRefreshCheck();
+    await userEvent.keyboard('{Tab}');
+
+    expect(isShown(swapRefreshCheck().tip)).toBe(true);
+  });
+
+  it('forgets the dismissal when the swap leaves focus elsewhere', async () => {
+    renderRefreshCheck();
+    await userEvent.keyboard('{Tab}{Escape}');
+
+    document.body.dispatchEvent(new CustomEvent('htmx:beforeSwap', { bubbles: true }));
+    const { button, tip } = renderRefreshCheck();
+    document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
+
+    button.focus();
+    expect(isShown(tip)).toBe(true);
+  });
+
   it('ignores other keys', async () => {
     const { yes, yesTip } = render();
     yes.focus();

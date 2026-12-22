@@ -94,6 +94,11 @@ A tooltip's text SHALL be exposed as the accessible description of its control a
 - **WHEN** a Participant dismisses a tooltip with Escape and then saves a Vote with that control
 - **THEN** the tooltip stays hidden after the update
 
+#### Scenario: Dismissed tooltip survives a re-check
+
+- **WHEN** a captain dismisses the tooltip of "Refresh schedule check" with Escape and then runs the check with the keyboard
+- **THEN** the button still has the focus and its tooltip stays hidden after the update
+
 ### Requirement: Labels and accessible names
 
 Every field SHALL keep a visible label and every control an accessible name; removing helper text MUST NOT remove meaning. A control repeated per row SHALL be named with its row (the date, the Player, the Match). An accessible name SHALL contain the control's visible label (WCAG 2.5.3) and SHALL NOT contain icon names.
