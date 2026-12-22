@@ -9,7 +9,7 @@ Current state (`src/lib/session-store.ts`):
 - One table `sessions (id, club_id, version, schema_version, data)`; `data` is the whole `Postponement` as JSON.
 - `SessionStore` has `migrate()`, `get(id)` returning `{ session, version }`, and `save(session, version)`, a guarded upsert that throws `ConflictError` on a lost race.
 - Every read parses the blob through `PostponementSchema` (Valibot); a compile-time guard (`_schemaMatchesModel`) forces schema and model to match. Rows with an old `schema_version` pass through `normalize()` once.
-- `MemorySessionStore` backs every route spec through `createApp()` (`src/lib/__test-utils__/create-app.ts`) and is the default in `App.create`. `build-app.tsx` also calls `App.create(c)` without a store, for error rendering.
+- `MemorySessionStore` backs every route spec through `createApp()` (`src/lib/__test-utils__/create-app.ts`) as its default store. `App.create(c, store, clock)` requires a store; the error handler in `build-app.tsx` (`onError`) passes a fresh `MemorySessionStore`, because the error page reads none.
 - Six production files save (`run-edit-command.ts`, `run-opponent-command.ts`, `join-vote-post.ts`, `join-vote-get.ts`, `join-register-post.tsx`, `match-post.ts`); the other callers only read.
 
 Facts verified by probe against the installed `@libsql/client` 0.17 on a local database:
@@ -141,6 +141,7 @@ Notes:
 - "One index on `postponement_id` per child table" (ADR-0033): `player` and `vote` already have a unique index that leads with `postponement_id`; only `venue` and `proposed_date` need their own.
 - `ProposedDate.sessionId` is not stored: it is `postponement_id`, set by the row mapper on read.
 - The confirmed-date reference has no `ON DELETE` action: `SET NULL` on a composite key would null the primary key. `PostponementRules.deleteProposedDate` already clears the id, and the deferred check lets one batch delete the date and clear the reference in any order.
+- `clashes` holds each team's side only when that team was checked (`DateClashes.home` and `.away` are optional since 2026-12-23: an absent side means "never checked", an empty one "checked and clear"). The mapper writes and reads the JSON as it is and never fills in an empty side.
 - An optional model field maps to a nullable column; the mapper omits the property on `NULL` (`exactOptionalPropertyTypes`). The three identity columns of a team are written all or none.
 
 No ADR beyond ADR-0033: column names and the guard view are reversible details.
@@ -245,7 +246,7 @@ Assumption, flagged for review: step 3 drops orphan and duplicate Votes. `Postpo
 
 Existing seams, highest first; no new one:
 
-- **`createApp()`** (route specs): gets `new SqliteSessionStore(':memory:')` by default. `App.create` loses its fallback; the store-less call in `build-app.tsx` gets an `App` whose `store` getter throws `InternalError`.
+- **`createApp()`** (route specs): gets `new SqliteSessionStore(':memory:')` by default. The error handler in `build-app.tsx` passes the `sessionStore` that `buildApp` already holds, in place of a fresh `MemorySessionStore`: the error page reads no store, so no throwing stand-in is needed.
 - **`SessionStore`** (`session-store.spec.ts`): round trip, constraints, import and conflicts. A lost race needs no threads: `get` twice, `save` twice on one store is deterministic. The contract spec's cases move here. `SqliteSessionStore` also accepts an already-open libSQL client, so a spec can hand it an in-memory client and use the same client for raw SQL (seeding a `sessions` row, violating a constraint on purpose).
 - **`PostponementRules`** with `FakePostponementRules`: name rules and roster order.
 - **Guard for stored shape:** one round-trip spec over a fixture that sets every optional field, plus the same fixture with every optional field absent; a guard assertion fails when `Postponement` gains a key the fixture lacks (the `builders.spec.ts` pattern).
@@ -269,7 +270,14 @@ Comments, test names, arc42 prose and the `package.json` description follow. The
 
 Kept: the hostname `game-scheduler.localhost` (hosts files, certificates, the e2e image), click-tt fixtures, vendored files and third-party skills, the User-Agent quoted in arc42 §11 and in the `app-update-test-fixtures` skill (a literal that was sent), and accepted ADRs.
 
-`short-chips-with-details` removes the `clash_line_*` keys with their `game` parameter and moves the line helpers. The table names what exists today; the grep in task 8.3 decides what is left.
+Where the names live on `main` since `short-chips-with-details` was archived (2026-12-23):
+
+- `src/lib/clashes.ts`: `WindowedGame`, `gamesAroundProposedDate`, `homeGames`, `awayGames`, and the locals `game` and `games`.
+- `src/lib/venue-occupancy.ts`: the import of `gamesAroundProposedDate` and the local `games`.
+- `src/routes/partials/match-line.ts`: `gameLine`, its parameter `game` and both translation keys; `venueMatchLine` calls it. `src/routes/partials/schedule-chip.tsx` is the other caller.
+- Specs: `clashes.spec.ts`, `edit-handlers.spec.ts` (`gameStartTime`, `gameYear`, `gameMonth`, `gameDay`), `proposed-dates-section.spec.tsx`. E2E comments: `clash-checks.e2e.ts`, `opponent-captain.e2e.ts`.
+
+The `clash_line_*` keys are gone and the UI text already says "matches" ("No other matches"). `proposed-dates-section.tsx` holds no "game" any more. The grep in task 8.3 stays the final check.
 
 ## Risks / Trade-offs
 

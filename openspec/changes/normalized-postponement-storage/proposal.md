@@ -60,15 +60,15 @@ Every save replaces the whole Postponement under one optimistic lock, so any two
 - Store call sites: `src/routes/edit/id/run-edit-command.ts`, `src/routes/opponent/run-opponent-command.ts`, `src/routes/join/join-utils.ts`, `join-vote-post.ts`, `join-vote-get.ts`, `join-register-post.tsx`, `src/routes/create/scrape/match-post.ts`.
 - Player-adding handlers: `src/routes/edit/id/players-post.ts`, `src/routes/opponent/players-post.ts`.
 - Roster views: `src/routes/edit/id/team-section.tsx`, `src/routes/opponent/render-opponent.tsx`, `src/routes/join/join-get.tsx`, `join-register-post.tsx`.
-- `src/app.ts`, `src/lib/__test-utils__/create-app.ts`: no default fake store.
+- `src/build-app.tsx`, `src/lib/__test-utils__/create-app.ts`: no fake store. The error handler passes the app's own store; `createApp` defaults to in-memory SQLite.
 - `src/locales/en.json`, `src/locales/de.json`: one new message.
-- `src/lib/clashes.ts`, `src/lib/venue-occupancy.ts`, `src/routes/edit/id/proposed-dates-section.tsx`, both locale files and their specs: "game" becomes "match" in names and comments (design D12).
+- `src/lib/clashes.ts`, `src/lib/venue-occupancy.ts`, `src/routes/partials/match-line.ts`, `src/routes/partials/schedule-chip.tsx`, both locale files and their specs: "game" becomes "match" in names and comments (design D12).
 - `scripts/worker-local.sh` (`npm run worker:smoke`): asserts that foreign keys are enforced on the Turso-like database.
 
-**Tests**: about 18 spec files obtain their store through `createApp`; `session-store-contract.spec.ts` folds into `session-store.spec.ts`. E2E screenshot baselines with a roster are regenerated.
+**Tests**: about 19 spec files obtain their store through `createApp`; `session-store-contract.spec.ts` folds into `session-store.spec.ts`. E2E screenshot baselines with a roster are regenerated.
 
 **Docs**: arc42 sections 2, 3, 4, 5, 7 and 8 describe the blob and the fake store.
 
-**Order**: the rename (task group 8) starts after `short-chips-with-details` is archived, because both edit the same functions, chips and locale keys. The storage groups do not depend on it.
+**Order**: nothing blocks the start. `schedule-check-times` (the Check Times of design D1) and `short-chips-with-details` (the chips and line helpers the rename touches) are both archived. The rename (task group 8) and the storage groups do not depend on each other.
 
 **Dependencies and deploy shape**: none added, unchanged. `migrate()` still runs at startup on Node and in the Worker.

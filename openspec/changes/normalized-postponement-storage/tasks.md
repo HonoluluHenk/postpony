@@ -2,7 +2,7 @@
 
 Gates for every group: no e2e run in a subagent. A group ends with `npm run lint` and `npx vitest run` green, coverage ≥ 95 % on every metric. The full `npm run verify` (with e2e) runs once, in group 9, on the integration branch.
 
-Start only after the change `schedule-check-times` is archived: it replaces `clashDataStale` with the three Check Times that design D1 maps to columns. Group 8 also waits for `short-chips-with-details` to be archived.
+No other change blocks the start: `schedule-check-times` and `short-chips-with-details` are archived (checked against `main` at `ae97ccb8`, 2026-12-23).
 
 ## 1. Player names: unique within a team, listed by name
 
@@ -30,9 +30,9 @@ Blocked by: none
 Blocked by: 2
 
 - [ ] 3.1 `SqliteSessionStore`: accept `:memory:` (Node client) and an already-open client; memoize one migration promise that `get`, `create` and `save` await (design D10, D11). — verify: `npx vitest run src/lib/session-store.spec.ts` runs its cases on an in-memory store without calling `migrate()` first
-- [ ] 3.2 `createApp()` defaults to an in-memory `SqliteSessionStore`; `App.create` loses the `MemorySessionStore` fallback, and an `App` without a store throws `InternalError` from its `store` getter. — verify: `npx vitest run src/build-app.spec.ts src/routes`
+- [ ] 3.2 `createApp()` defaults to an in-memory `SqliteSessionStore`; the error handler in `src/build-app.tsx` passes `buildApp`'s own `sessionStore` in place of `new MemorySessionStore()` (design D11). — verify: `npx vitest run src/build-app.spec.ts src/app-handler.spec.ts src/app-render.spec.tsx src/routes`
 - [ ] 3.3 Move the contract spec's cases into `session-store.spec.ts`; delete `MemorySessionStore` and `session-store-contract.spec.ts`; `seedStaleRow` becomes a spec helper that inserts a raw `sessions` row. — verify: `npx vitest run src/lib`; `grep -rn "MemorySessionStore" src worker.ts` finds nothing
-- [ ] 3.4 arc42 §8 (concepts): one store, in-memory SQLite in specs. Record the duration of `npx vitest run` before and after this group in the commit message. — verify: `grep -n "MemorySessionStore" docs/arc42/*.md` finds nothing
+- [ ] 3.4 arc42 §8 (concepts): one store, in-memory SQLite in specs; §4 and §5 no longer name `MemorySessionStore`. Record the duration of `npx vitest run` before and after this group in the commit message. — verify: `grep -n "MemorySessionStore" docs/arc42/*.md` finds nothing
 - [ ] 3.5 Group gate. — verify: `npm run lint`, then `npx vitest run`
 
 ## 4. Schema steps and the new tables
@@ -51,7 +51,7 @@ Blocked by: 1, 4
 
 Until group 6, Postponements still stored as blobs are not found. That is acceptable on the integration branch only.
 
-- [ ] 5.1 Row mappers in both directions (design D1 notes): optional field ↔ `NULL`, team identity all or none, JSON columns, `sessionId` from `postponement_id`, `name_key` from `playerNameKey`. — verify: `npx vitest run src/lib/session-store.spec.ts` round-trips a fixture with every optional field set and one with every optional field absent (`toEqual`), and a guard assertion fails when `Postponement` gains a key the full fixture lacks
+- [ ] 5.1 Row mappers in both directions (design D1 notes): optional field ↔ `NULL`, team identity all or none, JSON columns, `sessionId` from `postponement_id`, `name_key` from `playerNameKey`. — verify: `npx vitest run src/lib/session-store.spec.ts` round-trips a fixture with every optional field set and one with every optional field absent (`toEqual`), and a guard assertion fails when `Postponement` gains a key the full fixture lacks; the existing cases "keeps a date checked for only the home team / only the away team as it is" stay green on the tables (the other side stays absent)
 - [ ] 5.2 `create` inserts a Postponement and its parts in one batch; `get` reads with one batch of five `SELECT`s and parses with `PostponementSchema` (design D3). — verify: the "Storage round-trip" and "Optional values stay absent" scenarios of specs/postponement pass against the store
 - [ ] 5.3 `save` diffs `loaded` against the new aggregate and writes one batch (design D4), with the coarse guard on `revision` (design D5, last paragraph). — verify: one spec case per kind of difference (insert, update, delete in each collection; a root column), a lost race throwing `ConflictError` with nothing saved, and an unchanged aggregate issuing no statement and bumping no counter
 - [ ] 5.4 Map constraint errors to `ConflictError` with `cause` and a `warn` log (design D6). — verify: a spec forces a unique and a foreign-key violation through `save` and asserts the error type, its `cause`, and the logged operation, Postponement id and `extendedCode`
@@ -79,7 +79,7 @@ Blocked by: 5
 
 ## 8. "Game" becomes "match" in the code
 
-Blocked by: none in this change; the change `short-chips-with-details` must be archived (both edit the same functions and keys)
+Blocked by: none
 
 - [ ] 8.1 Rename the types, functions, variables, comments and test names of design D12 in `src/` and `e2e-tests/`. — verify: `npx tsc --noEmit`; `npx tsc -p tsconfig.e2e.json --noEmit`; `npx vitest run src/lib src/routes`
 - [ ] 8.2 Rename the translation keys `game_line` and `game_line_untimed` in both locale files and their callers; the texts stay. — verify: `npx vitest run src/locales`
