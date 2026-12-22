@@ -181,9 +181,9 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                   />
                   {group.rows.map((pd) => (
                     <fieldset class="field border radio-group vote-radio-group" key={pd.id}>
-                      <legend>
-                        {pd.display}
-                        {venue.at === 'dates' ? (
+                      <legend>{pd.display}</legend>
+                      {venue.at === 'dates' ? (
+                        <div class="vote-venue">
                           <VenueChip
                             id={`venue-${pd.id}`}
                             rowLabel={pd.display}
@@ -193,8 +193,8 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                             t={props.t}
                             locale={props.locale}
                           />
-                        ) : null}
-                      </legend>
+                        </div>
+                      ) : null}
                       <div class="vote-option">
                         <label class="radio">
                           <input

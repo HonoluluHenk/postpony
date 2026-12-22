@@ -236,9 +236,15 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Wrapped onto its own line, the chip starts on the column's edge. */
-    > .chip {
-      margin-inline: 0;
+    /* With a venue beside it, the heading is a row of its own inside this one. */
+    > h3 {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-4);
+      margin: 0;
+      font: inherit;
+      letter-spacing: inherit;
     }
   }
 
@@ -1155,6 +1161,11 @@
       font-weight: 600;
       font-size: var(--font-size-sm);
       color: var(--ink);
+    }
+
+    /* The date's venue: a line of its own above the options. */
+    > .vote-venue {
+      flex-basis: 100%;
     }
 
     .radio {

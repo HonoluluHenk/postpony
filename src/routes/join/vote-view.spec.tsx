@@ -1270,4 +1270,41 @@ describe('renderVoteStep week grouping', () => {
 
     expect(venueChipIds(body)).toEqual(['venue-week-2026-W36', 'venue-date-b']);
   });
+
+  test("keeps the Venue out of the week heading and out of the name of a date's options", async () => {
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          { id: 'date-a', dateTimeRange: { start: '2026-09-01T20:00' } },
+          {
+            id: 'date-b',
+            venueOccupancy: { count: 1, matches: [port] },
+            dateTimeRange: { start: '2026-09-08T20:00' },
+          },
+          { id: 'date-c', venueNumber: 7, dateTimeRange: { start: '2026-09-15T20:00' } },
+        ],
+      }),
+    );
+
+    const names = [...body.matchAll(/<(h3|legend)[^>]*>(.*?)<\/\1>/g)].map(([, , content]) =>
+      texts(content ?? '').join(' '),
+    );
+    expect(names).toEqual([
+      'Set all',
+      'Week 36 Aug 31 – Sep 6',
+      'Tu September 1 8:00 PM 2026',
+      'Week 37 Sep 7 – Sep 13',
+      'Tu September 8 8:00 PM 2026',
+      'Week 38 Sep 14 – Sep 20',
+      'Tu September 15 8:00 PM 2026',
+      'Vote summary',
+    ]);
+    // Beside the heading, chip or plain text; directly after the legend, above the options.
+    expect(body).toContain('</h3><button type="button" id="venue-week-2026-W36"');
+    expect(body).toContain('</h3><span class="chip-text">Venue 7</span></div>');
+    expect(body).toContain(
+      '</legend><div class="vote-venue"><button type="button" id="venue-date-b"',
+    );
+  });
 });
