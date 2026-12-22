@@ -5,6 +5,7 @@ import type { ViewContext } from '../../app';
 import type { Player, Postponement } from '../../lib/models';
 import { confirmedDate } from '../../lib/postponement';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
+import type { StatusChipProps } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { HeadMeta, HeadTitle } from '../partials/match-head';
 import { joinTitle, pendingVoteQuery, type PendingVote, type Team } from './join-utils';
@@ -21,13 +22,22 @@ export type JoinHeadSession = Pick<
   | 'confirmedProposedDateId'
 >;
 
+/** What the Status chip's next steps depend on in a join view. */
+type JoinStatusContext = Pick<
+  StatusChipProps,
+  'planningWindowEnded' | 'dateOffered' | 'choosingName'
+>;
+
 /**
  * The join page head, the Organizer's head: the match-up as the `h1`, the
  * original date and the status beneath. In Confirmed the confirmed date leads,
  * and the status, which the date already says, is left out.
  */
 function JoinHead(
-  props: Pick<ViewContext, 'locale' | 't'> & { session: JoinHeadSession },
+  props: Pick<ViewContext, 'locale' | 't'> & {
+    session: JoinHeadSession;
+    statusContext: JoinStatusContext;
+  },
 ): JSX.Element {
   const { session } = props;
   const confirmed = confirmedDate(session);
@@ -45,7 +55,9 @@ function JoinHead(
             : undefined
         }
         confirmed={confirmed !== undefined}
-        status={confirmed ? undefined : session.status}
+        statusChip={
+          confirmed ? undefined : { role: 'player', status: session.status, ...props.statusContext }
+        }
         reopenCount={session.reopenCount}
         t={props.t}
       />
@@ -60,11 +72,17 @@ function JoinHead(
 export function joinLayout(
   props: ViewContext & { session: JoinHeadSession; globalError?: string },
   content: Child,
+  statusContext: JoinStatusContext,
 ): JSX.Element {
   return pageLayout(
     props,
     <>
-      <JoinHead session={props.session} locale={props.locale} t={props.t} />
+      <JoinHead
+        session={props.session}
+        statusContext={statusContext}
+        locale={props.locale}
+        t={props.t}
+      />
       {content}
     </>,
     joinTitle(props.session),
@@ -79,6 +97,7 @@ export interface JoinPageProps extends ViewContext {
   team: Team;
   token: string;
   players: readonly Player[];
+  planningWindowEnded: boolean;
   error?: string;
   globalError?: string;
   /** Pending vote-<dateId>=<value> intent carried through the register step. */
@@ -169,5 +188,10 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
     </>
   );
 
-  return joinLayout(props, content);
+  // `dateOffered`: the vote step, not this one, knows which dates are open.
+  return joinLayout(props, content, {
+    planningWindowEnded: props.planningWindowEnded,
+    dateOffered: true,
+    choosingName: true,
+  });
 }

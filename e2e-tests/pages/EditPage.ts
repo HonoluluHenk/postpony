@@ -142,7 +142,7 @@ export class EditPage {
   }
 
   get status(): Locator {
-    return this.page.locator('#status-chip');
+    return this.page.getByText(/^Status: /);
   }
 
   // The collapsible role instructions block on the organizer page.

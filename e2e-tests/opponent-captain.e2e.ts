@@ -118,12 +118,13 @@ test.describe('Opponent Captain', () => {
     // The availability-sort explanation rides along in the block.
     await expect(instructions).toContainText('Tip: sorting by availability');
     // A page section, not a card (cards only around repeated items); same for the status.
-    for (const block of [instructions, page.getByText(/^Status: /).locator('..')]) {
+    const statusChip = page.getByRole('button', { name: 'Status: Voting', exact: true });
+    for (const block of [instructions, statusChip.locator('..')]) {
       await expect(block).toHaveCSS('border-top-width', '0px');
       await expect(block).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     }
     // One left edge: the unboxed status chip starts where main does.
-    const chipBox = await page.getByText(/^Status: /).boundingBox();
+    const chipBox = await statusChip.boundingBox();
     const mainBox = await page.getByRole('main').boundingBox();
     expect(chipBox?.x).toBeCloseTo(mainBox?.x ?? Number.NaN, 0);
 

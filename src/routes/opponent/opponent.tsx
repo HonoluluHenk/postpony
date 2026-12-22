@@ -81,6 +81,8 @@ export interface OpponentViewData {
 export interface OpponentPageProps extends ViewContext, OpponentViewData {
   title?: string;
   session: Postponement;
+  /** Draft only: no date can be proposed any more, so the Status has no next step. */
+  planningWindowEnded: boolean;
   opponentCaptainPassword?: string;
   playerName?: string;
   playerError?: string | undefined;
@@ -235,7 +237,12 @@ export function OpponentHead(
             : undefined
         }
         confirmed
-        status={session.status}
+        statusChip={{
+          role: 'opponent',
+          status: session.status,
+          planningWindowEnded: false,
+          dateOffered: date.votable,
+        }}
         reopenCount={session.reopenCount}
         t={t}
       />
@@ -319,7 +326,13 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
       {/* The confirmed head carries the status in its meta line. */}
       {confirmed ? null : (
         <div class="side-block">
-          <StatusChip status={props.session.status} t={props.t} />
+          <StatusChip
+            role="opponent"
+            status={props.session.status}
+            planningWindowEnded={props.planningWindowEnded}
+            dateOffered={props.dates.length > 0}
+            t={props.t}
+          />
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
 import { ConflictError } from '../../lib/errors';
@@ -870,7 +871,11 @@ describe('join handlers', () => {
     const CONFIRMED_H1 =
       /<h1>Mo September 1 8:00\sPM 2025<\/h1>\s*<p class="edit-head-matchup">Thun vs Ostermundigen<\/p>/;
     const META =
-      /<div class="edit-head-meta"><span>We August 20 7:30\sPM 2025<\/span><p class="chip" id="status-chip">Status: Voting<\/p><\/div>/;
+      /<div class="edit-head-meta"><span>We August 20 7:30\sPM 2025<\/span><button type="button" id="status-chip" class="chip" [^>]*><span>Status: Voting<\/span>/;
+    const NAME_STEPS =
+      '<ol class="chip-details-steps"><li>Enter or select your name, then vote on each date.</li><li>The organizer then confirms one date.</li></ol>';
+    const VOTE_STEPS =
+      '<ol class="chip-details-steps"><li>Vote on each date.</li><li>The organizer then confirms one date.</li></ol>';
     const match = {
       homeTeam: 'Thun',
       guestTeam: 'Ostermundigen',
@@ -908,6 +913,7 @@ describe('join handlers', () => {
       expect(body).toContain(TITLE);
       expect(body).toContain(`<header class="edit-head">${CONTENT_H1}`);
       expect(body).toMatch(META);
+      expect(body).toContain(NAME_STEPS);
       expect(body).toContain('<span id="site-title" hidden=""></span>');
       onlyH1(body);
     });
@@ -927,7 +933,52 @@ describe('join handlers', () => {
       expect(body).toContain(TITLE);
       expect(body).toContain(CONTENT_H1);
       expect(body).toMatch(META);
+      expect(body).toContain(NAME_STEPS);
       onlyH1(body);
+    });
+
+    test.each([
+      ['2026-12-17T12:00', '<p>Wait until the organizer proposes dates.</p>'],
+      ['2026-12-18T12:00', '<span id="status-chip">Status: Draft</span>'],
+    ])(
+      'Draft on %s, around the end of the Planning Window: every view shows %s',
+      async (now, status) => {
+        const session = await seedSession({
+          ...match,
+          originalMatchDateTime: '2026-11-20T19:30',
+          status: 'Draft',
+          players: [aPlayer()],
+          proposedDates: [],
+        });
+        const app = createApp({
+          params: { id: session.id, team: 'home' },
+          queries: { token: TOKEN, playerId: 'player-1' },
+          body: {},
+          clock: zurichClockAt(now),
+        });
+        await app.store.save(session, 0);
+
+        expect(await (await handleJoinGet(app)).text()).toContain(status);
+        expect(await (await handleJoinRegisterPost(app)).text()).toContain(status);
+      },
+    );
+
+    test('vote view without a date in the poll: the status is plain text', async () => {
+      const session = await seedSession({
+        ...match,
+        status: 'Voting',
+        players: [aPlayer()],
+        proposedDates: [aProposedDate({ votable: false })],
+      });
+      const app = createApp({
+        params: { id: session.id, team: 'home' },
+        queries: { token: TOKEN, playerId: 'player-1' },
+      });
+      await app.store.save(session, 0);
+
+      expect(await (await handleJoinVoteGet(app)).text()).toContain(
+        '<span id="status-chip">Status: Voting</span>',
+      );
     });
 
     test('pick/add player view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
@@ -965,6 +1016,7 @@ describe('join handlers', () => {
       expect(body).toContain(TITLE);
       expect(body).toContain(`<header class="edit-head">${CONTENT_H1}`);
       expect(body).toMatch(META);
+      expect(body).toContain(VOTE_STEPS);
       expect(body).toContain('<span id="site-title" hidden=""></span>');
       expect(body).not.toContain(HEADER_H1);
       expect(body).toContain('<h2>Your availability</h2>');
@@ -986,7 +1038,7 @@ describe('join handlers', () => {
       expect(body).toMatch(CONFIRMED_H1);
       expect(body).toContain('<span>Originally We August 20 7:30');
       expect(body).toContain('<span class="muted">Times reopened: 1</span>');
-      expect(body).not.toContain('class="chip"');
+      expect(body).not.toContain('status-chip');
       expect(body).not.toContain('Confirmed date:');
       expect(body).toContain('<span id="site-title" hidden=""></span>');
       onlyH1(body);
@@ -1017,6 +1069,7 @@ describe('join handlers', () => {
         session: aSession({ homeTeam: 'Thun', guestTeam: 'Ostermundigen' }),
         token: TOKEN,
         players: [aPlayer({ id: 'player-1', name: 'Alice' })],
+        planningWindowEnded: false,
         ...overrides,
       };
     }

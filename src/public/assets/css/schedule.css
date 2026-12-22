@@ -95,10 +95,6 @@
     gap: var(--space-2) var(--space-3);
     margin-block-start: var(--space-2);
     color: var(--ink-soft);
-
-    .chip {
-      margin: 0;
-    }
   }
 
   /* Plain text, no box: the reminder to bookmark, then the link to this page with its copy button beside it. */
@@ -470,6 +466,13 @@
     gap: var(--space-1);
     padding: 0;
     list-style: none;
+  }
+
+  /* BeerCSS resets the padding that holds the numbers and bullets. */
+  .chip-details-steps {
+    display: grid;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-4);
   }
 
   /* ------------------------------------------------------------------
@@ -858,11 +861,6 @@
      ------------------------------------------------------------------ */
   .side-block {
     margin-bottom: var(--space-4);
-
-    /* Unboxed, the chip starts on the page's left edge (BeerCSS gives chips a margin). */
-    > .chip {
-      margin: 0;
-    }
   }
 
   /* BeerCSS hides the native disclosure marker; re-add a chevron that points

@@ -87,7 +87,12 @@ export function EditHead(
       <HeadMeta
         originalDisplay={props.originalMatchDateTimeDisplay}
         confirmed={confirmedDate !== undefined}
-        status={props.status}
+        statusChip={{
+          role: 'organizer',
+          status: props.status,
+          planningWindowEnded: props.planningWindowEnded,
+          dateOffered: confirmedDate?.votable === true,
+        }}
         reopenCount={props.reopenCount}
         t={props.t}
       />

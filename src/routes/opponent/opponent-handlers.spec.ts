@@ -247,7 +247,7 @@ describe('opponent handlers', () => {
       );
       // Ticket 30: the status travels with the head's meta line; the stale tab's status card goes with the view.
       expect(html).toMatch(
-        /<p class="chip" id="status-chip">Status: Confirmed<\/p><\/div><\/header>/,
+        /<span>Status: Confirmed<\/span>[\s\S]*<p>Export the date to your calendar\.<\/p><\/div><\/div><\/header>/,
       );
       expect(html.match(/id="status-chip"/g)).toHaveLength(1);
     });
@@ -259,6 +259,25 @@ describe('opponent handlers', () => {
         '<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Guest Team</h1>',
       );
       expect(html).toContain('<span id="opponent-head" hidden="" hx-swap-oob="true"></span>');
+      expect(html).toContain(
+        '<li>Switch off &#39;Votable&#39; for dates that don&#39;t work.</li>',
+      );
+      expect(html.match(/id="status-chip"/g)).toHaveLength(1);
+    });
+
+    test.each([
+      ['2026-12-17T12:00', '<p>Wait until the organizer proposes dates.</p>'],
+      ['2026-12-18T12:00', '<span id="status-chip">Status: Draft</span>'],
+    ])('Draft on %s, around the end of the Planning Window: shows %s', async (now, status) => {
+      const session = headSession({
+        status: 'Draft',
+        originalMatchDateTime: '2026-11-20T19:30',
+        proposedDates: [],
+      });
+      const app = opponentApp({ params: { id: session.id }, clock: zurichClockAt(now) });
+      await app.store.save(session, 0);
+
+      expect(await (await handleOpponentGet(app)).text()).toContain(status);
     });
 
     // Ticket 27: a tab opened while voting must not keep listing the Voting steps after a confirm.

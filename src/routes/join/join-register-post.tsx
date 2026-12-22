@@ -1,5 +1,6 @@
 import type { App } from '../../app';
 import { PostponementRules } from '../../lib/postponement';
+import { planningWindowOf } from '../edit/id/render-edit-partials';
 import { JoinPage } from './join';
 import {
   pendingVoteQuery,
@@ -33,6 +34,7 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
         team={team}
         token={token}
         players={players}
+        planningWindowEnded={planningWindowOf(session, app.clock().today()).ended}
         pendingVotes={readPendingVotes(app.query.bind(app), session, team)}
         error={app.t('join_select_required')}
       />,

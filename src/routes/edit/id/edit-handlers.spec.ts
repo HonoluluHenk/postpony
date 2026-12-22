@@ -2194,7 +2194,11 @@ describe('edit handlers', () => {
         `hx-post="/edit/${session.id}/reopen?organizerPassword=${ORGANIZER_PASSWORD}"`,
       );
       expect(html).not.toContain('proposed-date-confirm');
-      expect(html).toContain('id="status-chip"');
+      expect(html).toContain('<span>Status: Confirmed</span>');
+      expect(html).toContain(
+        '<li>Export the date to your calendar.</li><li>To change the date, reopen the postponement.</li>',
+      );
+      expect(html.match(/id="status-chip"/g)).toHaveLength(1);
       // The confirmed date leads as the h1; with no other date there is no date list.
       expect(html).not.toContain('<article class="date-row');
       // The confirmed outcome is announced via the shared OOB status element.
@@ -2221,7 +2225,7 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html).toMatch(
-        /<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<p class="chip" id="status-chip">Status: Confirmed<\/p>/,
+        /<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<button type="button" id="status-chip" class="chip" [^>]*><span>Status: Confirmed<\/span>/,
       );
       expect(html).not.toContain('class="bookmark-line"');
     });
@@ -2384,7 +2388,7 @@ describe('edit handlers', () => {
       const html = await (await handleProposedDateDeletePost(app)).text();
 
       expect((await app.store.get(session.id))?.session.status).toBe('Draft');
-      expect(html).toContain('<p class="chip" id="status-chip">Status: Draft</p>');
+      expect(html).toContain('<span>Status: Draft</span>');
       expect(html).toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
       expect(html).toContain('<h2>Generate proposed dates</h2>');
       expect(html).not.toContain('Sharing links');
@@ -2548,7 +2552,9 @@ describe('edit handlers', () => {
         `hx-post="/edit/${session.id}/proposed-date-confirm?proposedDateId=pd-1&amp;organizerPassword=${ORGANIZER_PASSWORD}"`,
       );
       expect(html).toContain('Times reopened: 1');
-      expect(html).toContain('id="status-chip"');
+      expect(html).toContain('<span>Status: Voting</span>');
+      expect(html).toContain('<li>Confirm an accepted date.</li>');
+      expect(html.match(/id="status-chip"/g)).toHaveLength(1);
       expect(html).toContain(
         '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Postponement reopened</p>',
       );

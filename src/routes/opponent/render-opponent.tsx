@@ -11,6 +11,7 @@ import {
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
+import { planningWindowOf } from '../edit/id/render-edit-partials';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
@@ -101,6 +102,7 @@ export function renderOpponent(
     ...buildOpponentViewData(session, app.locale, currentSortParam(app)),
     ...extra,
     session,
+    planningWindowEnded: planningWindowOf(session, app.clock().today()).ended,
     title: app.t('opponent_title'),
     opponentCaptainPassword: opponentPasswordFromRequest(app),
   };

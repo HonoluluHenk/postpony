@@ -114,7 +114,7 @@ describe('EditPage page head', () => {
       /<header id="edit-head" class="edit-head">\s*<h1>Home Team vs Guest Team<\/h1>/,
     );
     expect(html).toMatch(
-      /<\/h1>\s*<div class="edit-head-meta">\s*<span>Tue, Sep 1, 2026, 8:00 PM<\/span>\s*<p class="chip" id="status-chip">Status: Voting<\/p>/,
+      /<\/h1>\s*<div class="edit-head-meta">\s*<span>Tue, Sep 1, 2026, 8:00 PM<\/span>\s*<button type="button" id="status-chip" class="chip" [^>]*><span>Status: Voting<\/span>/,
     );
     expect(html).not.toContain('site-header__title');
     expect(/<header id="edit-head"[\s\S]*?<\/header>/.exec(html)?.[0]).not.toContain('·');
@@ -124,7 +124,16 @@ describe('EditPage page head', () => {
   it('omits the date when no display datetime is provided', () => {
     const html = renderToString(EditPage(baseProps({ originalMatchDateTimeDisplay: '' })));
 
-    expect(html).toMatch(/<div class="edit-head-meta">\s*<p class="chip" id="status-chip">/);
+    expect(html).toMatch(/<div class="edit-head-meta">\s*<button type="button" id="status-chip"/);
+  });
+
+  it('shows the status as plain text in Draft once the Planning Window has ended', () => {
+    const session = buildSession({ status: 'Draft', proposedDates: [] });
+
+    expect(renderToString(EditPage(baseProps({ session })))).toContain('<p>Propose dates.</p>');
+    expect(
+      renderToString(EditPage({ ...baseProps({ session }), planningWindowEnded: true })),
+    ).toContain('<span id="status-chip">Status: Draft</span>');
   });
 
   it('renders a bare match-up when the session carries no team names', () => {
@@ -139,7 +148,7 @@ describe('EditPage page head', () => {
     const html = renderToString(EditPage(baseProps({ session })));
 
     expect(html).toMatch(
-      /id="status-chip">Status: Voting<\/p>\s*<span class="muted">Times reopened: 2<\/span>/,
+      /<div id="status-chip-details"[\s\S]*<\/ol><\/div>\s*<span class="muted">Times reopened: 2<\/span>/,
     );
   });
 });

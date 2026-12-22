@@ -38,6 +38,7 @@ function pageProps(
     year: 2026,
     ...buildOpponentViewData(session, locale),
     session,
+    planningWindowEnded: false,
     title: 'Opponent Captain',
     ...overrides,
   };
@@ -480,7 +481,10 @@ describe('OpponentPage head', () => {
           + '<li><span class="vote-dot vote-dot--none" aria-hidden="true"></span>Bob <span class="vote-dots-vote">No vote (not joined)</span></li>'
           + '</ul>'
           + '<div class="edit-head-meta"><span>Originally Tu August 25 7:30 PM 2026</span>'
-          + '<p class="chip" id="status-chip">Status: Confirmed</p></div>'
+          + '<button type="button" id="status-chip" class="chip" popovertarget="status-chip-details">'
+          + '<span>Status: Confirmed</span><i aria-hidden="true">expand_more</i></button>'
+          + '<div id="status-chip-details" class="chip-details" popover="auto">'
+          + '<p class="chip-details-title">Next steps</p><p>Export the date to your calendar.</p></div></div>'
           + '</header>',
       );
     });
@@ -505,7 +509,7 @@ describe('OpponentPage head', () => {
 
     it('shows the reopen count in the meta line once the postponement was reopened', () => {
       expect(confirmedHead({ reopenCount: 2 })).toContain(
-        '<p class="chip" id="status-chip">Status: Confirmed</p><span class="muted">Times reopened: 2</span></div>',
+        '<p>Export the date to your calendar.</p></div><span class="muted">Times reopened: 2</span></div>',
       );
     });
 
@@ -557,8 +561,21 @@ describe('OpponentPage head', () => {
   it('keeps the status card under "How it works" while voting', () => {
     const html = renderToString(OpponentPage(pageProps(headSession({ status: 'Voting' }))));
 
-    expect(html).toContain(
-      '<div class="side-block"><p class="chip" id="status-chip">Status: Voting</p></div>',
+    expect(html).toMatch(
+      /<div class="side-block"><button type="button" id="status-chip" class="chip" [^>]*><span>Status: Voting<\/span>/,
+    );
+    expect(html).toContain('<li>Send your players &#39;My team invitation link&#39;.</li>');
+  });
+
+  it('names no calendar export in the status steps when the confirmed date is no longer offered', () => {
+    const session = headSession({
+      status: 'Confirmed',
+      confirmedProposedDateId: 'pd-a',
+      proposedDates: [aProposedDate({ id: 'pd-a', votable: false })],
+    });
+
+    expect(renderToString(OpponentPage(pageProps(session)))).toContain(
+      '<span id="status-chip">Status: Confirmed</span>',
     );
   });
 

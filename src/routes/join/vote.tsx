@@ -30,6 +30,7 @@ export interface VotePageProps extends ViewContext {
   team: Team;
   token: string;
   playerId: string;
+  planningWindowEnded: boolean;
   proposedDates: readonly VotePageDate[];
   venues: readonly Venue[];
   updated?: boolean;
@@ -312,5 +313,8 @@ export function VotePage(props: VotePageProps): JSX.Element {
     </>
   );
 
-  return joinLayout(props, content);
+  return joinLayout(props, content, {
+    planningWindowEnded: props.planningWindowEnded,
+    dateOffered: props.proposedDates.length > 0,
+  });
 }

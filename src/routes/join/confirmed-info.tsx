@@ -37,5 +37,6 @@ export function ConfirmedInfoPage(props: ConfirmedInfoPageProps): JSX.Element {
     </>
   );
 
-  return joinLayout(props, content);
+  // Confirmed has no next step for a Player.
+  return joinLayout(props, content, { planningWindowEnded: false, dateOffered: false });
 }
