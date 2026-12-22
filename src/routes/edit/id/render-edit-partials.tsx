@@ -1,8 +1,10 @@
 import type { Temporal } from '@js-temporal/polyfill';
 import type { App, ViewContext } from '../../../app';
+import { oldestCheckTime } from '../../../lib/clashes';
+import { swissWallClockIso } from '../../../lib/clock';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import { leagueRulesFor, type PlanningWindow } from '../../../lib/league-rules';
-import type { Postponement } from '../../../lib/models';
+import { CHECK_SOURCES, type CheckTimes, type Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates } from '../../../lib/postponement';
 import {
   formatIsoToDateOnlyLocaleTokens,
@@ -72,6 +74,18 @@ export function addFormDefaults(
 }
 
 /**
+ * The oldest Check Time in the page's date format. With one team's schedule never
+ * fetched there is none: the other team's time would claim a check that did not happen.
+ */
+function lastCheckedDisplay(checkTimes: CheckTimes, locale: AppLocale): string | undefined {
+  if (checkTimes.home === undefined || checkTimes.away === undefined) {
+    return undefined;
+  }
+  const oldest = oldestCheckTime(checkTimes, CHECK_SOURCES);
+  return oldest === undefined ? undefined : datePartsLine(swissWallClockIso(oldest), locale);
+}
+
+/**
  * Shared shape for the edit page and the HTMX partials: the session-derived display
  * fields, the proposed-date list items (with the votable flag and ISO range) and
  * both teams' per-player votes. Used by edit-id-get and every post handler that
@@ -126,6 +140,7 @@ export function buildEditPartialsData(
     proposedDates,
     clashCheckable:
       session.homeTeamIdentity !== undefined && session.guestTeamIdentity !== undefined,
+    lastChecked: lastCheckedDisplay(session.checkTimes, locale),
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),
     planningWindowEnded: planningWindow.ended,

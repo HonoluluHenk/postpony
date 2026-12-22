@@ -1,5 +1,6 @@
 import type { App } from '../../app';
 import type { Clash } from '../../lib/clashes';
+import { swissWallClockIso } from '../../lib/clock';
 import type { Postponement } from '../../lib/models';
 import {
   confirmedDate,
@@ -9,6 +10,7 @@ import {
 } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
+import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
@@ -41,6 +43,7 @@ export function buildOpponentViewData(
   const team = opponentTeam(session);
   const opponentTeamName = storedTeamName(session, team) ?? '';
   const confirmed = confirmedDate(session);
+  const checkedAt = session.checkTimes[team];
 
   const dates = rules.votableDates(session).map((pd) => {
     const counts = rules.tallyFor(session, pd, team);
@@ -72,6 +75,8 @@ export function buildOpponentViewData(
       .map((group) => ({ kind: group.kind, ids: group.dates.map((date) => date.id) })),
     refreshCheckable:
       (team === 'home' ? session.homeTeamIdentity : session.guestTeamIdentity) !== undefined,
+    lastChecked:
+      checkedAt === undefined ? undefined : datePartsLine(swissWallClockIso(checkedAt), locale),
   };
 }
 

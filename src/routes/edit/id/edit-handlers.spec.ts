@@ -2791,6 +2791,23 @@ describe('edit handlers', () => {
     });
   });
 
+  test('the refresh tooltip names the Check Time in the re-check response and after a reload', async () => {
+    const session = seedSession({
+      status: 'Voting',
+      homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+      guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+      proposedDates: [aProposedDate({ id: 'pd-1' })],
+    });
+    mockFetchMatches.mockResolvedValue([]);
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+    await app.store.save(session, 0);
+    const lastChecked = 'Last checked: Tu August 25 8:00 AM 2026.</span>';
+
+    expect(await (await handleEditGet(app)).text()).not.toContain('Last checked');
+    expect(await (await handleRefreshClashesPost(app)).text()).toContain(lastChecked);
+    expect(await (await handleEditGet(app)).text()).toContain(lastChecked);
+  });
+
   describe("an organizer-side check without the home club's schedule", () => {
     const KEPT_ALERT =
       '<p class="error-text mt-2" role="alert">Couldn&#39;t refresh venue occupancy — the previous counts are kept.</p>';

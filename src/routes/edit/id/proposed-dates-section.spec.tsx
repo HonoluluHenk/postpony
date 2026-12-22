@@ -813,8 +813,53 @@ describe('ProposedDates rail-level controls', () => {
     expect(html).toContain(`href="${BASE_URL}/edit/test-session/calendar.ics"`);
     expect(html).toContain('hx-post="/edit/test-session/refresh-clashes"');
     expect(html).toContain('aria-describedby="edit-refresh-clash-tooltip"');
-    expect(html).toContain('<span class="tooltip" role="tooltip" id="edit-refresh-clash-tooltip">');
-    expect(html).toContain('click-tt.ch schedules for clashes with these dates.');
+    // The id lets htmx put the focus back on the button after the swap.
+    expect(html).toContain('id="edit-refresh-clashes"');
+  });
+
+  describe('refresh tooltip', () => {
+    const TEXT = 'Re-check both teams&#39; schedules and the venue occupancy on click-tt.ch.';
+    // 14:05 in Switzerland.
+    const CHECKED = '2026-12-22T13:05:00.000Z';
+    const LATER = '2026-12-23T13:05:00.000Z';
+
+    function tooltipOf(checkTimes: Postponement['checkTimes']): string | undefined {
+      const html = renderToString(ProposedDates(railProps(buildSession({ checkTimes }))));
+      return /role="tooltip" id="edit-refresh-clash-tooltip">([^<]*)</.exec(html)?.[1];
+    }
+
+    it.each([
+      ['all sources from one check', { home: CHECKED, away: CHECKED, venueOccupancy: CHECKED }],
+      ['the Opponent Captain re-checked later', { home: CHECKED, away: LATER }],
+      ['an older Venue Occupancy', { home: LATER, away: LATER, venueOccupancy: CHECKED }],
+      ['Venue Occupancy never fetched', { home: CHECKED, away: CHECKED }],
+    ])('ends with the oldest Check Time: %s', (_name, checkTimes) => {
+      expect(tooltipOf(checkTimes)).toBe(`${TEXT} Last checked: Tu December 22 2:05 PM 2026.`);
+    });
+
+    it.each([
+      ['never checked', {}],
+      ['only the Opponent Captain has checked', { away: CHECKED }],
+      ['only the home side has checked', { home: CHECKED, venueOccupancy: CHECKED }],
+    ])('names no time while a team schedule was never fetched: %s', (_name, checkTimes) => {
+      expect(tooltipOf(checkTimes)).toBe(TEXT);
+    });
+
+    it('is worded in German for de-CH', () => {
+      const session = buildSession({ checkTimes: { home: CHECKED, away: CHECKED } });
+      const html = renderToString(
+        ProposedDates({
+          ...railProps(session),
+          ...buildEditPartialsData(session, 'de-CH', TODAY),
+          locale: 'de-CH',
+          t: (key, params) => getTranslation('de-CH', key, params),
+        }),
+      );
+
+      expect(html).toContain(
+        'Spielpläne beider Teams und Belegung am Austragungsort auf click-tt.ch erneut prüfen. Zuletzt geprüft: Di 22. Dezember 14:05 2026.',
+      );
+    });
   });
 
   it.each([

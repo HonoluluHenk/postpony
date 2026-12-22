@@ -913,8 +913,12 @@ describe('opponent handlers', () => {
         });
         await app.store.save(session, 0);
 
-        await handleOpponentRefreshPost(app);
+        const html = await (await handleOpponentRefreshPost(app)).text();
 
+        // The partial and a later page load name the own side's new Check Time.
+        const lastChecked = 'Last checked: Tu December 22 2:05 PM 2026.</span>';
+        expect(html).toContain(lastChecked);
+        expect(await (await handleOpponentGet(app)).text()).toContain(lastChecked);
         expect((await app.store.get(session.id))?.session.checkTimes).toEqual({
           ...earlierTimes,
           ...Object.fromEntries(moved.map((source) => [source, '2026-12-22T13:05:00.000Z'])),

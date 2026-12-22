@@ -945,10 +945,46 @@ describe('OpponentPage schedule re-check', () => {
     expect(html).toContain('/opponent/test-session/refresh-clashes');
     expect(html).toContain('Refresh schedule check');
     expect(html).toContain('aria-describedby="opponent-refresh-clash-tooltip"');
-    expect(html).toContain(
-      '<span class="tooltip" role="tooltip" id="opponent-refresh-clash-tooltip">',
+    // The id lets htmx put the focus back on the button after the swap.
+    expect(html).toContain('id="opponent-refresh-clashes"');
+  });
+
+  describe('tooltip', () => {
+    const TEXT = 'Re-check your team&#39;s schedule on click-tt.ch.';
+    // 14:05 in Switzerland.
+    const CHECKED = '2026-12-22T13:05:00.000Z';
+    const EARLIER = '2026-12-01T13:05:00.000Z';
+
+    function tooltipOf(
+      overrides: Pick<Postponement, 'checkTimes' | 'organizerTeam'>,
+      locale: AppLocale = 'en-US',
+    ): string | undefined {
+      const session = { ...checkableSession(), ...overrides };
+      const html = renderToString(OpponentPage(pageProps(session, locale)));
+      return /role="tooltip" id="opponent-refresh-clash-tooltip">([^<]*)</.exec(html)?.[1];
+    }
+
+    it.each([
+      ['home', { home: EARLIER, away: CHECKED, venueOccupancy: EARLIER }],
+      ['away', { home: CHECKED, away: EARLIER, venueOccupancy: EARLIER }],
+    ] as const)(
+      "ends with the own side's Check Time only (Organizer: %s)",
+      (organizerTeam, checkTimes) => {
+        expect(tooltipOf({ organizerTeam, checkTimes })).toBe(
+          `${TEXT} Last checked: Tu December 22 2:05 PM 2026.`,
+        );
+      },
     );
-    expect(html).toContain('click-tt.ch schedules for clashes with these dates.');
+
+    it('names no time while the own side was never checked', () => {
+      expect(tooltipOf({ organizerTeam: 'home', checkTimes: { home: CHECKED } })).toBe(TEXT);
+    });
+
+    it('is worded in German for de-CH', () => {
+      expect(tooltipOf({ organizerTeam: 'home', checkTimes: { away: CHECKED } }, 'de-CH')).toBe(
+        'Spielplan deines Teams auf click-tt.ch erneut prüfen. Zuletzt geprüft: Di 22. Dezember 14:05 2026.',
+      );
+    });
   });
 
   it('offers no re-check button when the opponent side has no team identity', () => {

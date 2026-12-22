@@ -74,6 +74,8 @@ export interface OpponentViewData {
    * re-check button can run. Without an identity the page offers no check.
    */
   refreshCheckable: boolean;
+  /** The own side's Check Time as shown in the re-check tooltip; absent when never fetched. */
+  lastChecked: string | undefined;
 }
 
 export interface OpponentPageProps extends ViewContext, OpponentViewData {
@@ -360,13 +362,17 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
                     props.opponentCaptainPassword,
                   )}
                   hx-target="#opponent-view"
+                  id="opponent-refresh-clashes"
                   aria-describedby="opponent-refresh-clash-tooltip"
                 >
                   <i aria-hidden="true">refresh</i>
                   {props.t('clash_check_refresh')}
                 </button>
                 <span class="tooltip" role="tooltip" id="opponent-refresh-clash-tooltip">
-                  {props.t('clash_check_refresh_tooltip')}
+                  {props.t('clash_check_refresh_own_tooltip')}
+                  {props.lastChecked === undefined
+                    ? null
+                    : ` ${props.t('clash_check_last_checked', { time: props.lastChecked })}`}
                 </span>
               </div>
             ) : null}

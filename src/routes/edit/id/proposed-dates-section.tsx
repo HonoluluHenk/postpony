@@ -86,6 +86,8 @@ export type EditPartialsData = TeamVotesView & {
   availabilityBands: AvailabilityBand[];
   proposedDates: ProposedDateTallyItem[];
   clashCheckable: boolean;
+  /** The oldest Check Time as shown in the refresh tooltip; absent until both team schedules were fetched. */
+  lastChecked: string | undefined;
   venues: Venue[];
   /** Storage key the generator's "slate memory" uses; absent when the organizer team has no click-tt identity. */
   generatorMemoryKey?: string | undefined;
@@ -1025,6 +1027,7 @@ function VotingDates(props: EditGridProps): JSX.Element {
                 props.organizerPassword,
               )}
               hx-target="#edit-grid"
+              id="edit-refresh-clashes"
               aria-describedby="edit-refresh-clash-tooltip"
             >
               <i aria-hidden="true">refresh</i>
@@ -1032,6 +1035,9 @@ function VotingDates(props: EditGridProps): JSX.Element {
             </button>
             <span class="tooltip" role="tooltip" id="edit-refresh-clash-tooltip">
               {props.t('clash_check_refresh_tooltip')}
+              {props.lastChecked === undefined
+                ? null
+                : ` ${props.t('clash_check_last_checked', { time: props.lastChecked })}`}
             </span>
           </div>
         ) : null}
