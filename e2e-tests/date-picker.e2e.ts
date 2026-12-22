@@ -24,12 +24,6 @@ test.describe('Proposed date picker', () => {
     await expect(picker.locator('input[name="minutes"]')).toHaveAttribute('step', '15');
     await expect(picker.locator('input[name="hours"]')).toHaveAttribute('step', '1');
 
-    // The picker fades in (opacity transition); axe measures contrast through
-    // that opacity, so scan only once its transitions have finished.
-    await picker.evaluate((el) =>
-      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
-    );
-
     await expect(page).toBeAccessible();
 
     // The fixture match has no time yet, so the input starts empty and the
@@ -84,12 +78,6 @@ test.describe('Proposed date picker', () => {
       // Date-only pickers have no time sliders.
       await expect(picker.locator('input[name="hours"]')).toHaveCount(0);
       await expect(picker.locator('input[name="minutes"]')).toHaveCount(0);
-
-      // The picker fades in (opacity transition); axe measures contrast through
-      // that opacity, so scan only once its transitions have finished.
-      await picker.evaluate((el) =>
-        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
-      );
 
       // An open From/To picker passes the accessibility check.
       await expect(page).toBeAccessible();

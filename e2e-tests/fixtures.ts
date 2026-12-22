@@ -65,6 +65,15 @@ export const expect = baseExpect.extend({
     this: ExpectMatcherState,
     page: Page,
   ): Promise<MatcherReturnType> {
+    // axe measures contrast through opacity and target size through position, so a scan
+    // during a fade or slide (a picker or tooltip opening) reports violations the settled
+    // page does not have. Endless animations (the spinner) never finish and are skipped.
+    await page.evaluate(async () => {
+      const finite = document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+      await Promise.allSettled(finite.map(async (animation) => animation.finished));
+    });
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
       .analyze();
