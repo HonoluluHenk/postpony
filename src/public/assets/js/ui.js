@@ -795,10 +795,22 @@ export function writeGeneratorSlate(key, slate) {
 }
 
 /**
- * Prefills one generator form from its remembered slate: empty time rows only
- * (so the server's authoritative `extras.times` echo always wins on an error
- * re-render), and the venue only when the stored number is still a selectable
- * option. A cleared grid (no stored `times`) leaves every row empty.
+ * Selects the option with the stored number; anything else keeps the selection.
+ * @param {HTMLSelectElement} select
+ * @param {unknown} stored
+ */
+function selectStoredOption(select, stored) {
+  if (typeof stored !== 'number') return;
+  const option = Array.from(select.options).find((o) => Number(o.value) === stored);
+  if (option) select.value = option.value;
+}
+
+/**
+ * Prefills one generator form from its remembered slate: empty time rows and
+ * "No limit" rows only (so the server's authoritative echo always wins on an
+ * error re-render), and a limit or the venue only when the stored number is
+ * still a selectable option. A cleared grid (no stored `times`) leaves every
+ * time empty.
  * @param {HTMLFormElement} form
  */
 function prefillGeneratorForm(form) {
@@ -817,12 +829,11 @@ function prefillGeneratorForm(form) {
       }
     });
   }
-  if (typeof slate.venue === 'number') {
-    const select = form.querySelector('#generateVenueNumber');
-    if (!select) return;
-    const option = Array.from(select.options).find((o) => Number(o.value) === slate.venue);
-    if (option) select.value = option.value;
-  }
+  form.querySelectorAll('select[name="venueOccupancyLimit[]"]').forEach((select, index) => {
+    if (select.value === '') selectStoredOption(select, slate.limits?.[String(index)]);
+  });
+  const venueSelect = form.querySelector('#generateVenueNumber');
+  if (venueSelect) selectStoredOption(venueSelect, slate.venue);
 }
 
 /**

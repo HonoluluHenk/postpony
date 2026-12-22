@@ -2276,6 +2276,58 @@ describe('initGeneratorMemory', () => {
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('07:00 pm');
   });
 
+  it('prefills the stored limits, with and without a time in the row', () => {
+    localStorage.setItem(
+      'postpony-generator-test',
+      JSON.stringify({ times: { 5: { h: 20, m: 0 } }, limits: { 2: 3, 5: 2 } }),
+    );
+    const form = installGeneratorForm();
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    expect(Array.from(limitSelects(form), (select) => select.value)).toEqual([
+      '',
+      '',
+      '3',
+      '',
+      '',
+      '2',
+      '',
+    ]);
+  });
+
+  it('does not overwrite a server-echoed limit', () => {
+    localStorage.setItem(
+      'postpony-generator-test',
+      JSON.stringify({ times: {}, limits: { 5: 2 } }),
+    );
+    const form = installGeneratorForm();
+    limitSelects(form)[5].value = '4';
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    expect(limitSelects(form)[5].value).toBe('4');
+  });
+
+  it.each([
+    ['an entry without limits', undefined],
+    ['limits that are null', null],
+    ['limits that are not an object', 'corrupt'],
+    ['a limit that is not a number', { 0: '2' }],
+    ['a limit that is not an option', { 0: 9 }],
+  ])('shows "No limit" and still prefills the times for %s', (_case, limits) => {
+    localStorage.setItem(
+      'postpony-generator-test',
+      JSON.stringify({ times: { 0: { h: 18, m: 0 } }, limits }),
+    );
+    const form = installGeneratorForm();
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    // The index, not the value: a select without a selection also has the value ''.
+    expect(Array.from(limitSelects(form), (select) => select.selectedIndex)).toEqual(
+      Array(7).fill(0),
+    );
+    expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('06:00 pm');
+  });
+
   it('keeps the default venue when the stored number is not an option', () => {
     localStorage.setItem(
       'postpony-generator-test',
