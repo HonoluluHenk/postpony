@@ -19,14 +19,14 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **Layout over labels.** Grouping, order, hierarchy and one primary action carry the meaning. Add a subtitle, helper text or section description only where the layout cannot.
 - **Removal test.** For each heading, helper line, tooltip and paragraph: delete it and look at the page. If the task still works, it stays deleted.
 - **Cards for repeated items only**, such as Proposed Dates. Page sections are separated by headings and space.
-- **Secondary material goes in a native disclosure**, closed by default: players, votes by player, a date row's own-team votes, other dates once one is confirmed. The exception is the confirmed date's votes in the head: they belong to the result and stay in view (see Head). A disclosure that must sit on a heading's line ("Add dates") is a button with `aria-expanded` that reveals its panel under the heading.
+- **Secondary material goes in a native disclosure**, closed by default: players, votes by player, a date row's own-team votes, other dates once one is confirmed. The details behind a chip open in a popup instead (see Chips). The exception is the confirmed date's votes in the head: they belong to the result and stay in view (see Head). A disclosure that must sit on a heading's line ("Add dates") is a button with `aria-expanded` that reveals its panel under the heading.
 - **Leave out what would be empty.** A section, list or button with nothing to show is not rendered, rather than shown empty.
 - **One `h1` per page, no skipped level, and no heading that repeats another.**
 
 ## Actions
 
 - **One filled button per view.** It is the next step: Generate in Draft, Confirm in Voting, calendar export in Confirmed (on the Opponent Captain page too). Two exceptions, both a list of equal choices where picking any row is the next step: Confirm is filled on each confirmable row (a disabled Confirm is outlined, never a filled block), and Select is filled on every match of the match-finding wizard's matches step (no match is preferred, so every row carries one).
-- **Secondary actions use the bordered button.** Actions on a row are text buttons.
+- **Secondary actions use the bordered button.** Actions on a row are text buttons. A chip is a button too, but it only opens its details: a neutral one keeps the light hairline, so it does not look like a secondary action.
 - **A button says what happens**: "Hide", "Delete", "Add dates". A toggle names the next action, so "Hide" becomes "Show".
 - **An unavailable action stays visible and disabled, with the reason stated once** for the list, not under every row. An action that can never come back for this postponement (adding dates once the Planning Window has ended) is removed and replaced by its reason.
 - **Destructive actions ask first** and say what is lost.
@@ -43,7 +43,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **One field style:** outlined.
 - **Every control has a visible focus ring**, and text meets WCAG AA contrast.
 - **Values come from the design-token layer**, which re-themes the framework in one place. Use only classes that exist in the framework or the app stylesheets.
-- **No decoration** on task pages: no gradients, glows, entrance animation, or icons beside text that already says it.
+- **No decoration** on task pages: no gradients, glows, entrance animation, or icons beside text that already says it. A chip's chevron is an accepted exception: it says "opens", which the text does not.
 
 ## Type
 
@@ -58,7 +58,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **No exclamation marks**, no "please" or "sorry" as filler.
 - **No helper text by default.** Add one short sentence only when a field fails without it, such as an input format.
 - **Labels are not secondary text.** Every field keeps a visible label and every control an accessible name.
-- **Show exceptions, not the normal state; a clear team schedule is the one normal state shown.** A checked and clear team schedule shows one neutral chip, "No other games", on the Organizer and the Opponent Captain page alike: it tells the user the system ran the check (user decision, grilling ticket 30). A Clash on either team replaces it with the red Clash chips. "Not checked" keeps its own chip. Venue Occupancy has no all-clear chip: below its limit is not an exception, so its chip appears only at the limit or when not checked. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown (join Confirmed view aside, see Head).
+- **Show exceptions, not the normal state; a clear team schedule is the one normal state shown.** A checked and clear team schedule shows one neutral chip, "No other matches", on the Organizer and the Opponent Captain page alike: it tells the user the system ran the check (user decision, grilling ticket 30). A Clash on either team replaces it with one red chip that counts the Clashes. "Not checked" is shown too, as a chip where its popup has something to say and as plain text otherwise. Venue Occupancy has no all-clear chip: below its limit is not an exception, so it is shown only at the limit or when not checked. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown (join Confirmed view aside, see Head).
 - **One word per concept** across pages and roles. German: the Opponent Captain's acceptance is "angenommen" everywhere, reopening is "wieder öffnen".
 - **Point only at what is on screen.** A text names only sections, links and labels the page shows in the state where the text appears, quoted by their visible label: "How it works" is open in Draft, where no "Players" section exists, so a Draft step says "anyone missing", not "missing from the list".
 - **Status feedback stays**, short: "Votes saved".
@@ -71,6 +71,15 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 | Invite participants using these links: | *(nothing: two named links with copy buttons)* |
 | Your votes have been saved! | Votes saved |
 
+## Chips
+
+A chip is a short text on a button that opens its details in a small popup (user decision, 2026-12-22). `Chip` in `src/routes/partials/chip.tsx` is the only way to render one.
+
+- **No details, no chip.** A text with nothing more to say is plain text and does not look like a chip.
+- **The text makes sense without the popup**: "Venue limit reached: 2 matches", not "Venue". A chip that repeats per row names its date for assistive tech.
+- **The popup closes** on Escape, on a click outside and when another chip opens, works without JavaScript, and stays fully on screen from 360 px.
+- **"Not checked" names the next step only where it helps**: the button it points to is on the page and can deliver the result.
+
 ## Page patterns
 
 Built on the Organizer page; reuse them when another page needs the same job done.
@@ -79,7 +88,7 @@ Built on the Organizer page; reuse them when another page needs the same job don
 - **Bookmark line:** one sentence under the head, then a named link to the page ("My organizer link") with an icon copy button, like the sharing links.
 - **Sharing row:** each link named for whom it is for ("Opponent captain link (Thun)"), with a copy button named after its link. The Opponent Captain page's Confirmed view uses the same row for its team's invitation link.
 - **Section heading with its action:** the `h2` and its secondary action share a line ("Proposed dates" + "Add dates"); where both don't fit (German at 390 px), the action wraps under the heading. List actions follow under it.
-- **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, check chips, the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
+- **Date row:** a card. Date most prominent, then venue, the Opponent Captain's answer, check chips (each opens its details in a popup), the own team's vote dots with their count (a disclosure listing the players' votes), then the row's text buttons and its one filled action.
 - **Unavailable reason:** one sentence above the list, rendered only while at least one row's action is disabled; the disabled buttons point at it with `aria-describedby`.
 - **Hidden item:** flat (no card fill), greyed, marked "Hidden" when the user hid it themselves.
 - **Votes table:** one date-by-player table per team in a scroll region, so a large roster scrolls inside it and never the page.
@@ -104,7 +113,7 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 6. Every field has a visible label; every control has an accessible name.
 7. One `h1`, no skipped level, no repeated heading.
 8. Sentence case; "du" in German; no exclamation marks.
-9. Chips only for exceptions and "not checked" (and the status chip, and the neutral "No other games" chip for a checked and clear team schedule).
+9. Every chip opens details; a text without details is plain text. Check chips only for exceptions and "not checked" (and the neutral "No other matches" chip for a checked and clear team schedule).
 10. Colour only where it means something; surfaces neutral.
 11. No pill shapes; one field style; visible focus ring.
 12. No horizontal scrolling at 390 px.
