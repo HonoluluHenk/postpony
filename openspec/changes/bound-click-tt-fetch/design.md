@@ -31,9 +31,13 @@ Constraints:
 
 `fetchHtml` creates `AbortSignal.timeout(limitMs)`, passes it as `signal`, and reads `res.text()` while the same signal is live. The signal aborts the body stream too, so a host that sends headers and then stalls is also cut off. Alternative: `Promise.race` against a timer. Rejected: the request keeps running after the race is lost.
 
+As built: the signal, the `fetch` and the body read later moved to `fetchText` (`src/lib/http-client.ts`, commit `59afcb3`). `fetchHtml` passes the limit in as `timeoutMs`.
+
 ### Detect the timeout by `signal.aborted`, not by the error
 
 The `fetch` and the `res.text()` sit in one `try`. In the `catch`, `signal.aborted` decides: aborted means the limit was hit, and `fetchHtml` throws the typed error below with the caught error as `cause`; otherwise the error is rethrown untouched (a `TypeError` transport failure keeps its class). The non-ok check stays outside the `try`, so a `ClickTTError` for a 503 is not caught. Alternative: test for a `DOMException` named `TimeoutError`. Rejected: it compares a string and depends on what each runtime rejects with.
+
+As built: `fetchText` does this check and throws the neutral `HttpTimeoutError`; `fetchHtml` rethrows it as the typed error below, with the original abort error as `cause`. A non-ok status is reported without reading its body.
 
 ### Typed error: `ClickTTTimeoutError extends ClickTTError`
 

@@ -10,7 +10,7 @@ import {
 } from '../../../lib/__test-utils__/create-app';
 import { fetchClubMeetings, fetchMatches } from '../../../lib/click-tt-scraper';
 import { hashPassword } from '../../../lib/crypto-utils';
-import { AppError, ClickTTError } from '../../../lib/errors';
+import { AppError, ClickTTError, ClickTTTimeoutError } from '../../../lib/errors';
 import type { Postponement } from '../../../lib/models';
 import { generateProposedDates } from '../../../lib/proposed-dates-generator';
 import { handleConfirmDatePost } from './confirm-date-post';
@@ -1410,23 +1410,29 @@ describe('edit handlers', () => {
         expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
       });
 
-      test('single add: a transient scrape failure marks the clash data stale', async () => {
-        const session = clashSession();
-        mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-        const app = editApp({
-          params: { id: session.id },
-          headers: { 'HX-Request': 'true' },
-          body: { proposedDateTime: '09/01/2026 08:00 pm' },
-        });
-        await app.store.save(session, 0);
+      test.each([
+        ['an upstream error', new ClickTTError('click-tt is down')],
+        ['a timeout', new ClickTTTimeoutError('https://www.click-tt.ch/x', 10_000)],
+      ])(
+        'single add: a transient scrape failure marks the clash data stale (%s)',
+        async (_kind, failure) => {
+          const session = clashSession();
+          mockFetchMatches.mockRejectedValue(failure);
+          const app = editApp({
+            params: { id: session.id },
+            headers: { 'HX-Request': 'true' },
+            body: { proposedDateTime: '09/01/2026 08:00 pm' },
+          });
+          await app.store.save(session, 0);
 
-        const html = await (await handleEditProposedDatesPost(app)).text();
+          const html = await (await handleEditProposedDatesPost(app)).text();
 
-        const stored = (await app.store.get(session.id))?.session;
-        expect(stored?.clashDataStale).toBe(true);
-        expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
-        expect(html).toContain('without clash data');
-      });
+          const stored = (await app.store.get(session.id))?.session;
+          expect(stored?.clashDataStale).toBe(true);
+          expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
+          expect(html).toContain('without clash data');
+        },
+      );
 
       test('single add: a successful check clears a previous stale flag', async () => {
         const session = clashSession({ clashDataStale: true });
@@ -1543,37 +1549,43 @@ describe('edit handlers', () => {
           expect(html).not.toContain('Venue occupancy:');
         });
 
-        test('single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot', async () => {
-          const session = occupancySession();
-          mockFetchMatches.mockResolvedValue([
-            {
-              day: 'Di',
-              date: '01.09.2026',
-              time: '19:00',
-              homeTeam: 'Home Team',
-              guestTeam: 'Guest Team',
-            },
-          ]);
-          mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
-          const app = editApp({
-            params: { id: session.id },
-            headers: { 'HX-Request': 'true' },
-            body: { proposedDateTime: '09/01/2026 08:00 pm' },
-          });
-          await app.store.save(session, 0);
-          const saveSpy = vi.spyOn(app.store, 'save');
+        test.each([
+          ['an upstream error', new ClickTTError('click-tt is down')],
+          ['a timeout', new ClickTTTimeoutError('https://www.click-tt.ch/x', 10_000)],
+        ])(
+          'single add: a failed occupancy scrape still saves the date and still attaches the clash snapshot (%s)',
+          async (_kind, failure) => {
+            const session = occupancySession();
+            mockFetchMatches.mockResolvedValue([
+              {
+                day: 'Di',
+                date: '01.09.2026',
+                time: '19:00',
+                homeTeam: 'Home Team',
+                guestTeam: 'Guest Team',
+              },
+            ]);
+            mockFetchClubMeetings.mockRejectedValue(failure);
+            const app = editApp({
+              params: { id: session.id },
+              headers: { 'HX-Request': 'true' },
+              body: { proposedDateTime: '09/01/2026 08:00 pm' },
+            });
+            await app.store.save(session, 0);
+            const saveSpy = vi.spyOn(app.store, 'save');
 
-          await handleEditProposedDatesPost(app);
+            await handleEditProposedDatesPost(app);
 
-          const stored = (await app.store.get(session.id))?.session;
-          expect(stored?.proposedDates).toHaveLength(1);
-          expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
-          expect(stored?.proposedDates[0]?.clashes).toEqual({
-            home: [{ opponent: 'Guest Team', start: '2026-09-01T19:00' }],
-            away: [{ opponent: 'Home Team', start: '2026-09-01T19:00' }],
-          });
-          expect(saveSpy).toHaveBeenCalledTimes(1);
-        });
+            const stored = (await app.store.get(session.id))?.session;
+            expect(stored?.proposedDates).toHaveLength(1);
+            expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
+            expect(stored?.proposedDates[0]?.clashes).toEqual({
+              home: [{ opponent: 'Guest Team', start: '2026-09-01T19:00' }],
+              away: [{ opponent: 'Home Team', start: '2026-09-01T19:00' }],
+            });
+            expect(saveSpy).toHaveBeenCalledTimes(1);
+          },
+        );
 
         test('a club-id-less session (DEFAULT_CLUB_ID placeholder) never fires the occupancy fetch', async () => {
           const session = clashSession({ clubId: 'default-club' });
