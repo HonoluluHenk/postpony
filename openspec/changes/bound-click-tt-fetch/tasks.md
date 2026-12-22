@@ -16,10 +16,10 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Worker bundle still boots with the change. — verify: `npm run worker:smoke` exits 0
-- [ ] 2.2 Confirm the signal on workerd by hand, as in design.md ("Worker confirmation"): temporary binding `APP_CLICK_TT_FETCH_TIMEOUT_MS: bindings.text('1')` in `cloudflare.config.ts`, `setsid npm run db:dev &` and `setsid npm run worker:dev &`, open the wizard's leagues step, then stop both process groups (`kill -- -<PID>`) and remove the binding. — verify: the step shows the "click-tt.ch could not be reached" alert with the retry control and the Worker log has one `warn` line naming the URL and `1 ms`; afterwards `git status --short cloudflare.config.ts` prints nothing and `ss -ltn` shows neither port listening
-- [ ] 2.3 Delete the legacy issue `.scratch/scrape-timeout/` (replaced by this change). — verify: `ls .scratch/scrape-timeout` fails
-- [ ] 2.4 Full gate, once. — verify: `npm run verify` exits 0
+- [x] 2.1 Worker bundle still boots with the change. — verify: `npm run worker:smoke` exits 0
+- [x] 2.2 Confirm the signal on workerd by hand, as in design.md ("Worker confirmation"): temporary binding `APP_CLICK_TT_FETCH_TIMEOUT_MS: bindings.text('1')` in `cloudflare.config.ts`, `setsid npm run db:dev &` and `setsid npm run worker:dev &`, open the wizard's leagues step, then stop both process groups (`kill -- -<PID>`) and remove the binding. — verify: the step shows the "click-tt.ch could not be reached" alert with the retry control and the Worker log has one `warn` line naming the URL and `1 ms`; afterwards `git status --short cloudflare.config.ts` prints nothing and `ss -ltn` shows neither port listening
+- [x] 2.3 Delete the legacy issue `.scratch/scrape-timeout/` (replaced by this change). — verify: `ls .scratch/scrape-timeout` fails
+- [x] 2.4 Full gate, once. — verify: `npm run verify` exits 0
 
 ## Workflow follow-up
 
