@@ -1,4 +1,5 @@
 import type { App } from '../../app';
+import { PostponementRules } from '../../lib/postponement';
 import { planningWindowOf } from '../edit/id/render-edit-partials';
 import { JoinPage } from './join';
 import { readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
@@ -24,6 +25,7 @@ export const handleJoinGet = async (app: App): Promise<Response> => {
       token={token}
       players={players}
       planningWindowEnded={planningWindowOf(session, app.clock().today()).ended}
+      dateOffered={new PostponementRules().pollDates(session, team).length > 0}
       pendingVotes={pendingVotes}
     />,
   );

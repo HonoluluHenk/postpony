@@ -87,7 +87,7 @@ Wherever a page head or Status block shows the Status, its chip SHALL open to th
 
 #### Scenario: Player without a date to vote on
 
-- **WHEN** every Proposed Date is hidden from the Player on the vote step
+- **WHEN** every Proposed Date is hidden from the Player's team, on the name step or the vote step
 - **THEN** "Status: Voting" is plain text
 
 #### Scenario: Status changes without a reload

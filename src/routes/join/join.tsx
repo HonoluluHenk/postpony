@@ -98,6 +98,8 @@ export interface JoinPageProps extends ViewContext {
   token: string;
   players: readonly Player[];
   planningWindowEnded: boolean;
+  /** The vote step will show this team at least one Proposed Date. */
+  dateOffered: boolean;
   error?: string;
   globalError?: string;
   /** Pending vote-<dateId>=<value> intent carried through the register step. */
@@ -188,10 +190,9 @@ export function JoinPage(props: JoinPageProps): JSX.Element {
     </>
   );
 
-  // `dateOffered`: the vote step, not this one, knows which dates are open.
   return joinLayout(props, content, {
     planningWindowEnded: props.planningWindowEnded,
-    dateOffered: true,
+    dateOffered: props.dateOffered,
     choosingName: true,
   });
 }

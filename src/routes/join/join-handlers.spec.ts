@@ -908,7 +908,9 @@ describe('join handlers', () => {
     }
 
     test('pick/add player view: the match as the h1, the original date and the status beneath', async () => {
-      const body = await joinGet(await seedSession({ ...match, status: 'Voting' }));
+      const body = await joinGet(
+        await seedSession({ ...match, status: 'Voting', proposedDates: [aProposedDate()] }),
+      );
 
       expect(body).toContain(TITLE);
       expect(body).toContain(`<header class="edit-head">${CONTENT_H1}`);
@@ -919,7 +921,11 @@ describe('join handlers', () => {
     });
 
     test('pick/add player view re-rendered with an error keeps the head', async () => {
-      const session = await seedSession({ ...match, status: 'Voting' });
+      const session = await seedSession({
+        ...match,
+        status: 'Voting',
+        proposedDates: [aProposedDate()],
+      });
       const app = createApp({
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN },
@@ -963,7 +969,7 @@ describe('join handlers', () => {
       },
     );
 
-    test('vote view without a date in the poll: the status is plain text', async () => {
+    test('no date in the poll: the status is plain text on the name step and the vote step', async () => {
       const session = await seedSession({
         ...match,
         status: 'Voting',
@@ -973,18 +979,24 @@ describe('join handlers', () => {
       const app = createApp({
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1' },
+        body: {},
       });
       await app.store.save(session, 0);
 
-      expect(await (await handleJoinVoteGet(app)).text()).toContain(
-        '<span id="status-chip">Status: Voting</span>',
-      );
+      for (const handler of [handleJoinGet, handleJoinRegisterPost, handleJoinVoteGet]) {
+        expect(await (await handler(app)).text()).toContain(
+          '<span id="status-chip">Status: Voting</span>',
+        );
+      }
     });
 
     test('pick/add player view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
-      const body = await joinGet(await seedSession({ ...match, status: 'Voting' }), {
-        'HX-Request': 'true',
-      });
+      const body = await joinGet(
+        await seedSession({ ...match, status: 'Voting', proposedDates: [aProposedDate()] }),
+        {
+          'HX-Request': 'true',
+        },
+      );
 
       expect(body).not.toContain('<!DOCTYPE html>');
       expect(body).toContain(TITLE);
@@ -1070,6 +1082,7 @@ describe('join handlers', () => {
         token: TOKEN,
         players: [aPlayer({ id: 'player-1', name: 'Alice' })],
         planningWindowEnded: false,
+        dateOffered: true,
         ...overrides,
       };
     }

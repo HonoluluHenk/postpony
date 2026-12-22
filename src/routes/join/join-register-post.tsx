@@ -35,6 +35,7 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
         token={token}
         players={players}
         planningWindowEnded={planningWindowOf(session, app.clock().today()).ended}
+        dateOffered={new PostponementRules().pollDates(session, team).length > 0}
         pendingVotes={readPendingVotes(app.query.bind(app), session, team)}
         error={app.t('join_select_required')}
       />,
