@@ -74,9 +74,10 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
       renderEditPartials(app, updated, {
         ...extras,
         ...(message === undefined ? {} : { statusMessage: message }),
-        // Only status changes alter the page head and the workflow instructions;
+        // Only status changes alter the workflow instructions;
         // shipping the instructions on every swap would pop a collapsed block open again.
         statusChanged: session.status !== updated.status,
+        dateOfferedChanged: offersDate(session) !== offersDate(updated),
       }),
     );
   }
@@ -84,6 +85,10 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   return app.redirect(
     command.redirectTo ?? `/edit/${id}?organizerPassword=${app.query('organizerPassword') ?? ''}`,
   );
+}
+
+function offersDate(session: Postponement): boolean {
+  return new PostponementRules().votableDates(session).length > 0;
 }
 
 /** Runs the command's rule operation, rewording the domain's Confirmed lock for the Organizer page. */

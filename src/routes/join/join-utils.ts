@@ -1,13 +1,17 @@
 import type { App } from '../../app';
 import { comparePassword } from '../../lib/crypto-utils';
 import type { Postponement, Vote } from '../../lib/models';
-import { isVoteType, matchUpLine, PostponementRules } from '../../lib/postponement';
+import { isVoteType, PostponementRules } from '../../lib/postponement';
+import type { TranslateFn } from '../../locales';
 
 export type Team = 'home' | 'away';
 
 /** Every join view's tab title: the match, named as on the Organizer page (the join head's h1 outside Confirmed). */
-export function joinTitle(session: Pick<Postponement, 'homeTeam' | 'guestTeam'>): string {
-  return matchUpLine(session.homeTeam, session.guestTeam);
+export function joinTitle(
+  session: Pick<Postponement, 'homeTeam' | 'guestTeam'>,
+  t: TranslateFn,
+): string {
+  return t('match_up', { homeTeam: session.homeTeam, guestTeam: session.guestTeam });
 }
 
 export interface PendingVote {

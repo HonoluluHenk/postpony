@@ -2481,6 +2481,49 @@ describe('edit handlers', () => {
       );
     });
 
+    test.each([
+      ['hiding the last visible date adds the step', false, true, 'false', true],
+      ['showing the first date drops the step', false, false, 'true', false],
+    ])('%s "Show a date." in the head', async (_case, other, votable, query, stepShown) => {
+      const session = seedSession({
+        status: 'Voting',
+        proposedDates: [
+          aProposedDate({ id: 'pd-1', votable }),
+          aProposedDate({ id: 'pd-2', votable: other }),
+        ],
+      });
+      const app = editApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', votable: query },
+        headers: { 'HX-Request': 'true' },
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleProposedDateVisibilityPost(app)).text();
+
+      expect(html).toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
+      expect(html.includes('<li>Show a date.</li>')).toBe(stepShown);
+      // A collapsed "How it works" stays as it is.
+      expect(html).not.toContain('id="organizer-workflow"');
+    });
+
+    test('hiding one of several visible dates leaves the head alone', async () => {
+      const session = seedSession({
+        status: 'Voting',
+        proposedDates: [aProposedDate({ id: 'pd-1' }), aProposedDate({ id: 'pd-2' })],
+      });
+      const app = editApp({
+        params: { id: session.id },
+        queries: { proposedDateId: 'pd-1', votable: 'false' },
+        headers: { 'HX-Request': 'true' },
+      });
+      await app.store.save(session, 0);
+
+      const html = await (await handleProposedDateVisibilityPost(app)).text();
+
+      expect(html).not.toContain('id="edit-head"');
+    });
+
     test('updating visibility with a missing proposedDateId is a no-op', async () => {
       const session = seedSession({
         status: 'Voting',

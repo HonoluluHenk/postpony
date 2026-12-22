@@ -1,7 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { AppLocale, TranslateFn } from '../../locales';
 import type { Postponement, Venue } from '../../lib/models';
-import { matchUpLine, type OwnTeamDateResults } from '../../lib/postponement';
+import type { OwnTeamDateResults } from '../../lib/postponement';
 import { resolveVenue, venueLine } from '../../lib/venues';
 import { datePartsLine, VoteNames } from '../edit/id/proposed-dates-section';
 import { StatusChip, type StatusChipProps } from '../edit/id/status-chip';
@@ -15,8 +15,12 @@ export function HeadTitle(props: {
   session: Pick<Postponement, 'homeTeam' | 'guestTeam'>;
   confirmedStart?: string | undefined;
   locale: AppLocale;
+  t: TranslateFn;
 }): JSX.Element {
-  const matchUp = matchUpLine(props.session.homeTeam, props.session.guestTeam);
+  const matchUp = props.t('match_up', {
+    homeTeam: props.session.homeTeam,
+    guestTeam: props.session.guestTeam,
+  });
   return props.confirmedStart ? (
     <>
       <h1>{datePartsLine(props.confirmedStart, props.locale)}</h1>

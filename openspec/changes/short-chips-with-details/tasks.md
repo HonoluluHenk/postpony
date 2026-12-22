@@ -54,6 +54,14 @@ Blocked by: 1, 2, 3, 4
 - [x] 5.3 Run the full gate on the integration branch. — verify: `npm run verify` (lint → test → build → e2e) is green and coverage is at or above 95% for every metric.
 - [x] 5.4 `ux-reviewer` agent on the Organizer, opponent, vote and wizard pages at 390 px and 1280 px, in German and English. — verify: every finding is fixed or answered in the report.
 
+## 6. Follow-up decisions of 2026-12-23
+
+Blocked by: 5
+
+- [x] 6.1 The Organizer's Status popup starts with "Show a date." while every date is hidden, and the head follows Hide and Show. — verify: unit `status-chip.spec.tsx`, `edit-handlers.spec.ts`; e2e `organizer-date-row.e2e.ts`.
+- [x] 6.2 Page heads and the join tab title say "gegen" in German. — verify: `join-utils.spec.ts`, and the German match-up in `vote-view.spec.tsx`.
+- [x] 6.3 The full gate is green again. — verify: `npm run verify`.
+
 ## Workflow follow-up
 
 - The `ux-plan-review` lifecycle action ran on 2026-12-22; its 19 findings are folded into these artifacts.

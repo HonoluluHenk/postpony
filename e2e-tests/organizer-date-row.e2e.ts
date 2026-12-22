@@ -31,6 +31,22 @@ test.describe('Organizer page: Proposed Date row', () => {
     await expect(editPage.hideButton(0)).toBeFocused();
   });
 
+  test('hiding the only date tells the Organizer in the Status to show one', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-23T18:00']);
+    const step = page.getByRole('listitem').filter({ hasText: 'Show a date.' });
+
+    await editPage.hideButton(0).click();
+    await expect(editPage.clipboardStatus).toHaveText('Date hidden');
+    await page.getByRole('button', { name: 'Status: Voting' }).click();
+    await expect(step).toBeVisible();
+
+    await editPage.showButton(0).click();
+    await expect(editPage.clipboardStatus).toHaveText('Date shown');
+    await page.getByRole('button', { name: 'Status: Voting' }).click();
+    await expect(page.getByText("Send both links under 'Sharing links'.")).toBeVisible();
+    await expect(step).toHaveCount(0);
+  });
+
   test('Delete asks first and says what is lost', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page, [
       '2027-01-23T18:00',

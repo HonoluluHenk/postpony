@@ -47,6 +47,7 @@ function JoinHead(
         session={session}
         confirmedStart={confirmed?.dateTimeRange.start}
         locale={props.locale}
+        t={props.t}
       />
       <HeadMeta
         originalDisplay={
@@ -85,7 +86,7 @@ export function joinLayout(
       />
       {content}
     </>,
-    joinTitle(props.session),
+    joinTitle(props.session, props.t),
     props.globalError,
     HEADING_IN_CONTENT,
   );

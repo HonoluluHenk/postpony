@@ -53,8 +53,8 @@ export interface VoteSubmission {
 }
 
 /**
- * The shared "Home vs Guest" matchup line, used by the derived display name and
- * the edit-page header so the separator never drifts between them.
+ * The "Home vs Guest" match-up of the stored display name and the calendar export,
+ * the same in every Locale. Pages say it in the reader's language (`match_up`).
  */
 export function matchUpLine(homeTeam: string, guestTeam: string): string {
   return `${homeTeam} vs ${guestTeam}`;

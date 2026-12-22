@@ -119,6 +119,16 @@ describe('StatusChip', () => {
     );
   });
 
+  it('starts with showing a date while the organizer hides every one', () => {
+    const steps = details(render({ dateOffered: false }));
+
+    expect(steps).toMatch(
+      /^<ol class="chip-details-steps"><li>Show a date\.<\/li><li>Send both links/,
+    );
+    expect(steps?.match(/<li>/g)).toHaveLength(4);
+    expect(render({ dateOffered: false }, 'de-CH')).toContain('<li>Blende einen Termin ein.</li>');
+  });
+
   it('names no calendar export the page does not offer', () => {
     expect(details(render({ status: 'Confirmed', dateOffered: false }))).toBe(
       '<p>To change the date, reopen the postponement.</p>',

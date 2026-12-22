@@ -58,7 +58,8 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * The page head: the match-up as the page's only `h1`, the original match date
  * and the status beneath it; in Confirmed the confirmed date, the match-up, the
  * venue and the own team's votes by name. Outside `#edit-grid`, so
- * status-changing swaps re-render it out of band (`statusChanged`).
+ * swaps that change the Status or its next steps re-render it out of band
+ * (`statusChanged`, `dateOfferedChanged`).
  */
 export function EditHead(
   props: EditPageProps & {
@@ -73,6 +74,7 @@ export function EditHead(
         session={props.session}
         confirmedStart={confirmedDate?.dateTimeRange.start}
         locale={props.locale}
+        t={props.t}
       />
       {confirmedDate ? (
         <HeadVenue venueNumber={confirmedDate.venueNumber} venues={props.venues} />
@@ -91,7 +93,7 @@ export function EditHead(
           role: 'organizer',
           status: props.status,
           planningWindowEnded: props.planningWindowEnded,
-          dateOffered: confirmedDate?.votable === true,
+          dateOffered: confirmedDate?.votable ?? props.proposedDates.some((date) => date.votable),
         }}
         reopenCount={props.reopenCount}
         t={props.t}

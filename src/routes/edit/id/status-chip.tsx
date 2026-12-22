@@ -41,7 +41,7 @@ const STEPS = {
 /** The same without a date to act on (`dateOffered`): only what still leads somewhere. */
 const STEPS_WITHOUT_DATE = {
   organizer: {
-    Voting: STEPS.organizer.Voting,
+    Voting: ['status_steps_organizer_show_date', ...STEPS.organizer.Voting],
     Confirmed: ['status_steps_organizer_confirmed_reopen'],
   },
   opponent: { Voting: ['status_steps_wait_for_dates'], Confirmed: [] },

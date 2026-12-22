@@ -189,7 +189,7 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body).toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
+    expect(body).toContain('<header class="edit-head"><h1>Home Team gegen Guest Team</h1>');
     expect(body).toContain('<h2>Deine Verfügbarkeit</h2>');
   });
 

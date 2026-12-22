@@ -106,9 +106,9 @@ The match list and `venueMatchLine` move from the `<details>` into the chip's po
 
 ### D7. Status steps
 
-`StatusChip` takes a `role: 'organizer' | 'opponent' | 'player'`; every page passes `planningWindowEnded`. The steps are a table with `satisfies Record<Role, Record<PostponementStatus, readonly TranslationKeys[]>>`, so a new Status is a compile error. An empty list renders the text as `<span id="status-chip">`. Draft with an ended Planning Window resolves to the empty list for every role. The join page's name step replaces the Player's first Voting step with `status_steps_player_join`; either step without a visible date resolves to the empty list. A second table holds what still leads somewhere without a date to act on: the Opponent Captain waits for dates, and no calendar export is named where the page offers none. The join page's head is not swapped; a partial save that finds no date left asks HTMX for a full refresh, as in Confirmed. The Voting steps are an `<ol>`, several Confirmed items a `<ul>`, a single step a `<p>`. The Player's Confirmed list is empty: the join head shows no Status then.
+`StatusChip` takes a `role: 'organizer' | 'opponent' | 'player'`; every page passes `planningWindowEnded`. The steps are a table with `satisfies Record<Role, Record<PostponementStatus, readonly TranslationKeys[]>>`, so a new Status is a compile error. An empty list renders the text as `<span id="status-chip">`. Draft with an ended Planning Window resolves to the empty list for every role. The join page's name step replaces the Player's first Voting step with `status_steps_player_join`; either step without a visible date resolves to the empty list. A second table holds what still leads somewhere without a date to act on: the Organizer first shows a date, the Opponent Captain waits for dates, and no calendar export is named where the page offers none. The join page's head is not swapped; a partial save that finds no date left asks HTMX for a full refresh, as in Confirmed. The Voting steps are an `<ol>`, several Confirmed items a `<ul>`, a single step a `<p>`. The Player's Confirmed list is empty: the join head shows no Status then.
 
-`HeadMeta` gets the role from its three callers. The Status chip lives in the elements that are already swapped out of band, so no new target is needed.
+`HeadMeta` gets the role from its three callers. The Status chip lives in the elements that are already swapped out of band, so no new target is needed. The Organizer's head is also re-sent when the last visible date is hidden or the first one shown (`dateOfferedChanged`); "How it works" is not.
 
 ### D8. Styling
 
@@ -153,6 +153,8 @@ Every text is new or changed. "Now" keys that disappear: `clash_line_home`, `cla
 | `venue_unknown` | `Venue <%= it.number %>` | `Halle <%= it.number %>` | Vote page and Organizer rows, Venue not known |
 | `status_steps_title` | `Next steps` | `Nächste Schritte` | Status popup, title |
 | `status_steps_organizer_draft` | `Propose dates.` | `Schlag Termine vor.` | Organizer, Draft |
+| `status_steps_organizer_show_date` | `Show a date.` | `Blende einen Termin ein.` | Organizer, Voting, every date hidden: first step |
+| `match_up` | `<home> vs <guest>` | `<home> gegen <guest>` | Page heads and the join page's tab title |
 | `status_steps_organizer_voting_1` | `Send both links under 'Sharing links'.` | `Schick beide Links unter «Links zum Teilen» weiter.` | Organizer, Voting |
 | `status_steps_organizer_voting_2` | `Wait until the opponent captain accepts a date.` | `Warte, bis der Gegner-Kapitän einen Termin annimmt.` | Organizer, Voting |
 | `status_steps_organizer_voting_3` | `Confirm an accepted date.` | `Bestätige einen angenommenen Termin.` | Organizer, Voting |
@@ -176,6 +178,7 @@ The two reversals of recorded decisions are dated notes in ADR-0026 and ADR-0030
 
 - The user saw and approved the prototype's texts, and the plan review's replacements on 2026-12-22. Decided in this design: the Draft steps of the Opponent Captain and the Player, the opponent page's Confirmed step, "Venue 1" for an unknown Venue, and the missing next step where a re-check cannot help.
 - The prototype showed a busy week's Venue at the week heading, in a week with one date. D6 puts it on the date, because the popup names that date's Matches.
+- German says "gegen" on the pages (user decision, 2026-12-23). The stored name (Organizer and opponent tab title, calendar file name) and the calendar event keep "vs".
 - A popup is not reopened after a partial update: its data may have changed.
 
 ## Risks / Trade-offs

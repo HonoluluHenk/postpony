@@ -75,6 +75,11 @@ Wherever a page head or Status block shows the Status, its chip SHALL open to th
 - **WHEN** the Organizer opens "Status: Voting"
 - **THEN** the popup says to send both links under 'Sharing links', to wait until the opponent captain accepts a date, and to confirm an accepted date
 
+#### Scenario: Organizer with every date hidden
+
+- **WHEN** the Organizer hides the last visible Proposed Date and opens "Status: Voting"
+- **THEN** the popup first says to show a date, then lists the Voting steps
+
 #### Scenario: Player in Voting
 
 - **WHEN** a Player who chose their name opens "Status: Voting"
@@ -104,3 +109,12 @@ Wherever a page head or Status block shows the Status, its chip SHALL open to th
 
 - **WHEN** the Organizer, the Opponent Captain or a Player opens a Draft Postponement whose Planning Window has ended
 - **THEN** "Status: Draft" is plain text
+
+### Requirement: Match-ups use the reader's language
+
+Pages SHALL join the teams of a Match with "vs" in English and "gegen" in German, in the page head and in the lines that list Matches alike.
+
+#### Scenario: German page head
+
+- **WHEN** a German reader opens the Organizer or join page of the Match of Ostermundigen and Thun
+- **THEN** the head reads "Ostermundigen gegen Thun"

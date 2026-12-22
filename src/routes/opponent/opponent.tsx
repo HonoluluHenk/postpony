@@ -188,6 +188,7 @@ export function OpponentHead(
         session={session}
         confirmedStart={date.dateTimeRange.start}
         locale={props.locale}
+        t={props.t}
       />
       <HeadVenue venueNumber={date.venueNumber} venues={session.venues} />
       <HeadVotes

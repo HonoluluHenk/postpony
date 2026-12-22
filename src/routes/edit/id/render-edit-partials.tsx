@@ -156,23 +156,27 @@ export type EditPartialExtras = Pick<
   & Pick<EditPageProps, 'globalError'> & {
     /** Status-changing mutations re-render the OOB page head and workflow instructions. */
     statusChanged?: boolean;
+    /** The first date was shown or the last one hidden: the head's next steps change. */
+    dateOfferedChanged?: boolean;
   };
 
 /**
  * The `#edit-grid` swap target as a standalone HTMX fragment, plus the
- * out-of-band error container and status announcement, and on a status change
- * the page head and workflow instructions. The OOB elements live outside the
+ * out-of-band error container and status announcement, the page head when the
+ * Status or its next steps change, and on a status change the workflow instructions. The OOB elements live outside the
  * grid, so replacing the grid never destroys their targets.
  */
 export function renderEditGridPartial(
   app: App,
-  props: EditPageProps & Pick<EditPartialExtras, 'statusChanged'>,
+  props: EditPageProps & Pick<EditPartialExtras, 'statusChanged' | 'dateOfferedChanged'>,
 ): string {
   return app.render(
     <>
       <ErrorContainer globalError={props.globalError} isOob={true} />
       <StatusAnnouncement message={props.statusMessage} isOob={true} />
-      {props.statusChanged ? <EditHead {...props} isOob={true} /> : null}
+      {props.statusChanged === true || props.dateOfferedChanged === true ? (
+        <EditHead {...props} isOob={true} />
+      ) : null}
       {props.statusChanged ? (
         <OrganizerWorkflowInstructions
           t={props.t}
