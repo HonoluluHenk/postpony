@@ -445,6 +445,20 @@ describe('SqliteSessionStore migrate()', () => {
 });
 
 describe('SqliteSessionStore', () => {
+  test.each([
+    ['only the home team', { home: [{ opponent: 'Port', start: '2026-09-01T19:00' }] }],
+    ['only the away team', { away: [] }],
+  ])('keeps a date checked for %s as it is', async (_case, clashes) => {
+    const store = new SqliteSessionStore(tempDbUrl());
+    await store.migrate();
+    const session = aSession({ proposedDates: [aProposedDate({ clashes })] });
+    await store.save(session, 0);
+
+    const loaded = await store.get(session.id);
+
+    expect(loaded?.session.proposedDates[0]?.clashes).toStrictEqual(clashes);
+  });
+
   test('builds a remote (non-file) client lazily and surfaces a bad URL at first use', async () => {
     const store = new SqliteSessionStore('libsql://db.invalid?unknown=1');
 

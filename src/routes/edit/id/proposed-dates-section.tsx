@@ -415,7 +415,7 @@ function DateChips(props: {
   } else if (isDateClashing(row.clashes)) {
     for (const team of TEAMS) {
       chips.push(
-        ...row.clashes[team].map((clash) => (
+        ...(row.clashes[team] ?? []).map((clash) => (
           <ClashChip team={team} clash={clash} t={t} locale={locale} />
         )),
       );

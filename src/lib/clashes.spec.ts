@@ -1,7 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
 import { aProposedDate, aSession } from './__test-utils__/builders';
-import type { ClashCheckResult, OriginalMatchIdentity } from './clashes';
+import type {
+  ClashCheckResult,
+  DateClashes,
+  OriginalMatchIdentity,
+  ScheduleResult,
+} from './clashes';
 import {
   applyClashCheckResult,
   CLASH_BUFFER_HOURS,
@@ -10,6 +15,7 @@ import {
   keepsVenueOccupancy,
   mergeOwnSideClashes,
   oldestCheckTime,
+  scheduleResult,
   withVenueOccupancy,
 } from './clashes';
 import type { Match } from './click-tt-scraper';
@@ -298,6 +304,30 @@ describe('isDateClashing', () => {
   test('is false for a clean date or missing clash data', () => {
     expect(isDateClashing({ home: [], away: [] })).toBe(false);
     expect(isDateClashing(undefined)).toBe(false);
+  });
+});
+
+describe('scheduleResult', () => {
+  const port = { opponent: 'Port', start: '2026-09-05T18:00' };
+  const bern = { opponent: 'Bern', start: '2026-09-05' };
+
+  test.each<[string, DateClashes | undefined, ScheduleResult]>([
+    ['no data', undefined, { state: 'not-checked' }],
+    ['both sides absent', {}, { state: 'not-checked' }],
+    ['home clear, away absent', { home: [] }, { state: 'not-checked' }],
+    ['home absent, away clear', { away: [] }, { state: 'not-checked' }],
+    ['both sides clear', { home: [], away: [] }, { state: 'clear' }],
+    ['home clashes, away absent', { home: [port] }, { state: 'clash', count: 1 }],
+    ['home absent, away clashes', { away: [port, bern] }, { state: 'clash', count: 2 }],
+    ['home clashes, away clear', { home: [bern], away: [] }, { state: 'clash', count: 1 }],
+    ['home clear, away clashes', { home: [], away: [port] }, { state: 'clash', count: 1 }],
+    [
+      'both sides clash, one Match on both',
+      { home: [port, bern], away: [port] },
+      { state: 'clash', count: 3 },
+    ],
+  ])('%s', (_case, clashes, expected) => {
+    expect(scheduleResult(clashes)).toEqual(expected);
   });
 });
 
@@ -686,7 +716,7 @@ describe('mergeOwnSideClashes', () => {
       CHECKED_AT,
     );
 
-    expect(updated.proposedDates[0]?.clashes).toEqual({ home: [], away: awayClash });
+    expect(updated.proposedDates[0]?.clashes).toStrictEqual({ away: awayClash });
     expect(updated.proposedDates[0]?.venueOccupancy).toBeUndefined();
   });
 });
