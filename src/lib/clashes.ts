@@ -198,8 +198,9 @@ export function oldestCheckTime(
  * The pure session rule applied after a clash check: attaches each Proposed
  * Date's clash and venue-occupancy snapshot, flips the ids named by
  * `autoDeselectIds` that clash to `votable: false`, and closes any limited date
- * whose checked occupancy reaches its limit. Missing occupancy is unchecked;
- * below-limit results never re-enable a manually closed date. A Confirmed
+ * whose freshly fetched occupancy reaches its limit. A date the result has no
+ * occupancy for keeps the count it had, which closes nothing; below-limit
+ * results never re-enable a manually closed date. A Confirmed
  * Postponement only gets the snapshot: its dates are locked, so nothing closes.
  * Both teams' Check Times become `checkedAt`, the home club's only when the result
  * carries occupancy.
@@ -218,17 +219,15 @@ export function applyClashCheckResult(
       result.venueOccupancy === undefined ? TEAMS : CHECK_SOURCES,
       checkedAt,
     ),
-    proposedDates: session.proposedDates.map(
-      ({ clashes: _oldClashes, venueOccupancy: _oldOccupancy, ...pd }) => {
-        const clashes = result.clashes[pd.id];
-        const venueOccupancy = result.venueOccupancy?.[pd.id];
-        return {
-          ...pd,
-          ...(clashes === undefined ? {} : { clashes }),
-          ...(venueOccupancy === undefined ? {} : { venueOccupancy }),
-        };
-      },
-    ),
+    proposedDates: session.proposedDates.map(({ clashes: _oldClashes, ...pd }) => {
+      const clashes = result.clashes[pd.id];
+      const venueOccupancy = result.venueOccupancy?.[pd.id];
+      return {
+        ...pd,
+        ...(clashes === undefined ? {} : { clashes }),
+        ...(venueOccupancy === undefined ? {} : { venueOccupancy }),
+      };
+    }),
   };
 
   if (!canChangeDatesAndPlayers(session.status)) {
@@ -237,10 +236,12 @@ export function applyClashCheckResult(
   const rules = new PostponementRules();
   let updated = attached;
   for (const pd of attached.proposedDates) {
+    // Only a count this check fetched: a kept one must not undo the Organizer's choice (ADR-0035).
+    const fresh = result.venueOccupancy?.[pd.id];
     const occupancyLimitReached =
       pd.venueOccupancyLimit !== undefined
-      && pd.venueOccupancy !== undefined
-      && pd.venueOccupancy.count >= pd.venueOccupancyLimit;
+      && fresh !== undefined
+      && fresh.count >= pd.venueOccupancyLimit;
     if (occupancyLimitReached || (autoDeselect.has(pd.id) && isDateClashing(pd.clashes))) {
       updated = rules.setVotable(updated, pd.id, false);
     }

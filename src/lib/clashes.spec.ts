@@ -496,6 +496,69 @@ describe('applyClashCheckResult', () => {
       { id: 'pd-unchecked', votable: true },
     ]);
   });
+
+  describe("when the home club's schedule could not be fetched", () => {
+    const withoutOccupancy: ClashCheckResult = { clashes: result().clashes };
+    const previous = {
+      count: 2,
+      matches: [...clash, { opponent: 'Bern', start: '2026-09-05T19:00' }],
+    };
+
+    test('keeps the previous count while the clash data is replaced', () => {
+      const session = aSession({
+        proposedDates: [
+          aProposedDate({
+            id: 'pd-clean',
+            clashes: { home: clash, away: clash },
+            venueOccupancy: previous,
+          }),
+        ],
+      });
+
+      const [date] = applyClashCheckResult(session, withoutOccupancy, CHECKED_AT).proposedDates;
+
+      expect(date?.venueOccupancy).toEqual(previous);
+      expect(date?.clashes).toEqual({ home: [], away: [] });
+    });
+
+    test('a kept count at the limit closes no date the Organizer has shown again', () => {
+      const session = aSession({
+        proposedDates: [
+          aProposedDate({
+            id: 'pd-clean',
+            votable: true,
+            venueOccupancyLimit: 2,
+            venueOccupancy: previous,
+          }),
+        ],
+      });
+
+      const updated = applyClashCheckResult(session, withoutOccupancy, CHECKED_AT);
+
+      expect(updated.proposedDates).toMatchObject([{ votable: true, venueOccupancy: previous }]);
+    });
+
+    test('a date that never had a count stays unchecked and votable', () => {
+      const session = aSession({
+        proposedDates: [aProposedDate({ id: 'pd-clean', votable: true, venueOccupancyLimit: 1 })],
+      });
+
+      const [date] = applyClashCheckResult(session, withoutOccupancy, CHECKED_AT).proposedDates;
+
+      expect(date).not.toHaveProperty('venueOccupancy');
+      expect(date?.votable).toBe(true);
+    });
+  });
+
+  test('the next successful check replaces a kept count', () => {
+    const session = aSession({
+      proposedDates: [aProposedDate({ id: 'pd-clean', venueOccupancy: { count: 0, matches: [] } })],
+    });
+
+    const updated = applyClashCheckResult(session, result(), CHECKED_AT);
+
+    expect(updated.proposedDates[0]?.venueOccupancy).toEqual({ count: 1, matches: clash });
+  });
 });
 
 describe('withVenueOccupancy', () => {

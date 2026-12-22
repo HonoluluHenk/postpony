@@ -64,9 +64,10 @@ export type ClashCheckOutcome =
  * parallel pass. Returns `unchanged` when the session has no team identities
  * (hand-entered match) or the error was non-transient — the caller then saves the
  * dates clash-free and the page renders without clash info. A transient scrape
- * failure returns `transient-failure` so the caller can say so and offer a retry. The occupancy scrape degrades on its own: a missing/failed
- * club scrape resolves to undefined and only the occupancy line is absent;
- * clashes and the save are unaffected. Shared by the add paths and the manual
+ * failure returns `transient-failure` so the caller can say so and offer a retry.
+ * The occupancy scrape degrades on its own: a missing/failed club scrape resolves
+ * to undefined and the dates keep the counts they had; clashes and the save are
+ * unaffected. Shared by the add paths and the manual
  * refresh handler so one code path drives both.
  */
 export async function computeClashesForSession(session: Postponement): Promise<ClashCheckOutcome> {
@@ -80,9 +81,9 @@ export async function computeClashesForSession(session: Postponement): Promise<C
       fetchMatches(homeIdentity.championship, homeIdentity.group, homeIdentity.teamtable),
       fetchMatches(guestIdentity.championship, guestIdentity.group, guestIdentity.teamtable),
       // ponytail: a failed or inapplicable occupancy scrape must never block the
-      // clash snapshot — it resolves to undefined and the occupancy line stays
-      // absent. Upgrade path: surface a distinct "occupancy not checked" hint
-      // when the club id exists but its scrape failed.
+      // clash snapshot — it resolves to undefined and the dates keep their
+      // counts. The result does not tell "failed" from "not applicable"; upgrade
+      // path: a distinct state when a page needs to.
       fetchHomeClubMeetings(session, homeIdentity).catch((err: unknown) => {
         logScrapeFailure(err, 'Venue occupancy scrape', {
           ...checkInputs(session),
