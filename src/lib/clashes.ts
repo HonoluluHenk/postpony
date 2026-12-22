@@ -184,14 +184,11 @@ function withCheckTimes(
   return sources.reduce((times, source) => ({ ...times, [source]: time }), checkTimes);
 }
 
-/** The earliest Check Time among the named sources; a source without one is skipped. */
-export function oldestCheckTime(
-  checkTimes: CheckTimes,
-  sources: readonly CheckSource[],
-): string | undefined {
-  return sources
-    .flatMap((source) => checkTimes[source] ?? [])
-    .toSorted((a, b) => Temporal.Instant.compare(a, b))[0];
+/** The earliest Check Time; a source without one is skipped. */
+export function oldestCheckTime(checkTimes: CheckTimes): string | undefined {
+  return CHECK_SOURCES.flatMap((source) => checkTimes[source] ?? []).toSorted((a, b) =>
+    Temporal.Instant.compare(a, b),
+  )[0];
 }
 
 /**

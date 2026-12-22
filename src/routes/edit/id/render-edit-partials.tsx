@@ -4,7 +4,7 @@ import { oldestCheckTime } from '../../../lib/clashes';
 import { swissWallClockIso } from '../../../lib/clock';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
 import { leagueRulesFor, type PlanningWindow } from '../../../lib/league-rules';
-import { CHECK_SOURCES, type CheckTimes, type Postponement } from '../../../lib/models';
+import type { CheckTimes, Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates } from '../../../lib/postponement';
 import {
   formatIsoToDateOnlyLocaleTokens,
@@ -81,7 +81,7 @@ function lastCheckedDisplay(checkTimes: CheckTimes, locale: AppLocale): string |
   if (checkTimes.home === undefined || checkTimes.away === undefined) {
     return undefined;
   }
-  const oldest = oldestCheckTime(checkTimes, CHECK_SOURCES);
+  const oldest = oldestCheckTime(checkTimes);
   return oldest === undefined ? undefined : datePartsLine(swissWallClockIso(oldest), locale);
 }
 

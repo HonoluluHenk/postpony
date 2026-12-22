@@ -70,8 +70,7 @@ The time is taken after the fetch returned, in the handler, so it is the moment 
 `EditGridProps.refreshError?: boolean` and `EditPartialsData.clashDataStale: boolean` become one optional field with a closed set:
 
 ```ts
-export const CHECK_NOTICES = ['check-failed', 'refresh-failed', 'occupancy-kept'] as const;
-export type CheckNotice = (typeof CHECK_NOTICES)[number];
+export type CheckNotice = 'check-failed' | 'refresh-failed' | 'occupancy-kept';
 
 const CHECK_NOTICE_TEXT = {
   'check-failed': 'clash_check_failed',
@@ -103,8 +102,8 @@ The opponent page's `refreshError` boolean becomes the same optional notice, nar
 
 ### D5. Tooltip
 
-- `oldestCheckTime(checkTimes, sources): string | undefined` is a pure function in `src/lib/clashes.ts`: the earliest entry among the named sources that have one, compared as `Temporal.Instant`.
-- The Organizer's data builder asks for all three sources, but only once `home` and `away` both have a time: with one team never fetched, the other team's time would claim a check that did not happen. The opponent's asks for `[opponentTeam(session)]`.
+- `oldestCheckTime(checkTimes): string | undefined` is a pure function in `src/lib/clashes.ts`: the earliest entry among the sources that have one, compared as `Temporal.Instant`.
+- The Organizer's data builder asks for it, but only once `home` and `away` both have a time: with one team never fetched, the other team's time would claim a check that did not happen. The opponent's reads `checkTimes[opponentTeam(session)]`.
 - `src/lib/clock.ts` owns the time zone, so it gets the conversion: an instant to the Swiss wall-clock ISO string (`YYYY-MM-DDTHH:mm`) that `datePartsLine` already formats on both pages.
 - Both views put the sentence inside the existing `<span role="tooltip">`, after the present text, so `aria-describedby` covers it. The present text changes to name what the button fetches; the opponent page gets its own key, because its check fetches one team only.
 - Both buttons get an `id` (`edit-refresh-clashes`, `opponent-refresh-clashes`), so htmx returns focus to them after the swap and the description with the new time is at hand. The data builders feed the first render and every partial alike.
@@ -158,7 +157,8 @@ The texts were redlined in the UX plan review (2026-12-22) and accepted by the u
 
 - [An existing Postponement shows its creation time although it was checked later] → the time is never newer than the truth, so it errs towards "re-check"; the first successful check replaces it.
 - [After a reload nothing says that the last attempt failed] → accepted (ADR-0035); dates without data show "not checked" and the Check Time has not moved.
-- [On a phone there is no hover; the tooltip also opens on `:focus-within`, so a tap that runs the check may show it, and it may stay open after the swap] → accepted (user decision): the captain presses the button, which answers the question better than a date. Task 4.6 checks at 390 px that the open tooltip covers nothing needed next.
+- [On a phone there is no hover, so the Check Time is out of reach] → accepted (user decision): the captain presses the button, which answers the question better than a date. The tooltip opens on `:focus-visible`, not `:focus-within`: the UX review (task 4.6) found that a tapped-open tooltip covered the calendar export.
+- [A click-tt page with status 200 but no recognisable schedule reads as an empty schedule, so the check counts as successful and moves the Check Times] → older than this change; tracked in `.scratch/unreadable-click-tt-page/`.
 - [Under `normalized-postponement-storage`, every successful check changes the `postponement` row and is refused when another change was saved during its fetch] → rare (the fetch takes about a second), one repeated click, and no worse than today, where every save has this exposure. Written into that change's risks as well.
 - [`v.isoTimestamp()` rejects a stored `createdAt`-shaped value] → the store spec round-trips a time written by the handler path; if it fails, the field falls back to `v.string()` as `createdAt` uses.
 

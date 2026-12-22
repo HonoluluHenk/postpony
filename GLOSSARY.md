@@ -43,7 +43,7 @@ An offline mode where the scraper reads local HTML files instead of the click-tt
 
 ## Scrape Failure
 
-A transient failure to fetch or parse click-tt.ch data during scraping or a schedule check: either click-tt reports an error (an upstream HTTP failure, e.g. 503) or the host is unreachable or does not answer in time (a transport failure). Retryable and shown to the organizer inline on the wizard step with a retry control, instead of a generic error page. Non-transient failures (internal errors, missing parameters) stay silently logged. _Avoid_: scrape error, fetch error
+A transient failure to fetch or parse click-tt.ch data during scraping or a schedule check: either click-tt reports an error (an upstream HTTP failure, e.g. 503) or the host is unreachable or does not answer in time (a transport failure). Retryable and shown to the organizer inline on the wizard step with a retry control, instead of a generic error page. Non-transient failures (internal errors, missing parameters) are no Scrape Failure and are logged as errors; a schedule check that ends in one is still reported to the captain as failed. _Avoid_: scrape error, fetch error
 
 ## Organizer
 

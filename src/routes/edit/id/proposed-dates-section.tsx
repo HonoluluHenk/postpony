@@ -21,7 +21,7 @@ import {
 import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
-import { CHECK_NOTICE_TEXT, type CheckNotice } from '../../partials/check-notice';
+import { type CheckNotice, CheckNoticeAlert } from '../../partials/check-notice';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
@@ -116,7 +116,7 @@ export interface EditGridProps extends EditPartialsData {
   generatorSuccessCount?: number;
   generatorFromError?: string | undefined;
   generatorToError?: string | undefined;
-  /** Shown once, in the response to the request whose schedule check failed. */
+  /** Shown once, in the response to the request whose schedule check failed or kept earlier Venue Occupancy counts. */
   checkNotice?: CheckNotice | undefined;
   confirmClashWarning?: boolean;
   fromDate?: string | undefined;
@@ -1042,11 +1042,7 @@ function VotingDates(props: EditGridProps): JSX.Element {
           </div>
         ) : null}
       </div>
-      {props.checkNotice === undefined ? null : (
-        <p class="error-text mt-2" role="alert">
-          {props.t(CHECK_NOTICE_TEXT[props.checkNotice])}
-        </p>
-      )}
+      <CheckNoticeAlert notice={props.checkNotice} t={props.t} />
 
       {props.proposedDates.length > 1 ? (
         <SortControl

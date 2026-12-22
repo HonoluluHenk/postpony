@@ -45,6 +45,9 @@ refresh preserves the captain permission boundary in ADR-0026.
   manually re-enables it.
 - When Venue Occupancy is unavailable, the date remains unchecked and the limit
   does not auto-deselect it.
+  - **Amended (2026-12-22, ADR-0035, change `schedule-check-times`):** a date
+    that already has a count keeps it when a check cannot fetch a new one. The
+    limit acts only on a count that the current check fetched.
 - New dates created outside the weekly generator have no limit unless a later
   feature adds a limit control to that path.
 
