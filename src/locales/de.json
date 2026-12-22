@@ -208,6 +208,7 @@
   "venue_occupancy_not_checked": "Hallenbelegung nicht geprüft",
   "venue_occupancy_refresh_failed": "Hallenbelegung konnte nicht aktualisiert werden — die bisherigen Werte bleiben erhalten.",
   "venue_occupancy_your_limit": "Dein Hallenbelegungslimit: <%= it.limit %>",
+  "venue_unknown": "Halle <%= it.number %>",
   "vote_action_label": "Abstimmen",
   "vote_availability_heading": "Deine Verfügbarkeit",
   "vote_dots_text": "<%= it.yes %> Ja, <%= it.ifNecessary %> Notfalls, <%= it.no %> Nein",

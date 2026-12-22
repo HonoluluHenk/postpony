@@ -3,12 +3,37 @@ import {
   aPlayer,
   aProposedDate,
   aSession,
+  aVenue,
   aVote,
   withoutVenueNumber,
 } from '../../lib/__test-utils__/builders';
 import { createApp } from '../../lib/__test-utils__/create-app';
+import type { AppLocale } from '../../locales';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { renderConfirmedInfo, renderVoteStep } from './vote-view';
+
+/** The visible texts of a piece of markup, one per element, with plain spaces. */
+function texts(html: string): string[] {
+  return html
+    .replaceAll(/\s/g, ' ')
+    .split(/<[^>]+>/)
+    .filter((text) => text !== '');
+}
+
+/** The ids of the Venue chips on the page, in page order. */
+function venueChipIds(html: string): string[] {
+  return [...html.matchAll(/<button type="button" id="(venue-[^"]+)"/g)].map(([, id]) => id ?? '');
+}
+
+/** A Venue chip's accessible name and the lines of its popup; undefined when it is not on the page. */
+function venueChip(html: string, id: string): { name: string; details: string[] } | undefined {
+  const match = new RegExp(
+    `<button type="button" id="${id}"[^>]*>(.*?)<i aria-hidden="true">.*?</button><div id="${id}-details"[^>]*>(.*?)</div>`,
+  ).exec(html);
+  return match
+    ? { name: texts(match[1] ?? '').join(''), details: texts(match[2] ?? '') }
+    : undefined;
+}
 
 describe('renderVoteStep date visibility', () => {
   test.each(['home', 'away'] as const)(
@@ -507,171 +532,6 @@ describe('renderVoteStep', () => {
     },
   );
 
-  test("renders the venue number and short name inside the vote page's venue pill", async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange',
-          shortName: 'Turnhalle orange',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-        {
-          venueNumber: 2,
-          name: 'Turnhalle grün',
-          shortName: 'Turnhalle grün',
-          address: 'Dennigkofenweg 170',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
-      players: [player],
-      proposedDates: [
-        aProposedDate({ id: 'date-1', venueNumber: 2, votable: true }),
-        // legacy date without a stored venue number defaults to the (1) badge
-        withoutVenueNumber(aProposedDate({ id: 'date-2', votable: true })),
-      ],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).toContain(
-      '>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span>',
-    );
-    expect(body).toContain(
-      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>',
-    );
-  });
-
-  test('renders just the venue number in the pill in the group heading when no venue name is known', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [aProposedDate({ id: 'date-1', votable: true, venueNumber: 4 })],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).toContain('>(4)</span></h3>');
-    expect(body).not.toContain('>(4)</span></legend>');
-  });
-
-  test('appends the occupancy count to the number-only pill in the group heading when the venue is unknown', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [
-        aProposedDate({
-          id: 'date-1',
-          votable: true,
-          venueNumber: 4,
-          venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }] },
-        }),
-      ],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).toContain('>(4), 2 other matches</span></h3>');
-    expect(body).not.toContain('other matches</span></legend>');
-  });
-
-  test('truncates a multi-line venue name at the first comma in the vote pill', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange, UG, Schule Dennigkofen',
-          shortName: 'Turnhalle orange',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
-      players: [player],
-      proposedDates: [aProposedDate({ id: 'date-1', votable: true, venueNumber: 1 })],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    // Visible pill text is the first comma-segment; the full name is exposed to
-    // assistive tech as visually-hidden text instead of an unreachable title.
-    expect(body).toContain(
-      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange, UG, Schule Dennigkofen</span>',
-    );
-    expect(body).not.toContain('title="1 – Turnhalle orange');
-  });
-
-  test('falls back to the full venue name when the venue predates shortName', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange, UG, Schule Dennigkofen',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
-      players: [player],
-      proposedDates: [aProposedDate({ id: 'date-1', votable: true, venueNumber: 1 })],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).toContain('>(1) Turnhalle orange, UG, Schule Dennigkofen<span');
-  });
-
   test('renders the export-calendar link when votable dates exist', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
@@ -955,234 +815,178 @@ describe('renderVoteStep hides clash info', () => {
   });
 });
 
-describe('renderVoteStep venue occupancy info', () => {
-  test('renders the occupancy count beside the venue in the hoisted group-heading chip', async () => {
+describe('renderVoteStep Venue chip', () => {
+  const thun = { homeTeam: 'Thun II', opponent: 'Port', start: '2026-09-01T19:00' };
+  const bern = { homeTeam: 'Thun III', opponent: 'Bern', start: '2026-09-01T20:15' };
+
+  /** The vote page with one Proposed Date, on Tuesday, September 1 2026. */
+  async function votePage(options: {
+    venues?: ReturnType<typeof aVenue>[];
+    date?: Parameters<typeof aProposedDate>[0];
+    locale?: AppLocale;
+  }): Promise<string> {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange',
-          shortName: 'Turnhalle orange',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
+      venues: options.venues ?? [],
       players: [player],
       proposedDates: [
         aProposedDate({
-          votable: true,
-          venueOccupancy: {
-            count: 2,
-            matches: [
-              { opponent: 'Port', start: '2025-09-01T20:15' },
-              { opponent: 'Bern', start: '2025-09-01T19:30' },
-            ],
-          },
+          id: 'date-1',
+          dateTimeRange: { start: '2026-09-01T20:00' },
+          ...options.date,
         }),
       ],
     });
-    const app = createApp();
+    const app = createApp(options.locale === undefined ? {} : { locale: options.locale });
     await app.store.save(session, 0);
+    return renderVoteStep(app, { session, team: 'home', token: 'token', player }).text();
+  }
 
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
+  test('opens a quiet Venue to its full name and address only', async () => {
+    const body = await votePage({ venues: [aVenue()] });
+
+    expect(venueChip(body, 'venue-week-2026-W36')).toEqual({
+      name: '(1) Turnhalle orange · Week 36',
+      details: [
+        'Turnhalle orange, UG, Schule Dennigkofen',
+        'Dennigkofenweg 169',
+        '3072 Ostermundigen',
+      ],
     });
-    const body = await response.text();
+  });
 
-    expect(body).toContain(
-      '>(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>',
+  test('lists the other home Matches of a busy Venue under its address', async () => {
+    const body = await votePage({
+      venues: [aVenue()],
+      date: { venueOccupancy: { count: 2, matches: [thun, bern] } },
+    });
+
+    expect(venueChip(body, 'venue-date-1')).toEqual({
+      name: '(1) Turnhalle orange, 2 other matches · Tu September 1 8:00 PM 2026',
+      details: [
+        'Turnhalle orange, UG, Schule Dennigkofen',
+        'Dennigkofenweg 169',
+        '3072 Ostermundigen',
+        'Other home matches here around this time',
+        '7:00 PM Thun II vs Port',
+        '8:15 PM Thun III vs Bern',
+      ],
+    });
+  });
+
+  test('names and lists the Matches in German', async () => {
+    const body = await votePage({
+      venues: [aVenue()],
+      date: { venueOccupancy: { count: 2, matches: [thun, bern] } },
+      locale: 'de-CH',
+    });
+
+    const chip = venueChip(body, 'venue-date-1');
+    expect(chip?.name).toBe('(1) Turnhalle orange, 2 weitere Spiele · Di 1. September 20:00 2026');
+    expect(chip?.details.slice(3)).toEqual([
+      'Weitere Heimspiele in dieser Halle um diese Zeit',
+      '19:00 Thun II gegen Port',
+      '20:15 Thun III gegen Bern',
+    ]);
+  });
+
+  test('lists a Match from a snapshot without the home team, and one without a time', async () => {
+    const body = await votePage({
+      venues: [aVenue()],
+      date: {
+        venueOccupancy: {
+          count: 2,
+          matches: [
+            { opponent: 'Port', start: '2026-09-01T19:00' },
+            { ...bern, start: '2026-09-01' },
+          ],
+        },
+      },
+    });
+
+    expect(venueChip(body, 'venue-date-1')?.details.slice(4)).toEqual([
+      '7:00 PM vs Port',
+      'Thun III vs Bern, time not set',
+    ]);
+  });
+
+  test('counts a single other home Match in the singular', async () => {
+    const body = await votePage({
+      venues: [aVenue()],
+      date: { venueOccupancy: { count: 1, matches: [thun] } },
+    });
+
+    expect(venueChip(body, 'venue-date-1')?.name).toMatch(
+      /^\(1\) Turnhalle orange, 1 other match · /,
     );
-    expect(body).not.toContain('2 other matches</span></legend>');
-    expect(body).not.toContain('2 other matches at this venue');
   });
 
-  test('renders the singular occupancy text in the hoisted group-heading chip for a count of one', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange',
-          shortName: 'Turnhalle orange',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
-      players: [player],
-      proposedDates: [
-        aProposedDate({
-          votable: true,
-          venueOccupancy: {
-            count: 1,
-            matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }],
-          },
-        }),
-      ],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
+  test.each([
+    [
+      'no address',
+      { address: '' },
+      ['Turnhalle orange, UG, Schule Dennigkofen', '3072 Ostermundigen'],
+    ],
+    [
+      'no postal code',
+      { postalCode: '' },
+      ['Turnhalle orange, UG, Schule Dennigkofen', 'Dennigkofenweg 169', 'Ostermundigen'],
+    ],
+    [
+      'the name alone',
+      { address: '', postalCode: '', city: '' },
+      ['Turnhalle orange, UG, Schule Dennigkofen'],
+    ],
+  ] as const)('shows what is known of a Venue with %s', async (_case, overrides, details) => {
+    const body = await votePage({ venues: [aVenue(overrides)] });
 
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
+    expect(venueChip(body, 'venue-week-2026-W36')?.details).toEqual(details);
+  });
 
-    expect(body).toContain(
-      '>(1) Turnhalle orange, 1 other match<span class="visually-hidden">1 – Turnhalle orange</span>',
+  test('uses the full name of a Venue stored before short names existed', async () => {
+    const body = await votePage({ venues: [aVenue({ shortName: '' })] });
+
+    expect(venueChip(body, 'venue-week-2026-W36')?.name).toBe(
+      '(1) Turnhalle orange, UG, Schule Dennigkofen · Week 36',
     );
-    expect(body).not.toContain('1 other matches');
   });
 
-  test('renders no venue-occupancy trigger on the vote page', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [
-        aProposedDate({
-          votable: true,
-          venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }] },
-        }),
-      ],
-    });
-    const app = createApp();
-    await app.store.save(session, 0);
+  test.each([
+    ['en-US', 'Venue 1'],
+    ['de-CH', 'Halle 1'],
+  ] as const)('%s: names an unknown quiet Venue as plain text', async (locale, text) => {
+    const body = await votePage({ locale });
 
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    // The occupancy count may surface inside a chip, never as a clickable
-    // trigger (vote-choice tooltips carry role="tooltip"/aria-describedby legitimately).
-    expect(body).not.toContain('data-occupancy-trigger');
+    expect(body).toContain(`<span class="chip-text">${text}</span>`);
+    expect(venueChipIds(body)).toEqual([]);
   });
 
-  test('omits the count clause from the hoisted chip when the occupancy check ran clean', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange',
-          shortName: 'Turnhalle orange',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
-      players: [player],
-      proposedDates: [
-        aProposedDate({
-          votable: true,
-          venueOccupancy: { count: 0, matches: [] },
-        }),
+  test('opens an unknown busy Venue to its Matches, without an address', async () => {
+    const body = await votePage({
+      date: { venueOccupancy: { count: 2, matches: [thun, bern] } },
+    });
+
+    expect(venueChip(body, 'venue-date-1')).toEqual({
+      name: 'Venue 1, 2 other matches · Tu September 1 8:00 PM 2026',
+      details: [
+        'Other home matches here around this time',
+        '7:00 PM Thun II vs Port',
+        '8:15 PM Thun III vs Bern',
       ],
     });
-    const app = createApp();
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).toContain(
-      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span>',
-    );
-    expect(body).not.toContain('other matches');
-    expect(body).not.toContain('Venue empty');
   });
 
-  test('omits the count clause when occupancy data is absent (hand-entered match or failed scrape)', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      players: [player],
-      proposedDates: [aProposedDate({ votable: true })],
+  test('shows no count for a Venue that was never checked or has no other home Matches', async () => {
+    const unchecked = await votePage({ venues: [aVenue()] });
+    const clear = await votePage({
+      venues: [aVenue()],
+      date: { venueOccupancy: { count: 0, matches: [] } },
     });
-    const app = createApp();
-    await app.store.save(session, 0);
 
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).not.toContain('other matches');
-    expect(body).not.toContain('Venue empty');
-  });
-
-  test('renders the localized de-CH occupancy count in the per-date venue chip when the group is not venue-uniform', async () => {
-    const player = aPlayer();
-    const session = aSession({
-      status: 'Voting',
-      venues: [
-        {
-          venueNumber: 1,
-          name: 'Turnhalle orange',
-          shortName: 'Turnhalle orange',
-          address: 'Dennigkofenweg 169',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-        {
-          venueNumber: 2,
-          name: 'Turnhalle grün',
-          shortName: 'Turnhalle grün',
-          address: 'Dennigkofenweg 170',
-          postalCode: '3072',
-          city: 'Ostermundigen',
-        },
-      ],
-      players: [player],
-      proposedDates: [
-        aProposedDate({ id: 'date-1', votable: true, venueOccupancy: { count: 2, matches: [] } }),
-        aProposedDate({
-          id: 'date-2',
-          votable: true,
-          venueNumber: 2,
-          venueOccupancy: { count: 0, matches: [] },
-        }),
-      ],
-    });
-    const app = createApp({ locale: 'de-CH' });
-    await app.store.save(session, 0);
-
-    const response = renderVoteStep(app, {
-      session,
-      team: 'home',
-      token: 'token',
-      player,
-    });
-    const body = await response.text();
-
-    expect(body).toContain(
-      '2 weitere Spiele<span class="visually-hidden">1 – Turnhalle orange</span></span></legend>',
-    );
-    expect(body).not.toContain('2 weitere Spiele</span></h3>');
-    expect(body).not.toContain('Halle leer');
+    for (const body of [unchecked, clear]) {
+      expect(body).not.toMatch(/other match|not checked/i);
+    }
   });
 });
 
@@ -1299,22 +1103,13 @@ describe('renderConfirmedInfo', () => {
 });
 
 describe('renderVoteStep week grouping', () => {
-  const orange = {
-    venueNumber: 1,
-    name: 'Turnhalle orange',
-    shortName: 'Turnhalle orange',
-    address: 'Dennigkofenweg 169',
-    postalCode: '3072',
-    city: 'Ostermundigen',
-  };
-  const green = {
+  const port = { homeTeam: 'Thun II', opponent: 'Port', start: '2026-09-01T19:00' };
+  const orange = aVenue();
+  const green = aVenue({
     venueNumber: 2,
     name: 'Turnhalle grün',
     shortName: 'Turnhalle grün',
-    address: 'Dennigkofenweg 170',
-    postalCode: '3072',
-    city: 'Ostermundigen',
-  };
+  });
 
   function weekSession(options: {
     dates: Parameters<typeof aProposedDate>[0][];
@@ -1376,93 +1171,47 @@ describe('renderVoteStep week grouping', () => {
     expect(body).toContain('<span class="week-range">Sep 7 – Sep 13</span>');
   });
 
-  test('hoists the venue chip into the group heading once when every date shares the venue', async () => {
-    const body = await voteBody(
-      weekSession({
-        venues: [orange],
-        dates: [
-          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
-          { id: 'date-b', venueNumber: 1, dateTimeRange: { start: '2026-09-02T20:00' } },
-        ],
-      }),
-    );
-
-    expect(body.split('(1) Turnhalle orange').length - 1).toBe(1);
-    expect(body).toContain(
-      '<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange',
-    );
-    expect(body).not.toContain('Turnhalle orange</span></legend>');
-  });
-
-  test('shows the shared venue chip once across weeks, again only where a week differs', async () => {
+  test('names the shared Venue once across weeks, again only where a week differs', async () => {
     const body = await voteBody(
       weekSession({
         venues: [orange, green],
         dates: [
           { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
-          { id: 'date-b', venueNumber: 1, dateTimeRange: { start: '2026-09-08T20:00' } },
-          { id: 'date-c', venueNumber: 2, dateTimeRange: { start: '2026-09-15T20:00' } },
-          { id: 'date-d', venueNumber: 1, dateTimeRange: { start: '2026-09-22T20:00' } },
-          { id: 'date-e', venueNumber: 1, dateTimeRange: { start: '2026-09-29T20:00' } },
+          { id: 'date-b', venueNumber: 1, dateTimeRange: { start: '2026-09-02T20:00' } },
+          { id: 'date-c', venueNumber: 1, dateTimeRange: { start: '2026-09-08T20:00' } },
+          { id: 'date-d', venueNumber: 2, dateTimeRange: { start: '2026-09-15T20:00' } },
+          { id: 'date-e', venueNumber: 1, dateTimeRange: { start: '2026-09-22T20:00' } },
+          { id: 'date-f', venueNumber: 1, dateTimeRange: { start: '2026-09-29T20:00' } },
         ],
       }),
     );
 
-    const chips = [
-      ...body.matchAll(
-        /<span class="week-range">([^<]+)<\/span>(<span class="chip venue-chip">\(\d\))?/g,
-      ),
-    ].map((match) => match[2] ?? 'none');
-    expect(chips).toEqual([
-      '<span class="chip venue-chip">(1)',
-      'none',
-      '<span class="chip venue-chip">(2)',
-      '<span class="chip venue-chip">(1)',
-      'none',
+    expect(venueChipIds(body)).toEqual([
+      'venue-week-2026-W36',
+      'venue-week-2026-W38',
+      'venue-week-2026-W39',
     ]);
+    expect(venueChip(body, 'venue-week-2026-W38')?.name).toBe('(2) Turnhalle grün · Week 38');
   });
 
-  test('repeats the chip on a same-venue week when its occupancy clause differs', async () => {
-    const body = await voteBody(
-      weekSession({
-        venues: [orange],
-        dates: [
-          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
-          {
-            id: 'date-b',
-            venueNumber: 1,
-            venueOccupancy: {
-              count: 2,
-              matches: [{ opponent: 'Port', start: '2026-09-08T20:15' }],
-            },
-            dateTimeRange: { start: '2026-09-08T20:00' },
-          },
-        ],
-      }),
+  test('treats a legacy date without a venue number as venue 1', async () => {
+    const legacy = withoutVenueNumber(
+      aProposedDate({ id: 'date-b', dateTimeRange: { start: '2026-09-02T20:00' } }),
     );
+    const session = weekSession({
+      venues: [orange],
+      dates: [{ id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } }],
+    });
 
-    expect(body.split('class="chip venue-chip"').length - 1).toBe(2);
-    expect(body).toContain('(1) Turnhalle orange, 2 other matches');
+    const body = await voteBody({
+      ...session,
+      proposedDates: [...session.proposedDates, legacy],
+    });
+
+    expect(venueChipIds(body)).toEqual(['venue-week-2026-W36']);
   });
 
-  test('treats a legacy date without a venue number as venue 1 for the hoist', async () => {
-    const body = await voteBody(
-      weekSession({
-        venues: [orange],
-        dates: [
-          { id: 'date-a', venueNumber: 1, dateTimeRange: { start: '2026-09-01T20:00' } },
-          withoutVenueNumber(
-            aProposedDate({ id: 'date-b', dateTimeRange: { start: '2026-09-02T20:00' } }),
-          ),
-        ],
-      }),
-    );
-
-    expect(body.split('(1) Turnhalle orange').length - 1).toBe(1);
-    expect(body).not.toContain('Turnhalle orange</span></legend>');
-  });
-
-  test('keeps the venue chip in each legend when venues differ within a group', async () => {
+  test('names the Venue on each date when the Venues of a week differ', async () => {
     const body = await voteBody(
       weekSession({
         venues: [orange, green],
@@ -1473,66 +1222,22 @@ describe('renderVoteStep week grouping', () => {
       }),
     );
 
-    expect(body.split('class="chip venue-chip"').length - 1).toBe(2);
-    expect(body).toContain(
-      '>(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span></legend>',
-    );
-    expect(body).toContain(
-      '>(2) Turnhalle grün<span class="visually-hidden">2 – Turnhalle grün</span></span></legend>',
-    );
-    expect(body).not.toContain('<span class="chip venue-chip">(1) Turnhalle orange</h3>');
+    expect(venueChipIds(body)).toEqual(['venue-date-a', 'venue-date-b']);
+    expect(venueChip(body, 'venue-date-b')?.name).toMatch(/^\(2\) Turnhalle grün · /);
   });
 
-  test('hoists the shared venue-occupancy claim with the chip when every date agrees', async () => {
+  test('names the Venue with its count on each date when the counts of a week differ', async () => {
     const body = await voteBody(
       weekSession({
         venues: [orange],
         dates: [
           {
             id: 'date-a',
-            venueNumber: 1,
-            venueOccupancy: {
-              count: 2,
-              matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }],
-            },
+            venueOccupancy: { count: 1, matches: [port] },
             dateTimeRange: { start: '2026-09-01T20:00' },
           },
           {
             id: 'date-b',
-            venueNumber: 1,
-            venueOccupancy: {
-              count: 2,
-              matches: [{ opponent: 'Bern', start: '2025-09-01T19:30' }],
-            },
-            dateTimeRange: { start: '2026-09-02T20:00' },
-          },
-        ],
-      }),
-    );
-
-    expect(body).toContain(
-      '(1) Turnhalle orange, 2 other matches<span class="visually-hidden">1 – Turnhalle orange</span>',
-    );
-    expect(body).not.toContain('other matches</span></legend>');
-  });
-
-  test('drops the per-date occupancy claim when dates in the hoisted group disagree', async () => {
-    const body = await voteBody(
-      weekSession({
-        venues: [orange],
-        dates: [
-          {
-            id: 'date-a',
-            venueNumber: 1,
-            venueOccupancy: {
-              count: 2,
-              matches: [{ opponent: 'Port', start: '2025-09-01T20:15' }],
-            },
-            dateTimeRange: { start: '2026-09-01T20:00' },
-          },
-          {
-            id: 'date-b',
-            venueNumber: 1,
             venueOccupancy: { count: 0, matches: [] },
             dateTimeRange: { start: '2026-09-02T20:00' },
           },
@@ -1540,10 +1245,29 @@ describe('renderVoteStep week grouping', () => {
       }),
     );
 
-    expect(body).toContain(
-      '<span class="week-range">Aug 31 – Sep 6</span><span class="chip venue-chip">(1) Turnhalle orange<span class="visually-hidden">1 – Turnhalle orange</span></span>',
+    expect(venueChipIds(body)).toEqual(['venue-date-a', 'venue-date-b']);
+    expect(venueChip(body, 'venue-date-a')?.name).toMatch(
+      /^\(1\) Turnhalle orange, 1 other match · /,
     );
-    expect(body).not.toContain('other matches');
-    expect(body).not.toContain('Turnhalle orange</span></legend>');
+    expect(venueChip(body, 'venue-date-b')?.name).toMatch(/^\(1\) Turnhalle orange · /);
+  });
+
+  test('names a busy Venue on its date also when the week before had the same Venue, and not again on the quiet week after', async () => {
+    const body = await voteBody(
+      weekSession({
+        venues: [orange],
+        dates: [
+          { id: 'date-a', dateTimeRange: { start: '2026-09-01T20:00' } },
+          {
+            id: 'date-b',
+            venueOccupancy: { count: 1, matches: [port] },
+            dateTimeRange: { start: '2026-09-08T20:00' },
+          },
+          { id: 'date-c', dateTimeRange: { start: '2026-09-15T20:00' } },
+        ],
+      }),
+    );
+
+    expect(venueChipIds(body)).toEqual(['venue-week-2026-W36', 'venue-date-b']);
   });
 });

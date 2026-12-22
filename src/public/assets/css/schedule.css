@@ -354,7 +354,7 @@
   }
 
   /* `.date-chips …`: the chips that do not open yet. */
-  :is(button.chip, .date-chips .chip, .date-chips .venue-chip) {
+  :is(button.chip, .date-chips .chip) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);

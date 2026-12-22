@@ -303,6 +303,20 @@ describe('ProposedDates check chips', () => {
     );
   });
 
+  it.each([
+    ['en-US', 'Venue 1'],
+    ['de-CH', 'Halle 1'],
+  ] as const)('%s: names a venue the Postponement does not know by its number', (locale, text) => {
+    const session = { ...buildSession({ proposedDates: [at('pd-1', '01')] }), venues: [] };
+    const html = renderToString(
+      ProposedDates(
+        railProps(session, { locale, t: (key, params) => getTranslation(locale, key, params) }),
+      ),
+    );
+
+    expect(html).toContain(`<span>${text}</span>`);
+  });
+
   it('keeps a not-checked chip for the schedule and the venue when neither was checked', () => {
     const session = buildSession({ proposedDates: [at('pd-unchecked', '01')] });
     const html = renderToString(ProposedDates(railProps(session)));
