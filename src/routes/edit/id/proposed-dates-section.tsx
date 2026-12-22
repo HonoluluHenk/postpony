@@ -25,6 +25,7 @@ import { type CheckNotice, CheckNoticeAlert } from '../../partials/check-notice'
 import { Chip } from '../../partials/chip';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
+import { ScheduleChip } from '../../partials/schedule-chip';
 import {
   type AvailabilityBand,
   BAND_COLLAPSE_THRESHOLD,
@@ -397,38 +398,28 @@ function VenueOccupancyChip(props: {
   );
 }
 
-/**
- * The team schedule result (a Clash, "not checked", or one neutral all-clear chip when
- * the check found no Clash on either team, so the Organizer sees the check ran, ticket 41)
- * and the Venue Occupancy exception. Clash and Venue Occupancy stay separate chips.
- */
-function DateChips(props: {
-  row: ProposedDateTallyItem;
-  refreshFillsOccupancy: boolean;
-  t: TranslateFn;
-  locale: AppLocale;
-}): JSX.Element {
+/** The team schedule result of both teams and the Venue Occupancy exception: two chips, never merged. */
+function DateChips(
+  props: EditGridProps & {
+    row: ProposedDateTallyItem;
+  },
+): JSX.Element {
   const { row, t, locale } = props;
-  const chips: JSX.Element[] = [];
-  if (row.clashes === undefined) {
-    chips.push(<span class="chip">{t('clash_check_not_checked')}</span>);
-  } else if (isDateClashing(row.clashes)) {
-    for (const team of TEAMS) {
-      chips.push(
-        ...(row.clashes[team] ?? []).map((clash) => (
-          <ClashChip team={team} clash={clash} t={t} locale={locale} />
-        )),
-      );
-    }
-  } else {
-    chips.push(<ClashCheckCleanChip t={t} />);
-  }
+  const refreshShown = refreshCheckShown(props);
   return (
     <div class="date-chips">
-      {chips}
+      <ScheduleChip
+        dateId={row.id}
+        dateLabel={row.display}
+        clashes={row.clashes}
+        teams={props}
+        refreshFills={refreshShown ? TEAMS : []}
+        t={t}
+        locale={locale}
+      />
       <VenueOccupancyChip
         row={row}
-        refreshHelps={props.refreshFillsOccupancy}
+        refreshHelps={refreshShown && props.venueOccupancyCheckable}
         t={t}
         locale={locale}
       />
@@ -961,12 +952,7 @@ function DateRow(
           <VenueChip venueNumber={row.venueNumber} venues={props.venues} plain />
           <span>{props.t(opponentStateKey(row, confirmed))}</span>
         </div>
-        <DateChips
-          row={row}
-          refreshFillsOccupancy={refreshCheckShown(props) && props.venueOccupancyCheckable}
-          t={props.t}
-          locale={props.locale}
-        />
+        <DateChips {...props} />
         <VoteDots row={row} ownTeamResults={props.ownTeamResults} t={props.t} />
         {confirmed ? null : (
           <DateActions

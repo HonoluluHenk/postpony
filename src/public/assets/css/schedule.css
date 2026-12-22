@@ -472,6 +472,20 @@
     list-style: none;
   }
 
+  /* One team in the schedule popup: its name, secondary, above its Matches. */
+  .chip-details-team {
+    display: grid;
+    gap: var(--space-1);
+
+    > * {
+      margin: 0;
+    }
+
+    > :first-child {
+      color: var(--ink-soft);
+    }
+  }
+
   /* ------------------------------------------------------------------
      Inline per-player vote dots: the own team's votes on one date. The
      summary is the dots line; opening it lists the players by name.
