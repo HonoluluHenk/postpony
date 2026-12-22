@@ -41,6 +41,7 @@ Lint caps nesting at depth 3, callbacks at 3 levels in production code (specs an
 - **Anti-corruption at the adapter.** External models (click-tt.ch markup, Turso rows) are mapped at the scraper or store and stay out of the domain.
 - **External calls are bounded.** Every fetch has a timeout and validates the response; retries are bounded and only for idempotent requests; sizes (pages, loops, payloads) have a cap.
 - **Fail closed.** A missing or wrong token denies access (ADR-0002).
+- **A test-only switch is fenced.** A config key that weakens production behaviour for tests (the test clock, a cheap password hash) defaults to the production value, and the server refuses to start with the weaker value unless `use-fixtures` is on (`src/config.ts`).
 - **Signals of over-defence:** a null check on every line, `try`/`catch` "just in case", the same validation in every layer.
 
 ## Testing

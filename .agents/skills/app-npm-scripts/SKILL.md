@@ -75,6 +75,7 @@ Use this skill whenever you need to:
   `webServer` runs `npm run start`, which builds and starts the app. Placement and conventions: see the
   `app-testing` skill. The e2e server's clock is pinned (`APP_FIXED_NOW`, set by `playwright.config.ts`), so the suite gives the same result on any day.
 - `npm run e2e-baseline` regenerates **all** screenshot baselines through the canonical container. Review every PNG diff and commit only intentional changes. It is local maintenance only; `npm run e2e` and `npm run verify` compare against committed baselines. Use `npm run e2e-baseline:host` only for explicit host debugging.
+- A change to `package.json` or `package-lock.json` invalidates the e2e image's `npm ci` and Chromium layers: the next `npm run e2e` rebuilds them before any test output (minutes; 15 on a slow network). It is a rebuild, not a hang.
 - A11y checks use the `expect(page).toBeAccessible()` matcher in
   `e2e-tests/fixtures.ts` — no separate script is needed.
 

@@ -66,8 +66,14 @@ rules:
     - "Progress markers: each task may be tracked by commits; start a task by
       committing progress as 'in-progress', end by updating to 'done'. Update
       tasks.md checkboxes as they complete."
-    - "Every task includes its tests and completes only when `npm run verify`
-      (lint → test → build → e2e) is green for the change."
+    - "Every task includes its tests and names their level by the app-testing
+      skill (\"Cheapest level that gives the evidence\"): unit unless the
+      evidence needs a browser. An e2e test that reaches a new page state adds
+      that state's one accessibility scan; a state another test already scans
+      adds none."
+    - "A task completes when lint and the Vitest specs it touches are green;
+      the change completes only when `npm run verify` (lint → test → build →
+      e2e) is green."
     - "Read .agents/skills/implement/SKILL.md by hand (the Skill tool cannot
       load it) and follow it: one subagent per task group, commit after each
       task."
@@ -78,6 +84,9 @@ operations:
     guidance:
       - "Work the frontier: the task groups whose \"Blocked by:\" groups are
         done. Independent groups may run in parallel subagents."
+      - "Subagents gate on `npm run lint` and `npx vitest run`. e2e runs
+        once, in the final `npm run verify` on the integration branch: one
+        suite uses every core."
       - "Keep test summaries concise."
       - "Run `npm run verify` before finishing and report the gate result."
   archive:

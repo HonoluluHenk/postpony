@@ -1,6 +1,6 @@
 ---
 name: app-testing
-description: Use when writing, updating, or debugging any test in this repo — unit, browser, e2e, or visual. Covers the test-first cycle, flaky or order-dependent tests, tests blocked for reaching the network, choosing unit vs browser level, fixture builders and locations, e2e setup, locators and assertions, a11y checks, and the beer.css/heading gotchas.
+description: Use when writing, updating, or debugging any test in this repo — unit, browser, e2e, or visual. Covers the test-first cycle, flaky or order-dependent tests, tests blocked for reaching the network, choosing unit vs browser level, a slow e2e suite or test, fixture builders and locations, e2e setup, locators and assertions, a11y checks, and the beer.css/heading gotchas.
 ---
 
 # PostPony Testing
@@ -17,6 +17,7 @@ Use this skill whenever you need to:
 - Debug a strict-mode selector failure or a `.check()` that won't toggle.
 - Fix a flaky, retried or order-dependent test.
 - Decide between a unit test and a browser/e2e test.
+- Speed up the e2e suite or a single e2e test, or find out why one got slow.
 
 ## Test-first cycle
 
@@ -72,6 +73,14 @@ A browser test (e2e, Vitest browser project) costs orders of magnitude more than
 - **Browser level** only for what needs a real browser or the full stack: one happy-path journey per feature and a few likely error paths (`AGENTS.md`), HTMX wiring, focus, layout, a11y, client-side JS.
 - **Logic reachable only through the UI is a design smell**: extract it into a pure function and unit-test it. An existing browser test whose evidence a unit test can provide moves down.
 - **"Nothing happens" is not a browser test.** Asserting an absence (no dialog, no request, no error) waits out a timeout on every green run and passes vacuously when the effect is merely late. Test the guard (`canChangeDatesAndPlayers`, the handler's rejection) in a unit test. If it must stay e2e, anchor to a positive signal that comes *after* (status message, re-rendered section), then assert the absence once, without a fixed wait or a raised timeout.
+
+## e2e run time
+
+The suite is CPU-bound in Chromium: 12 workers hold every core, so only less browser work shortens it. Under that load a page load costs about 0.2 s and an axe scan 0.7–0.8 s.
+
+- **Preconditions by HTTP, the subject by UI.** State a test needs but does not test comes from `page.request` (`createSession`, _Page Object Model_). A setup step that many tests repeat in the browser moves there too.
+- **The e2e container mounts the worktree.** While a run is going, leave that worktree's files and branch alone: no edit, merge or rebase. Who runs e2e and when: `AGENTS.md`.
+- **Slow suite or slow test, or a plan to speed one up**: read `references/e2e-performance.md` first. It has the measuring script, what each sign in its output means, and the dead ends already measured.
 
 ## Fixture locations
 
@@ -215,6 +224,7 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 - **Raw requests carry no `Accept-Language`.** `page.request.post(...)` (and
   `request.get`) send no `Accept-Language`, so locale resolution falls back to the server default (`de-CH`). A test that asserts English error text on a raw POST must set the header explicitly:
   `headers: {Accept: 'text/html', 'Accept-Language': 'en-US'}`.
+- **A raw request that stands in for a form sends what HTMX sends**: `HX-Request: true` and `HX-Current-URL`. The edit forms have `hx-post` only, so no browser reaches the server's no-script branch; a raw POST without the header does, and gets that branch's redirect instead of the form's result (`e2e-tests/seed-session.ts`).
 - Date-input e2e values are locale-dependent: `EditPage.isoToLocaleTokens`
   mirrors the server formatter from `<html lang>`; use `addProposedDate('...')` /
   `createSession` with ISO values and let the page object convert.
