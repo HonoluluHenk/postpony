@@ -1,6 +1,6 @@
 ## Purpose
 
-The opponent page is the scoped control surface for the Opponent Captain, the captain of the team that is not the Organizer's. While the Postponement is in Voting they manage their own team's roster, turn their team's per-date Votable off, mark dates Accepted, share their own team's player invitation link, and trigger a schedule re-check that refreshes only their side's Clash lines. Once Confirmed the page leads with the result, as the Organizer page does, and offers nothing that would change it.
+The opponent page is the scoped control surface for the Opponent Captain, the captain of the team that is not the Organizer's. While the Postponement is in Voting they manage their own team's roster, turn their team's per-date Votable off, mark dates Accepted, share their own team's player invitation link, and trigger a schedule re-check that refreshes only their side's Clashes. Once Confirmed the page leads with the result, as the Organizer page does, and offers nothing that would change it.
 
 ## Requirements
 
@@ -71,31 +71,6 @@ The opponent page SHALL share only the Opponent Captain's team's player invitati
 
 - **WHEN** the Postponement is Confirmed
 - **THEN** the opponent page still offers the team's invitation link, under "Sharing links"
-
-### Requirement: Opponent sees own team's clash lines
-
-The opponent page SHALL show only the Opponent Captain's team's Clash chips on each Proposed Date — never the Organizer team's — in the Organizer page's wording, naming the side ("Team schedule clash (away): 1:00 PM vs Bern"). It SHALL show a neutral "No other games" chip when that side is checked and clean, in Voting and in the Confirmed history alike. A date without check data SHALL show no schedule chip.
-
-#### Scenario: Own clashes only
-
-- **WHEN** the Opponent Captain views a Proposed Date on the opponent page
-- **THEN** they see only their own team's Clash chips, each saying it is a team schedule clash and naming their side
-- **AND** the Organizer team's Clashes are never shown there
-
-#### Scenario: Clean opponent side
-
-- **WHEN** a schedule check found no Match for the Opponent Captain's team on a date
-- **THEN** the opponent page shows a "No other games" chip for that date
-
-#### Scenario: Clash with a Match without a time
-
-- **WHEN** the clashing Match of the Opponent Captain's team has no time
-- **THEN** its chip reads like "Team schedule clash (away): vs Solothurn, time not set"
-
-#### Scenario: German chip on a phone
-
-- **WHEN** a German Clash chip is shown at 390 px width
-- **THEN** it wraps inside its row and the page does not scroll horizontally
 
 ### Requirement: Opponent-triggered refresh of own side
 
@@ -216,3 +191,27 @@ The "Last checked" sentence SHALL be part of the accessible description of "Refr
 - **WHEN** the Opponent Captain re-checks with the keyboard
 - **THEN** "Refresh schedule check" still has the focus and is still on the screen
 - **AND** its description names the new Check Time
+
+### Requirement: Opponent sees both teams' Clashes
+
+The opponent page SHALL show the team schedule result of both teams on each Proposed Date (ADR-0026, amended 2026-12-22), in the same chip and popup as the Organizer page (clash-check), in Voting and in the Confirmed history alike. It SHALL show no Venue Occupancy chip.
+
+#### Scenario: Clash of the Organizer's team
+
+- **WHEN** only the Organizer's team has a Clash on a date
+- **THEN** the opponent page shows "1 clash", and the popup names that team and its Match
+
+#### Scenario: Neither team has a Clash
+
+- **WHEN** a schedule check found no Clash for either team on a date
+- **THEN** the opponent page shows a "No other matches" chip for that date
+
+#### Scenario: Never checked
+
+- **WHEN** a date has no team schedule result
+- **THEN** the opponent page shows "Schedule not checked"
+
+#### Scenario: German chip on a phone
+
+- **WHEN** the German chip "3 Überschneidungen" is shown at 390 px width and opened
+- **THEN** the chip and its popup stay inside the page and the page does not scroll horizontally

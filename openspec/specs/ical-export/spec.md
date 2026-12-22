@@ -102,12 +102,12 @@ Outside `Confirmed`, each event of the join endpoint's feed SHALL carry links to
 
 ### Requirement: Feed text is in the downloader's Locale
 
-The event title SHALL name the two teams ("Postponement: Thun vs Ostermundigen" / "Verschiebung: Thun vs Ostermundigen") and the first description line SHALL give the original date, both in the Locale of the request that downloaded the feed.
+The event title SHALL name the two teams ("Postponement: Thun vs Ostermundigen" / "Verschiebung: Thun gegen Ostermundigen") and the first description line SHALL give the original date, both in the Locale of the request that downloaded the feed.
 
 #### Scenario: German download
 
 - **WHEN** the feed is requested with the Locale de-CH
-- **THEN** the event title starts with "Verschiebung:" and the description's first line with "Ursprünglicher Termin:"
+- **THEN** the event title is "Verschiebung: Thun gegen Ostermundigen" and the description's first line starts with "Ursprünglicher Termin:"
 
 ### Requirement: The export is offered only when it holds an event
 
