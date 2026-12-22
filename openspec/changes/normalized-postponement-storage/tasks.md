@@ -1,8 +1,8 @@
 # Tasks
 
-Gates for every group: no e2e run in a subagent. A group ends with `npm run lint` and `npx vitest run` green, coverage ≥ 95 % on every metric. The full `npm run verify` (with e2e) runs once, in group 8, on the integration branch.
+Gates for every group: no e2e run in a subagent. A group ends with `npm run lint` and `npx vitest run` green, coverage ≥ 95 % on every metric. The full `npm run verify` (with e2e) runs once, in group 9, on the integration branch.
 
-Start only after the change `schedule-check-times` is archived: it replaces `clashDataStale` with the three Check Times that design D1 maps to columns.
+Start only after the change `schedule-check-times` is archived: it replaces `clashDataStale` with the three Check Times that design D1 maps to columns. Group 8 also waits for `short-chips-with-details` to be archived.
 
 ## 1. Player names: unique within a team, listed by name
 
@@ -14,7 +14,7 @@ Blocked by: none
 - [ ] 1.4 `src/routes/edit/id/players-post.ts`: refuse a taken name in the Valibot schema inside `apply`; HTTP 400, message in the existing `playerError` slot, entered name kept, "Players" open. — verify: the edit handler spec covers the "Same name in another letter case", "Shown at the field" (invalid marking and description), "The other team may carry the name" and "In German" scenarios of specs/organizer-page
 - [ ] 1.5 `src/routes/opponent/players-post.ts`: the same refusal for the Opponent Captain's team. — verify: the opponent handler spec covers the three scenarios of specs/opponent-page (the accessibility check itself runs in e2e, 1.7)
 - [ ] 1.6 Add `teamRoster(session, team)` (design D8) and use it for every per-team Player list: the four filters in `postponement.ts`, `join-get.tsx`, `join-register-post.tsx`, `render-opponent.tsx`, `team-section.tsx`. — verify: `npx vitest run src/lib/postponement.spec.ts src/routes` covers the three scenarios of "A team's Players are listed by name", with the partial response and the full page in the same order; `grep -rn "teamId === team" src --include='*.ts' --include='*.tsx'` finds no roster filter outside `teamRoster`
-- [ ] 1.7 E2E specs, written but not run here (the run is 8.2): the taken-name message on the Organizer page and on the opponent page, each with `expect(page).toBeAccessible()`; typing a roster name on the join page joins as that Player; a Player added on the opponent page appears in alphabetical position. — verify: `npx tsc -p tsconfig.e2e.json --noEmit`
+- [ ] 1.7 E2E specs, written but not run here (the run is 9.2): the taken-name message on the Organizer page and on the opponent page, each with `expect(page).toBeAccessible()`; typing a roster name on the join page joins as that Player; a Player added on the opponent page appears in alphabetical position. — verify: `npx tsc -p tsconfig.e2e.json --noEmit`
 - [ ] 1.8 Group gate. — verify: `npm run lint`, then `npx vitest run`
 
 ## 2. Store seam: `create` and an opaque loaded state
@@ -77,14 +77,23 @@ Blocked by: 5
 - [ ] 7.3 arc42 §8 (concepts): the three tiers and the single error for a lost race. — verify: the section states which saves check `version`, which `revision`, and which a row version
 - [ ] 7.4 Group gate. — verify: `npm run lint`, then `npx vitest run`
 
-## 8. Integration
+## 8. "Game" becomes "match" in the code
 
-Blocked by: 6, 7
+Blocked by: none in this change; the change `short-chips-with-details` must be archived (both edit the same functions and keys)
 
-- [ ] 8.1 ADR-0033: status Accepted with the date; the status lines of ADR-0028 and ADR-0014 cite it. — verify: `grep -n "0033" docs/adr/0014-sqlite-session-store.md docs/adr/0028-session-store-versioning-and-optimistic-locking.md` finds both
-- [ ] 8.2 Regenerate screenshot baselines with `npm run e2e-baseline`, review the image diffs and keep only those whose change is the roster order. Then run the full gate once. — verify: `npm run verify`
-- [ ] 8.3 Have the `ux-reviewer` agent review the taken-name message on both captain pages, in German and English, and the roster order. — verify: the reviewer reports no blocking finding
-- [ ] 8.4 arc42: bump the "last verified" line per the `app-arc42-docs` skill. — verify: the line names the integration commit
+- [ ] 8.1 Rename the types, functions, variables, comments and test names of design D12 in `src/` and `e2e-tests/`. — verify: `npx tsc --noEmit`; `npx tsc -p tsconfig.e2e.json --noEmit`; `npx vitest run src/lib src/routes`
+- [ ] 8.2 Rename the translation keys `game_line` and `game_line_untimed` in both locale files and their callers; the texts stay. — verify: `npx vitest run src/locales`
+- [ ] 8.3 Update arc42 §3 and §5 and the `package.json` description. — verify: `git grep -niE "game" -- src e2e-tests docs/arc42 package.json ':!src/lib/__fixtures__' ':!src/public/assets/vendor'` finds only `game-scheduler` and the User-Agent quoted in arc42 §11
+- [ ] 8.4 Group gate. — verify: `npm run lint`, then `npx vitest run`; no assertion on a UI text changed
+
+## 9. Integration
+
+Blocked by: 6, 7, 8
+
+- [ ] 9.1 ADR-0033: status Accepted with the date; the status lines of ADR-0028 and ADR-0014 cite it. — verify: `grep -n "0033" docs/adr/0014-sqlite-session-store.md docs/adr/0028-session-store-versioning-and-optimistic-locking.md` finds both
+- [ ] 9.2 Regenerate screenshot baselines with `npm run e2e-baseline`, review the image diffs and keep only those whose change is the roster order. Then run the full gate once. — verify: `npm run verify`
+- [ ] 9.3 Have the `ux-reviewer` agent review the taken-name message on both captain pages, in German and English, and the roster order. — verify: the reviewer reports no blocking finding
+- [ ] 9.4 arc42: bump the "last verified" line per the `app-arc42-docs` skill. — verify: the line names the integration commit
 
 ## Workflow follow-up
 

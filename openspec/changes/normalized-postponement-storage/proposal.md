@@ -16,6 +16,7 @@ Every save replaces the whole Postponement under one optimistic lock, so any two
 - **BREAKING (operations): roll-forward only.** Once a Postponement has moved, later changes exist only in the tables. The previous release cannot be redeployed without losing them.
 - **BREAKING (internal seam):** `SessionStore.save` takes the state it loaded instead of a version number, and creation gets its own method. `MemorySessionStore` and the two-store contract spec are removed; specs run against the real store on in-memory SQLite.
 - **Schema changes become numbered SQL steps in code**, applied with the libSQL client's `migrate()` and tracked in a `schema_migration` table. No migration library.
+- **The code says "match", never "game"** (GLOSSARY.md, Match; user decision, 2026-12-22): types, functions, variables, translation keys, comments and test names are renamed. No behavior, UI text or stored field changes.
 
 ## Capabilities
 
@@ -41,6 +42,7 @@ Every save replaces the whole Postponement under one optimistic lock, so any two
 - **No rollback path** and no dual-write of blob and tables.
 - **No security change.** The four password hashes and three share-link plaintexts move as plain columns (ADR-0002, ADR-0025 unchanged).
 - **No migration library or ORM.**
+- **No rename of the hostname `game-scheduler.localhost`** or of the click-tt fixtures: the first is local setup on every developer's machine, the second is third-party markup.
 - **No ordering change in the match-finding wizard**, whose roster preview shows scraped Players before a Postponement exists.
 
 ## Impact
@@ -60,10 +62,13 @@ Every save replaces the whole Postponement under one optimistic lock, so any two
 - Roster views: `src/routes/edit/id/team-section.tsx`, `src/routes/opponent/render-opponent.tsx`, `src/routes/join/join-get.tsx`, `join-register-post.tsx`.
 - `src/app.ts`, `src/lib/__test-utils__/create-app.ts`: no default fake store.
 - `src/locales/en.json`, `src/locales/de.json`: one new message.
+- `src/lib/clashes.ts`, `src/lib/venue-occupancy.ts`, `src/routes/edit/id/proposed-dates-section.tsx`, both locale files and their specs: "game" becomes "match" in names and comments (design D12).
 - `scripts/worker-local.sh` (`npm run worker:smoke`): asserts that foreign keys are enforced on the Turso-like database.
 
 **Tests**: about 18 spec files obtain their store through `createApp`; `session-store-contract.spec.ts` folds into `session-store.spec.ts`. E2E screenshot baselines with a roster are regenerated.
 
 **Docs**: arc42 sections 2, 3, 4, 5, 7 and 8 describe the blob and the fake store.
+
+**Order**: the rename (task group 8) starts after `short-chips-with-details` is archived, because both edit the same functions, chips and locale keys. The storage groups do not depend on it.
 
 **Dependencies and deploy shape**: none added, unchanged. `migrate()` still runs at startup on Node and in the Worker.
