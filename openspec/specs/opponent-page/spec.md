@@ -132,6 +132,16 @@ The opponent page SHALL show "How it works" as a native disclosure: open by defa
 - **WHEN** the Postponement is Confirmed
 - **THEN** "How it works" is closed and holds the confirmed note instead of the Voting steps
 
+### Requirement: Roster step is optional on the opponent page
+
+The first of the Opponent Captain's steps in "How it works" SHALL say that maintaining the roster is optional, because Players can add themselves via the invitation link, and SHALL still point to the roster section for adding or removing Players.
+
+#### Scenario: Roster step reads optional
+
+- **WHEN** the Opponent Captain reads "How it works" during Voting
+- **THEN** the first step is marked optional and says Players can add themselves via the invitation link
+- **AND** it names the roster section as the place to add or remove Players
+
 ### Requirement: Confirmed head of the opponent page
 
 Once `Confirmed`, the opponent page SHALL lead with the result in the Organizer page's head: the confirmed date as the `h1`, the match-up beneath, the confirmed date's Venue (full name and address), the Opponent Captain's team's Votes on that date by name (always in view), and a meta line with "Originally" and the original date, the Status and the reopen count.

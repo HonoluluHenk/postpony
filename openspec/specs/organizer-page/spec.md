@@ -70,6 +70,15 @@ The page SHALL show "How it works" as a native disclosure under the bookmark lin
 - **WHEN** the Organizer opens a Draft whose Planning Window has ended
 - **THEN** "How it works" is not shown, since none of its steps can be done
 
+### Requirement: Invite step says Players add themselves
+
+The "How it works" step that invites the Organizer's team SHALL say that missing Players add themselves when they open the link, without pointing at a list the page may not show.
+
+#### Scenario: Players add themselves
+
+- **WHEN** the Organizer reads the step that invites their team
+- **THEN** it says missing Players add themselves when they open the link
+
 ### Requirement: Draft view
 
 In Draft the page SHALL have one job, proposing dates: a "Generate proposed dates" section with the Proposed Dates Generator, then an "Add one date" section with the single-date form. Sharing links, Players, Votes, the Proposed Dates list and its actions SHALL NOT be rendered. "Generate" SHALL be the only filled button.
