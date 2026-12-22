@@ -2,7 +2,7 @@
 
 PostPony is a web app for postponing sports matches (SSR: Hono + JSX + HTMX, no SPA framework). This directory is the architecture documentation, organised per the [arc42](https://arc42.org/) template. The ubiquitous language lives in [`GLOSSARY.md`](../../GLOSSARY.md); decisions live in [`docs/adr/`](../adr/).
 
-Last verified against commit `64ccaca83a336502773f374a40cb82fdab67925a`.
+Last verified against commit `65170200f5c45cec732896e1bfd4326b907ef771`.
 
 | #  | Section                  | File                                                   |
 |----|--------------------------|--------------------------------------------------------|
