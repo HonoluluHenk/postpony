@@ -30,12 +30,13 @@ export const handleOpponentRefreshPost = (app: App): Promise<Response> => {
         return session;
       }
       refreshed = true;
-      const merged = mergeOwnSideClashes(session, side, result.schedule);
+      const checkedAt = app.clock().now();
+      const merged = mergeOwnSideClashes(session, side, result.schedule, checkedAt);
       const occupancy = result.venueOccupancy;
       if (occupancy === undefined) {
         return merged;
       }
-      return withVenueOccupancy(merged, occupancy);
+      return withVenueOccupancy(merged, occupancy, checkedAt);
     },
     message: () => (refreshed ? app.t('clash_check_refreshed') : undefined),
     extras: () => (!refreshed && hadSnapshot ? { refreshError: true } : {}),

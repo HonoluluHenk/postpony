@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../app';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { createApp, type MockOptions } from '../../lib/__test-utils__/create-app';
 import { fetchClubMeetings, fetchMatches } from '../../lib/click-tt-scraper';
 import { hashPassword } from '../../lib/crypto-utils';
@@ -869,6 +870,40 @@ describe('opponent handlers', () => {
       // The team scrape succeeded, so the refresh still announces success.
       expect(html).toContain('Schedule check refreshed');
     });
+
+    test.each([
+      ['away', 'home', ['away']],
+      ['home', 'away', ['home', 'venueOccupancy']],
+    ] as const)(
+      "on the %s side a re-check moves only that side's Check Times",
+      async (_side, organizerTeam, moved) => {
+        const earlier = '2026-12-01T10:00:00.000Z';
+        const earlierTimes = { home: earlier, away: earlier, venueOccupancy: earlier };
+        const session = seedSession({
+          organizerTeam,
+          clubId: '33282',
+          homeTeamIdentity: identities.home,
+          guestTeamIdentity: identities.away,
+          checkTimes: earlierTimes,
+          proposedDates: [aProposedDate({ id: 'pd-1' })],
+        });
+        mockFetchMatches.mockResolvedValue([]);
+        mockFetchClubMeetings.mockResolvedValue([]);
+        const app = opponentApp({
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          clock: zurichClockAt('2026-12-22T14:05'),
+        });
+        await app.store.save(session, 0);
+
+        await handleOpponentRefreshPost(app);
+
+        expect((await app.store.get(session.id))?.session.checkTimes).toEqual({
+          ...earlierTimes,
+          ...Object.fromEntries(moved.map((source) => [source, '2026-12-22T13:05:00.000Z'])),
+        });
+      },
+    );
 
     test('on the away side occupancy is left untouched and never fetched', async () => {
       const session = seedSession({

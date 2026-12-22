@@ -2717,6 +2717,87 @@ describe('edit handlers', () => {
     });
   });
 
+  describe('Check Times of an organizer-side check', () => {
+    // FIXED_TODAY_ISO, 08:00 Swiss summer time.
+    const NOW = '2026-08-25T06:00:00.000Z';
+    const EARLIER = '2026-08-01T10:00:00.000Z';
+    const PATHS = [
+      ['single add', handleEditProposedDatesPost, { proposedDateTime: '09/01/2026 08:00 pm' }],
+      [
+        'generator run',
+        handleEditProposedDatesPost,
+        {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: FROM_TOKEN,
+          toDate: TO_TOKEN_ANCHOR,
+        },
+      ],
+      ['re-check', handleRefreshClashesPost, {}],
+    ] as const;
+
+    async function checkTimesAfter(
+      handler: (app: App) => Promise<Response>,
+      body: Record<string, unknown>,
+    ): Promise<Postponement['checkTimes'] | undefined> {
+      const session = seedSession({
+        clubId: '33282',
+        originalMatchDateTime: '2026-09-02T16:00',
+        homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+        guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+        checkTimes: { home: EARLIER, away: EARLIER, venueOccupancy: EARLIER },
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
+      });
+      const app = editApp({
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body,
+      });
+      await app.store.save(session, 0);
+      await handler(app);
+      return (await app.store.get(session.id))?.session.checkTimes;
+    }
+
+    test.each(PATHS)('%s: every fetched source gets the time of the check', async (...path) => {
+      const [, handler, body] = path;
+      mockFetchMatches.mockResolvedValue([]);
+      mockFetchClubMeetings.mockResolvedValue([]);
+
+      expect(await checkTimesAfter(handler, body)).toEqual({
+        home: NOW,
+        away: NOW,
+        venueOccupancy: NOW,
+      });
+    });
+
+    test.each(PATHS)(
+      "%s: a failed home club's schedule keeps its earlier Check Time",
+      async (...path) => {
+        const [, handler, body] = path;
+        mockFetchMatches.mockResolvedValue([]);
+        mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
+
+        expect(await checkTimesAfter(handler, body)).toEqual({
+          home: NOW,
+          away: NOW,
+          venueOccupancy: EARLIER,
+        });
+      },
+    );
+
+    test.each(PATHS)('%s: failed team schedules move no Check Time', async (...path) => {
+      const [, handler, body] = path;
+      mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
+      mockFetchClubMeetings.mockResolvedValue([]);
+
+      expect(await checkTimesAfter(handler, body)).toEqual({
+        home: EARLIER,
+        away: EARLIER,
+        venueOccupancy: EARLIER,
+      });
+    });
+  });
+
   describe('buildTeamVotesView', () => {
     test("returns the organizer team's per-date results with a localized display", () => {
       const session = seedSession({

@@ -274,6 +274,7 @@ export const handleEditProposedDatesPost = async (app: App): Promise<Response> =
  * the edit page shows a retryable stale notice until the next good check.
  */
 async function withClashCheck(
+  app: App,
   session: Postponement,
   addedIds: readonly string[],
 ): Promise<Postponement> {
@@ -283,6 +284,7 @@ async function withClashCheck(
     const { clashDataStale: _stale, ...checked } = applyClashCheckResult(
       session,
       outcome.result,
+      app.clock().now(),
       addedIds,
     );
     return checked;
@@ -488,7 +490,7 @@ function handleTupleSubmit(
         updated = proposed.session;
         addedIds.push(proposed.proposedDate.id);
       }
-      updated = await withClashCheck(updated, addedIds);
+      updated = await withClashCheck(app, updated, addedIds);
 
       extras = {
         times,
@@ -557,7 +559,7 @@ function handleSingleSubmit(
       // Use ?-chained parse so the lint ban on non-null assertions stays clean.
       const parsedOrFail = parsed ?? app.failure(invalidDateTimeMessage(app));
       const proposed = proposeDateOrFail(app, rules, session, parsedOrFail.toString(), venueNumber);
-      const updated = await withClashCheck(proposed.session, [proposed.proposedDate.id]);
+      const updated = await withClashCheck(app, proposed.session, [proposed.proposedDate.id]);
 
       extras = {
         success: true,

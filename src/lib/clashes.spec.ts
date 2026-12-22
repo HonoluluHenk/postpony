@@ -12,7 +12,15 @@ import {
   withVenueOccupancy,
 } from './clashes';
 import type { Match } from './click-tt-scraper';
-import { CHECK_SOURCES } from './models';
+import { CHECK_SOURCES, type CheckTimes, TEAMS } from './models';
+
+const CHECKED_AT = Temporal.Instant.from('2026-12-22T13:05:00Z');
+const CHECKED_AT_ISO = '2026-12-22T13:05:00.000Z';
+const EARLIER_CHECK_TIMES = {
+  home: '2026-12-01T10:00:00.000Z',
+  away: '2026-12-02T10:00:00.000Z',
+  venueOccupancy: '2026-12-03T10:00:00.000Z',
+} satisfies CheckTimes;
 
 const HOME = 'Thun';
 const AWAY = 'Ostermundigen';
@@ -345,7 +353,7 @@ describe('applyClashCheckResult', () => {
       proposedDates: [aProposedDate({ id: 'pd-clean', votable: true, venueOccupancyLimit: 1 })],
     });
 
-    const updated = applyClashCheckResult(session, result());
+    const updated = applyClashCheckResult(session, result(), CHECKED_AT);
 
     expect(updated.proposedDates).toMatchObject([
       { id: 'pd-clean', votable: true, venueOccupancy: { count: 1, matches: clash } },
@@ -357,7 +365,7 @@ describe('applyClashCheckResult', () => {
       proposedDates: [aProposedDate({ id: 'pd-clash' }), aProposedDate({ id: 'pd-clean' })],
     });
 
-    const updated = applyClashCheckResult(session, result());
+    const updated = applyClashCheckResult(session, result(), CHECKED_AT);
 
     expect(updated.proposedDates).toMatchObject([
       { id: 'pd-clash', clashes: { home: clash, away: [] } },
@@ -369,6 +377,27 @@ describe('applyClashCheckResult', () => {
     ]);
   });
 
+  test('sets the Check Time of all three sources when the result carries occupancy', () => {
+    const session = aSession({ checkTimes: EARLIER_CHECK_TIMES });
+
+    expect(applyClashCheckResult(session, result(), CHECKED_AT).checkTimes).toEqual({
+      home: CHECKED_AT_ISO,
+      away: CHECKED_AT_ISO,
+      venueOccupancy: CHECKED_AT_ISO,
+    });
+  });
+
+  test.each([
+    ['keeps', EARLIER_CHECK_TIMES, { venueOccupancy: EARLIER_CHECK_TIMES.venueOccupancy }],
+    ['never invents', {}, {}],
+  ])("%s the home club's Check Time when the result has no occupancy", (_verb, before, kept) => {
+    const session = aSession({ checkTimes: before });
+
+    expect(
+      applyClashCheckResult(session, { clashes: result().clashes }, CHECKED_AT).checkTimes,
+    ).toEqual({ home: CHECKED_AT_ISO, away: CHECKED_AT_ISO, ...kept });
+  });
+
   test('auto-deselects only the named newly added clashing dates', () => {
     const session = aSession({
       proposedDates: [
@@ -378,7 +407,7 @@ describe('applyClashCheckResult', () => {
       ],
     });
 
-    const updated = applyClashCheckResult(session, result(), ['pd-clash', 'pd-clean']);
+    const updated = applyClashCheckResult(session, result(), CHECKED_AT, ['pd-clash', 'pd-clean']);
 
     expect(updated.proposedDates).toMatchObject([
       { id: 'pd-clash', votable: false },
@@ -390,7 +419,7 @@ describe('applyClashCheckResult', () => {
   test('without auto-deselect ids it only attaches, leaving votable untouched', () => {
     const session = aSession({ proposedDates: [aProposedDate({ id: 'pd-clash' })] });
 
-    const updated = applyClashCheckResult(session, result());
+    const updated = applyClashCheckResult(session, result(), CHECKED_AT);
 
     expect(updated.proposedDates[0]?.votable).toBe(true);
     expect(updated.proposedDates[0]?.clashes).toEqual({ home: clash, away: [] });
@@ -424,7 +453,7 @@ describe('applyClashCheckResult', () => {
       },
     };
 
-    const updated = applyClashCheckResult(session, checkResult);
+    const updated = applyClashCheckResult(session, checkResult, CHECKED_AT);
 
     expect(updated.proposedDates).toMatchObject([
       { id: 'pd-at-limit', votable: false },
@@ -459,7 +488,7 @@ describe('applyClashCheckResult', () => {
       ),
     };
 
-    const updated = applyClashCheckResult(manuallyReopened, checkResult);
+    const updated = applyClashCheckResult(manuallyReopened, checkResult, CHECKED_AT);
 
     expect(updated.proposedDates).toMatchObject([
       { id: 'pd-over-limit', votable: false },
@@ -481,9 +510,18 @@ describe('withVenueOccupancy', () => {
       ],
     });
 
-    const updated = withVenueOccupancy(session, { 'pd-1': fresh });
+    const updated = withVenueOccupancy(session, { 'pd-1': fresh }, CHECKED_AT);
 
     expect(updated.proposedDates.map((pd) => pd.venueOccupancy)).toEqual([fresh, previous]);
+  });
+
+  test("sets only the home club's Check Time", () => {
+    const session = aSession({ checkTimes: EARLIER_CHECK_TIMES });
+
+    expect(withVenueOccupancy(session, {}, CHECKED_AT).checkTimes).toEqual({
+      ...EARLIER_CHECK_TIMES,
+      venueOccupancy: CHECKED_AT_ISO,
+    });
   });
 });
 
@@ -509,18 +547,24 @@ describe('mergeOwnSideClashes', () => {
   }
 
   test('replaces only the named side and preserves the other side plus occupancy', () => {
-    const updated = mergeOwnSideClashes(storedSession(), 'home', [
-      match('05.09.2026', '17:00', HOME, 'Port'),
-    ]);
+    const updated = mergeOwnSideClashes(
+      storedSession(),
+      'home',
+      [match('05.09.2026', '17:00', HOME, 'Port')],
+      CHECKED_AT,
+    );
 
     expect(updated.proposedDates[0]?.clashes).toEqual({ home: homeClash, away: awayClash });
     expect(updated.proposedDates[0]?.venueOccupancy).toEqual({ count: 1, matches: homeClash });
   });
 
   test('replaces only the away side when named', () => {
-    const updated = mergeOwnSideClashes(storedSession(), 'away', [
-      match('05.09.2026', '16:00', AWAY, 'Solothurn'),
-    ]);
+    const updated = mergeOwnSideClashes(
+      storedSession(),
+      'away',
+      [match('05.09.2026', '16:00', AWAY, 'Solothurn')],
+      CHECKED_AT,
+    );
 
     expect(updated.proposedDates[0]?.clashes).toEqual({
       home: [{ opponent: 'Stale', start: '2026-09-05T19:00' }],
@@ -528,10 +572,22 @@ describe('mergeOwnSideClashes', () => {
     });
   });
 
+  test.each(TEAMS)("sets only the %s team's Check Time", (side) => {
+    const session = { ...storedSession(), checkTimes: EARLIER_CHECK_TIMES };
+
+    expect(mergeOwnSideClashes(session, side, [], CHECKED_AT).checkTimes).toEqual({
+      ...EARLIER_CHECK_TIMES,
+      [side]: CHECKED_AT_ISO,
+    });
+  });
+
   test('never flips votable', () => {
-    const updated = mergeOwnSideClashes(storedSession(), 'home', [
-      match('05.09.2026', '17:00', HOME, 'Port'),
-    ]);
+    const updated = mergeOwnSideClashes(
+      storedSession(),
+      'home',
+      [match('05.09.2026', '17:00', HOME, 'Port')],
+      CHECKED_AT,
+    );
 
     expect(updated.proposedDates[0]?.votable).toBe(false);
   });
@@ -549,9 +605,12 @@ describe('mergeOwnSideClashes', () => {
       ],
     });
 
-    const updated = mergeOwnSideClashes(session, 'away', [
-      match('05.09.2026', '16:00', AWAY, 'Solothurn'),
-    ]);
+    const updated = mergeOwnSideClashes(
+      session,
+      'away',
+      [match('05.09.2026', '16:00', AWAY, 'Solothurn')],
+      CHECKED_AT,
+    );
 
     expect(updated.proposedDates[0]?.clashes).toEqual({ home: [], away: awayClash });
     expect(updated.proposedDates[0]?.venueOccupancy).toBeUndefined();

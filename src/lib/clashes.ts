@@ -1,6 +1,14 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { Match } from './click-tt-scraper';
-import type { CheckSource, CheckTimes, Postponement, ProposedDate, Team } from './models';
+import {
+  CHECK_SOURCES,
+  type CheckSource,
+  type CheckTimes,
+  type Postponement,
+  type ProposedDate,
+  type Team,
+  TEAMS,
+} from './models';
 import { canChangeDatesAndPlayers, PostponementRules } from './postponement';
 import { isoHasTime, parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
 import type { VenueOccupancyByProposedDate } from './venue-occupancy';
@@ -166,6 +174,16 @@ export function isDateClashing(clashes: DateClashes | undefined): boolean {
   return clashes !== undefined && (clashes.home.length > 0 || clashes.away.length > 0);
 }
 
+/** The Postponement's Check Times with the named sources set to `checkedAt`, stored like `createdAt`. */
+function withCheckTimes(
+  checkTimes: CheckTimes,
+  sources: readonly CheckSource[],
+  checkedAt: Temporal.Instant,
+): CheckTimes {
+  const time = checkedAt.toString({ smallestUnit: 'millisecond' });
+  return sources.reduce((times, source) => ({ ...times, [source]: time }), checkTimes);
+}
+
 /** The earliest Check Time among the named sources; a source without one is skipped. */
 export function oldestCheckTime(
   checkTimes: CheckTimes,
@@ -183,15 +201,23 @@ export function oldestCheckTime(
  * whose checked occupancy reaches its limit. Missing occupancy is unchecked;
  * below-limit results never re-enable a manually closed date. A Confirmed
  * Postponement only gets the snapshot: its dates are locked, so nothing closes.
+ * Both teams' Check Times become `checkedAt`, the home club's only when the result
+ * carries occupancy.
  */
 export function applyClashCheckResult(
   session: Postponement,
   result: ClashCheckResult,
+  checkedAt: Temporal.Instant,
   autoDeselectIds: readonly string[] = [],
 ): Postponement {
   const autoDeselect = new Set(autoDeselectIds);
   const attached: Postponement = {
     ...session,
+    checkTimes: withCheckTimes(
+      session.checkTimes,
+      result.venueOccupancy === undefined ? TEAMS : CHECK_SOURCES,
+      checkedAt,
+    ),
     proposedDates: session.proposedDates.map(
       ({ clashes: _oldClashes, venueOccupancy: _oldOccupancy, ...pd }) => {
         const clashes = result.clashes[pd.id];
@@ -228,12 +254,13 @@ export function applyClashCheckResult(
  * lines on every Proposed Date, preserving the other side's stored lines and
  * the Venue Occupancy snapshot. A date with no previous snapshot keeps an
  * absent (empty) other side. Votable is never touched — a refresh must not
- * pull dates out of anyone's poll.
+ * pull dates out of anyone's poll. Only that side's Check Time becomes `checkedAt`.
  */
 export function mergeOwnSideClashes(
   session: Postponement,
   side: Team,
   freshSchedule: Match[],
+  checkedAt: Temporal.Instant,
 ): Postponement {
   const originalMatch: OriginalMatchIdentity = {
     start: session.originalMatchDateTime,
@@ -248,6 +275,7 @@ export function mergeOwnSideClashes(
   );
   return {
     ...session,
+    checkTimes: withCheckTimes(session.checkTimes, [side], checkedAt),
     proposedDates: session.proposedDates.map((pd) => {
       const own = fresh[pd.id]?.[side] ?? [];
       return {
@@ -263,14 +291,17 @@ export function mergeOwnSideClashes(
 
 /**
  * Replaces each Proposed Date's Venue Occupancy snapshot with its fresh count; a
- * date the fresh count does not name keeps its previous snapshot.
+ * date the fresh count does not name keeps its previous snapshot. The home club's
+ * Check Time becomes `checkedAt`.
  */
 export function withVenueOccupancy(
   session: Postponement,
   occupancy: VenueOccupancyByProposedDate,
+  checkedAt: Temporal.Instant,
 ): Postponement {
   return {
     ...session,
+    checkTimes: withCheckTimes(session.checkTimes, ['venueOccupancy'], checkedAt),
     proposedDates: session.proposedDates.map((pd) => {
       const fresh = occupancy[pd.id];
       return fresh === undefined ? pd : { ...pd, venueOccupancy: fresh };

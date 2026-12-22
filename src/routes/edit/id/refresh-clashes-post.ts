@@ -21,6 +21,7 @@ export const handleRefreshClashesPost = (app: App): Promise<Response> => {
         const { clashDataStale: _stale, ...checked } = applyClashCheckResult(
           session,
           outcome.result,
+          app.clock().now(),
         );
         return checked;
       }
