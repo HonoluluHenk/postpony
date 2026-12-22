@@ -342,41 +342,134 @@
   }
 
   /* ------------------------------------------------------------------
-     Chips — clashes / venue occupancy / clean / unchecked.
+     Chips: a button that opens its details in a popover beside it
+     (src/routes/partials/chip.tsx).
      ------------------------------------------------------------------ */
   .date-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1-5);
+    align-items: center;
+    gap: var(--space-2);
     margin-bottom: var(--space-2-5);
+  }
 
-    .chip,
-    .venue-chip {
-      display: inline-flex;
-      margin: 0;
-      align-items: center;
-      gap: var(--space-1);
-      font-size: var(--font-size-xs);
-      /* beer's fixed chip height would let a wrapped (German) line touch the border. */
-      block-size: auto;
-      min-block-size: 2rem;
-      padding: var(--space-1) var(--space-2);
-      border-radius: var(--radius-control);
-      border: 1px solid var(--line);
-      color: var(--ink);
-      background: var(--surface-container-lowest);
-    }
+  /* `.date-chips …`: the chips that do not open yet. */
+  :is(button.chip, .date-chips .chip, .date-chips .venue-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    /* beer's fixed chip height would let a wrapped (German) line touch the border. */
+    block-size: auto;
+    min-block-size: 2rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    font-size: var(--font-size-xs);
+    text-align: start;
+    white-space: normal;
+    color: var(--ink);
+    background: var(--surface-container-lowest);
 
-    .chip--clean {
+    &.chip--clean {
       color: var(--chip-clean-fg);
       background: var(--chip-clean-bg);
     }
 
-    .chip--error {
+    &.chip--error {
       color: var(--chip-error-fg);
       border-color: var(--error);
       background: var(--chip-error-bg);
     }
+
+    /* BeerCSS pulls a chip's icon in by -8px; it would overlap the text. */
+    > i {
+      margin: 0;
+      font-size: 1rem;
+      transition: transform var(--motion-fast) ease;
+    }
+
+    &:has(+ .chip-details:popover-open) > i {
+      transform: rotate(180deg);
+    }
+  }
+
+  /* A check text without details, on the chips' line: secondary text, no box. */
+  .chip-text {
+    font-size: var(--font-size-sm);
+    color: var(--ink-soft);
+  }
+
+  /* The popup. It opens over white cards, so it takes the darker control
+     border and a shadow. BeerCSS resets position and margin on every element,
+     so the browser's own popover values are repeated here: without anchor
+     positioning they centre the popup on the screen. */
+  .chip-details {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    /* Not shrunk to the room beside the chip: it has to overflow to be flipped. */
+    inline-size: max-content;
+    max-inline-size: min(20rem, 100vw - 2rem);
+    padding: var(--space-3);
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-card);
+    background: var(--surface-container-lowest);
+    box-shadow: var(--shadow-pop);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: normal;
+    line-height: 1.4;
+    text-align: start;
+    white-space: normal;
+    color: var(--ink);
+
+    /* Only while open: a `display` on the closed popup would show it. */
+    &:popover-open {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    > * {
+      margin: 0;
+    }
+
+    @supports (position-area: block-end span-inline-end) {
+      inset: auto;
+      margin: var(--space-1) 0;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-inline,
+        --chip-details-below,
+        flip-block,
+        flip-block flip-inline,
+        --chip-details-above;
+    }
+  }
+
+  /* On a phone the popup of a chip in mid-row fits to neither side of it:
+     centre it on the screen, still under or above the chip. */
+  @position-try --chip-details-below {
+    position-area: block-end span-all;
+    justify-self: center;
+  }
+
+  @position-try --chip-details-above {
+    position-area: block-start span-all;
+    justify-self: center;
+  }
+
+  .chip-details-title {
+    font-weight: 500;
+  }
+
+  .chip-details-list {
+    display: grid;
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
   }
 
   /* Venue Occupancy at its limit: the chip is the summary of a disclosure;
@@ -1325,6 +1418,7 @@
     .week-head-label > .tooltip,
     details.availability-band > summary::before,
     .occupancy-matches > summary > i,
+    .chip > i,
     .vote-dots > summary > i {
       transition: none;
     }

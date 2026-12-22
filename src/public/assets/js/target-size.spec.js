@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import beerCss from '../vendor/css/beer.min.css?raw';
 import tokensCss from '../css/design-tokens.css?raw';
 import styleCss from '../css/style.css?raw';
@@ -69,6 +70,18 @@ const OPPONENT_TOGGLES = `
     <label class="action action--votable action--accepted"><input type="checkbox">Accepted</label>
   </div>`;
 
+// A chip and its popup (src/routes/partials/chip.tsx) at a place in the row.
+function chip(id, justify) {
+  return `
+    <div style="display: flex; justify-content: ${justify}">
+      <button type="button" id="${id}" class="chip chip--error" popovertarget="${id}-details"><span>1 clash</span><i aria-hidden="true">expand_more</i></button>
+      <div id="${id}-details" class="chip-details" popover="auto">
+        <p class="chip-details-title">Other home matches here around this time</p>
+        <ul class="chip-details-list" role="list"><li>8:15 PM Ostermundigen vs Port</li></ul>
+      </div>
+    </div>`;
+}
+
 // Vote summary table (src/routes/partials/vote-tally.tsx) plus the dates-list
 // tallies and voted count.
 const TALLIES = `
@@ -121,6 +134,52 @@ describe('target size (WCAG 2.5.8)', () => {
       expect(text.left - checkbox.right, 'gap between checkbox and text').toBeGreaterThan(0);
       expect(checkbox.top + checkbox.height / 2).toBeCloseTo(text.top + text.height / 2, 0);
     }
+  });
+});
+
+describe('chip', () => {
+  const { innerWidth, innerHeight } = window;
+  afterEach(() => page.viewport(innerWidth, innerHeight));
+
+  it('gives a chip at least a 24x24 click target', () => {
+    render(chip('left', 'start'));
+
+    const [box] = rects('button.chip');
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+  });
+
+  it.each(['start', 'center', 'end'])(
+    'opens the popup of a chip at the %s of the row under it, inside a 360 px viewport',
+    async (justify) => {
+      await page.viewport(360, 640);
+      render(chip('edge', justify));
+      const details = document.getElementById('edge-details');
+      expect(getComputedStyle(details).display).toBe('none');
+
+      document.getElementById('edge').click();
+
+      const button = document.getElementById('edge').getBoundingClientRect();
+      const popup = details.getBoundingClientRect();
+      expect(popup.width).toBeGreaterThan(200);
+      expect(popup.left).toBeGreaterThanOrEqual(0);
+      expect(popup.right).toBeLessThanOrEqual(360);
+      expect(popup.top).toBeGreaterThanOrEqual(button.bottom);
+      expect(popup.top - button.bottom).toBeLessThan(16);
+    },
+  );
+
+  it('opens the popup above a chip at the bottom of the screen', async () => {
+    await page.viewport(360, 640);
+    render(`<div style="block-size: 590px"></div>${chip('low', 'start')}`);
+
+    document.getElementById('low').click();
+
+    const popup = document.getElementById('low-details').getBoundingClientRect();
+    expect(popup.top).toBeGreaterThanOrEqual(0);
+    expect(popup.bottom).toBeLessThanOrEqual(
+      document.getElementById('low').getBoundingClientRect().top,
+    );
   });
 });
 
