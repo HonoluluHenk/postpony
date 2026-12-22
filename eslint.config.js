@@ -6,8 +6,16 @@ const CLOCK_MESSAGE =
   'Read the clock through its seam: app.clock() in handlers, nowInstant() in temporal-utils.ts underneath.';
 const RANDOM_MESSAGE =
   'Use the random/id seam in crypto-utils.ts (ids: PostponementRules.newId()).';
+const FETCH_MESSAGE =
+  'Fetch through fetchText() in src/lib/http-client.ts: it sends the click-tt.ch headers and owns the error contract.';
 const clockProperties = [{ object: 'Date', property: 'now', message: CLOCK_MESSAGE }];
 const randomProperties = [{ object: 'Math', property: 'random', message: RANDOM_MESSAGE }];
+// The bare `fetch` is banned through `no-restricted-globals` in the production block below.
+const fetchProperties = ['globalThis', 'global', 'window', 'self'].map((object) => ({
+  object,
+  property: 'fetch',
+  message: FETCH_MESSAGE,
+}));
 // Each global is banned bare (`Date`) and through a receiver (`globalThis.Date`, `window.Date`).
 const clockSyntax = [
   {
@@ -254,11 +262,32 @@ export default tseslint.config(
     },
   },
   {
+    // The network seam: production code fetches only through `fetchText` (src/lib/http-client.ts).
+    // Specs and test utils stub and probe the global on purpose. The seam files below repeat
+    // `fetchProperties`: a later rule entry replaces this list, it does not merge.
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'worker.ts'],
+    ignores: [
+      'src/lib/http-client.ts',
+      'src/lib/__test-utils__/**',
+      '**/*.spec.ts',
+      '**/*.spec.tsx',
+    ],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: FETCH_MESSAGE }],
+      'no-restricted-properties': [
+        'error',
+        ...clockProperties,
+        ...randomProperties,
+        ...fetchProperties,
+      ],
+    },
+  },
+  {
     // The clock seam (`CODING_STANDARDS.md`, *Seams for system resources*): `nowInstant()`
     // is the only reader of the clock, so the `APP_FIXED_NOW` pin reaches every caller.
     files: ['src/lib/temporal-utils.ts'],
     rules: {
-      'no-restricted-properties': ['error', ...randomProperties],
+      'no-restricted-properties': ['error', ...randomProperties, ...fetchProperties],
       'no-restricted-syntax': ['error', ...randomSyntax],
     },
   },
@@ -266,7 +295,7 @@ export default tseslint.config(
     // The random/id seam: the only file that may read randomness directly.
     files: ['src/lib/crypto-utils.ts'],
     rules: {
-      'no-restricted-properties': ['error', ...clockProperties],
+      'no-restricted-properties': ['error', ...clockProperties, ...fetchProperties],
       'no-restricted-syntax': ['error', ...clockSyntax],
       'no-restricted-imports': 'off',
     },
