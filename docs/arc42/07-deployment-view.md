@@ -69,7 +69,9 @@ rootless Docker, it runs as container root, which maps bind-mount writes to the 
 container mounts the workspace, uses an anonymous `/workspace/node_modules` volume, and writes
 reports, traces, and screenshots through the workspace mount. A machine-wide `flock` on
 `${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock` serialises build and run, so suites from parallel worktrees queue. Explicit container environment values force HTTPS, click-tt fixtures, UTC/English
-browser settings, and `file:/tmp/postpony-e2e.db`; they override any mounted `.env`.
+browser settings, and `file:/tmp/postpony-e2e.db`; they override any mounted `.env`. The container
+runs with `--network none`: the suite needs loopback only, and a host resolver that leaves the IPv6
+lookup of `game-scheduler.localhost` unanswered would stall every Playwright-side request for 10 s.
 `npm run e2e:host` and `npm run e2e-baseline:host` are explicit debugging escape hatches. Host runs
 retain the historical `ignoreHTTPSErrors` default, while the container sets
 `E2E_IGNORE_HTTPS_ERRORS=false` so its trusted certificate path is tested without suppressing TLS

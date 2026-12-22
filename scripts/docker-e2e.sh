@@ -16,7 +16,10 @@ flock --nonblock 9 || { echo "waiting for the e2e lock…"; flock 9; }
 
 docker build --pull --tag "$image" --file "$project_root/Dockerfile.e2e" "$project_root"
 
+# No network: tests run offline, and a resolver that never answers the IPv6 lookup of
+# game-scheduler.localhost cost Playwright 10 s per request and 20 s at start.
 exec docker run --rm \
+  --network none \
   --add-host game-scheduler.localhost:127.0.0.1 \
   --user "$container_user" \
   --workdir /workspace \
