@@ -14,7 +14,7 @@ import {
   languageOptions,
   type TranslationKeys,
 } from '../../locales';
-import { type OpponentDateItem, OpponentPage, type OpponentPageProps } from './opponent';
+import { OpponentPage, type OpponentPageProps } from './opponent';
 import { buildOpponentViewData } from './render-opponent';
 
 const BASE_URL = 'https://game-scheduler.localhost:3000';
@@ -71,97 +71,131 @@ function clashingSession(): Postponement {
   });
 }
 
-describe('OpponentPage clash chips', () => {
-  it("says the own-side chip is a Clash of the Opponent Captain's side, as the Organizer page does", () => {
+/** A Postponement between Ostermundigen (Organizer) and Thun with one date, `pd-1`. */
+function sessionWithDate(
+  date: Parameters<typeof aProposedDate>[0],
+  overrides: Parameters<typeof aSession>[0] = {},
+): Postponement {
+  return aSession({
+    organizerTeam: 'home',
+    homeTeam: 'Ostermundigen',
+    guestTeam: 'Thun',
+    guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+    players: [aPlayer({ id: 'ap', teamId: 'away' })],
+    proposedDates: [
+      aProposedDate({
+        id: 'pd-1',
+        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
+        votable: true,
+        ...date,
+      }),
+    ],
+    ...overrides,
+  });
+}
+
+/** The chip of `pd-1` with its popup; empty without a chip. */
+function scheduleChip(html: string): string {
+  const start = html.indexOf('<button type="button" id="schedule-pd-1"');
+  return start === -1 ? '' : html.slice(start, html.indexOf('</div></div>', start));
+}
+
+const NEXT_STEP = 'Next: choose &#39;Refresh schedule check&#39;.';
+
+describe('OpponentPage schedule chip', () => {
+  const port = { opponent: 'Port', start: '2026-09-01T19:00' };
+
+  it.each(['Voting', 'Confirmed'] as const)(
+    "shows a Clash of the Organizer's team only, and names that team and its Match (%s)",
+    (status) => {
+      const session = sessionWithDate({ clashes: { home: [port], away: [] } }, { status });
+      const chip = scheduleChip(renderToString(OpponentPage(pageProps(session))));
+
+      expect(chip).toContain('<span>1 clash</span>');
+      expect(chip).toContain('<p>Ostermundigen</p>');
+      expect(chip).toContain('<li>7:00 PM vs Port</li>');
+      expect(chip).toContain('<p>Thun</p><p>No other matches</p>');
+    },
+  );
+
+  it("counts both teams' Clashes in one chip named with its date", () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession())));
 
     expect(html).toContain(
-      '<span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Own Opp</span>',
+      '<span>2 clashes</span><span class="visually-hidden"> · Tu, Sep 1, 2026, 8:00 PM</span>',
     );
-    expect(html).not.toContain('Organizer Opp');
+    expect(html).toContain('<li>7:00 PM vs Organizer Opp</li>');
+    expect(html).toContain('<li>7:00 PM vs Own Opp</li>');
+    expect(html.match(/chip--error/g)).toHaveLength(1);
   });
 
-  it('names the home side when the Opponent Captain plays at home', () => {
-    const session = { ...clashingSession(), organizerTeam: 'away' as const };
-    const html = renderToString(OpponentPage(pageProps(session)));
-
-    expect(html).toContain(
-      '<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Organizer Opp</span>',
-    );
-    expect(html).not.toContain('Own Opp');
-  });
-
-  it('words the clash chip in German for de-CH', () => {
+  it('words the chip in German for de-CH', () => {
     const html = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH')));
 
-    expect(html).toContain('>Überschneidung im Team-Spielplan (Gast): 19:00 gegen Own Opp</span>');
+    expect(html).toContain('<span>2 Überschneidungen</span>');
+    expect(html).toContain('<li>19:00 gegen Own Opp</li>');
   });
 
-  it('renders the clean chip for a checked-clean date', () => {
-    const session = aSession({
-      organizerTeam: 'home',
-      players: [aPlayer({ id: 'ap', teamId: 'away' })],
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-clean',
-          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
-          votable: true,
-          clashes: { home: [], away: [] },
-        }),
-      ],
+  it('shows "No other matches" when neither team has a Clash', () => {
+    const session = sessionWithDate({ clashes: { home: [], away: [] } });
+
+    expect(scheduleChip(renderToString(OpponentPage(pageProps(session))))).toContain(
+      '<span>No other matches</span>',
+    );
+  });
+
+  it('opens a never checked date to the next step: the refresh delivers the own side', () => {
+    const chip = scheduleChip(renderToString(OpponentPage(pageProps(sessionWithDate({})))));
+
+    expect(chip).toContain('<span>Schedule not checked</span>');
+    expect(chip).toContain('<p>No result for this date.</p>');
+    expect(chip).toContain(NEXT_STEP);
+  });
+
+  it.each([
+    ['1 clash', [port]],
+    ['Schedule not checked', []],
+  ])(
+    'names the next step in "%s" only when the own team is missing, not the Organizer\'s',
+    (label, known) => {
+      const own = scheduleChip(
+        renderToString(OpponentPage(pageProps(sessionWithDate({ clashes: { home: known } })))),
+      );
+      const organizers = scheduleChip(
+        renderToString(OpponentPage(pageProps(sessionWithDate({ clashes: { away: known } })))),
+      );
+
+      expect(own).toContain(`<span>${label}</span>`);
+      expect(own).toContain('<p>Thun</p><p>Not checked</p>');
+      expect(own).toContain(NEXT_STEP);
+      expect(organizers).toContain(`<span>${label}</span>`);
+      expect(organizers).toContain('<p>Ostermundigen</p><p>Not checked</p>');
+      expect(organizers).not.toContain(NEXT_STEP);
+    },
+  );
+
+  it.each([
+    ['Confirmed', { status: 'Confirmed' }],
+    ['without a team identity', { organizerTeam: 'away' }],
+  ] as const)('is plain text for a never checked date when %s', (_case, overrides) => {
+    const html = renderToString(OpponentPage(pageProps(sessionWithDate({}, overrides))));
+
+    expect(scheduleChip(html)).toBe('');
+    expect(html).toContain('<span class="chip-text">Schedule not checked</span>');
+  });
+
+  it('never shows the Venue or its Occupancy', () => {
+    const session = sessionWithDate({
+      venueNumber: 2,
+      venueOccupancyLimit: 1,
+      venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2026-09-01T19:30' }] },
+      clashes: { home: [], away: [] },
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html).toContain('<span class="chip chip--clean">No other matches</span>');
-  });
-
-  it('renders no clash UI at all for a date with no clash data', () => {
-    const session = aSession({
-      organizerTeam: 'home',
-      players: [aPlayer({ id: 'ap', teamId: 'away' })],
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-unchecked',
-          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
-          votable: true,
-        }),
-      ],
-    });
-    const html = renderToString(OpponentPage(pageProps(session)));
-
-    expect(html).not.toContain('date-chips');
-    expect(html).not.toContain('No other matches');
-    expect(html).not.toContain('Not checked');
-    expect(html).not.toContain('Venue empty');
-  });
-
-  it('never renders venue, occupancy, or organizer-schedule text', () => {
-    const session = aSession({
-      organizerTeam: 'home',
-      homeTeam: 'Ostermundigen',
-      guestTeam: 'Thun',
-      players: [aPlayer({ id: 'ap', teamId: 'away' })],
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-clash',
-          dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
-          votable: true,
-          venueNumber: 2,
-          venueOccupancy: { count: 2, matches: [{ opponent: 'Port', start: '2026-09-01T19:30' }] },
-          clashes: {
-            home: [{ opponent: 'Organizer Opp', start: '2026-09-01T19:00' }],
-            away: [{ opponent: 'Own Opp', start: '2026-09-01T19:00' }],
-          },
-        }),
-      ],
-    });
-    const html = renderToString(OpponentPage(pageProps(session)));
-
-    expect(html).not.toContain('Ostermundigen');
-    expect(html).not.toContain('Organizer Opp');
     expect(html).not.toContain('(2)');
-    expect(html).not.toContain('other matches at this venue');
-    expect(html).not.toContain('Venue empty');
+    expect(html).not.toMatch(/venue/i);
+    expect(html).not.toContain('vs Port');
   });
 });
 
@@ -224,48 +258,23 @@ describe('OpponentPage row-level labels', () => {
     expect(html).not.toContain('aria-label="No other matches:');
   });
 
-  it('ends an own clash without a time with "time not set", not midnight (en and de)', () => {
-    const dates: OpponentDateItem[] = [
-      {
-        id: 'pd-untimed',
-        display: 'Tu, Sep 1, 2026, 8:00 PM',
-        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
-        ownClashes: [{ opponent: 'Own Opp', start: '2026-09-01' }],
-        opponentVotable: true,
-        accepted: false,
-        yes: 0,
-        no: 0,
-        ifNecessary: 0,
-      },
-    ];
-    const html = renderToString(OpponentPage(pageProps(clashingSession(), 'en-US', { dates })));
-    const htmlDe = renderToString(OpponentPage(pageProps(clashingSession(), 'de-CH', { dates })));
+  it("marks the row of a Clash of the Organizer's team only", () => {
+    const session = sessionWithDate({
+      clashes: { home: [{ opponent: 'Port', start: '2026-09-01' }], away: [] },
+    });
 
-    expect(html).toContain('>Team schedule clash (away): vs Own Opp, time not set</span>');
-    expect(htmlDe).toContain(
-      '>Überschneidung im Team-Spielplan (Gast): gegen Own Opp, Zeit noch offen</span>',
+    expect(renderToString(OpponentPage(pageProps(session)))).toContain(
+      'aria-label="Schedule clash: Tu, Sep 1, 2026, 8:00 PM"',
     );
   });
 
-  it('judges the row on the opponent side only when both sides clash', () => {
-    const dates: OpponentDateItem[] = [
-      {
-        id: 'pd-both',
-        display: 'Tu, Sep 1, 2026, 8:00 PM',
-        dateTimeRange: { start: '2026-09-01T20:00', end: '2026-09-01T22:00' },
-        ownClashes: [{ opponent: 'Own Opp', start: '2026-09-01T19:00' }],
-        opponentVotable: true,
-        accepted: false,
-        yes: 0,
-        no: 0,
-        ifNecessary: 0,
-      },
-    ];
-    const session = clashingSession();
-    const html = renderToString(OpponentPage(pageProps(session, 'en-US', { dates })));
+  it('leaves a row unmarked while one team is unchecked and the other clear', () => {
+    const html = renderToString(
+      OpponentPage(pageProps(sessionWithDate({ clashes: { away: [] } }))),
+    );
 
-    expect(html.match(/chip--error/g) ?? []).toHaveLength(1);
-    expect(html).toContain('7:00 PM vs Own Opp');
+    expect(html).toContain('class="date-row"');
+    expect(html).not.toContain('role="group"');
   });
 });
 

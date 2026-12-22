@@ -1,5 +1,4 @@
 import type { App } from '../../app';
-import type { Clash } from '../../lib/clashes';
 import { swissWallClockIso } from '../../lib/clock';
 import type { Postponement } from '../../lib/models';
 import {
@@ -29,9 +28,8 @@ import { opponentPasswordFromRequest } from './opponent-utils';
 /**
  * Shapes the opponent-captain scope from the session: the opponent team name and roster,
  * and per votable date the opponent team's tally plus the opponent-votable/accepted flags.
- * Each date also carries its ISO range (for the four-part date cell) and only the
- * opponent side's own clash lines — undefined when never checked (no clash UI),
- * empty when checked clean. The organizer side's lines never reach the template.
+ * Each date also carries its ISO range (for the four-part date cell) and both
+ * teams' Clashes: click-tt schedules are public (ADR-0026, dated note).
  * In Confirmed it adds the opponent team's votes on the confirmed date by name.
  */
 export function buildOpponentViewData(
@@ -47,13 +45,11 @@ export function buildOpponentViewData(
 
   const dates = rules.votableDates(session).map((pd) => {
     const counts = rules.tallyFor(session, pd, team);
-    const ownClashes: Clash[] | undefined =
-      pd.clashes === undefined ? undefined : team === 'home' ? pd.clashes.home : pd.clashes.away;
     return {
       id: pd.id,
       display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
       dateTimeRange: pd.dateTimeRange,
-      ownClashes,
+      clashes: pd.clashes,
       opponentVotable: pd.opponentVotable,
       accepted: pd.accepted,
       yes: counts.yes,

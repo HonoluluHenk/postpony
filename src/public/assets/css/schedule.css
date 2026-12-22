@@ -353,8 +353,8 @@
     margin-bottom: var(--space-2-5);
   }
 
-  /* `.date-chips …`: the chips that do not open yet. */
-  :is(button.chip, .date-chips .chip, .date-chips .venue-chip) {
+  /* `.date-chips .venue-chip`: does not open yet. */
+  :is(button.chip, .date-chips .venue-chip) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);

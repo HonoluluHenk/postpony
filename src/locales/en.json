@@ -35,8 +35,6 @@
   "clash_count": "<%= it.count %> clashes",
   "clash_count_one": "1 clash",
   "clash_details_title": "Other matches around this time",
-  "clash_line_away": "Team schedule clash (away): <%= it.game %>",
-  "clash_line_home": "Team schedule clash (home): <%= it.game %>",
   "clash_row_label": "Schedule clash: <%= it.date %>",
   "clash_row_clean_label": "No other matches: <%= it.date %>",
   "clash_team_not_checked": "Not checked",

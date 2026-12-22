@@ -272,30 +272,6 @@ export function gameLine(game: Clash, locale: AppLocale, t: TranslateFn): string
     : t('game_line_untimed', { opponent: game.opponent });
 }
 
-const CLASH_LINE_KEYS = {
-  home: 'clash_line_home',
-  away: 'clash_line_away',
-} as const satisfies Record<Team, TranslationKeys>;
-
-/** A red Clash chip naming the side whose schedule clashes, e.g. "Team schedule clash (home): 8:00 PM vs Port"; shared by the Organizer and Opponent pages. */
-export function ClashChip(props: {
-  team: Team;
-  clash: Clash;
-  t: TranslateFn;
-  locale: AppLocale;
-}): JSX.Element {
-  return (
-    <span class="chip chip--error">
-      {props.t(CLASH_LINE_KEYS[props.team], { game: gameLine(props.clash, props.locale, props.t) })}
-    </span>
-  );
-}
-
-/** The neutral all-clear chip: the team schedule check ran and found no Clash; shared by the Organizer and Opponent pages. */
-export function ClashCheckCleanChip(props: { t: TranslateFn }): JSX.Element {
-  return <span class="chip chip--clean">{props.t('clash_check_clean')}</span>;
-}
-
 /** A Venue Occupancy match line, naming the club team that plays it when the snapshot recorded it. */
 function venueMatchLine(match: VenueMatch, locale: AppLocale, t: TranslateFn): string {
   if (match.homeTeam === undefined) {

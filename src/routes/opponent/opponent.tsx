@@ -1,7 +1,7 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ViewContext } from '../../app';
-import type { Clash } from '../../lib/clashes';
-import type { Player, Postponement, Team } from '../../lib/models';
+import { type DateClashes, type ScheduleResult, scheduleResult } from '../../lib/clashes';
+import type { Player, Postponement } from '../../lib/models';
 import {
   canChangeDatesAndPlayers,
   confirmedDate,
@@ -10,20 +10,15 @@ import {
   type OwnTeamDateResults,
   storedTeamName,
 } from '../../lib/postponement';
-import type { AppLocale, TranslateFn } from '../../locales';
-import {
-  ClashCheckCleanChip,
-  ClashChip,
-  dateParts,
-  datePartsLine,
-  ExportCalendarLink,
-} from '../edit/id/proposed-dates-section';
+import type { TranslateFn, TranslationKeys } from '../../locales';
+import { dateParts, datePartsLine, ExportCalendarLink } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
 import { CheckNoticeAlert, type FailedRecheckNotice } from '../partials/check-notice';
 import { ConfirmedHistory } from '../partials/confirmed-history';
 import { HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../partials/match-head';
+import { ScheduleChip } from '../partials/schedule-chip';
 import { type SharingLink, SharingLinks } from '../partials/sharing-links';
 import {
   type AvailabilityBand,
@@ -47,11 +42,8 @@ export interface OpponentDateItem {
     start: string;
     end: string;
   };
-  /**
-   * The opponent side's own clash lines only: undefined when never checked
-   * (the date renders no clash UI at all), empty when checked clean.
-   */
-  ownClashes?: Clash[] | undefined;
+  /** Both teams' Clashes; an absent side was never checked. */
+  clashes?: DateClashes | undefined;
   opponentVotable: boolean;
   accepted: boolean;
   yes: number;
@@ -90,41 +82,14 @@ export interface OpponentPageProps extends ViewContext, OpponentViewData {
   globalError?: string | undefined;
 }
 
-/**
- * The opponent page's per-date chip row: the opponent side's own Clash chips
- * (the Organizer page's, naming that side), or the clean chip when that side is checked and clean. A date with no clash
- * data renders no clash UI at all — deliberately no venue, accepted/opponent-votable,
- * not-checked, or occupancy chips, and never the organizer side's lines.
- */
-function OpponentDateChips(props: {
-  date: OpponentDateItem;
-  team: Team;
-  t: TranslateFn;
-  locale: AppLocale;
-}): JSX.Element | null {
-  const { date, team, t, locale } = props;
-  if (date.ownClashes === undefined) {
-    return null;
-  }
-  if (date.ownClashes.length === 0) {
-    return (
-      <div class="date-chips">
-        <ClashCheckCleanChip t={t} />
-      </div>
-    );
-  }
+/** Whether "Refresh schedule check" is on the page; only then may a text point to it. */
+function refreshCheckShown(
+  props: Pick<OpponentPageProps, 'session' | 'refreshCheckable' | 'dates'>,
+): boolean {
   return (
-    <div class="date-chips">
-      {date.ownClashes.map((clash) => (
-        <ClashChip
-          key={`${clash.start}-${clash.opponent}`}
-          team={team}
-          clash={clash}
-          t={t}
-          locale={locale}
-        />
-      ))}
-    </div>
+    canChangeDatesAndPlayers(props.session.status)
+    && props.refreshCheckable
+    && props.dates.length > 0
   );
 }
 
@@ -352,7 +317,7 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
         <section id="opponent-dates" class="edit-section dates-list">
           <h2>{props.t('proposed_dates_management')}</h2>
           <div class="row wrap mt-2">
-            {props.refreshCheckable && props.dates.length > 0 ? (
+            {refreshCheckShown(props) ? (
               <div class="refresh-check-tooltip">
                 <button
                   type="button"
@@ -473,6 +438,13 @@ function Roster(
   );
 }
 
+/** The row's group label per schedule result; an unknown result labels nothing. */
+const ROW_LABEL_KEYS = {
+  clash: 'clash_row_label',
+  clear: 'clash_row_clean_label',
+  'not-checked': undefined,
+} as const satisfies Record<ScheduleResult['state'], TranslationKeys | undefined>;
+
 /** The dates grouped by week or availability band, one row each; toggles only while changes are open. */
 function OpponentDateGroups(
   props: OpponentPageProps & {
@@ -482,6 +454,8 @@ function OpponentDateGroups(
   },
 ): JSX.Element {
   const rows = sortedRows(props.rows);
+  // The re-check fetches the own team's schedule only.
+  const refreshFills = refreshCheckShown(props) ? [opponentTeam(props.session)] : [];
   const groups =
     props.sort === 'availability'
       ? groupByAvailabilityBands(rows, props.availabilityBands, props.t)
@@ -493,19 +467,15 @@ function OpponentDateGroups(
           <RailGroupHeading group={group} t={props.t} matchFormat={props.session.matchFormat} />
           {group.rows.map((date) => {
             const parts = dateParts(date.dateTimeRange.start, props.locale);
-            const hasClashes = date.ownClashes !== undefined && date.ownClashes.length > 0;
-            const isClean = date.ownClashes !== undefined && !hasClashes;
-            const ariaLabel = hasClashes
-              ? props.t('clash_row_label', { date: date.display })
-              : isClean
-                ? props.t('clash_row_clean_label', { date: date.display })
-                : undefined;
+            const { state } = scheduleResult(date.clashes);
+            const hasClashes = state === 'clash';
+            const rowLabelKey = ROW_LABEL_KEYS[state];
             return (
               <article
                 key={date.id}
                 class={`date-row${hasClashes ? ' clash-row' : ''}`}
-                role={ariaLabel ? 'group' : undefined}
-                aria-label={ariaLabel}
+                role={rowLabelKey ? 'group' : undefined}
+                aria-label={rowLabelKey ? props.t(rowLabelKey, { date: date.display }) : undefined}
               >
                 <div class="date-cell">
                   <span class="date-day">{parts.day}</span>
@@ -514,12 +484,17 @@ function OpponentDateGroups(
                   <span class="date-year">{parts.year}</span>
                 </div>
                 <div class="date-main">
-                  <OpponentDateChips
-                    date={date}
-                    team={opponentTeam(props.session)}
-                    t={props.t}
-                    locale={props.locale}
-                  />
+                  <div class="date-chips">
+                    <ScheduleChip
+                      dateId={date.id}
+                      dateLabel={date.display}
+                      clashes={date.clashes}
+                      teams={props.session}
+                      refreshFills={refreshFills}
+                      t={props.t}
+                      locale={props.locale}
+                    />
+                  </div>
                   <TeamTally date={date} teamName={props.opponentTeamName} t={props.t} />
                   {props.changesOpen ? (
                     <DateActions

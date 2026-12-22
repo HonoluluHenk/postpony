@@ -690,16 +690,39 @@ describe('opponent handlers', () => {
         { opponent: 'Home Team', start: '2025-09-01T19:00' },
       ]);
       expect(saveSpy).toHaveBeenCalledTimes(1);
-      // The opponent partial re-renders with the fresh own-side line and the
+      // The opponent partial re-renders with the fresh own-side line, the kept other side and the
       // reused success announcement, without a failure notice.
       expect(response.status).toBe(200);
       expect(html).toContain('id="opponent-view"');
+      expect(html).toContain('8:00 AM vs Old Home Opp');
       expect(html).toContain('7:00 PM vs Home Team');
       expect(html).not.toContain('Old Away Opp');
       expect(html).not.toContain('showing the previous results');
       expect(html).toContain(
         '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>',
       );
+    });
+
+    test("a first check leaves the Organizer's team not checked, never clear", async () => {
+      const session = seedSession({
+        homeTeam: 'Home Team',
+        guestTeam: 'Guest Team',
+        homeTeamIdentity: identities.home,
+        guestTeamIdentity: identities.away,
+        proposedDates: [aProposedDate({ id: 'pd-1' })],
+      });
+      mockFetchMatches.mockResolvedValue([]);
+      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+      await app.store.save(session, 0);
+
+      const html = await (await handleOpponentRefreshPost(app)).text();
+
+      expect((await app.store.get(session.id))?.session.proposedDates[0]?.clashes).toStrictEqual({
+        away: [],
+      });
+      expect(html).toContain('<span>Schedule not checked</span>');
+      expect(html).toContain('<p>Home Team</p><p>Not checked</p>');
+      expect(html).toContain('<p>Guest Team</p><p>No other matches</p>');
     });
 
     test('never flips the symmetric votable switch', async () => {
@@ -778,7 +801,7 @@ describe('opponent handlers', () => {
       );
       expect(html).not.toContain('showing the previous results');
       expect(html).not.toContain('Schedule check refreshed');
-      expect(html).not.toContain('date-chips');
+      expect(html).toContain('<span>Schedule not checked</span>');
     });
 
     test('without an opponent-side identity nothing is fetched and the session is untouched', async () => {
