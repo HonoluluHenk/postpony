@@ -185,14 +185,14 @@ export function RailGroupHeading(props: {
   };
   t: TranslateFn;
   matchFormat?: Pick<MatchFormat, 'minPlayers' | 'maxPlayers'>;
-  /** An element rendered after the week range — e.g. the venue chip the vote
-   *  page hoists into the heading of a same-venue week group. */
+  /** An element on the heading's line but outside the `<h3>`, so its text stays
+   *  out of the heading — e.g. the venue chip of a week on the vote page. */
   trailing?: JSX.Element | undefined;
 }): JSX.Element {
   const kind = availabilityKind(props.group.key);
   const tooltipId = kind ? `rail-group-${props.group.key}-tooltip` : undefined;
-  return (
-    <h3 class="week-head">
+  const content = (
+    <>
       <span
         class="week-head-label"
         tabindex={kind ? 0 : undefined}
@@ -206,8 +206,16 @@ export function RailGroupHeading(props: {
         ) : null}
       </span>
       {props.group.range ? <span class="week-range">{props.group.range}</span> : null}
+    </>
+  );
+  if (props.trailing === undefined) {
+    return <h3 class="week-head">{content}</h3>;
+  }
+  return (
+    <div class="week-head">
+      <h3>{content}</h3>
       {props.trailing}
-    </h3>
+    </div>
   );
 }
 

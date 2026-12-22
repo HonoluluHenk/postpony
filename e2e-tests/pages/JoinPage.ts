@@ -75,6 +75,11 @@ export class JoinPage {
     return this.voteForm.locator('.vote-radio-group').nth(dateIndex);
   }
 
+  /** A date's own Venue chip; a week that shares one quiet Venue has it at the week heading instead. */
+  dateVenueChip(dateIndex: number): Locator {
+    return this.voteGroup(dateIndex).getByRole('button', { name: /^\(\d+\) / });
+  }
+
   voteSummarySection(): Locator {
     return this.page.getByRole('region', { name: 'Vote summary' });
   }

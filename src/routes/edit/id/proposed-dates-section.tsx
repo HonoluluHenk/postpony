@@ -18,13 +18,14 @@ import {
   isoHasTime,
   parseIsoToPlainDateTime,
 } from '../../../lib/temporal-utils';
-import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
+import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
 import { type CheckNotice, CheckNoticeAlert } from '../../partials/check-notice';
 import { Chip } from '../../partials/chip';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
+import { gameLine, venueMatchLine } from '../../partials/match-line';
 import {
   type AvailabilityBand,
   BAND_COLLAPSE_THRESHOLD,
@@ -264,13 +265,6 @@ export function datePartsLine(iso: string, locale: AppLocale): string {
   return Object.values(dateParts(iso, locale)).join(' ');
 }
 
-/** A scraped game's Clash line, e.g. "8:00 PM vs Port"; a game click-tt has no time for yet (an ISO date alone) ends with "time not set" instead of a made-up midnight. */
-export function gameLine(game: Clash, locale: AppLocale, t: TranslateFn): string {
-  return isoHasTime(game.start)
-    ? t('game_line', { time: shortTime(game.start, locale), opponent: game.opponent })
-    : t('game_line_untimed', { opponent: game.opponent });
-}
-
 const CLASH_LINE_KEYS = {
   home: 'clash_line_home',
   away: 'clash_line_away',
@@ -293,30 +287,6 @@ export function ClashChip(props: {
 /** The neutral all-clear chip: the team schedule check ran and found no Clash; shared by the Organizer and Opponent pages. */
 export function ClashCheckCleanChip(props: { t: TranslateFn }): JSX.Element {
   return <span class="chip chip--clean">{props.t('clash_check_clean')}</span>;
-}
-
-/** A Venue Occupancy match line, naming the club team that plays it when the snapshot recorded it. */
-function venueMatchLine(match: VenueMatch, locale: AppLocale, t: TranslateFn): string {
-  if (match.homeTeam === undefined) {
-    // Snapshot stored before the home team was recorded.
-    return gameLine(match, locale, t);
-  }
-  return isoHasTime(match.start)
-    ? t('venue_occupancy_match_teams', {
-        time: shortTime(match.start, locale),
-        homeTeam: match.homeTeam,
-        opponent: match.opponent,
-      })
-    : t('venue_occupancy_match_teams_untimed', {
-        homeTeam: match.homeTeam,
-        opponent: match.opponent,
-      });
-}
-
-function shortTime(isoDateTime: string, locale: AppLocale): string {
-  return formatLocalizedDateTime(parseIsoToPlainDateTime(isoDateTime), locale, {
-    timeStyle: 'short',
-  });
 }
 
 /** A day without its time in the page's one date format, e.g. "Sa September 26 2026". */
@@ -958,7 +928,7 @@ function DateRow(
       </div>
       <div class="date-main">
         <div class="date-meta">
-          <VenueChip venueNumber={row.venueNumber} venues={props.venues} plain />
+          <VenueChip venueNumber={row.venueNumber} venues={props.venues} t={props.t} plain />
           <span>{props.t(opponentStateKey(row, confirmed))}</span>
         </div>
         <DateChips

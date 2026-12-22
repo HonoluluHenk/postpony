@@ -152,17 +152,11 @@ test.describe('Clash checks', () => {
     // Venue Occupancy alone is informational and does not close the date.
     await expect(editPage.hideButton(0)).toBeVisible();
 
-    // 3. The participant poll folds the same count into the legend, without a
-    // tooltip button.
+    // 3. The participant poll shows the same count in the date's Venue chip.
     const homeHref = (await editPage.homeInviteLink.getAttribute('href')) ?? '';
     const joinPage = await new JoinPage(page).goto(homeHref);
     await joinPage.join('Occupancy Watcher');
-    // The legend carries the venue number and the count as static text.
-    await expect(joinPage.voteForm.getByText('(3)')).toBeVisible();
-    await expect(joinPage.voteForm.getByText('1 other match')).toBeVisible();
-    await expect(
-      joinPage.voteForm.getByRole('button', { name: '1 other match at this venue' }),
-    ).toHaveCount(0);
+    await expect(joinPage.dateVenueChip(0)).toHaveAccessibleName(/^\(3\) .+, 1 other match · /);
   });
 
   test('a generated venue occupancy limit closes the date; its error chip opens a popup with the conflicting match', async ({

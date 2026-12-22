@@ -4,7 +4,6 @@ import type { ViewContext } from '../../app';
 import type { Venue, VoteTallyItem } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber } from '../../lib/venues';
-import type { TranslateFn } from '../../locales';
 import { groupByWeek, RailGroupHeading } from '../partials/sort-control';
 import { SwitchParticipantLink } from '../partials/switch-participant';
 import { VenueChip } from '../partials/venues';
@@ -37,47 +36,36 @@ export interface VotePageProps extends ViewContext {
   globalError?: string;
 }
 
-/** The occupancy clause appended to a date's venue chip; absent on no/empty data. */
-function occupancyClause(date: VotePageDate, t: TranslateFn): string | undefined {
-  return date.venueOccupancy !== undefined && date.venueOccupancy.count > 0
-    ? date.venueOccupancy.count === 1
-      ? t('venue_legend_occupancy_one')
-      : t('venue_legend_occupancy', { count: String(date.venueOccupancy.count) })
-    : undefined;
+/** The venue number all dates of a week share; undefined when they differ. */
+function sharedVenueNumber(rows: readonly VotePageDate[]): number | undefined {
+  const [first, ...others] = new Set(rows.map((row) => defaultVenueNumber(row.venueNumber)));
+  return others.length === 0 ? first : undefined;
 }
 
-interface WeekVenue {
-  venueNumber: number;
-  clause: string | undefined;
+/** Whether a date has other home Matches at its venue. They differ per date, so its week cannot list them. */
+function isBusy(date: VotePageDate): boolean {
+  return date.venueOccupancy !== undefined && date.venueOccupancy.count > 0;
 }
 
-/** A week's shared venue and occupancy clause; undefined when its dates mix venues. */
-function weekVenue(rows: readonly VotePageDate[], t: TranslateFn): WeekVenue | undefined {
-  const first = rows[0];
-  if (
-    first === undefined
-    || rows.some(
-      (row) => defaultVenueNumber(row.venueNumber) !== defaultVenueNumber(first.venueNumber),
-    )
-  ) {
-    return undefined;
-  }
-  const clause = occupancyClause(first, t);
-  return {
-    venueNumber: defaultVenueNumber(first.venueNumber),
-    clause: rows.every((row) => occupancyClause(row, t) === clause) ? clause : undefined,
-  };
-}
+/** Where a week names its venue: once at the heading, on each date, or not at all. */
+type WeekVenue = { at: 'heading'; venueNumber: number } | { at: 'dates' } | { at: 'nowhere' };
 
 /**
- * Whether a same-venue week's heading shows its venue chip: the first time the
- * venue appears and wherever it differs from the week before, so one venue
- * isn't repeated on every week. An occupancy clause is an exception and always shows.
+ * The heading names a week's shared venue the first time it appears and wherever
+ * it differs from the week before, so one venue isn't repeated on every week. A
+ * week with different venues or a busy date names the venue on each date.
  */
-function showsWeekChip(venue: WeekVenue, previous: WeekVenue | undefined | 'none'): boolean {
-  return (
-    venue.clause !== undefined || previous === 'none' || previous?.venueNumber !== venue.venueNumber
-  );
+function weekVenue(
+  rows: readonly VotePageDate[],
+  previousRows: readonly VotePageDate[] | undefined,
+): WeekVenue {
+  const venueNumber = sharedVenueNumber(rows);
+  if (venueNumber === undefined || rows.some(isBusy)) {
+    return { at: 'dates' };
+  }
+  return previousRows !== undefined && sharedVenueNumber(previousRows) === venueNumber
+    ? { at: 'nowhere' }
+    : { at: 'heading', venueNumber };
 }
 
 /**
@@ -173,39 +161,41 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
             </fieldset>
 
             {groups.map((group, index) => {
-              const venue = weekVenue(group.rows, props.t);
-              const previous =
-                index === 0 ? 'none' : weekVenue(groups[index - 1]?.rows ?? [], props.t);
+              const venue = weekVenue(group.rows, groups[index - 1]?.rows);
               return (
                 <section class="vote-week" key={group.key}>
                   <RailGroupHeading
                     group={group}
                     t={props.t}
                     trailing={
-                      venue && showsWeekChip(venue, previous) ? (
+                      venue.at === 'heading' ? (
                         <VenueChip
+                          id={`venue-week-${group.key}`}
+                          rowLabel={group.label}
                           venueNumber={venue.venueNumber}
                           venues={props.venues}
-                          extra={venue.clause}
+                          t={props.t}
+                          locale={props.locale}
                         />
                       ) : undefined
                     }
                   />
                   {group.rows.map((pd) => (
                     <fieldset class="field border radio-group vote-radio-group" key={pd.id}>
-                      <legend>
-                        {pd.display}
-                        {venue ? null : (
-                          <>
-                            {' '}
-                            <VenueChip
-                              venueNumber={pd.venueNumber}
-                              venues={props.venues}
-                              extra={occupancyClause(pd, props.t)}
-                            />
-                          </>
-                        )}
-                      </legend>
+                      <legend>{pd.display}</legend>
+                      {venue.at === 'dates' ? (
+                        <div class="vote-venue">
+                          <VenueChip
+                            id={`venue-${pd.id}`}
+                            rowLabel={pd.display}
+                            venueNumber={pd.venueNumber}
+                            venues={props.venues}
+                            occupancy={pd.venueOccupancy}
+                            t={props.t}
+                            locale={props.locale}
+                          />
+                        </div>
+                      ) : null}
                       <div class="vote-option">
                         <label class="radio">
                           <input
