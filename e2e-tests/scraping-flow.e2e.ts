@@ -395,7 +395,7 @@ test.describe('Scraping Flow', () => {
     await waitForIdle(page);
     await expect(page).toHaveScreenshot('scrape-matches-desktop.png', { fullPage: true });
 
-    // No cell wraps onto a second line, in German either (the Postponed chip
+    // No cell wraps onto a second line, in German either (the Postponed label
     // stays beside its time).
     await page.goto(`${page.url()}&lang=de-CH`);
     await expect(

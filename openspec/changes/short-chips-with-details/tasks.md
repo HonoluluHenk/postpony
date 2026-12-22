@@ -42,7 +42,7 @@ Blocked by: 1
 
 - [x] 4.1 `src/routes/edit/id/status-chip.tsx`: role, step table, plain text without steps (D7); `HeadMeta` and its callers pass the role. — verify: unit, `npx vitest run src/routes/edit/id/status-chip.spec.tsx` covers every role and Status, the ended Planning Window for each role, the join page's name step and a vote step without visible dates; `npx vitest run src/routes/edit src/routes/opponent src/routes/join` is green.
 - [x] 4.2 Status change without a reload: the swapped head and Status block carry the new steps. — verify: unit, `edit-handlers.spec.ts` (confirm and reopen) and `opponent-handlers.spec.ts` read the new steps in the partial, with one `id="status-chip"` per response.
-- [ ] 4.3 `src/routes/create/scrape/matches.tsx`: "Postponed" as plain text in primary ink, weight 500, with today's gap; remove `.match-picker .chip` from `style.css`. — verify: unit, `npx vitest run src/routes/create/scrape/matches.spec.ts`.
+- [x] 4.3 `src/routes/create/scrape/matches.tsx`: "Postponed" as plain text in primary ink, weight 500, with today's gap; remove `.match-picker .chip` from `style.css`. — verify: unit, `npx vitest run src/routes/create/scrape/matches.spec.ts`.
 - [ ] 4.4 `docs/ux-guidelines.md` (Head pattern: the Status chip lists next steps; its texts and "How it works" change together) and arc42 §5 and §8. — verify: both name the three roles.
 
 ## 5. Integration

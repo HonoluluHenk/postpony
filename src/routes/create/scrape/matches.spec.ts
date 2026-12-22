@@ -77,13 +77,13 @@ describe('ScrapeMatchesPage', () => {
     const html = render([row({ date: '12.12.2026', postponed: true })]);
 
     expect(html).toMatch(
-      /<td class="match-picker__time">16:00 <span class="chip">Postponed<\/span><\/td>/,
+      /<td class="match-picker__time">16:00 <span class="match-picker__postponed">Postponed<\/span><\/td>/,
     );
   });
 
   test('labels a postponed match in German', () => {
     expect(render([row({ postponed: true })], 'de-CH')).toContain(
-      '<span class="chip">Verschoben</span>',
+      '<span class="match-picker__postponed">Verschoben</span>',
     );
   });
 

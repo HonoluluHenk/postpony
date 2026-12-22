@@ -73,7 +73,9 @@ export function ScrapeMatchesPage(props: ScrapeMatchesPageProps): JSX.Element {
                   {m.postponed === true && (
                     <>
                       {' '}
-                      <span class="chip">{props.t('scrape_match_postponed')}</span>
+                      <span class="match-picker__postponed">
+                        {props.t('scrape_match_postponed')}
+                      </span>
                     </>
                   )}
                 </td>

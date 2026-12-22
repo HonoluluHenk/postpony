@@ -417,7 +417,7 @@
      "date time [Postponed]" over "home – guest … Select", with no
      per-field labels; the header row is visually hidden but keeps the
      table semantics. Select shares the teams' line, not the date's: the
-     date's line has to fit the Postponed chip at 360 px.
+     date's line has to fit the Postponed label at 360 px.
      ------------------------------------------------------------------ */
   @media (max-width: 992px) {
     .match-picker {
@@ -508,7 +508,7 @@
     }
   }
 
-  /* The date, and the time with its Postponed chip, stay on one line. */
+  /* The date, and the time with its Postponed label, stay on one line. */
   .match-picker__date,
   .match-picker__time {
     white-space: nowrap;
@@ -520,15 +520,11 @@
     padding-inline: var(--space-3);
   }
 
-  /* Same compact chip as a date row's exception chips. */
-  .match-picker .chip {
-    height: auto;
-    margin: 0;
-    padding: var(--space-0-5) var(--space-2);
-    font-size: var(--font-size-xs);
-    border: 1px solid var(--line);
+  .match-picker__postponed {
+    /* beer centres every span; the label sits on the time's baseline. */
+    vertical-align: baseline;
+    font-weight: 500;
     color: var(--ink);
-    background: var(--surface-container-lowest);
   }
 
   /* ------------------------------------------------------------------
