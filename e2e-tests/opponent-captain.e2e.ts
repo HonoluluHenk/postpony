@@ -35,7 +35,7 @@ test.describe('Opponent Captain', () => {
 
     // The headline names the opponent side (Thun), never the organizer side.
     await expect(opponentPage.heading).toContainText('Thun');
-    await expect(page.getByText('Ostermundigen', { exact: false })).toHaveCount(0);
+    await expect(opponentPage.heading).not.toContainText('Ostermundigen');
 
     // Roster: add a player to the opponent team, then remove them.
     await opponentPage.addPlayer('Opponent Alice');
@@ -481,9 +481,7 @@ test.describe('Opponent Captain', () => {
     await expect(page).toBeAccessible();
   });
 
-  test('shows the own clash lines and clean chip while hiding organizer-side info', async ({
-    page,
-  }) => {
+  test("shows both teams' Clashes in one chip per date", async ({ page }) => {
     // Scrape-created session (fixture mode): organizer claims the home side
     // (Ostermundigen), the opponent captain sits on the away side (Thun).
     // Organizer-only clash: Port hosts Ostermundigen on 25.01.2027, Thun is
@@ -510,21 +508,6 @@ test.describe('Opponent Captain', () => {
       await expect(editPage.hideButton(index)).toBeVisible();
     }
 
-    // The edit page shows both sides: the both-sides date carries a Home and
-    // an Away line, the organizer-only date its Home line.
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (home): vs Burgdorf, time not set'),
-    ).toBeVisible();
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (away): vs Solothurn, time not set'),
-    ).toBeVisible();
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (home): vs Port, time not set'),
-    ).toBeVisible();
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (away): 1:00 PM vs Bern'),
-    ).toBeVisible();
-
     const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
     await expect(opponentPage.dateRows).toHaveCount(4);
 
@@ -534,37 +517,38 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.dateCell(2).locator('.date-time')).toContainText('12:00 PM');
     await expect(opponentPage.dateCell(2).locator('.date-year')).toContainText('2027');
 
-    // Opponent-only clash: the Organizer page's chip, naming the Opponent
-    // Captain's own (away) side, inside the row the screen reader calls a clash.
-    const clashGroups = page.getByRole('group', { name: 'Schedule clash' });
-    await expect(
-      clashGroups.getByText('Team schedule clash (away): 1:00 PM vs Bern', { exact: true }),
-    ).toBeVisible();
+    // Clean date: neither team has another match.
+    await expect(opponentPage.scheduleChip(0)).toHaveAccessibleName(/^No other matches · /);
 
-    // Clean date: the clean chip.
-    await expect(opponentPage.dateChips(0)).toContainText('No other matches');
+    // Organizer-only Clash: the popup names the Organizer's team with its
+    // match and the own team as clear.
+    const organizerRow = opponentPage.dateRows.nth(1);
+    await expect(opponentPage.scheduleChip(1)).toHaveAccessibleName(/^1 clash · /);
+    await opponentPage.scheduleChip(1).click();
+    await expect(organizerRow.getByText('Ostermundigen', { exact: true })).toBeVisible();
+    await expect(opponentPage.popupMatches(1)).toHaveText(['vs Port, time not set']);
+    await expect(organizerRow.getByText('Thun', { exact: true })).toBeVisible();
+    await expect(organizerRow.getByText('No other matches', { exact: true })).toBeVisible();
 
-    // Both-sides date: exactly the opponent side's line.
-    await expect(opponentPage.clashChips(3)).toHaveCount(1);
-    await expect(
-      clashGroups.getByText('Team schedule clash (away): vs Solothurn, time not set', {
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(page.getByText('vs Burgdorf')).toHaveCount(0);
+    // Opponent-only Clash; opening its chip closes the first popup.
+    await expect(opponentPage.scheduleChip(2)).toHaveAccessibleName(/^1 clash · /);
+    await opponentPage.scheduleChip(2).click();
+    await expect(opponentPage.popupMatches(2)).toHaveText(['1:00 PM vs Bern']);
+    await expect(opponentPage.popupMatches(1)).toHaveCount(0);
 
-    // Organizer-only date: the opponent side is checked-clean, so it shows
-    // the clean chip — and none of the organizer side's clash info.
-    await expect(opponentPage.dateChips(1)).toContainText('No other matches');
-    await expect(page.getByText('vs Port')).toHaveCount(0);
+    // Both teams: one chip with both matches, the home team's first.
+    await expect(opponentPage.scheduleChip(3)).toHaveAccessibleName(/^2 clashes · /);
+    await opponentPage.scheduleChip(3).click();
+    await expect(opponentPage.popupMatches(3)).toHaveText([
+      'vs Burgdorf, time not set',
+      'vs Solothurn, time not set',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(opponentPage.popupMatches(3)).toHaveCount(0);
 
-    // No organizer-side info anywhere: no team name, no home-side chip.
-    await expect(page.getByText('Ostermundigen', { exact: false })).toHaveCount(0);
-    await expect(page.getByText('(home)', { exact: false })).toHaveCount(0);
-
-    // Screen-reader groups: two clash groups, two clean groups.
-    await expect(page.getByRole('group', { name: 'Schedule clash' })).toHaveCount(2);
-    await expect(page.getByRole('group', { name: 'No other matches' })).toHaveCount(2);
+    // Screen-reader groups: three clash groups, one clean group.
+    await expect(page.getByRole('group', { name: 'Schedule clash' })).toHaveCount(3);
+    await expect(page.getByRole('group', { name: 'No other matches' })).toHaveCount(1);
 
     await expect(page).toBeAccessible();
   });
@@ -598,29 +582,24 @@ test.describe('Opponent Captain', () => {
     // Success surfaces the reused refreshed announcement (a visually-hidden
     // live region: assert by id and text rather than by role/visibility).
     await expect(opponentPage.announcement).toContainText('Schedule check refreshed');
-    // The refreshed snapshot keeps the scoping: the both-sides date shows
-    // exactly the opponent side's line, the clean date its clean chip, and no
+    // The own side is refreshed, the Organizer's side keeps its result, and no
     // failure notice renders.
-    await expect(opponentPage.clashChips(3)).toHaveCount(1);
-    await expect(opponentPage.clashChips(3)).toHaveText(
-      'Team schedule clash (away): vs Solothurn, time not set',
-    );
-    await expect(opponentPage.dateChips(0)).toContainText('No other matches');
-    await expect(opponentPage.clashChips(2)).toHaveText(
-      'Team schedule clash (away): 1:00 PM vs Bern',
-    );
+    await expect(opponentPage.scheduleChip(0)).toHaveAccessibleName(/^No other matches · /);
+    await expect(opponentPage.scheduleChip(1)).toHaveAccessibleName(/^1 clash · /);
+    await expect(opponentPage.scheduleChip(2)).toHaveAccessibleName(/^1 clash · /);
+    await expect(opponentPage.scheduleChip(3)).toHaveAccessibleName(/^2 clashes · /);
     await expect(page.getByText('showing the previous results')).toHaveCount(0);
 
     // The organizer side's snapshot survived the opponent refresh
-    // byte-identical: the edit page still shows both lines, and the symmetric
+    // byte-identical: the edit page still shows both matches, and the symmetric
     // votable switch never flipped.
     await editPage.goto(session.editUrl);
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (home): vs Burgdorf, time not set'),
-    ).toBeVisible();
-    await expect(
-      editPage.proposedDateList.getByText('Team schedule clash (away): vs Solothurn, time not set'),
-    ).toBeVisible();
+    await editPage.scheduleChip(3).click();
+    await expect(editPage.popupMatches(3)).toHaveText([
+      'vs Burgdorf, time not set',
+      'vs Solothurn, time not set',
+    ]);
+    await page.keyboard.press('Escape');
     for (const index of [1, 2, 3]) {
       await expect(editPage.hideButton(index)).toBeVisible();
     }

@@ -138,7 +138,7 @@ test.describe('Vote-dot count on phone', () => {
   });
 });
 
-// A clean date sorts first (both check chips) and a clashing date follows
+// A clean date sorts first (all-clear chip) and a clashing date follows
 // (clash chip), so one session covers both chip states.
 test.describe('Proposed date row full visibility', () => {
   for (const name of ['tablet', 'phone'] as const) {
@@ -169,27 +169,21 @@ test.describe('Proposed date row full visibility', () => {
       // The clashing date's error chip is visible on its row too.
       const clashRow = editPage.proposedDateRows.nth(1);
       await expect(clashRow).toHaveClass(/clash-row/);
-      await expect(
-        clashRow.getByText('Team schedule clash (away): 1:00 PM vs Bern', { exact: true }),
-      ).toBeVisible();
-      await expectFullyWithin(
-        clashRow,
-        clashRow.getByText('Team schedule clash (away): 1:00 PM vs Bern', { exact: true }),
-      );
+      await expect(editPage.scheduleChip(1)).toHaveAccessibleName(/^1 clash · /);
+      await expectFullyWithin(clashRow, editPage.scheduleChip(1));
 
       await expect(page).toBeAccessible();
     });
   }
 });
 
-// The Opponent page's clash chip carries the Organizer page's long prefix;
-// in German it must still fit its row on a phone.
-test("the Opponent page's German clash chip fits its row at the phone viewport", async ({
+// The German chip and its popup must stay inside the page on a phone.
+test("the Opponent page's German clash chip and its popup fit the phone viewport", async ({
   page,
 }) => {
   await setViewport(page, 'phone');
-  // 30.01.2027 clashes with Thun vs Bern (13:00) on the Opponent Captain's side.
-  const { session, editPage } = await EditPage.createSession(page, ['2027-01-30T12:00']);
+  // 08.02.2027: both teams have another match, without a time yet.
+  const { session, editPage } = await EditPage.createSession(page, ['2027-02-08T20:00']);
   // A clashing date arrives auto-deselected; re-enable it so it reaches the opponent poll.
   await editPage.toggleVotable(0);
   await expect(editPage.hideButton(0)).toBeVisible();
@@ -198,12 +192,15 @@ test("the Opponent page's German clash chip fits its row at the phone viewport",
   germanUrl.searchParams.set('lang', 'de-CH');
   const opponentPage = await new OpponentPage(page).goto(germanUrl.toString());
   const clashRow = page.getByRole('group', { name: 'Überschneidung' });
-  const chip = clashRow.getByText('Überschneidung im Team-Spielplan (Gast): 13:00 gegen Bern', {
-    exact: true,
-  });
+  const chip = clashRow.getByRole('button', { name: /^2 Überschneidungen · / });
   await expect(chip).toBeVisible();
   await expectFullyWithin(opponentPage.dateRows.nth(0), chip);
+
+  await chip.click();
+  await expect(clashRow.getByText('gegen Solothurn, Zeit noch offen')).toBeVisible();
+  await expectFullyInViewport(page.locator('.chip-details:popover-open'));
   await expectNoHorizontalOverflow(page);
+  await page.keyboard.press('Escape');
 
   await expect(page).toBeAccessible();
 });
@@ -219,7 +216,7 @@ test('the Organizer\'s German all-clear chip fits its row beside the "not checke
   germanUrl.searchParams.set('lang', 'de-CH');
   await page.goto(germanUrl.toString());
   const row = editPage.proposedDateRows.nth(0);
-  const clean = row.getByText('Keine anderen Spiele', { exact: true });
+  const clean = row.getByRole('button', { name: /^Keine anderen Spiele · / });
   const notChecked = row.getByText('Hallenbelegung nicht geprüft', { exact: true });
   await expect(clean).toBeVisible();
   await expect(notChecked).toBeVisible();

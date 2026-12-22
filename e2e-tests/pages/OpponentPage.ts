@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../fixtures';
+import { SCHEDULE_CHIP } from './schedule-chip';
 
 export class OpponentPage {
   constructor(private readonly page: Page) {}
@@ -136,12 +137,14 @@ export class OpponentPage {
     return this.dateRows.nth(dateIndex).locator('.date-cell');
   }
 
-  dateChips(dateIndex: number): Locator {
-    return this.dateRows.nth(dateIndex).locator('.date-chips');
+  // Both teams' schedule result: a chip that opens a popup naming both teams.
+  scheduleChip(dateIndex: number): Locator {
+    return this.dateRows.nth(dateIndex).getByRole('button', { name: SCHEDULE_CHIP });
   }
 
-  clashChips(dateIndex: number): Locator {
-    return this.dateRows.nth(dateIndex).locator('.date-chips .chip--error');
+  /** The matches in a chip's open popup; none while it is closed. */
+  popupMatches(dateIndex: number): Locator {
+    return this.dateRows.nth(dateIndex).getByRole('listitem').filter({ hasText: ' vs ' });
   }
 
   // The collapsible role instructions block on the opponent page.
