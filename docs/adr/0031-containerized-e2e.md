@@ -14,7 +14,7 @@ Playwright (ADR-0005) runs behavioral, accessibility and screenshot tests. Scree
 
 **Certificate trust is test-only.** The image build generates an mkcert CA and a `game-scheduler.localhost` certificate under `/opt/postpony-e2e-certs`. It trusts the CA for the system, for Chromium (NSS database) and for Node (`NODE_EXTRA_CA_CERTS`). The server finds the certificate through `APP_TLS_CERT_DIR`. No key is written to the workspace, `developer-local-settings/` is kept out of the build context, and production never uses these certificates (Cloudflare terminates TLS there, ADR-0018).
 
-**The base image floats.** `FROM node:26-bookworm` has no digest, and every build runs `docker build --pull`. Local runs and CI build the image independently, and no image is pushed to a registry. "Canonical" means one build recipe, not identical image bits: a local image and a CI image built on different days can differ.
+**The base image floats.** `FROM node:26-bookworm` has no digest. CI and `npm run e2e-baseline` pull it on every run; `npm run e2e` on a developer machine pulls it at most once a day (`E2E_PULL=true` or `false` overrides), because the Docker Hub check stalled single-test runs for up to 20 s. Local runs and CI build the image independently, and no image is pushed to a registry. "Canonical" means one build recipe, not identical image bits: a local image and a CI image built on different days can differ.
 
 **Base-image drift fails on purpose.** When an updated base renders pages differently, the screenshot tests fail. A human then checks the diffs (CI uploads them as the `Screenshots` artifact), regenerates the baselines with `npm run e2e-baseline`, reviews every PNG and commits. CI and `npm run verify` only compare against committed baselines and never update them.
 
@@ -22,7 +22,7 @@ Playwright (ADR-0005) runs behavioral, accessibility and screenshot tests. Scree
 
 ## Consequences
 
-- Docker is required to run `npm run e2e` and `npm run verify`, and every run needs network access, because the build always pulls the base image.
+- Docker is required to run `npm run e2e` and `npm run verify`, and a run that pulls the base image (every CI run, the first local run of a day, every baseline run) needs network access. A local base image is at most a day behind CI's.
 - CI builds the image from scratch on every run, with no layer cache, which makes the `e2e` job slower.
 - A visual failure can come from an upstream base-image change rather than from the commit under test. Check the diff before assuming the code is wrong.
 - Every uncached image build (always in CI) creates a new CA. Nothing outside the image depends on it.

@@ -185,7 +185,7 @@ npx playwright test e2e-tests/scraping-flow.e2e.ts  # includes the axe a11y chec
 All three must pass. The e2e server is started by Playwright with
 `APP_CLICK_TT_FIXTURES_DIR=./src/lib/__fixtures__` (see `playwright.config.ts`), so the flow runs entirely offline against the fixtures you just refreshed.
 
-`npx playwright test` runs on the host and needs the local TLS certs (`scripts/create-certs.sh`). `npm run e2e` runs the whole suite in Docker and needs network access for `docker build --pull`.
+`npx playwright test` runs on the host and needs the local TLS certs (`scripts/create-certs.sh`). `npm run e2e` runs the whole suite in Docker and needs network access for the first run of a day, which pulls the base image.
 
 ## Conventions and Gotchas
 

@@ -14,7 +14,27 @@ fi
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock"
 flock --nonblock 9 || { echo "waiting for the e2e lock…"; flock 9; }
 
-docker build --pull --tag "$image" --file "$project_root/Dockerfile.e2e" "$project_root"
+# The base image floats (ADR-0031). CI pulls it on every run; a developer machine at most once
+# a day, because the Docker Hub check stalls for up to 20 s on some networks.
+# E2E_PULL=true|false overrides. `docker pull` (not `build --pull`) moves the local tag, so a
+# run that skips the pull builds on the base of the last pull.
+case "${E2E_PULL:-}" in
+  true | false | '') ;;
+  *) echo "E2E_PULL is '${E2E_PULL}': expected true or false" >&2; exit 2 ;;
+esac
+base_pulled="${XDG_CACHE_HOME:-$HOME/.cache}/postpony-e2e-base-pulled"
+pull="${E2E_PULL:-${CI:-}}"
+if [[ -z "$pull" && -z "$(find "$base_pulled" -mmin -1440 2>/dev/null)" ]]; then
+  pull=true
+fi
+if [[ "$pull" == true ]]; then
+  # ponytail: Dockerfile.e2e has one single-stage FROM; loop over the stages if it gets more.
+  docker pull "$(sed -n 's/^FROM //p' "$project_root/Dockerfile.e2e")"
+  mkdir -p "$(dirname "$base_pulled")"
+  touch "$base_pulled"
+fi
+
+docker build --tag "$image" --file "$project_root/Dockerfile.e2e" "$project_root"
 
 # No network: tests run offline, and a resolver that never answers the IPv6 lookup of
 # game-scheduler.localhost cost Playwright 10 s per request and 20 s at start.

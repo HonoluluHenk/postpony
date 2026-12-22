@@ -60,7 +60,10 @@ flowchart TB
 ### 7.1.1 Canonical containerized E2E (ADR-0031)
 
 `npm run e2e` and `npm run e2e-baseline` invoke `scripts/docker-e2e.sh`, which pulls the current
-`node:26-bookworm` base, builds `Dockerfile.e2e`, and runs the same Playwright suite in that image. The
+`node:26-bookworm` base, builds `Dockerfile.e2e`, and runs the same Playwright suite in that image.
+The pull happens on every CI and baseline run and at most once a day for `npm run e2e` on a developer
+machine (stamp file `${XDG_CACHE_HOME:-~/.cache}/postpony-e2e-base-pulled`; `E2E_PULL=true` or `false`
+overrides). The
 recipe installs `package-lock.json` dependencies with `npm ci`, the locked Playwright Chromium build
 and its system libraries, and an image-only mkcert CA plus `game-scheduler.localhost` certificate.
 The certificate directory is selected with `APP_TLS_CERT_DIR=/opt/postpony-e2e-certs`; no private key

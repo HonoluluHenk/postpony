@@ -29,7 +29,7 @@
     "test": "vitest run",
     "e2e": "./scripts/docker-e2e.sh npm run e2e:host --",
     "e2e:host": "playwright test",
-    "e2e-baseline": "./scripts/docker-e2e.sh npm run e2e-baseline:host --",
+    "e2e-baseline": "E2E_PULL=true ./scripts/docker-e2e.sh npm run e2e-baseline:host --",
     "e2e-baseline:host": "playwright test --update-snapshots=all",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/run-migration.ts",
     "worker:build": "cf build",
