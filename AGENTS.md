@@ -80,7 +80,7 @@ src/
   routes/             — per-feature routers (create/, edit/, join/, opponent/) with *-get.ts / *-post.ts handlers and .tsx JSX components
   lib/
     postponement.ts   — domain module: pure operations on Postponement, overridable newId() seam; time comes in as an argument
-    clock.ts          — AppClock (now, wallClock, today): handlers read time only via app.clock(); e2e moves "today" per test (ADR-0033)
+    clock.ts          — AppClock (now, wallClock, today): handlers read time only via app.clock(); e2e moves "today" per test (ADR-0034)
     models.ts         — Postponement, Player, ProposedDate, Vote interfaces
     errors.ts         — AppError (400), StateError (404), InternalError (500), ConflictError (409), ClickTTError
     temporal-utils.ts — locale-aware date parsing/formatting (parseLocaleDateTime, formatIsoToLocaleTokens); note Temporal's object form *balances* invalid dates, so validation goes through a strict ISO string

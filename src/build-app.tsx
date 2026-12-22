@@ -55,7 +55,7 @@ export interface BuildAppOptions {
   /**
    * Picks the clock a request reads. Absent, every request reads
    * `serverClock`. Only the Node entry passes one, for the e2e test clock
-   * (`src/test-clock.ts`, ADR-0033); the Worker never does.
+   * (`src/test-clock.ts`, ADR-0034); the Worker never does.
    */
   clockFor?: (request: Request) => AppClock;
 }

@@ -87,7 +87,7 @@ const config = convict({
     env: 'APP_FIXED_NOW',
   },
   'test-clock': {
-    doc: 'Lets a request move the server clock with a test cookie (src/test-clock.ts, ADR-0033). For e2e and local testing only: needs use-fixtures, and the Worker never reads it.',
+    doc: 'Lets a request move the server clock with a test cookie (src/test-clock.ts, ADR-0034). For e2e and local testing only: needs use-fixtures, and the Worker never reads it.',
     format: Boolean,
     default: false,
     env: 'APP_TEST_CLOCK',

@@ -7,7 +7,7 @@ const SERVER_TIME_ZONE = 'Europe/Zurich';
 /**
  * The clock a request reads: handlers get it from `app.clock()`, never from
  * the platform. The server clock serves every request in production; the e2e
- * server can swap in a fixed clock per request (`src/test-clock.ts`, ADR-0033).
+ * server can swap in a fixed clock per request (`src/test-clock.ts`, ADR-0034).
  */
 export interface AppClock {
   /** The current instant (`createdAt`, iCal `DTSTAMP`). */

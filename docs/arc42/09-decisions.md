@@ -12,4 +12,4 @@ ADR-0031 records the canonical containerized E2E recipe: all Playwright tests ru
 
 ADR-0032 moves the Worker tooling from Wrangler to the `cf` CLI with a Vite (`@cloudflare/vite-plugin`) build, atomic secret upload per deploy, placement next to Turso (AWS eu-west-1), and traces.
 
-ADR-0033 gives every request its own clock (`app.clock()`) and lets the e2e suite move "today" per browser context with a cookie (`APP_TEST_CLOCK`, Node only, fenced out of the Worker by lint and `worker:smoke`).
+ADR-0034 gives every request its own clock (`app.clock()`) and lets the e2e suite move "today" per browser context with a cookie (`APP_TEST_CLOCK`, Node only, fenced out of the Worker by lint and `worker:smoke`).

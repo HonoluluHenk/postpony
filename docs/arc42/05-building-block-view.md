@@ -26,7 +26,7 @@ flowchart TB
 | `worker.ts`         | Cloudflare Worker entry: memoized store+app, every request goes to the app (Workers Assets serves static files first)                                                    |
 | `src/app.ts`        | `App` façade over Hono `Context`: `isPartial` (`HX-Request`), `store`, `clock()`, `locale`, `t()`, `render()`, `requireParam()`, throw helpers `notFound()/internal()/failure()`    |
 | `src/config.ts`     | convict schema + strict validation; Node-only `loadDotEnv()`                                                                                                             |
-| `src/test-clock.ts` | Node-only e2e test clock (ADR-0033): `testClockFor(request)` reads the `postpony-test-now` cookie into a fixed clock; imported by `src/index.ts` only, never by the Worker |
+| `src/test-clock.ts` | Node-only e2e test clock (ADR-0034): `testClockFor(request)` reads the `postpony-test-now` cookie into a fixed clock; imported by `src/index.ts` only, never by the Worker |
 
 ## 5.2 Level 2 — `src/lib/` (domain + infrastructure)
 

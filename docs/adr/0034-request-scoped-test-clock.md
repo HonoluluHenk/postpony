@@ -1,4 +1,4 @@
-# ADR 0033: Request-Scoped Test Clock for E2E
+# ADR 0034: Request-Scoped Test Clock for E2E
 
 ## Status
 

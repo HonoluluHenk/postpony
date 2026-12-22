@@ -4,7 +4,7 @@ import { type AppClock, fixedClock, serverClock } from './lib/clock';
 import { AppError } from './lib/errors';
 
 /**
- * The e2e test clock (ADR-0033): a request carrying this cookie reads a clock
+ * The e2e test clock (ADR-0034): a request carrying this cookie reads a clock
  * standing still at the cookie's instant, so one browser context can move
  * "today" without touching the others. Node-only: `src/index.ts` wires it
  * when `APP_TEST_CLOCK` is on; the Worker never imports this module (lint

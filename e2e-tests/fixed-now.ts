@@ -7,7 +7,7 @@
  * the generator's From defaults to 01.01.2027. 09:00 in Zurich.
  *
  * It is the default "today" only: a test that needs another day sets it for
- * its own browser context with `setToday` (`test-clock.ts`, ADR-0033).
+ * its own browser context with `setToday` (`test-clock.ts`, ADR-0034).
  *
  * The browser clock stays real: date pickers take today, min and max from the
  * server, and no assertion reads the browser's date. Freezing it with

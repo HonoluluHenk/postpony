@@ -1,7 +1,7 @@
 import { type Page, test } from '@playwright/test';
 
 /**
- * The cookie the e2e server's test clock reads (ADR-0033). Duplicated from
+ * The cookie the e2e server's test clock reads (ADR-0034). Duplicated from
  * `TEST_CLOCK_COOKIE` in `src/test-clock.ts`: the e2e program cannot import
  * server code. `src/test-clock.spec.ts` checks the two stay equal.
  */

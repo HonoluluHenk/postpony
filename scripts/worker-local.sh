@@ -82,7 +82,7 @@ smoke() {
   check /assets/js/ui.spec.js 404 text/plain
   # The app renders its own 404 page; Workers Assets must not replace it.
   check '/join/does-not-exist/home?token=x' 404 text/html
-  # The e2e test clock is Node-only (ADR-0033): the Worker ignores its cookie. With the
+  # The e2e test clock is Node-only (ADR-0034): the Worker ignores its cookie. With the
   # test clock wired, this malformed value would answer 400.
   check / 200 text/html 'postpony-test-now=not-an-instant'
 
