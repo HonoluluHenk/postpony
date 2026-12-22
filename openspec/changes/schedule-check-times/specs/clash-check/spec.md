@@ -117,7 +117,7 @@ The response to a request whose schedule check failed transiently SHALL say so i
 #### Scenario: Failed check while adding dates
 
 - **WHEN** the Organizer adds dates and the team schedules cannot be fetched
-- **THEN** the dates are saved and the response says "Schedule check failed — the dates were saved without clash data. Refresh the check to try again."
+- **THEN** the dates are saved and the response says 'Schedule check failed. Try again with "Refresh schedule check".'
 
 #### Scenario: After a reload
 

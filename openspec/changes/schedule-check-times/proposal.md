@@ -8,10 +8,13 @@ A captain cannot see how old the Clash and Venue Occupancy data is: a schedule c
 
 - **A Postponement records a Check Time per source** (home team's schedule, away team's schedule, home club's schedule), set when that source is fetched successfully.
 - **`clashDataStale` is removed.** A failed schedule check is reported once, in the response to the request that ran it. After a reload nothing says that an attempt failed; a date without data still shows "not checked".
-- **The "Refresh schedule check" tooltip names the Check Time** on the Organizer page and the opponent page: the oldest one among the sources that page shows. No visible line, nothing on the vote page.
+- **The "Refresh schedule check" tooltip names the Check Time** on the Organizer page and the opponent page: the oldest one among the sources that page shows. The Organizer's tooltip has no time until both team schedules were fetched. No visible line, nothing on the vote page.
+- **Each tooltip says what its button fetches**: both teams' schedules and Venue Occupancy on the Organizer page, the own team's schedule on the opponent page.
+- **Every failed re-check says so**, on both captain pages, also without earlier clash data. Today the opponent page then shows nothing, and the Organizer can hear "Schedule check refreshed".
+- **Focus stays on "Refresh schedule check"** after a re-check, so its description gives the new time.
 - **A failed fetch of the home club's schedule keeps the previous Venue Occupancy counts**, on both captains' checks. Today the Organizer's check removes them.
 - **A Venue Occupancy Limit makes a date non-votable only on a count that the current check fetched.** A kept count changes nothing.
-- **The Organizer is told once when a count was kept**: "Couldn't refresh venue occupancy — showing the previous count."
+- **The Organizer is told once when a count was kept**: "Couldn't refresh venue occupancy — the previous counts are kept."
 - **Existing Postponements get their creation time** as the Check Time of every source they hold data from.
 
 ## Capabilities
@@ -24,7 +27,7 @@ None.
 
 - `clash-check`: Check Times; a failed fetch keeps data and Check Time; the limit acts only on a freshly fetched count; a failed check is reported once and not remembered; existing Postponements.
 - `organizer-page`: the "Refresh schedule check" tooltip names the Check Time; the one-time notices after a failed or partly failed check.
-- `opponent-page`: the re-check tooltip names the own side's Check Time; the scenario that names `clashDataStale` goes (the code never set it on this path).
+- `opponent-page`: the re-check tooltip names the own team's schedule and its Check Time; a failed re-check without earlier clash data is reported; the scenario that names `clashDataStale` goes (the code never set it on this path).
 
 ## Non-goals
 
@@ -54,7 +57,7 @@ None.
 - `src/lib/clock.ts`: one helper that turns a stored instant into the Swiss wall-clock time the pages format.
 - `src/routes/edit/id/`: `proposed-dates-post.ts`, `refresh-clashes-post.ts`, `render-edit-partials.tsx`, `proposed-dates-section.tsx`.
 - `src/routes/opponent/`: `refresh-clashes-post.ts`, `render-opponent.tsx`, `opponent.tsx`.
-- `src/locales/en.json`, `src/locales/de.json`: two new texts, one key renamed.
+- `src/locales/en.json`, `src/locales/de.json`: three new texts, one key renamed with a new text, one tooltip text changed.
 
 **Tests**: unit specs of the files above; one e2e journey for the tooltip on each captain page.
 

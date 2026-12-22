@@ -15,9 +15,14 @@ While the Postponement is not `Confirmed`, the opponent page SHALL allow the Opp
 
 #### Scenario: Refresh failure never blocks saving
 
-- **WHEN** a schedule check fails transiently
+- **WHEN** a schedule re-check fails and a Proposed Date has clash data
 - **THEN** the Proposed Dates keep their last clash data and no Check Time moves
 - **AND** the page says it could not refresh and is showing the previous results
+
+#### Scenario: Failed re-check without earlier results
+
+- **WHEN** a schedule re-check fails and no Proposed Date has clash data
+- **THEN** an alert says 'Schedule check failed. Try again with "Refresh schedule check".'
 
 #### Scenario: Home club's schedule cannot be fetched
 
@@ -34,7 +39,7 @@ While the Postponement is not `Confirmed`, the opponent page SHALL allow the Opp
 
 ### Requirement: The re-check tooltip names the own side's Check Time
 
-The tooltip of the opponent page's "Refresh schedule check" SHALL end with the Check Time of the Opponent Captain's own team's schedule, as "Last checked: " followed by the date and time in the page's date format and Swiss time. The sentence SHALL be part of the button's accessible description, in the first page load and in every partial update. Without that Check Time the tooltip SHALL have no such sentence. The page SHALL show the Check Time nowhere else.
+The tooltip of the opponent page's "Refresh schedule check" SHALL say "Re-check your team's schedule on click-tt.ch." and end with the Check Time of the Opponent Captain's own team's schedule, as "Last checked: " followed by the date and time in the page's date format and Swiss time. Without that Check Time the tooltip SHALL have no such sentence. The page SHALL show the Check Time nowhere else.
 
 #### Scenario: After the Opponent Captain's re-check
 
@@ -49,4 +54,14 @@ The tooltip of the opponent page's "Refresh schedule check" SHALL end with the C
 #### Scenario: Own side never checked
 
 - **WHEN** the Opponent Captain's team schedule was never fetched
-- **THEN** the tooltip reads as before, without "Last checked"
+- **THEN** the tooltip reads "Re-check your team's schedule on click-tt.ch.", without "Last checked"
+
+### Requirement: The Check Time reaches keyboard and screen reader users on the opponent page
+
+The "Last checked" sentence SHALL be part of the accessible description of "Refresh schedule check", in the first page load and in every partial update. After a re-check the focus SHALL stay on the button.
+
+#### Scenario: Focus after a re-check
+
+- **WHEN** the Opponent Captain re-checks with the keyboard
+- **THEN** "Refresh schedule check" still has the focus
+- **AND** its description names the new Check Time

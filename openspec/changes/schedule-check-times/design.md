@@ -85,9 +85,12 @@ It travels as an `extras` value of the response, like `refreshError` does today,
 | Path | Outcome | Notice | Status message |
 |---|---|---|---|
 | Add dates | team schedules failed | `check-failed` | "Proposed date added" (as today) |
-| Add dates, re-check | `ok`, a count was kept | `occupancy-kept` | as for `ok` |
+| Add dates | `ok`, a count was kept | `occupancy-kept` | "Proposed date added" (as today) |
+| Re-check | `ok`, a count was kept | `occupancy-kept` | "Schedule check refreshed" |
 | Re-check | failed, some date has clash data | `refresh-failed` | none |
 | Re-check | failed, no date has clash data | `check-failed` | none |
+
+On the re-check rows "failed" means `outcome.state !== 'ok'`: a non-transient error (`unchanged`) fetched nothing either and must not announce a refresh.
 
 `withClashCheck` returns the updated Postponement together with its notice instead of the Postponement alone. "A count was kept" is a pure predicate next to `applyClashCheckResult`: the result has no occupancy and some date has a count.
 
@@ -96,14 +99,15 @@ Two small corrections fall out of this table and are intended:
 - A failed re-check without earlier clash data today announces "Schedule check refreshed" and shows the stale notice. It now shows the notice only.
 - A transient failure no longer saves anything on the re-check path (it only set the flag), so the handler returns the loaded Postponement unchanged and `runEditCommand` skips the save.
 
-The opponent page keeps its `refreshError` boolean: it has one notice and never shows Venue Occupancy.
+The opponent page's `refreshError` boolean becomes the same optional notice, narrowed to `'check-failed' | 'refresh-failed'` and chosen by the same re-check rows. It has no `occupancy-kept`: the page never shows Venue Occupancy. Today a failed first check shows nothing there.
 
 ### D5. Tooltip
 
 - `oldestCheckTime(checkTimes, sources): string | undefined` is a pure function in `src/lib/clashes.ts`: the earliest entry among the named sources that have one, compared as `Temporal.Instant`.
-- The Organizer's data builder asks for all three sources, the opponent's for `[opponentTeam(session)]`.
+- The Organizer's data builder asks for all three sources, but only once `home` and `away` both have a time: with one team never fetched, the other team's time would claim a check that did not happen. The opponent's asks for `[opponentTeam(session)]`.
 - `src/lib/clock.ts` owns the time zone, so it gets the conversion: an instant to the Swiss wall-clock ISO string (`YYYY-MM-DDTHH:mm`) that `datePartsLine` already formats on both pages.
-- Both views put the sentence inside the existing `<span role="tooltip">`, after the present text, so `aria-describedby` covers it and no markup is added. The data builders feed the first render and every partial alike.
+- Both views put the sentence inside the existing `<span role="tooltip">`, after the present text, so `aria-describedby` covers it. The present text changes to name what the button fetches; the opponent page gets its own key, because its check fetches one team only.
+- Both buttons get an `id` (`edit-refresh-clashes`, `opponent-refresh-clashes`), so htmx returns focus to them after the swap and the description with the new time is at hand. The data builders feed the first render and every partial alike.
 
 ### D6. Storage: schema version 3
 
@@ -122,8 +126,8 @@ This change lands first, on the blob. That change's `design.md` is adjusted in t
 | `clashes.spec.ts` (pure) | Check Times set per function; keep rule; limit only on a fresh count; `oldestCheckTime`; the kept-count predicate |
 | `session-store.spec.ts` | version-2 blob to version 3: the four default cases; a malformed time is refused |
 | Handler specs (`edit-handlers.spec.ts`, `opponent-handlers.spec.ts`) with `fixedClock` and the mocked scraper | each row of the D4 table; Check Times after each path; nothing saved on a failed re-check |
-| View specs (`proposed-dates-section.spec.tsx`, `opponent-page.spec.tsx`) | tooltip with and without a time, in the first render |
-| e2e, one test per captain page | hover and focus show "Last checked" with the pinned test clock; the state is new, so each test carries one accessibility scan |
+| View specs (`proposed-dates-section.spec.tsx`, `opponent-page.spec.tsx`) | tooltip with and without a time, in the first render; the button's `id`; each notice |
+| e2e, one test per captain page | after a re-check the button still has focus and its description has "Last checked" with the pinned test clock; the state is new, so each test carries one accessibility scan |
 
 No new seam is needed: the clock, the scraper mock and the store are all in place.
 
@@ -132,10 +136,12 @@ No new seam is needed: the clock, the scraper mock and the store are all in plac
 | Key | en | de | Page and state |
 |---|---|---|---|
 | `clash_check_last_checked` (new) | `Last checked: <%= it.time %>.` | `Zuletzt geprüft: <%= it.time %>.` | Organizer page and opponent page, in the "Refresh schedule check" tooltip, when a Check Time exists |
-| `venue_occupancy_refresh_failed` (new) | `Couldn't refresh venue occupancy — showing the previous count.` | `Belegung am Austragungsort konnte nicht aktualisiert werden — der vorherige Stand wird angezeigt.` | Organizer page, alert under the list actions, once after a check that kept a count |
-| `clash_check_failed` (renamed from `clash_data_stale`, text unchanged) | `Schedule check failed — the dates were saved without clash data. Refresh the check to try again.` | `Spielplanprüfung fehlgeschlagen — die Termine wurden ohne Überschneidungsdaten gespeichert. Aktualisiere die Prüfung, um es erneut zu versuchen.` | Organizer page, alert under the list actions, once after a failed check with no earlier clash data |
+| `clash_check_refresh_tooltip` (text changed) | `Re-check both teams' schedules and the venue occupancy on click-tt.ch.` | `Spielpläne beider Teams und Belegung am Austragungsort auf click-tt.ch erneut prüfen.` | Organizer page, first sentence of the tooltip |
+| `clash_check_refresh_own_tooltip` (new) | `Re-check your team's schedule on click-tt.ch.` | `Spielplan deines Teams auf click-tt.ch erneut prüfen.` | Opponent page, first sentence of the tooltip |
+| `venue_occupancy_refresh_failed` (new) | `Couldn't refresh venue occupancy — the previous counts are kept.` | `Belegung am Austragungsort konnte nicht aktualisiert werden — die bisherigen Werte bleiben erhalten.` | Organizer page, alert under the list actions, once after a check that kept a count |
+| `clash_check_failed` (renamed from `clash_data_stale`, text changed) | `Schedule check failed. Try again with "Refresh schedule check".` | `Spielplanprüfung fehlgeschlagen. Versuche es mit «Spielplanprüfung aktualisieren» noch einmal.` | Alert under the list actions: Organizer page, once after a failed check while adding dates or a failed re-check with no earlier clash data; opponent page, once after a failed re-check with no earlier clash data |
 
-The new English texts follow the two existing ones beside them ("Couldn't refresh the schedule check — showing the previous results."). No exclamation mark, no filler, sentence case; German addresses nobody in the new texts.
+The texts were redlined in the UX plan review (2026-12-22) and accepted by the user. A notice claims only what is true on every path that shows it: a re-check saves nothing, and a count below the limit is not on screen. No exclamation mark, no filler, sentence case; German uses "du".
 
 ### Decisions without an ADR
 
@@ -152,7 +158,7 @@ The new English texts follow the two existing ones beside them ("Couldn't refres
 
 - [An existing Postponement shows its creation time although it was checked later] → the time is never newer than the truth, so it errs towards "re-check"; the first successful check replaces it.
 - [After a reload nothing says that the last attempt failed] → accepted (ADR-0035); dates without data show "not checked" and the Check Time has not moved.
-- [On a phone there is no hover, so the Check Time is out of reach] → accepted (user decision): the captain presses the button, which answers the question better than a date.
+- [On a phone there is no hover; the tooltip also opens on `:focus-within`, so a tap that runs the check may show it, and it may stay open after the swap] → accepted (user decision): the captain presses the button, which answers the question better than a date. Task 4.6 checks at 390 px that the open tooltip covers nothing needed next.
 - [Under `normalized-postponement-storage`, every successful check changes the `postponement` row and is refused when another change was saved during its fetch] → rare (the fetch takes about a second), one repeated click, and no worse than today, where every save has this exposure. Written into that change's risks as well.
 - [`v.isoTimestamp()` rejects a stored `createdAt`-shaped value] → the store spec round-trips a time written by the handler path; if it fails, the field falls back to `v.string()` as `createdAt` uses.
 

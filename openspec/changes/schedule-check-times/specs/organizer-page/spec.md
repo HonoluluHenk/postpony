@@ -13,25 +13,26 @@ Under the "Proposed dates" heading the Voting view SHALL offer, as secondary (bo
 
 #### Scenario: Failed refresh
 
-- **WHEN** a schedule refresh fails transiently
+- **WHEN** a schedule refresh fails, for whatever reason, and a Proposed Date has clash data
 - **THEN** the page says it could not refresh and is showing the previous results
 
 #### Scenario: Failed refresh without earlier results
 
-- **WHEN** a schedule refresh fails transiently and no Proposed Date has clash data
-- **THEN** the page says "Schedule check failed — the dates were saved without clash data. Refresh the check to try again."
+- **WHEN** a schedule refresh fails, for whatever reason, and no Proposed Date has clash data
+- **THEN** the page says 'Schedule check failed. Try again with "Refresh schedule check".'
+- **AND** it does not say "Schedule check refreshed"
 
 #### Scenario: Venue Occupancy count kept
 
 - **WHEN** a schedule refresh fetches both team schedules but not the home club's schedule, and a Proposed Date keeps a Venue Occupancy count from an earlier check
 - **THEN** the page says "Schedule check refreshed"
-- **AND** an alert says "Couldn't refresh venue occupancy — showing the previous count."
+- **AND** an alert says "Couldn't refresh venue occupancy — the previous counts are kept."
 
 ## ADDED Requirements
 
 ### Requirement: The refresh tooltip names the Check Time
 
-The tooltip of "Refresh schedule check" SHALL end with the oldest of the Postponement's Check Times, as "Last checked: " followed by the date and time in the page's date format and Swiss time. The sentence SHALL be part of the button's accessible description, in the first page load and in every partial update. Without a Check Time the tooltip SHALL have no such sentence. The page SHALL show the Check Time nowhere else.
+The tooltip of "Refresh schedule check" SHALL say "Re-check both teams' schedules and the venue occupancy on click-tt.ch." and, once both team schedules have a Check Time, SHALL end with the oldest of the Postponement's Check Times, as "Last checked: " followed by the date and time in the page's date format and Swiss time. While a team schedule has no Check Time the tooltip SHALL have no such sentence. The page SHALL show the Check Time nowhere else.
 
 #### Scenario: After the Organizer's check
 
@@ -51,9 +52,24 @@ The tooltip of "Refresh schedule check" SHALL end with the oldest of the Postpon
 #### Scenario: Never checked
 
 - **WHEN** the Postponement has no Check Time
-- **THEN** the tooltip reads as before, without "Last checked"
+- **THEN** the tooltip reads "Re-check both teams' schedules and the venue occupancy on click-tt.ch.", without "Last checked"
+
+#### Scenario: Only the Opponent Captain has checked
+
+- **WHEN** the Organizer's check never succeeded and the Opponent Captain's re-check of their own side did
+- **THEN** the Organizer's tooltip has no "Last checked" sentence
+
+### Requirement: The Check Time reaches keyboard and screen reader users on the Organizer page
+
+The "Last checked" sentence SHALL be part of the accessible description of "Refresh schedule check", in the first page load and in every partial update. After a refresh the focus SHALL stay on the button.
 
 #### Scenario: Screen reader
 
 - **WHEN** a screen reader user focuses "Refresh schedule check"
 - **THEN** the description read after the button's name includes the "Last checked" sentence
+
+#### Scenario: Focus after a refresh
+
+- **WHEN** the Organizer refreshes the schedule check with the keyboard
+- **THEN** "Refresh schedule check" still has the focus
+- **AND** its description names the new Check Time
