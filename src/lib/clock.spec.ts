@@ -1,7 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { afterEach, describe, expect, test } from 'vitest';
 import config from '../config';
-import { fixedClock, serverClock } from './clock';
+import { fixedClock, serverClock, swissWallClockIso } from './clock';
 
 describe('fixedClock', () => {
   test('derives the Zurich wall clock and day from its instant', () => {
@@ -32,5 +32,15 @@ describe('serverClock', () => {
     expect(serverClock.now().toString()).toBe('2027-01-04T22:30:00Z');
     expect(serverClock.wallClock().toString()).toBe('2027-01-04T23:30:00');
     expect(serverClock.today().toString()).toBe('2027-01-04');
+  });
+});
+
+describe('swissWallClockIso', () => {
+  test.each([
+    ['winter', '2026-12-22T13:05:42.123Z', '2026-12-22T14:05'],
+    ['summer', '2026-08-25T06:00:00.000Z', '2026-08-25T08:00'],
+    ['a UTC evening that is the next Swiss day', '2026-12-31T23:30:00.000Z', '2027-01-01T00:30'],
+  ])('converts a stored instant to Swiss time to the minute: %s', (_name, instant, expected) => {
+    expect(swissWallClockIso(instant)).toBe(expected);
   });
 });

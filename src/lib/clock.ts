@@ -37,3 +37,11 @@ export const serverClock: AppClock = clockFrom(nowInstant);
 export function fixedClock(at: Temporal.Instant): AppClock {
   return clockFrom(() => at);
 }
+
+/** A stored ISO instant as the Swiss wall-clock time the pages format (`YYYY-MM-DDTHH:mm`). */
+export function swissWallClockIso(isoInstant: string): string {
+  return Temporal.Instant.from(isoInstant)
+    .toZonedDateTimeISO(SERVER_TIME_ZONE)
+    .toPlainDateTime()
+    .toString({ smallestUnit: 'minute' });
+}
