@@ -10,7 +10,7 @@ Blocked by: none
 - [x] 1.2 `src/lib/session-store.ts`: `checkTimes` in `PostponementSchema` with `v.isoTimestamp()`, `CURRENT_SCHEMA_VERSION` 3, the default in `normalize()` (D6). — verify: unit, `npx vitest run src/lib/session-store.spec.ts` covers a version-2 blob with clash data and counts, with clash data only, with neither, with an empty `createdAt`, a second read that changes nothing, and a malformed time refused with its field path.
 - [x] 1.3 `src/lib/clashes.ts`: `applyClashCheckResult`, `mergeOwnSideClashes` and `withVenueOccupancy` take `checkedAt` and set the Check Times of the table in D2. — verify: unit, `npx vitest run src/lib/clashes.spec.ts` covers each function, including a result without occupancy leaving `venueOccupancy`'s time alone.
 - [x] 1.4 The four check handlers pass `app.clock().now()`: both add paths in `src/routes/edit/id/proposed-dates-post.ts`, `src/routes/edit/id/refresh-clashes-post.ts`, `src/routes/opponent/refresh-clashes-post.ts`. — verify: unit (handler specs with `fixedClock`), `npx vitest run src/routes/edit/id/edit-handlers.spec.ts src/routes/opponent/opponent-handlers.spec.ts` covers the four scenarios of "A schedule check records its Check Times".
-- [ ] 1.5 arc42 §5: the model row and the `clashes.ts` row name the Check Times and their three sources. — verify: the section states which function sets which time.
+- [x] 1.5 arc42 §5: the model row and the `clashes.ts` row name the Check Times and their three sources. — verify: the section states which function sets which time.
 
 ## 2. A failed check is reported once
 
