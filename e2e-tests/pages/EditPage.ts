@@ -1,18 +1,23 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../fixtures';
+import { opponentTeamInviteHref, seedSession } from '../seed-session';
 import { setToday } from '../test-clock';
 import type { SessionFixture } from '../test-session';
 import { isoToLocaleDateTokens, isoToLocaleTokens } from './locale-tokens';
 import { OpponentPage } from './OpponentPage';
-import { ScrapePage } from './ScrapePage';
 
-// The fixture drilldown that backs every e2e session: MTTV 2026/27 → O40
+// The wizard's Matches step that backs every e2e session: MTTV 2026/27 → O40
 // 1. Liga → Ostermundigen. The return match (14.01.2027) has Ostermundigen as
 // the home side, so the organizer claims the home team — the same orientation
 // the manual create path used.
-const SCRAPE_LEAGUE = 'MTTV 2026/27';
-const SCRAPE_GROUP = 'O40 1. Liga';
-const SCRAPE_TEAM = 'Ostermundigen';
+const SCRAPE_MATCHES_URL =
+  '/create/scrape/matches?championship=MTTV%2026%2F27&group=219397&teamtable=1732193'
+  + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=MTTV%202026%2F27';
+// The same team in a championship without a season: no window to scrape the
+// home club's matches in, so Venue Occupancy is never checked.
+const UNCHECKED_VENUE_MATCHES_URL =
+  '/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
+  + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga';
 const SCRAPE_MATCH = '14.01.2027';
 
 export interface CreateSessionOptions {
@@ -35,7 +40,8 @@ export class EditPage {
   }
 
   /**
-   * Mints a Postponement through the scrape wizard and lands on its edit page.
+   * Mints a Postponement with the scrape wizard's own requests (`seedSession`,
+   * no wizard page is rendered) and lands on its edit page.
    * Without dates it stays a Draft, which renders no sharing links, so only
    * the edit page comes back; with dates the sharing links are read as well.
    * `today` moves the server's clock for this context before scraping (see
@@ -62,23 +68,26 @@ export class EditPage {
     if (options.today !== undefined) {
       await setToday(page, options.today);
     }
-    const scrapePage = await new ScrapePage(page).goto();
-    await scrapePage.pickLeague(SCRAPE_LEAGUE);
-    await scrapePage.pickGroup(SCRAPE_GROUP);
-    await scrapePage.pickTeam(SCRAPE_TEAM);
-    await expect(scrapePage.matchesHeading).toBeVisible();
-    await Promise.all([
-      page.waitForURL(/\/edit\/.+/),
-      scrapePage.selectButton(options.match ?? SCRAPE_MATCH).click(),
-    ]);
-    const editPage = new EditPage(page);
-
-    for (const [i, dt] of dates.entries()) {
-      await editPage.addProposedDate(dt);
-      await expect(editPage.proposedDateRows).toHaveCount(i + 1);
-    }
-
+    const editPage = await EditPage.seeded(
+      page,
+      SCRAPE_MATCHES_URL,
+      options.match ?? SCRAPE_MATCH,
+      dates,
+    );
     return dates.length > 0 ? { session: await editPage.readSession(), editPage } : { editPage };
+  }
+
+  private static async seeded(
+    page: Page,
+    matchesUrl: string,
+    match: string,
+    dates: readonly string[],
+  ): Promise<EditPage> {
+    const editPage = await new EditPage(page).goto(
+      await seedSession(page, matchesUrl, match, dates),
+    );
+    await expect(editPage.proposedDateRows).toHaveCount(dates.length);
+    return editPage;
   }
 
   /**
@@ -87,24 +96,13 @@ export class EditPage {
    * Occupancy is never checked. Adds one Proposed Date.
    */
   static async createSessionWithUncheckedVenue(page: Page, date: string): Promise<EditPage> {
-    await page.goto(
-      '/create/scrape/matches?championship=Sommerliga&group=219397&teamtable=1732193'
-        + '&teamName=Ostermundigen&groupName=O40%201.%20Liga&leagueName=Sommerliga',
-    );
-    await Promise.all([
-      page.waitForURL(/\/edit\/.+/),
-      new ScrapePage(page).selectButton('14.01.2027').click(),
-    ]);
-    const editPage = new EditPage(page);
-    await editPage.addProposedDate(date);
-    await expect(editPage.proposedDateRows).toHaveCount(1);
-    return editPage;
+    return EditPage.seeded(page, UNCHECKED_VENUE_MATCHES_URL, SCRAPE_MATCH, [date]);
   }
 
   /**
    * Reads the sharing links (rendered once a Proposed Date exists) and the
-   * opponent team's link from the opponent captain page, then returns to the
-   * edit page.
+   * opponent team's link from the opponent captain page; the browser stays on
+   * the edit page.
    */
   async readSession(): Promise<SessionFixture> {
     const homeHref = await this.homeInviteLink.getAttribute('href');
@@ -117,14 +115,12 @@ export class EditPage {
       throw new Error('opponent captain link was not rendered');
     }
 
-    // The away invite link moved to the opponent captain page; read it there,
-    // then return to the edit page so callers land on the editor as before.
+    // The away invite link lives on the opponent captain page.
     const editUrl = this.page.url();
-    const awayHref = await this.getOpponentTeamInviteHref();
+    const awayHref = await opponentTeamInviteHref(this.page, opponentCaptainHref);
     if (!awayHref) {
       throw new Error('away invitation link was not rendered on the opponent page');
     }
-    await this.goto(editUrl);
 
     const url = new URL(homeHref);
     const id = url.pathname.split('/')[2] ?? '';

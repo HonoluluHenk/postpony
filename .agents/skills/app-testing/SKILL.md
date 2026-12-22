@@ -154,9 +154,9 @@ All Playwright tests use Page Object classes from `e2e-tests/pages/`:
 | `JoinPage`   | `/join/:id/:team?token=` | `goto(href)`, `join(name)`, `castVote(index, vote)`, `setAllVotes(vote)`, `voteForm`, `voteSummarySection()`, `voteSummaryTable()`, `voteRadio(vote)` |
 | `ScrapePage` | `/create/scrape`         | `goto()`, `pickLeague(name)`, `pickGroup(name)`, `pickTeam(name)`, `clickBack()`, `matchRow(filter)`                                                  |
 
-**Cross-page workflows** use `EditPage.createSession(page, dates?)`: a static factory that mints a Postponement through the scrape wizard (fixture mode) and lands on `/edit/:id`; with dates it also returns the sharing links as `{session, editPage}`.
+**Cross-page workflows** use `EditPage.createSession(page, dates?)`: a static factory that mints a Postponement (fixture mode) and lands on `/edit/:id`; with dates it also returns the sharing links as `{session, editPage}`.
 
-**e2e setup goes through the UI, deliberately.** The usual rule (create precondition data through an API, log in once and reuse the session) targets login cost and long create forms. PostPony has neither: no login exists (ADR-0002), creation is a few clicks against fixtures, and the server mints a unique id per Postponement, so parallel tests never share data. Keep `createSession` as the setup path. Each test creates its own Postponement and never reuses another test's.
+**e2e setup skips the wizard's screens.** `createSession` sends the wizard's own requests (`e2e-tests/seed-session.ts`: the Matches step's form, then the "Add proposed date" form, both read from the server's HTML) and renders only the edit page. Clicking through start page, league, group, team and match in every test was 43 % of the suite's time. The wizard's screens are the subject of `scraping-flow.e2e.ts`; no other test clicks through them. Each test creates its own Postponement and never reuses another test's; the server mints a unique id, so parallel tests never share data. Never seed the database.
 
 **Manual instantiation** per test — no Playwright fixtures for page objects:
 
