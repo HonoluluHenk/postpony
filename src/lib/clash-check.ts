@@ -1,6 +1,6 @@
 import { computeClashes, type ClashCheckResult, type OriginalMatchIdentity } from './clashes';
 import { fetchClubMeetings, fetchMatches, seasonWindow, type Match } from './click-tt-scraper';
-import { DEFAULT_CLUB_ID, type ClickTtTeamIdentity, type Postponement, type Team } from './models';
+import { DEFAULT_CLUB_ID, type Postponement, type Team } from './models';
 import { logScrapeFailure } from './scrape-errors';
 import { computeVenueOccupancy, type VenueOccupancyByProposedDate } from './venue-occupancy';
 
@@ -14,18 +14,29 @@ function originalMatchOf(
   };
 }
 
+/** The season to fetch the home club's schedule for; undefined when a check cannot deliver Venue Occupancy: home club or season unknown. */
+function homeClubSeason(
+  session: Pick<Postponement, 'clubId' | 'homeTeamIdentity'>,
+): ReturnType<typeof seasonWindow> {
+  return session.clubId === DEFAULT_CLUB_ID || session.homeTeamIdentity === undefined
+    ? undefined
+    : seasonWindow(session.homeTeamIdentity.championship);
+}
+
+/** Whether a schedule check of the home side can deliver Venue Occupancy at all. */
+export function canCheckVenueOccupancy(
+  session: Pick<Postponement, 'clubId' | 'homeTeamIdentity'>,
+): boolean {
+  return homeClubSeason(session) !== undefined;
+}
+
 async function fetchHomeClubMeetings(
-  session: Pick<Postponement, 'clubId'>,
-  homeIdentity: ClickTtTeamIdentity,
+  session: Pick<Postponement, 'clubId' | 'homeTeamIdentity'>,
 ): Promise<Match[] | undefined> {
-  if (session.clubId === DEFAULT_CLUB_ID) {
-    return undefined;
-  }
-  const window = seasonWindow(homeIdentity.championship);
-  if (window === undefined) {
-    return undefined;
-  }
-  return fetchClubMeetings(session.clubId, window.from, window.to);
+  const season = homeClubSeason(session);
+  return season === undefined
+    ? undefined
+    : fetchClubMeetings(session.clubId, season.from, season.to);
 }
 
 /** Inputs of a schedule check worth logging when it fails; the session itself holds secrets. */
@@ -82,7 +93,7 @@ export async function computeClashesForSession(session: Postponement): Promise<C
       // clash snapshot — it resolves to undefined and the dates keep their
       // counts. The result does not tell "failed" from "not applicable"; upgrade
       // path: a distinct state when a page needs to.
-      fetchHomeClubMeetings(session, homeIdentity).catch((err: unknown) => {
+      fetchHomeClubMeetings(session).catch((err: unknown) => {
         logScrapeFailure(err, 'Venue occupancy scrape', {
           ...checkInputs(session),
           home: homeIdentity,
@@ -143,7 +154,7 @@ export async function computeOwnSideCheck(
       // ponytail: occupancy degrades on its own like the full check above — a
       // failed club scrape resolves to undefined and the previous occupancy
       // snapshot is preserved instead of wiped.
-      const homeMeetings = await fetchHomeClubMeetings(session, identity).catch((err: unknown) => {
+      const homeMeetings = await fetchHomeClubMeetings(session).catch((err: unknown) => {
         logScrapeFailure(err, 'Venue occupancy scrape', {
           ...checkInputs(session),
           home: identity,
