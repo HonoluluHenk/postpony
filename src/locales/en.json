@@ -202,6 +202,7 @@
   "venue_occupancy_match_teams": "<%= it.time %> <%= it.homeTeam %> vs <%= it.opponent %>",
   "venue_occupancy_match_teams_untimed": "<%= it.homeTeam %> vs <%= it.opponent %>, time not set",
   "venue_occupancy_not_checked": "Venue occupancy: not checked",
+  "venue_occupancy_refresh_failed": "Couldn't refresh venue occupancy — the previous counts are kept.",
   "vote_action_label": "Vote",
   "vote_availability_heading": "Your availability",
   "vote_dots_text": "<%= it.yes %> yes, <%= it.ifNecessary %> if necessary, <%= it.no %> no",

@@ -250,6 +250,17 @@ export function applyClashCheckResult(
 }
 
 /**
+ * True when `applyClashCheckResult` keeps a Venue Occupancy count from an earlier
+ * check: the result has none and some Proposed Date has one.
+ */
+export function keepsVenueOccupancy(session: Postponement, result: ClashCheckResult): boolean {
+  return (
+    result.venueOccupancy === undefined
+    && session.proposedDates.some((pd) => pd.venueOccupancy !== undefined)
+  );
+}
+
+/**
  * The pure own-side merge rule for single-team re-checks: recomputes the named
  * side's clash lines from a fresh single-team schedule and replaces only those
  * lines on every Proposed Date, preserving the other side's stored lines and

@@ -2791,6 +2791,93 @@ describe('edit handlers', () => {
     });
   });
 
+  describe("an organizer-side check without the home club's schedule", () => {
+    const KEPT_ALERT =
+      '<p class="error-text mt-2" role="alert">Couldn&#39;t refresh venue occupancy — the previous counts are kept.</p>';
+    const count = {
+      count: 1,
+      matches: [{ opponent: 'Köniz II', start: '2025-09-01T19:30' }],
+    };
+
+    async function checkWithoutOccupancy(
+      handler: (app: App) => Promise<Response>,
+      body: Record<string, unknown>,
+      existing: Parameters<typeof aProposedDate>[0],
+    ): Promise<{ html: string; stored: Postponement | undefined }> {
+      const session = seedSession({
+        clubId: '33282',
+        originalMatchDateTime: '2026-09-02T16:00',
+        homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+        guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+        proposedDates: [aProposedDate({ id: 'pd-1', ...existing })],
+      });
+      mockFetchMatches.mockResolvedValue([]);
+      mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
+      const app = editApp({
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        body,
+      });
+      await app.store.save(session, 0);
+      const html = await (await handler(app)).text();
+      return { html, stored: (await app.store.get(session.id))?.session };
+    }
+
+    test('re-check: keeps the count, says so once, and still announces the refresh', async () => {
+      const { html, stored } = await checkWithoutOccupancy(
+        handleRefreshClashesPost,
+        {},
+        {
+          venueOccupancy: count,
+        },
+      );
+
+      expect(stored?.proposedDates).toMatchObject([
+        { venueOccupancy: count, clashes: { home: [], away: [] } },
+      ]);
+      expect(html).toContain(KEPT_ALERT);
+      expect(html.match(/role="alert"/g)).toHaveLength(1);
+      expect(html).toContain('Schedule check refreshed');
+    });
+
+    test('re-check: without an earlier count there is nothing to report', async () => {
+      const { html } = await checkWithoutOccupancy(handleRefreshClashesPost, {}, {});
+
+      expect(html).not.toContain('previous counts are kept');
+      expect(html).toContain('Schedule check refreshed');
+    });
+
+    test.each([
+      ['single add', { proposedDateTime: '09/01/2026 08:00 pm' }, 'Proposed date added'],
+      [
+        'generator run',
+        {
+          generate: 'tuple',
+          'time[]': ['8:00 pm'],
+          fromDate: FROM_TOKEN,
+          toDate: TO_TOKEN_ANCHOR,
+        },
+        'dates added',
+      ],
+    ])(
+      '%s: the new date is unchecked, the earlier date keeps its count',
+      async (_path, body, announcement) => {
+        const { html, stored } = await checkWithoutOccupancy(handleEditProposedDatesPost, body, {
+          venueOccupancy: count,
+        });
+
+        expect(stored?.proposedDates[0]?.venueOccupancy).toEqual(count);
+        expect(stored?.proposedDates.length).toBeGreaterThan(1);
+        for (const added of stored?.proposedDates.slice(1) ?? []) {
+          expect(added).not.toHaveProperty('venueOccupancy');
+        }
+        expect(html).toContain('Venue occupancy: not checked');
+        expect(html).toContain(KEPT_ALERT);
+        expect(html).toContain(announcement);
+      },
+    );
+  });
+
   describe('buildTeamVotesView', () => {
     test("returns the organizer team's per-date results with a localized display", () => {
       const session = seedSession({

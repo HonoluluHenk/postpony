@@ -820,6 +820,7 @@ describe('ProposedDates rail-level controls', () => {
   it.each([
     ['refresh-failed', 'Couldn&#39;t refresh the schedule check — showing the previous results.'],
     ['check-failed', 'Schedule check failed. Try again with &quot;Refresh schedule check&quot;.'],
+    ['occupancy-kept', 'Couldn&#39;t refresh venue occupancy — the previous counts are kept.'],
   ] as const)('shows the %s notice as one alert', (checkNotice, text) => {
     const html = renderToString(ProposedDates(railProps(buildSession(), { checkNotice })));
 

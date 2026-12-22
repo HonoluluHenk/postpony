@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import { computeClashesForSession } from '../../../lib/clash-check';
-import { applyClashCheckResult } from '../../../lib/clashes';
+import { applyClashCheckResult, keepsVenueOccupancy } from '../../../lib/clashes';
 import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
 import type { Postponement, Venue, VenueOccupancyLimit } from '../../../lib/models';
 import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
@@ -271,8 +271,8 @@ export const handleEditProposedDatesPost = async (app: App): Promise<Response> =
  * Fetches a fresh clash check and applies the pure session rule: attach the
  * snapshot and auto-deselect the newly added clashing dates. An `unchanged`
  * outcome leaves the session untouched — the dates are saved clash-free. A
- * transient scrape failure also saves the dates and is reported by the notice,
- * in this response only (ADR-0035).
+ * transient scrape failure also saves the dates. It is reported by the notice, in
+ * this response only (ADR-0035), and so is a Venue Occupancy count that was kept.
  */
 async function withClashCheck(
   app: App,
@@ -283,6 +283,7 @@ async function withClashCheck(
   if (outcome.state === 'ok') {
     return {
       session: applyClashCheckResult(session, outcome.result, app.clock().now(), addedIds),
+      ...(keepsVenueOccupancy(session, outcome.result) ? { notice: 'occupancy-kept' } : {}),
     };
   }
   return outcome.state === 'transient-failure' ? { session, notice: 'check-failed' } : { session };

@@ -7,6 +7,7 @@ import {
   CLASH_BUFFER_HOURS,
   computeClashes,
   isDateClashing,
+  keepsVenueOccupancy,
   mergeOwnSideClashes,
   oldestCheckTime,
   withVenueOccupancy,
@@ -558,6 +559,21 @@ describe('applyClashCheckResult', () => {
     const updated = applyClashCheckResult(session, result(), CHECKED_AT);
 
     expect(updated.proposedDates[0]?.venueOccupancy).toEqual({ count: 1, matches: clash });
+  });
+});
+
+describe('keepsVenueOccupancy', () => {
+  const counted = aProposedDate({ id: 'pd-1', venueOccupancy: { count: 0, matches: [] } });
+  const unchecked = aProposedDate({ id: 'pd-2' });
+
+  test.each([
+    ['no fresh occupancy, one date has a count', [unchecked, counted], undefined, true],
+    ['no fresh occupancy, no date has a count', [unchecked], undefined, false],
+    ['fresh occupancy', [counted], { 'pd-1': { count: 1, matches: [] } }, false],
+  ])('%s', (_case, proposedDates, venueOccupancy, expected) => {
+    expect(keepsVenueOccupancy(aSession({ proposedDates }), { clashes: {}, venueOccupancy })).toBe(
+      expected,
+    );
   });
 });
 

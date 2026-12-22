@@ -202,6 +202,7 @@
   "venue_occupancy_match_teams": "<%= it.time %> <%= it.homeTeam %> gegen <%= it.opponent %>",
   "venue_occupancy_match_teams_untimed": "<%= it.homeTeam %> gegen <%= it.opponent %>, Zeit noch offen",
   "venue_occupancy_not_checked": "Belegung am Austragungsort: nicht geprüft",
+  "venue_occupancy_refresh_failed": "Belegung am Austragungsort konnte nicht aktualisiert werden — die bisherigen Werte bleiben erhalten.",
   "vote_action_label": "Abstimmen",
   "vote_availability_heading": "Deine Verfügbarkeit",
   "vote_dots_text": "<%= it.yes %> Ja, <%= it.ifNecessary %> Notfalls, <%= it.no %> Nein",
