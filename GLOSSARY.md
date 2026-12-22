@@ -6,7 +6,7 @@ Domain glossary for PostPony — one shared vocabulary for humans and agents. Se
 
 The primary entity: one postponed match, from draft to a confirmed new date. Persisted as a `Postponement` (`src/lib/models.ts`); its rules live in the `PostponementRules` module (`src/lib/postponement.ts`). _Avoid_: Reschedule, session, reschedule
 
-- **State** is a plain, serializable `Postponement`, loaded and saved whole through the session store (SqliteSessionStore, `@libsql/client`; Turso for production), which keeps it as rows per Player, Venue, Proposed Date and Vote (ADR-0034).
+- **State** is a plain, serializable `Postponement`, loaded and saved whole through the session store (SqliteSessionStore, `@libsql/client`; Turso for production), which keeps it as rows per Player, Venue, Proposed Date and Vote (ADR-0033).
 - **Voting model** — `organizerTeam` (`'home' | 'away'`, the side the organizer manages), `reopenCount` (number of soft reopens, starts `0`), and `confirmedProposedDateId` (the locked date, kept as history when reopened).
 - **Contract** — operations are pure methods that take a session and return a new session; handlers write the returned session back to the store.
 - **Operations** (pure `session → session` methods on `PostponementRules`):
@@ -67,7 +67,7 @@ The tenant a Postponement belongs to. Every Postponement carries a `clubId`, def
 
 ## Player
 
-A raw player from the roster, scraped from click-tt.ch, added by a captain, or added by the Player themselves on the join page: `{id, name, teamId}` with `teamId` `'home' | 'away'`. A name is unique within its team, ignoring case, and a team's Players are always listed by name (ADR-0034). No login; identity is per-postponement, held client-side in `localStorage` (see ADR-0013). _Avoid_: member, user
+A raw player from the roster, scraped from click-tt.ch, added by a captain, or added by the Player themselves on the join page: `{id, name, teamId}` with `teamId` `'home' | 'away'`. A name is unique within its team, ignoring case, and a team's Players are always listed by name (ADR-0033). No login; identity is per-postponement, held client-side in `localStorage` (see ADR-0013). _Avoid_: member, user
 
 ## Participant
 
