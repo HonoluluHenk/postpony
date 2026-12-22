@@ -50,7 +50,7 @@ Blocked by: 1
 Blocked by: 1, 2, 3, 4
 
 - [x] 5.1 No leftover: every chip goes through `Chip`. — verify: `grep -rnE 'class="chip|chip chip--' src --include='*.tsx'` finds only `src/routes/partials/chip.tsx` and specs; `grep -n Austragungsort src/locales/de.json` finds nothing. The first grep also lists the helper classes `chip-text` and `chip-details-*`, which are no chips.
-- [ ] 5.2 Regenerate the screenshot baselines with `npm run e2e-baseline` and look at each changed image. — verify: the differences are chips and the "Postponed" label only.
+- [x] 5.2 Regenerate the screenshot baselines with `npm run e2e-baseline` and look at each changed image. — verify: the differences are chips and the "Postponed" label only.
 - [ ] 5.3 Run the full gate on the integration branch. — verify: `npm run verify` (lint → test → build → e2e) is green and coverage is at or above 95% for every metric.
 - [ ] 5.4 `ux-reviewer` agent on the Organizer, opponent, vote and wizard pages at 390 px and 1280 px, in German and English. — verify: every finding is fixed or answered in the report.
 
