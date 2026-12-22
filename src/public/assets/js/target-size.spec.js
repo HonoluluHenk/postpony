@@ -169,18 +169,23 @@ describe('chip', () => {
     },
   );
 
-  it('opens the popup above a chip at the bottom of the screen', async () => {
-    await page.viewport(360, 640);
-    render(`<div style="block-size: 590px"></div>${chip('low', 'start')}`);
+  it.each(['start', 'center', 'end'])(
+    'opens the popup above a chip at the %s of the bottom row',
+    async (justify) => {
+      await page.viewport(360, 640);
+      render(`<div style="block-size: 590px"></div>${chip('low', justify)}`);
 
-    document.getElementById('low').click();
+      document.getElementById('low').click();
 
-    const popup = document.getElementById('low-details').getBoundingClientRect();
-    expect(popup.top).toBeGreaterThanOrEqual(0);
-    expect(popup.bottom).toBeLessThanOrEqual(
-      document.getElementById('low').getBoundingClientRect().top,
-    );
-  });
+      const popup = document.getElementById('low-details').getBoundingClientRect();
+      expect(popup.top).toBeGreaterThanOrEqual(0);
+      expect(popup.bottom).toBeLessThanOrEqual(
+        document.getElementById('low').getBoundingClientRect().top,
+      );
+      expect(popup.left).toBeGreaterThanOrEqual(0);
+      expect(popup.right).toBeLessThanOrEqual(360);
+    },
+  );
 });
 
 describe('chip popup without room beside the chip', () => {
@@ -192,7 +197,11 @@ describe('chip popup without room beside the chip', () => {
     ['a list longer than the screen', 360, 640, 300, 60],
   ])('stays on screen: %s', async (_case, width, height, above, lines) => {
     await page.viewport(width, height);
-    render(`<div style="block-size: ${above}px"></div>${chip('mid', 'start')}`);
+    // A scrolled page: an unscrolled one shifts an overflowing popup back on screen.
+    render(
+      `<div style="block-size: ${1000 + above}px"></div>${chip('mid', 'start')}<div style="block-size: 2000px"></div>`,
+    );
+    window.scrollTo(0, 1000);
     const details = document.getElementById('mid-details');
     details.querySelector('ul').innerHTML = '<li>8:15 PM Ostermundigen vs Port</li>'.repeat(lines);
 

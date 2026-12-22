@@ -883,6 +883,8 @@ test.describe('Vote tooltips sit by their option', () => {
       const card = page.getByRole('group', { name: text.date });
       const date = card.getByText(text.date, { exact: true });
       await expect(date).toBeVisible();
+      // The web font moves the dates when it arrives: measure after it.
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const nextBox = await page
         .getByRole('group', { name: text.next })
         .getByText(text.next, { exact: true })

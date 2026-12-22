@@ -441,13 +441,9 @@
       inset: auto;
       margin: var(--space-1) 0;
       position-area: block-end span-inline-end;
+      /* Five at most: Chromium ignores the ones after that. */
       position-try-fallbacks:
-        flip-inline,
-        --chip-details-below,
-        flip-block,
-        flip-block flip-inline,
-        --chip-details-above,
-        --chip-details-centre;
+        flip-inline, --chip-details-below, flip-block, --chip-details-above, --chip-details-centre;
     }
   }
 
@@ -466,8 +462,9 @@
   /* A low screen (a phone on its side) or a long list has room neither under
      nor above the chip: the popup covers it. */
   @position-try --chip-details-centre {
-    position-area: span-all;
-    place-self: center;
+    position-area: none;
+    inset: 0;
+    margin: auto;
   }
 
   .chip-details-title {
