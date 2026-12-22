@@ -65,7 +65,6 @@ test.describe('Join and Voting', () => {
     await expect(names).toHaveAttribute('aria-invalid', 'true');
     await expect(names).toHaveAccessibleDescription('Select your name or enter a new one.');
     await expect(joinPage.playerNameInput).toHaveAttribute('aria-invalid', 'true');
-    await expect(page).toBeAccessible();
   });
 
   test('lets a new player join, cast and change a vote', async ({ page }) => {
@@ -90,8 +89,6 @@ test.describe('Join and Voting', () => {
 
     await expect(joinPage.voteRadio('No')).toBeChecked();
     await expect(joinPage.voteRadio('Yes')).not.toBeChecked();
-
-    await expect(page).toBeAccessible();
   });
 
   test('restores focus to the changed radio after the save swap without scrolling', async ({
@@ -176,8 +173,6 @@ test.describe('Join and Voting', () => {
       .all()) {
       await expect(row.getByRole('cell').nth(3)).toHaveText('1'); // no
     }
-
-    await expect(page).toBeAccessible();
   });
 
   test('announces the set-all buttons by their full accessible name and the save as a status', async ({
@@ -330,8 +325,6 @@ test.describe('Join and Voting', () => {
     await page.goto(session.homeHref);
     await page.waitForURL(/\/vote\?playerId=.+/);
     await expect(joinPage.voteHeading).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 
   test('lets a participant switch to vote as someone else', async ({ page }) => {
@@ -357,8 +350,6 @@ test.describe('Join and Voting', () => {
 
     // After the vote save the switch control is still offered below the region.
     await expect(joinPage.switchPlayerLink).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 
   test('offers no switch control once the session is confirmed', async ({ page }) => {
@@ -379,8 +370,6 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.confirmedInfo).toBeVisible();
 
     await expect(joinPage.switchPlayerLink).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('shows a message when no dates are proposed yet', async ({ page }) => {
@@ -405,8 +394,6 @@ test.describe('Join and Voting', () => {
     expect(response?.status()).toBe(403);
     await expect(page.getByRole('heading', { name: 'Error', level: 1 })).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Invalid or missing invitation token');
-
-    await expect(page).toBeAccessible();
   });
 
   test('rejects an invalid team parameter', async ({ page }) => {
@@ -415,8 +402,6 @@ test.describe('Join and Voting', () => {
     const response = await page.goto(`/join/${session.id}/spectator?token=${session.homeToken}`);
     expect(response?.status()).toBe(400);
     await expect(page.getByRole('alert')).toContainText('Invalid team');
-
-    await expect(page).toBeAccessible();
   });
 
   test("rejects the other team's password on the home path", async ({ page }) => {
@@ -425,8 +410,6 @@ test.describe('Join and Voting', () => {
     const response = await page.goto(`/join/${session.id}/home?token=${session.awayToken}`);
     expect(response?.status()).toBe(403);
     await expect(page.getByRole('alert')).toContainText('This link is for the other team');
-
-    await expect(page).toBeAccessible();
   });
 
   test('an away player joins and votes with the away password', async ({ page }) => {
@@ -437,8 +420,6 @@ test.describe('Join and Voting', () => {
     await joinPage.castVote(0, 'Yes');
 
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
-
-    await expect(page).toBeAccessible();
   });
 
   test('both teams see only the votable dates', async ({ page }) => {
@@ -464,8 +445,6 @@ test.describe('Join and Voting', () => {
     await homeJoinPage.goto(session.homeHref);
     await homeJoinPage.join('HomePlayer');
     await expect(homeJoinPage.voteForm.getByRole('radio')).toHaveCount(3);
-
-    await expect(page).toBeAccessible();
   });
 
   // ponytail: EditPage.createSession() navigates to the scrape wizard first, so
@@ -512,8 +491,6 @@ test.describe('Join and Voting', () => {
     await expect(
       tallyTable.getByRole('rowgroup').last().getByRole('row').first().getByRole('cell').nth(3),
     ).toHaveText('1'); // no
-
-    await expect(page).toBeAccessible();
   });
 
   test('join and vote steps name the match and are accessible', async ({ page }) => {
@@ -567,15 +544,13 @@ test.describe('Join and Voting', () => {
 
     await expect(homeJoinPage.noDatesMessage).toBeVisible();
     await expect(homeJoinPage.voteSummarySection()).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('full happy path: propose, both teams vote, confirm, confirmed-info view', async ({
     page,
   }) => {
-    // Scrape + four joins/votes + two navigations + three a11y scans: tripled
-    // to survive full-suite parallel contention.
+    // Scrape + four joins/votes + two navigations: tripled to survive
+    // full-suite parallel contention.
     test.slow();
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
@@ -643,8 +618,6 @@ test.describe('Join and Voting', () => {
     );
     await expect(confirmedPage.confirmedInfo).toBeVisible();
     await expect(confirmedPage.voteForm).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('blocks registration after confirm: join link renders the confirmed view, no register form', async ({
@@ -753,8 +726,6 @@ test.describe('Click-to-vote from the calendar export', () => {
     await expect(page.getByText('Votes saved')).toBeVisible();
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
     await expect(joinPage.voteRadio('No')).not.toBeChecked();
-
-    await expect(page).toBeAccessible();
   });
 });
 

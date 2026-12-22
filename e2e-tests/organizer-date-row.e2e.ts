@@ -29,8 +29,6 @@ test.describe('Organizer page: Proposed Date row', () => {
     await expect(editPage.clipboardStatus).toHaveText('Date shown');
     await expect(row.getByText('Hidden', { exact: true })).toHaveCount(0);
     await expect(editPage.hideButton(0)).toBeFocused();
-
-    await expect(page).toBeAccessible();
   });
 
   test('Delete asks first and says what is lost', async ({ page }) => {

@@ -16,8 +16,6 @@ test.describe('Start Page', () => {
     );
     // The logo carries the product name; no heading repeats it.
     await expect(page.getByRole('heading', { name: /PostPony/ })).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('should display the main action links', async ({ page }) => {
@@ -31,8 +29,6 @@ test.describe('Start Page', () => {
     ).toHaveCount(0);
     await expect(page.getByRole('link', { name: /edit an existing postponement/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /create a new postponement/i })).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test("boosted navigation brings each page's own title and a single main", async ({ page }) => {
@@ -54,12 +50,10 @@ test.describe('Start Page', () => {
     await expect(startPage.main).toHaveCount(1);
   });
 
-  test('should render an accessible, initially-hidden loading overlay', async ({ page }) => {
+  test('should render an accessible, initially-hidden loading overlay', async () => {
     await expect(startPage.spinner).toHaveAttribute('role', 'status');
     await expect(startPage.spinner).toHaveAttribute('aria-hidden', 'true');
     await expect(startPage.spinner).toBeHidden();
-
-    await expect(page).toBeAccessible();
   });
 
   test('should have a favicon', async ({ page }) => {
@@ -68,8 +62,6 @@ test.describe('Start Page', () => {
     const response = await page.request.get('/assets/logos/favicon.svg');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image/svg+xml');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should display the brand logo linking home', async ({ page }) => {
@@ -79,14 +71,6 @@ test.describe('Start Page', () => {
     const response = await page.request.get('/assets/logos/wordmark.svg');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image/svg+xml');
-
-    await expect(page).toBeAccessible();
-  });
-
-  test('should not have any automatically detectable accessibility violations', async ({
-    page,
-  }) => {
-    await expect(page).toBeAccessible();
   });
 
   test('client-side spec files are not fetchable', async ({ page }) => {

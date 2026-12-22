@@ -149,7 +149,6 @@ test.describe('Opponent Captain', () => {
     await expect(opponentPage.workflowInstructions).toContainText(
       'The organizer has confirmed a date. Voting and the roster are closed.',
     );
-    await expect(page).toBeAccessible();
   });
 
   // User decision (ticket 19): in Confirmed the page leads with the result, like the Organizer page.
@@ -170,7 +169,6 @@ test.describe('Opponent Captain', () => {
       page.getByRole('heading', { level: 1, name: 'Sa January 23 6:00 PM 2027', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Ostermundigen vs Thun', { exact: true })).toBeVisible();
-    await expect(page).toBeAccessible();
   });
 
   // User decisions (tickets 27 and 30): the Confirmed Opponent page follows the Organizer page's Confirmed view.
@@ -289,7 +287,6 @@ test.describe('Opponent Captain', () => {
     await expect(page.getByRole('alert')).toContainText(
       'The calendar export is available once a date is confirmed.',
     );
-    await expect(page).toBeAccessible();
   });
 
   // User decision (ticket 30): the Opponent page takes the Organizer page's surface and section styles while voting too.
@@ -451,8 +448,6 @@ test.describe('Opponent Captain', () => {
     await opponentPage.toggleOpponentVotable(0);
     await page.goto(voteUrl);
     await expect(joinPage.voteGroup(0)).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 
   test('shows the own clash lines and clean chip while hiding organizer-side info', async ({

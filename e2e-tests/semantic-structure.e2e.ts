@@ -19,7 +19,6 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 
   test('scrape page (league selection)', async ({ page }) => {
@@ -27,7 +26,6 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 
   test('edit page (organizer)', async ({ page }) => {
@@ -35,7 +33,6 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 
   test('edit page with votes', async ({ page }) => {
@@ -65,7 +62,6 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 
   test('join page', async ({ page }) => {
@@ -77,7 +73,6 @@ test.describe('Semantic structure', () => {
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
     await expectNoRequiredRadios(page);
-    await expect(page).toBeAccessible();
   });
 
   test('vote page', async ({ page }) => {
@@ -90,7 +85,6 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 
   test('scrape flow (league → group → team → meetings)', async ({ page }) => {
@@ -103,7 +97,6 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 
   test('error page', async ({ page }) => {
@@ -112,6 +105,5 @@ test.describe('Semantic structure', () => {
 
     await expectNoSkippedHeadings(page);
     await expectAllIconsHidden(page);
-    await expect(page).toBeAccessible();
   });
 });

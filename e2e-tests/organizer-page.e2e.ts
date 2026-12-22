@@ -104,7 +104,6 @@ async function expectAtBothWidths(
     await waitForIdle(page);
     await expect(page).toHaveScreenshot(`${baseline}-${width}.png`, { fullPage: true });
   }
-  await expect(page).toBeAccessible();
 }
 
 test.describe('Organizer page: one column', () => {

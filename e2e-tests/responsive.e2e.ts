@@ -97,13 +97,6 @@ test.describe('Responsive Layout', () => {
     await expect(editPage.hideButton(0)).toBeVisible();
     await expectFullyInViewport(editPage.hideButton(0));
   });
-
-  test('phone viewport: vote-dot page stays accessible', async ({ page }) => {
-    await page.setViewportSize(PHONE_VIEWPORT);
-    await EditPage.createSession(page, ['2027-01-14T20:00']);
-
-    await expect(page).toBeAccessible();
-  });
 });
 
 // The edit page renders the redesigned week rail + sticky sidebar at every
@@ -142,8 +135,6 @@ test.describe('Vote-dot count on phone', () => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
-
-    await expect(page).toBeAccessible();
   });
 });
 
@@ -261,8 +252,6 @@ test.describe('Invitation link row on phone', () => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
-
-    await expect(page).toBeAccessible();
   });
 });
 

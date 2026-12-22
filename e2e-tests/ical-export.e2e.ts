@@ -40,7 +40,6 @@ test.describe('Calendar export', () => {
 
     const editPage = new EditPage(page);
     await expect(editPage.exportCalendarLink).toBeVisible();
-    await expect(page).toBeAccessible();
 
     await assertCalendarDownload(page, editPage.exportCalendarLink);
   });
@@ -50,8 +49,6 @@ test.describe('Calendar export', () => {
 
     const editPage = new EditPage(page);
     await expect(editPage.exportCalendarLink).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('join vote page serves the same downloadable .ics', async ({ page }) => {
@@ -62,7 +59,6 @@ test.describe('Calendar export', () => {
     await expect(joinPage.voteHeading).toBeVisible();
 
     await expect(joinPage.exportCalendarLink).toBeVisible();
-    await expect(page).toBeAccessible();
 
     await assertCalendarDownload(page, joinPage.exportCalendarLink);
   });
@@ -87,7 +83,6 @@ test.describe('Calendar export', () => {
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await expect(joinPage.confirmedInfo).toBeVisible();
     await expect(joinPage.exportCalendarLink).toBeVisible();
-    await expect(page).toBeAccessible();
 
     const body = await assertCalendarDownload(page, joinPage.exportCalendarLink);
     expect(body.match(/BEGIN:VEVENT/g)).toHaveLength(1);
@@ -101,15 +96,11 @@ test.describe('Calendar export', () => {
     const response = await page.goto(`/join/${session.id}/home/calendar.ics?token=WRONG`);
     expect(response?.status()).toBe(403);
     await expect(page.getByRole('alert')).toContainText('Invalid or missing invitation token');
-
-    await expect(page).toBeAccessible();
   });
 
   test('join calendar export returns 404 for an unknown session', async ({ page }) => {
     const response = await page.goto('/join/nonexistent/home/calendar.ics?token=whatever');
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: 'Error', level: 1 })).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 });

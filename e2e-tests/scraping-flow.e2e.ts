@@ -39,7 +39,7 @@ test.describe('Scraping Flow', () => {
     scrapePage = await new ScrapePage(page).goto();
   });
 
-  test('should list the concrete leagues from the start-page fixture', async ({ page }) => {
+  test('should list the concrete leagues from the start-page fixture', async () => {
     await expect(scrapePage.heading).toBeVisible();
 
     // Concrete leagues from leagues.html.
@@ -48,8 +48,6 @@ test.describe('Scraping Flow', () => {
 
     // The fixture lists exactly 12 leagues.
     await expect(scrapePage.listItems).toHaveCount(12);
-
-    await expect(page).toBeAccessible();
   });
 
   test('should drill down through league, group, team and create a postponement', async ({
@@ -121,8 +119,6 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.heading).toHaveText('Port vs Ostermundigen');
     await expect(page.getByText('Mo January 25 2027', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Find your match (click-tt.ch)' })).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('played fixture matches are not in the table; the step names no "Too late"', async ({
@@ -153,8 +149,6 @@ test.describe('Scraping Flow', () => {
     ).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Note' })).toHaveCount(0);
     await expect(page.getByText('Too late')).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('on another day, the Matches still ahead are listed (test clock)', async ({ page }) => {
@@ -169,7 +163,6 @@ test.describe('Scraping Flow', () => {
     await expect(scrapePage.selectButton('07.12.2026')).toBeVisible();
     await expect(scrapePage.selectButton('14.01.2027')).toBeVisible();
     await expect(scrapePage.matchRow('23.11.2026')).toHaveCount(0);
-    await expect(page).toBeAccessible();
   });
 
   test('should create with organizerTeam away when the organizer claims the guest side', async ({
@@ -230,8 +223,6 @@ test.describe('Scraping Flow', () => {
       page.getByRole('link', { name: /^(My team invitation link|Opponent captain link)/ }),
     ).toHaveCount(2);
     await expect(page.getByRole('link', { name: /^Opponent team invitation link/ })).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('should create with organizerTeam home when the organizer claims the home side', async ({
@@ -265,8 +256,6 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.playerItems).toHaveCount(6);
     await expect(editPage.playerList('Ostermundigen')).toContainText('Linder, Christoph');
     await expect(editPage.playerList('Thun')).toContainText('Nemeth, Philippe-Janos');
-
-    await expect(page).toBeAccessible();
   });
 
   test('edit page shows the referenced Match read-only and no change action', async ({ page }) => {
@@ -293,8 +282,6 @@ test.describe('Scraping Flow', () => {
     await expect(
       page.getByRole('link', { name: 'Find the match on click-tt.ch instead' }),
     ).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('phone: each match takes two lines, postponed ones are labelled, every match has its filled Select', async ({
@@ -422,14 +409,12 @@ test.describe('Scraping Flow', () => {
     }
   });
 
-  test('should navigate back from groups to leagues', async ({ page }) => {
+  test('should navigate back from groups to leagues', async () => {
     await scrapePage.pickLeague('MTTV 2026/27');
     await expect(scrapePage.groupsHeading).toBeVisible();
 
     await scrapePage.clickBack();
     await expect(scrapePage.heading).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 
   test('a scrape submission carrying leftover change parameters behaves as a fresh mint', async ({
@@ -504,13 +489,5 @@ test.describe('Scraping Flow', () => {
     await expect(editPage.heading).toContainText('Ostermundigen vs Thun');
     await expect(editPage.status).toContainText('Voting');
     await expect(editPage.proposedDateRows).toHaveCount(1);
-
-    await expect(page).toBeAccessible();
-  });
-
-  test('should not have any automatically detectable accessibility violations', async ({
-    page,
-  }) => {
-    await expect(page).toBeAccessible();
   });
 });

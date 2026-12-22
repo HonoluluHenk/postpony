@@ -44,8 +44,6 @@ test.describe('Invitation Link', () => {
     // 4. Labels follow the reader's own perspective: the captain sees "My
     //    team" for Thun on his page.
     await expect(opponentPage.teamInviteLink).toHaveText('My team invitation link (Thun)');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should announce "Copied to clipboard" via the status element when a copy button is pressed', async ({
@@ -59,8 +57,6 @@ test.describe('Invitation Link', () => {
 
     // the announcement clears after ~2 s alongside the icon swap
     await expect(editPage.clipboardStatus).toHaveText('');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should announce "Copied to clipboard" when the opponent team invite copy button is pressed', async ({
@@ -75,8 +71,6 @@ test.describe('Invitation Link', () => {
 
     // the announcement clears after ~2 s alongside the icon swap
     await expect(opponentPage.announcement).toHaveText('');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should link the page\'s own address as "My organizer link" in the bookmark reminder', async ({
@@ -97,8 +91,6 @@ test.describe('Invitation Link', () => {
     await editPage.bookmarkCopyButton.click();
 
     await expect(editPage.clipboardStatus).toHaveText('Copied to clipboard');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should use APP_BASE_URL environment variable if provided', async () => {

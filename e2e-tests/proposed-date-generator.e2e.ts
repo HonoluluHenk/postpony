@@ -87,7 +87,7 @@ test.describe('Proposed Date Generator', () => {
   test('generates the matching datetimes, dedupes re-submissions, and keeps deletion in sync', async ({
     page,
   }) => {
-    // The heaviest test in the suite: scrape session + three a11y scans + two
+    // The heaviest test in the suite: scrape session + an a11y scan + two
     // submissions + a deletion. Runs ~8s of the default 10s budget in
     // isolation, so under full-suite parallel contention (91 tests) axe's
     // scan can exceed it. Tripled to 30s.
@@ -97,10 +97,6 @@ test.describe('Proposed Date Generator', () => {
     const editPage = new EditPage(page);
 
     await expect(editPage.status).toContainText('Draft');
-
-    // Open generator form: a11y green before any submission so regressions in
-    // the new section surface first.
-    await expect(page).toBeAccessible();
 
     // The fixed Monday–Sunday grid ships as seven time inputs (each with a
     // time-only picker trigger), the two From/To picker buttons, and exactly
@@ -277,8 +273,6 @@ test.describe('Proposed Date Generator', () => {
     await expect(editPage.proposedDateTimeInput).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Generate', exact: true })).toHaveCount(0);
     await expect(editPage.reopenButton()).toBeVisible();
-
-    await expect(page).toBeAccessible();
 
     await editPage.goto(session.editUrl);
 
@@ -479,8 +473,8 @@ test.describe('Proposed Date Generator', () => {
   test('proposes dates with a chosen venue and shows the venue badge in the list', async ({
     page,
   }) => {
-    // Scrape + generate + an a11y scan: tripled to survive full-suite parallel
-    // contention, as with the main generator test.
+    // Scrape + generate: tripled to survive full-suite parallel contention, as
+    // with the main generator test.
     test.slow();
     const { editPage } = await EditPage.createSession(page);
 
@@ -499,8 +493,6 @@ test.describe('Proposed Date Generator', () => {
     for (let i = 0; i < count; i++) {
       await expect(items.nth(i).getByText(/^\(2\) /)).toBeVisible();
     }
-
-    await expect(page).toBeAccessible();
   });
 
   test('remembers the slate across reload, reformats on locale switch, and survives a votable-toggle swap', async ({

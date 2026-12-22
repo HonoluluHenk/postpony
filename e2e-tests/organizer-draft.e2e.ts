@@ -63,8 +63,6 @@ test.describe('Organizer page: Draft', () => {
 
       expect(await filledButtonNames(page)).toEqual(['Generate']);
     }
-
-    await expect(page).toBeAccessible();
   });
 
   test('switches to the Voting view without a reload when the first date is added', async ({
@@ -173,7 +171,6 @@ test.describe('Organizer page: Draft', () => {
     await expect(editPage.proposedDateTimeInput).toHaveAccessibleDescription(error);
     await expect(editPage.proposedDateTimeInput).toHaveAttribute('aria-invalid', 'true');
     await expect(editPage.proposedDateRows).toHaveCount(0);
-    await expect(page).toBeAccessible();
   });
 
   test.describe('on another day (test clock)', () => {
@@ -223,7 +220,6 @@ test.describe('Organizer page: Draft', () => {
         ),
       ).toBeVisible();
       await expectAddFormsGone(page, editPage);
-      await expect(page).toBeAccessible();
     });
 
     test('a single date after the half-year end is refused at the field', async ({ page }) => {
@@ -238,7 +234,6 @@ test.describe('Organizer page: Draft', () => {
       await expect(editPage.proposedDateTimeInput).toHaveAccessibleDescription(error);
       await expect(editPage.proposedDateTimeInput).toHaveAttribute('aria-invalid', 'true');
       await expect(editPage.proposedDateRows).toHaveCount(0);
-      await expect(page).toBeAccessible();
 
       // The half-year's last day itself is still allowed.
       await editPage.proposedDateTimeInput.fill('12/31/2026 08:00 pm');

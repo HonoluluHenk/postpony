@@ -59,8 +59,6 @@ test.describe('Vote page viewport smoke', () => {
       expect(box.height).toBeGreaterThanOrEqual(44);
       await expectInsideViewportWidth(label);
     }
-
-    await expect(page).toBeAccessible();
   });
 
   test('longer German radio labels stay inside a 360px phone', async ({ page }) => {
@@ -91,7 +89,5 @@ test.describe('Vote page viewport smoke', () => {
       els.map((el) => Math.round(el.getBoundingClientRect().top)),
     );
     expect(new Set(tops).size).toBe(1);
-
-    await expect(page).toBeAccessible();
   });
 });

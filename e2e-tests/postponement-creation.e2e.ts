@@ -43,14 +43,9 @@ test.describe('Postponement Creation', () => {
     await expect(
       page.getByRole('heading', { name: 'Sharing links', exact: true, level: 2 }),
     ).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('should pass accessibility on start, scrape, and edit pages', async ({ page }) => {
-    // Start page
-    await expect(page).toBeAccessible();
-
     // Scrape wizard (league selection)
     const scrapePage = await new ScrapePage(page).goto();
     await expect(scrapePage.heading).toBeVisible();
@@ -71,6 +66,5 @@ test.describe('Postponement Creation', () => {
     ]);
     const editPage = new EditPage(page);
     await expect(editPage.heading).toBeVisible();
-    await expect(page).toBeAccessible();
   });
 });

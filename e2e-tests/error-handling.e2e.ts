@@ -15,8 +15,6 @@ test.describe('Error Handling', () => {
     await expect(page.getByRole('heading')).toHaveCount(1);
     await expect(page.getByRole('alert')).toContainText('Session not found');
     await expect(page.getByRole('link', { name: 'Return to home' })).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 
   test('should show validation error for a scrape submission without match details', async ({

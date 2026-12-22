@@ -32,8 +32,6 @@ test.describe('Localization', () => {
     await expect(startPage.heading).toContainText(
       'Find a date both teams can make for your postponed match.',
     );
-
-    await expect(page).toBeAccessible();
   });
 
   test('should fall back to English text for fr-CH and it-CH until translations land', async ({

@@ -80,8 +80,6 @@ test.describe('Clash checks', () => {
       joinPage.voteForm.getByText('Team schedule clash (away): 1:00 PM vs Bern'),
     ).toHaveCount(0);
     await expect(joinPage.voteForm.getByText(/Team schedule|No other games/)).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('scrape-created match counts venue occupancy for the poll without an edit-page chip below the limit', async ({
@@ -132,8 +130,6 @@ test.describe('Clash checks', () => {
     await expect(
       joinPage.voteForm.getByRole('button', { name: '1 other match at this venue' }),
     ).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 
   test('a generated venue occupancy limit closes the date; its error chip opens to the conflicting match', async ({

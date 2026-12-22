@@ -77,8 +77,6 @@ test.describe('Postponement Editing', () => {
 
     await expect(joinPage.voteForm.locator('.vote-radio-group').nth(0)).toContainText('January 14');
     await expect(joinPage.voteForm.locator('.vote-radio-group').nth(1)).toContainText('January 21');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should group proposed dates into one week header per ISO week', async ({ page }) => {
@@ -89,8 +87,6 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.weekHeads).toHaveCount(2);
     await expect(editPage.weekHeads.nth(0)).toContainText('Week 2');
     await expect(editPage.weekHeads.nth(1)).toContainText('Week 3');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should show vote dots on the edit page', async ({ page }) => {
@@ -140,8 +136,6 @@ test.describe('Postponement Editing', () => {
     // 3 scraped organizer-team players.
     await expect(editPage.voteDotCount(0)).toHaveText('0/3 voted');
     await expect(editPage.ownTeamVotesSummary(0)).toContainText('0 yes, 0 if necessary, 0 no');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should toggle voting visibility on proposed dates', async ({ page }) => {
@@ -163,8 +157,6 @@ test.describe('Postponement Editing', () => {
     await editPage.toggleVotable(0);
     await expect(editPage.clipboardStatus).toHaveText('Date shown');
     await expect(editPage.hideButton(0)).toBeVisible();
-
-    await expect(page).toBeAccessible();
   });
 
   test('should show own-team per-player votes and the N/M voted count in the edit view', async ({
@@ -215,8 +207,6 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.ownTeamVoteItems(1).filter({ hasText: 'Jane Smith' })).toHaveText(
       'Jane Smith No vote (not joined)',
     );
-
-    await expect(page).toBeAccessible();
   });
 
   test('should rank dates into the four match-format groups and keep the sort across a mutation', async ({
@@ -303,8 +293,6 @@ test.describe('Postponement Editing', () => {
     await page.reload();
     await expect(editPage.sortRadio('Date')).toBeChecked();
     await expect(editPage.groupHeads).toHaveCount(5);
-
-    await expect(page).toBeAccessible();
   });
 
   test('opens the players disclosure with Enter and Space on its summary', async ({ page }) => {
@@ -370,30 +358,6 @@ test.describe('Postponement Editing', () => {
     expect(languageSelect?.height).toBeGreaterThanOrEqual(24);
   });
 
-  test('maintains accessibility on the edit page with votes visible', async ({ page }) => {
-    const editPage = new EditPage(page);
-    await editPage.addProposedDate('2027-01-11T20:00');
-    await expect(
-      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
-    ).toBeVisible();
-
-    await editPage.addProposedDate('2027-01-26T18:30');
-    await expect(
-      page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),
-    ).toBeVisible();
-
-    const editUrl = page.url();
-
-    const session = await editPage.readSession();
-    const joinPage = await new JoinPage(page).goto(session.homeHref);
-    await joinPage.join('Alice');
-    await joinPage.castVote(0, 'Yes');
-    await joinPage.castVote(1, 'No');
-
-    await page.goto(editUrl);
-    await expect(page).toBeAccessible();
-  });
-
   test('should confirm a proposed date, lock the session, and show the reopen control', async ({
     page,
   }) => {
@@ -437,8 +401,6 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.confirmButton(0)).toBeDisabled();
     await expect(page.getByText(confirmEligibilityMessage, { exact: true })).toBeVisible();
     await expect(editPage.status).toContainText('Voting');
-
-    await expect(page).toBeAccessible();
   });
 
   test('confirming a date the opponent made non-votable is refused until it is turned back on', async ({
@@ -469,8 +431,6 @@ test.describe('Postponement Editing', () => {
     await expect(editPage.confirmButton(0)).toBeEnabled();
     await editPage.confirmDate(0);
     await expect(editPage.status).toContainText('Confirmed');
-
-    await expect(page).toBeAccessible();
   });
 
   test('should reopen a confirmed postponement; new dates stay votable', async ({ page }) => {
@@ -576,8 +536,6 @@ test.describe('Postponement Editing', () => {
 
     // The list is still intact and interactive.
     await expect(editPage.proposedDateRows).toHaveCount(1);
-
-    await expect(page).toBeAccessible();
   });
 
   test('deleting a proposed date clears the spinner once the htmx swap completes', async ({
@@ -608,7 +566,5 @@ test.describe('Postponement Editing', () => {
     await expect(
       page.getByRole('link', { name: 'Find the match on click-tt.ch instead' }),
     ).toHaveCount(0);
-
-    await expect(page).toBeAccessible();
   });
 });

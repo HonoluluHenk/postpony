@@ -167,7 +167,8 @@ await editPage.addProposedDate('2026-03-05T20:00');
 
 ## Playwright / a11y tests
 
-- Import `test`/`expect` from `./fixtures` (not `@playwright/test`) to get the `toBeAccessible` matcher. Every test in the suite calls `await expect(page).toBeAccessible()` at a stable UI state; it runs axe with the full WCAG 2.0/2.1/2.2 A+AA tag set and fails on any violation.
+- Import `test`/`expect` from `./fixtures` (not `@playwright/test`) to get the `toBeAccessible` matcher: `await expect(page).toBeAccessible()` runs axe with the full WCAG 2.0/2.1/2.2 A+AA tag set and fails on any violation.
+- **One scan per page state.** A scan costs about 0.7 s under load, so each distinct page state is scanned by exactly one test. A page state is the page plus everything that changes the DOM axe sees: the Status (Draft, Voting, Confirmed, reopened), with or without dates, players or votes; an open dialog, picker, tooltip, disclosure or panel; a visible error or status message; the viewport class (a CSS breakpoint band: phone, tablet, desktop); the locale; JavaScript off. More rows of the same kind, other names and other wording are the same state. Before adding a scan, grep the spec files for `toBeAccessible` and read whether a test already scans that state. A test that reaches a new state adds the scan; the test whose subject is the state owns it, and so does a screenshot test (*Screenshot tests*).
 - Add `{page}` to the test's destructured parameters when you need a page for a page object or direct assertion. The matcher always receives the current page.
 - Call `expect(page).toBeAccessible()` after all assertions have settled (modals closed, HTMX swaps complete, scroll done) — it captures whatever is on screen.
 - **Locate and assert like a user or screen reader**: role and name first, CSS last. Any test that locates or asserts on DOM elements: read `references/ui-testing.md`.

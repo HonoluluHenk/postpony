@@ -10,7 +10,6 @@ test.describe('Focus management after HTMX swaps', () => {
     // The whole edit grid swaps and the roster sidebar disclosure collapses the
     // added player's row; focus falls back to the rail section heading.
     await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
-    await expect(page).toBeAccessible();
   });
 
   test('should keep focus on the add-date form after adding a proposed date', async ({ page }) => {
@@ -78,7 +77,6 @@ test.describe('Focus management after HTMX swaps', () => {
     // Deleting removes the row and its control, so focus falls back to the
     // section heading (the rail h2) rather than <body>.
     await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
-    await expect(page).toBeAccessible();
   });
 
   test('should not scroll the page when hiding a date', async ({ page }) => {
@@ -100,6 +98,5 @@ test.describe('Focus management after HTMX swaps', () => {
 
     await expect(editPage.showButton(4)).toBeFocused();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollYBefore);
-    await expect(page).toBeAccessible();
   });
 });
