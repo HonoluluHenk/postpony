@@ -1,5 +1,6 @@
 import type { App } from '../../app';
 import { swissWallClockIso } from '../../lib/clock';
+import { planningWindowOf } from '../../lib/league-rules';
 import type { Postponement } from '../../lib/models';
 import {
   confirmedDate,
@@ -10,7 +11,6 @@ import {
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
-import { planningWindowOf } from '../edit/id/render-edit-partials';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
 import { currentSortParam, type DateSort } from '../partials/sort-control';

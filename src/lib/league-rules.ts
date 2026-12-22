@@ -1,4 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
+import type { Postponement } from './models';
 
 /**
  * The league's date rules, behind interfaces: callers ask `leagueRulesFor` for
@@ -135,4 +136,16 @@ const halfYearLeagueRules: LeagueRules = {
  */
 export function leagueRulesFor(_championship: string | undefined): LeagueRules {
   return halfYearLeagueRules;
+}
+
+/** A Postponement's Planning Window. Both teams play in one group, so the home
+ *  team's championship picks the league rules. */
+export function planningWindowOf(
+  session: Pick<Postponement, 'homeTeamIdentity' | 'originalMatchDateTime'>,
+  today: Temporal.PlainDate,
+): PlanningWindow {
+  return leagueRulesFor(session.homeTeamIdentity?.championship).planningWindow.windowFor(
+    session.originalMatchDateTime,
+    today,
+  );
 }

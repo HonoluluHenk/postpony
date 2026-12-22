@@ -1,6 +1,6 @@
 import type { App } from '../../app';
+import { planningWindowOf } from '../../lib/league-rules';
 import { PostponementRules } from '../../lib/postponement';
-import { planningWindowOf } from '../edit/id/render-edit-partials';
 import { JoinPage } from './join';
 import {
   pendingVoteQuery,

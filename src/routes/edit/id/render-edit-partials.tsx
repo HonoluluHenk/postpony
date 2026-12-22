@@ -4,7 +4,7 @@ import { canCheckVenueOccupancy } from '../../../lib/clash-check';
 import { oldestCheckTime } from '../../../lib/clashes';
 import { swissWallClockIso } from '../../../lib/clock';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
-import { leagueRulesFor, type PlanningWindow } from '../../../lib/league-rules';
+import { planningWindowOf } from '../../../lib/league-rules';
 import type { CheckTimes, Postponement } from '../../../lib/models';
 import { PostponementRules, sortedProposedDates } from '../../../lib/postponement';
 import {
@@ -23,15 +23,6 @@ import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 import { buildTeamVotesView } from './team-votes-view';
-
-/** The session's Planning Window. Both teams play in one group, so the home
- *  team's championship picks the league rules. */
-export function planningWindowOf(session: Postponement, today: Temporal.PlainDate): PlanningWindow {
-  return leagueRulesFor(session.homeTeamIdentity?.championship).planningWindow.windowFor(
-    session.originalMatchDateTime,
-    today,
-  );
-}
 
 /**
  * Locale-token defaults for the generator's From/To fields: the Planning

@@ -3,7 +3,7 @@ import { type Clash, type DateClashes, scheduleResult } from '../../lib/clashes'
 import { type Postponement, type Team, TEAMS } from '../../lib/models';
 import { teamName } from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { Chip } from './chip';
+import { Chip, ChipDetailsList, type ChipTone } from './chip';
 import { gameLine } from './match-line';
 
 /**
@@ -55,7 +55,7 @@ export function ScheduleChip(props: {
 function chipFace(
   clashes: DateClashes | undefined,
   t: TranslateFn,
-): { label: string; tone: 'neutral' | 'clean' | 'error' } {
+): { label: string; tone: ChipTone } {
   const result = scheduleResult(clashes);
   switch (result.state) {
     case 'clash':
@@ -86,12 +86,5 @@ function TeamResult(props: {
   if (clashes.length === 0) {
     return <p>{t('clash_check_clean')}</p>;
   }
-  return (
-    // `role`: WebKit drops the list semantics of a list without markers.
-    <ul class="chip-details-list" role="list">
-      {clashes.map((clash) => (
-        <li>{gameLine(clash, locale, t)}</li>
-      ))}
-    </ul>
-  );
+  return <ChipDetailsList lines={clashes.map((clash) => gameLine(clash, locale, t))} />;
 }

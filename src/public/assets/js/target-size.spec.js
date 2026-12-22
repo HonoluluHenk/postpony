@@ -183,6 +183,48 @@ describe('chip', () => {
   });
 });
 
+describe('chip popup without room beside the chip', () => {
+  const { innerWidth, innerHeight } = window;
+  afterEach(() => page.viewport(innerWidth, innerHeight));
+
+  it.each([
+    ['a phone on its side', 844, 390, 170, 8],
+    ['a list longer than the screen', 360, 640, 300, 60],
+  ])('stays on screen: %s', async (_case, width, height, above, lines) => {
+    await page.viewport(width, height);
+    render(`<div style="block-size: ${above}px"></div>${chip('mid', 'start')}`);
+    const details = document.getElementById('mid-details');
+    details.querySelector('ul').innerHTML = '<li>8:15 PM Ostermundigen vs Port</li>'.repeat(lines);
+
+    document.getElementById('mid').click();
+
+    const popup = details.getBoundingClientRect();
+    expect(popup.top).toBeGreaterThanOrEqual(0);
+    expect(popup.bottom).toBeLessThanOrEqual(height);
+    expect(popup.left).toBeGreaterThanOrEqual(0);
+    expect(popup.right).toBeLessThanOrEqual(width);
+  });
+});
+
+describe('week heading with a venue', () => {
+  it('ends the week range at the right edge and puts the venue on its own line', () => {
+    render(`
+      <div style="inline-size: 700px">
+        <div class="week-head" id="week">
+          <h3><span class="week-head-label"><span>Week 2</span></span><span class="week-range">Jan 11 – Jan 17</span></h3>
+          <button type="button" class="chip"><span>(1) Halle</span><i aria-hidden="true">expand_more</i></button>
+        </div>
+      </div>`);
+
+    const [week] = rects('#week');
+    const [range] = rects('.week-range');
+    const [venue] = rects('#week .chip');
+    expect(range.right).toBeCloseTo(week.right, 0);
+    expect(venue.left).toBeCloseTo(week.left, 0);
+    expect(venue.top).toBeGreaterThanOrEqual(range.bottom);
+  });
+});
+
 describe('numeric alignment', () => {
   it('sets vote tally cells to tabular, end-aligned numerals', () => {
     render(TALLIES);

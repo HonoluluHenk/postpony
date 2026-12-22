@@ -3,7 +3,7 @@ import type { Venue } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber, resolveVenue } from '../../lib/venues';
 import type { AppLocale, TranslateFn } from '../../locales';
-import { Chip } from './chip';
+import { Chip, ChipDetailsList } from './chip';
 import { venueMatchLine } from './match-line';
 
 /**
@@ -84,7 +84,8 @@ export function VenueChip(props: PlainVenueProps | VenueChipProps): JSX.Element 
 
   const address = venue ? addressLines(venue) : [];
   const matches = props.occupancy?.matches ?? [];
-  if (address.length === 0 && matches.length === 0) {
+  // A venue known by its name alone has nothing more to show.
+  if (address.every((line) => line === name) && matches.length === 0) {
     return <span class="chip-text">{base}</span>;
   }
   const clause = occupancyClause(props.occupancy, t);
@@ -103,12 +104,7 @@ export function VenueChip(props: PlainVenueProps | VenueChipProps): JSX.Element 
       {matches.length === 0 ? null : (
         <>
           <p class="chip-details-title">{t('venue_occupancy_matches_title')}</p>
-          {/* `role`: WebKit drops the list semantics of a list without markers. */}
-          <ul class="chip-details-list" role="list">
-            {matches.map((match) => (
-              <li>{venueMatchLine(match, props.locale, t)}</li>
-            ))}
-          </ul>
+          <ChipDetailsList lines={matches.map((match) => venueMatchLine(match, props.locale, t))} />
         </>
       )}
     </Chip>

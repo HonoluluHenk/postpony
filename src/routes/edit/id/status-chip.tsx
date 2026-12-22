@@ -38,14 +38,18 @@ const STEPS = {
   },
 } as const satisfies Record<StatusRole, Record<PostponementStatus, readonly TranslationKeys[]>>;
 
-/** Steps whose control is on the page only with a date (`dateOffered`). */
-const NEEDS_DATE: ReadonlySet<TranslationKeys> = new Set<TranslationKeys>([
-  'status_steps_opponent_voting_1',
-  'status_steps_opponent_voting_3',
-  'status_steps_player_voting_1',
-  'status_steps_player_voting_2',
-  'status_steps_export',
-]);
+/** The same without a date to act on (`dateOffered`): only what still leads somewhere. */
+const STEPS_WITHOUT_DATE = {
+  organizer: {
+    Voting: STEPS.organizer.Voting,
+    Confirmed: ['status_steps_organizer_confirmed_reopen'],
+  },
+  opponent: { Voting: ['status_steps_wait_for_dates'], Confirmed: [] },
+  player: { Voting: [], Confirmed: [] },
+} as const satisfies Record<
+  StatusRole,
+  Record<Exclude<PostponementStatus, 'Draft'>, readonly TranslationKeys[]>
+>;
 
 export interface StatusChipProps {
   role: StatusRole;
@@ -60,17 +64,19 @@ export interface StatusChipProps {
 }
 
 function nextSteps(props: StatusChipProps): readonly TranslationKeys[] {
-  if (props.status === 'Draft' && props.planningWindowEnded) {
-    return [];
+  const { role, status } = props;
+  if (status === 'Draft') {
+    return props.planningWindowEnded ? [] : STEPS[role].Draft;
   }
-  const steps: readonly TranslationKeys[] = STEPS[props.role][props.status];
-  return steps
-    .filter((key) => props.dateOffered || !NEEDS_DATE.has(key))
-    .map((key) =>
-      props.choosingName === true && key === 'status_steps_player_voting_1'
-        ? 'status_steps_player_join'
-        : key,
-    );
+  if (!props.dateOffered) {
+    return STEPS_WITHOUT_DATE[role][status];
+  }
+  const steps: readonly TranslationKeys[] = STEPS[role][status];
+  return props.choosingName === true
+    ? steps.map((key) =>
+        key === 'status_steps_player_voting_1' ? 'status_steps_player_join' : key,
+      )
+    : steps;
 }
 
 /** The Status, opening to the reader's next steps; plain text when there are none. */

@@ -934,6 +934,23 @@ describe('initVoteForm', () => {
     expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
   });
 
+  it('keeps focus on a chip the Participant opened while the save was under way', () => {
+    sessionStorage.setItem(
+      'postpony-vote-focus',
+      JSON.stringify({ name: 'vote-date-1', value: 'No' }),
+    );
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.setAttribute('popovertarget', 'venue-date-2-details');
+    form.appendChild(chip);
+    chip.focus();
+
+    swap();
+
+    expect(document.activeElement).toBe(chip);
+    expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
+  });
+
   it('restores focus when the swap event names the region as its target', () => {
     sessionStorage.setItem('postpony-vote-focus', JSON.stringify({ value: 'No' }));
     const region = document.createElement('div');

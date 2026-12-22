@@ -12,7 +12,7 @@ import {
   type Vote,
   type VoteTallyItem,
 } from '../../../lib/models';
-import type { OwnTeamVoteCell } from '../../../lib/postponement';
+import { canChangeDatesAndPlayers, type OwnTeamVoteCell } from '../../../lib/postponement';
 import {
   formatLocalizedDateTime,
   isoHasTime,
@@ -22,7 +22,7 @@ import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
 import { type CheckNotice, CheckNoticeAlert } from '../../partials/check-notice';
-import { Chip } from '../../partials/chip';
+import { Chip, ChipDetailsList } from '../../partials/chip';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import { venueMatchLine } from '../../partials/match-line';
@@ -290,7 +290,9 @@ function confirmable(row: ProposedDateTallyItem): boolean {
 function refreshCheckShown(
   props: Pick<EditPartialsData, 'status' | 'clashCheckable' | 'proposedDates'>,
 ): boolean {
-  return props.status !== 'Confirmed' && props.clashCheckable && props.proposedDates.length > 0;
+  return (
+    canChangeDatesAndPlayers(props.status) && props.clashCheckable && props.proposedDates.length > 0
+  );
 }
 
 /**
@@ -333,12 +335,7 @@ function VenueOccupancyChip(props: {
       tone="error"
       title={t('venue_occupancy_matches_title')}
     >
-      {/* `role`: WebKit drops the list semantics of a list without markers. */}
-      <ul class="chip-details-list" role="list">
-        {occupancy.matches.map((match) => (
-          <li>{venueMatchLine(match, locale, t)}</li>
-        ))}
-      </ul>
+      <ChipDetailsList lines={occupancy.matches.map((match) => venueMatchLine(match, locale, t))} />
       <p>{t('venue_occupancy_your_limit', { limit: String(limit) })}</p>
     </Chip>
   );

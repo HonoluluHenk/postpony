@@ -456,6 +456,8 @@ function restoreVoteFocus() {
       );
   // The fresh control is the one the Participant dismissed the tooltip on (initTooltipDismiss).
   if (stored.dismissed) target?.closest('.vote-option')?.setAttribute('data-tooltip-dismissed', '');
+  // A chip opened while the save was under way keeps the focus HTMX gave its new copy.
+  if (document.activeElement?.matches('button[popovertarget]')) return;
   target?.focus({ preventScroll: true });
 }
 

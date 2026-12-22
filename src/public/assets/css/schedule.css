@@ -212,8 +212,6 @@
      ------------------------------------------------------------------ */
   .week-head {
     display: flex;
-    /* A long venue chip (German, 390 px) takes its own line rather than
-       squeezing the week label and range onto two lines each. */
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
@@ -226,15 +224,15 @@
     color: var(--ink-soft);
 
     .week-range {
-      /* The range ends the label's line whether a venue chip follows or not. */
       margin-inline-start: auto;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
 
-    /* With a venue beside it, the heading is a row of its own inside this one. */
+    /* With a venue, the heading fills the line, so the range ends where every
+       other week's does; the venue follows on its own line. */
     > h3 {
-      flex: 1 1 auto;
+      flex: 1 1 100%;
       display: flex;
       align-items: baseline;
       gap: var(--space-4);
@@ -413,6 +411,8 @@
     /* Not shrunk to the room beside the chip: it has to overflow to be flipped. */
     inline-size: max-content;
     max-inline-size: min(20rem, 100vw - 2rem);
+    max-block-size: calc(100dvh - 2rem);
+    overflow-y: auto;
     padding: var(--space-3);
     border: 1px solid var(--outline);
     border-radius: var(--radius-card);
@@ -446,7 +446,8 @@
         --chip-details-below,
         flip-block,
         flip-block flip-inline,
-        --chip-details-above;
+        --chip-details-above,
+        --chip-details-centre;
     }
   }
 
@@ -460,6 +461,13 @@
   @position-try --chip-details-above {
     position-area: block-start span-all;
     justify-self: center;
+  }
+
+  /* A low screen (a phone on its side) or a long list has room neither under
+     nor above the chip: the popup covers it. */
+  @position-try --chip-details-centre {
+    position-area: span-all;
+    place-self: center;
   }
 
   .chip-details-title {
@@ -1400,7 +1408,7 @@
     .refresh-check-tooltip > .tooltip,
     .week-head-label > .tooltip,
     details.availability-band > summary::before,
-    .chip > i,
+    button.chip > i,
     .vote-dots > summary > i {
       transition: none;
     }

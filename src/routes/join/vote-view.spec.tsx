@@ -440,6 +440,21 @@ describe('renderVoteStep', () => {
     expect(await response.text()).toContain('Voting is closed');
   });
 
+  test('asks HTMX to refresh the page when a partial save finds no date left, so the Status loses its steps', async () => {
+    const player = aPlayer();
+    const session = aSession({
+      status: 'Voting',
+      players: [player],
+      proposedDates: [aProposedDate({ votable: false })],
+    });
+    const app = createApp({ headers: { 'HX-Request': 'true' } });
+    await app.store.save(session, 0);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+
+    expect(response.headers.get('HX-Refresh')).toBe('true');
+  });
+
   test('renders the votable dates chronologically and keeps the results table aligned', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
@@ -700,7 +715,7 @@ describe('renderVoteStep removal test', () => {
 });
 
 describe('renderVoteStep hides clash info', () => {
-  test('renders no clash lines for a date with home and away clashes', async () => {
+  test('renders no Clash chips for a date with home and away clashes', async () => {
     const player = aPlayer();
     const session = aSession({
       status: 'Voting',
@@ -942,6 +957,17 @@ describe('renderVoteStep Venue chip', () => {
     const body = await votePage({ venues: [aVenue(overrides)] });
 
     expect(venueChip(body, 'venue-week-2026-W36')?.details).toEqual(details);
+  });
+
+  test('names a Venue known by its name alone as plain text: there is nothing to open', async () => {
+    const body = await votePage({
+      venues: [
+        aVenue({ name: 'Halle', shortName: 'Halle', address: '', postalCode: '', city: '' }),
+      ],
+    });
+
+    expect(body).toContain('<span class="chip-text">(1) Halle</span>');
+    expect(venueChipIds(body)).toEqual([]);
   });
 
   test('uses the full name of a Venue stored before short names existed', async () => {

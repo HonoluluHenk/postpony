@@ -1,9 +1,9 @@
 import type { App } from '../../app';
 import { HxResponseHeader } from '../../lib/hx-headers';
+import { planningWindowOf } from '../../lib/league-rules';
 import type { Player, Postponement } from '../../lib/models';
 import { confirmedDate, PostponementRules } from '../../lib/postponement';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
-import { planningWindowOf } from '../edit/id/render-edit-partials';
 import { ConfirmedInfoPage } from './confirmed-info';
 import type { Team } from './join-utils';
 import { VotePage, VoteRegion, type VotePageDate, type VotePageProps } from './vote';
@@ -77,6 +77,11 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
       venueOccupancy: pd.venueOccupancy,
     };
   });
+
+  if (app.isPartial && proposedDates.length === 0) {
+    // The last date was hidden meanwhile: the head's Status, outside #vote-region, changes too.
+    app.setHeader(HxResponseHeader.Refresh, 'true');
+  }
 
   const pageProps: VotePageProps = {
     ...app.view,

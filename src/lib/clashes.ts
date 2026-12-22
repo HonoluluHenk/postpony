@@ -275,8 +275,8 @@ export function keepsVenueOccupancy(session: Postponement, result: ClashCheckRes
 
 /**
  * The pure own-side merge rule for single-team re-checks: recomputes the named
- * side's clash lines from a fresh single-team schedule and replaces only those
- * lines on every Proposed Date, preserving the other side's stored lines and
+ * side's Clashes from a fresh single-team schedule and replaces only those
+ * on every Proposed Date, preserving the other side's stored Clashes and
  * the Venue Occupancy snapshot. An other side that was never checked stays
  * absent. Votable is never touched — a refresh must not
  * pull dates out of anyone's poll. Only that side's Check Time becomes `checkedAt`.

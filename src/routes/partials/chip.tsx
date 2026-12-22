@@ -1,7 +1,7 @@
 import type { Child } from 'hono/jsx';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 
-type ChipTone = 'neutral' | 'clean' | 'error';
+export type ChipTone = 'neutral' | 'clean' | 'error';
 
 const TONE_CLASSES = {
   neutral: 'chip',
@@ -43,5 +43,17 @@ export function Chip(props: {
         {props.children}
       </div>
     </>
+  );
+}
+
+/** Lines without markers in a chip's popup, e.g. Matches. */
+export function ChipDetailsList(props: { lines: readonly string[] }): JSX.Element {
+  return (
+    // `role`: WebKit drops the list semantics of a list without markers.
+    <ul class="chip-details-list" role="list">
+      {props.lines.map((line) => (
+        <li>{line}</li>
+      ))}
+    </ul>
   );
 }

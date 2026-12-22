@@ -1,6 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill';
 import * as v from 'valibot';
 import type { App } from '../../../app';
+import { planningWindowOf } from '../../../lib/league-rules';
 import { computeClashesForSession } from '../../../lib/clash-check';
 import { applyClashCheckResult, keepsVenueOccupancy } from '../../../lib/clashes';
 import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
@@ -29,7 +30,6 @@ import { FALLBACK_VENUE_COUNT, planningWindowEndedMessage } from './proposed-dat
 import {
   addFormDefaults,
   type EditPartialExtras,
-  planningWindowOf,
   renderEditPartials,
 } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';

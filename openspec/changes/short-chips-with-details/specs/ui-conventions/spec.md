@@ -90,6 +90,11 @@ Wherever a page head or Status block shows the Status, its chip SHALL open to th
 - **WHEN** every Proposed Date is hidden from the Player's team, on the name step or the vote step
 - **THEN** "Status: Voting" is plain text
 
+#### Scenario: Opponent Captain without a visible date
+
+- **WHEN** the Organizer has hidden every Proposed Date and the Opponent Captain opens "Status: Voting"
+- **THEN** the popup says only to wait until the organizer proposes dates
+
 #### Scenario: Status changes without a reload
 
 - **WHEN** the Organizer confirms a date

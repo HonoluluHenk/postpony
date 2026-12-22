@@ -113,9 +113,9 @@ describe('StatusChip', () => {
     );
   });
 
-  it('names no control the opponent page lacks without a date', () => {
+  it('lets the opponent captain wait while the organizer hides every date', () => {
     expect(details(render({ role: 'opponent', dateOffered: false }))).toBe(
-      '<p>Send your players &#39;My team invitation link&#39;.</p>',
+      '<p>Wait until the organizer proposes dates.</p>',
     );
   });
 
