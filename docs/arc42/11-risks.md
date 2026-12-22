@@ -18,7 +18,7 @@ Historical: `.github/workflows` did not exist; coverage was machine-enforced (vi
 
 ### R4 — Scrape coupling to a third-party site
 
-All creation depends on click-tt.ch HTML structure. The scraper already carries workarounds for live-DOM/fixture divergence. Risk: a click-tt markup change breaks creation silently (scrape failures degrade to clash-free dates, but creation has no fallback).
+All creation depends on click-tt.ch HTML structure. The scraper already carries workarounds for live-DOM/fixture divergence. Risk: a click-tt markup change breaks creation silently (scrape failures degrade to clash-free dates, but creation has no fallback). A page with status 200 but no recognisable schedule reads as an empty one, so a schedule check then counts as successful ([ticket](../../.scratch/unreadable-click-tt-page/issues/01-unreadable-page-counts-as-a-successful-check.md)).
 
 **Occurred (2026-12-20): click-tt.ch blocked the production Worker.** click-tt.ch sits behind Akamai bot protection, which answered the Worker's scripted requests with `403 Access Denied`. Creation failed at the first scrape step with `scrape_error_click_tt`; local dev with fixtures was unaffected.
 
