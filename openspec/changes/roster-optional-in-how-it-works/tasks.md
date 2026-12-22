@@ -14,8 +14,8 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 Regenerate the screenshot baselines that show the open organizer list (`organizer-draft-desktop`, `organizer-draft-phone`) with `npm run e2e-baseline`, review the image diff, and keep only baselines whose change is this copy. Then run the full gate once: `npm run verify` (lint, test with coverage ≥ 95 % on every metric, build, e2e). — verify: `npm run verify` exits 0
-- [ ] 2.2 Have the `ux-reviewer` agent review both "How it works" lists in German and English. — verify: the reviewer reports no blocking finding
+- [x] 2.1 Regenerate the screenshot baselines that show the open organizer list (`organizer-draft-desktop`, `organizer-draft-phone`) with `npm run e2e-baseline`, review the image diff, and keep only baselines whose change is this copy. Then run the full gate once: `npm run verify` (lint, test with coverage ≥ 95 % on every metric, build, e2e). — verify: `npm run verify` exits 0
+- [x] 2.2 Have the `ux-reviewer` agent review both "How it works" lists in German and English. — verify: the reviewer reports no blocking finding
 
 ## Workflow follow-up
 
