@@ -781,6 +781,14 @@ test.describe('Scriptless vote submission', () => {
     await joinPage.identify('Joy');
     await expect(joinPage.voteHeading).toBeVisible();
 
+    // The browser opens a chip's popup on its own: the week's Venue chip shows the address.
+    const address = noJsPage.getByText('Dennigkofenweg 169');
+    await expect(address).toBeHidden();
+    await joinPage.voteForm.getByRole('button', { name: /^\(1\) Turnhalle orange/ }).click();
+    await expect(address).toBeVisible();
+    await noJsPage.keyboard.press('Escape');
+    await expect(address).toBeHidden();
+
     // Toggle the first date's choice by label, then submit the raw form.
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
     await joinPage.voteForm.getByRole('button', { name: 'Save votes' }).click();

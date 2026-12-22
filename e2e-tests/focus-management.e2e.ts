@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
+import { setToday } from './test-clock';
 
 test.describe('Focus management after HTMX swaps', () => {
   test('should move focus to the section heading after adding a player', async ({ page }) => {
@@ -40,6 +41,31 @@ test.describe('Focus management after HTMX swaps', () => {
 
     await expect(editPage.showButton(1)).toBeFocused();
     await expect(page).toBeAccessible();
+  });
+
+  test('should close the popup and keep focus on the chip when an update replaces it', async ({
+    page,
+  }) => {
+    // Thun plays Bern on that day at 1:00 PM.
+    const { editPage } = await EditPage.createSession(page, ['2027-01-30T12:00']);
+    const refreshButton = page.getByRole('button', { name: 'Refresh schedule check' });
+    // A new Check Time on the button shows that the update has arrived.
+    await setToday(page, '2026-12-22T13:05:00Z');
+    // Hold the re-check back until the chip is open.
+    const chipOpened = Promise.withResolvers<undefined>();
+    await page.route('**/refresh-clashes?*', async (route) => {
+      await chipOpened.promise;
+      await route.fallback();
+    });
+
+    await refreshButton.click();
+    await editPage.scheduleChip(0).press('Enter');
+    await expect(editPage.popupMatches(0)).toHaveText(['1:00 PM vs Bern']);
+    chipOpened.resolve(undefined);
+
+    await expect(refreshButton).toHaveAccessibleDescription(/Last checked: Tu December 22/);
+    await expect(editPage.popupMatches(0)).toHaveCount(0);
+    await expect(editPage.scheduleChip(0)).toBeFocused();
   });
 
   test('should move focus to the confirmed date (the page h1) after confirming a date', async ({
