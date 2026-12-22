@@ -52,7 +52,8 @@ None.
 
 - `src/lib/models.ts`: `checkTimes` replaces `clashDataStale` on `Postponement`.
 - `src/lib/clashes.ts`: `applyClashCheckResult`, `mergeOwnSideClashes` and `withVenueOccupancy` take the check's time; the keep rule and the limit rule.
-- `src/lib/clash-check.ts`: doc comments only; the two check routines keep their shape.
+- `src/lib/clash-check.ts`: the failure states of the check outcome are renamed (design D4); what the two check routines fetch stays.
+- `src/public/assets/css/schedule.css`: the refresh tooltip's place and when it opens; the opponent page keeps its scroll position after an action.
 - `src/lib/session-store.ts`: schema field, schema version 3, the default for existing rows in `normalize`.
 - `src/lib/clock.ts`: one helper that turns a stored instant into the Swiss wall-clock time the pages format.
 - `src/routes/edit/id/`: `proposed-dates-post.ts`, `refresh-clashes-post.ts`, `render-edit-partials.tsx`, `proposed-dates-section.tsx`.

@@ -1416,8 +1416,9 @@ describe('edit handlers', () => {
       test.each([
         ['an upstream error', new ClickTTError('click-tt is down')],
         ['a timeout', new ClickTTTimeoutError('https://www.click-tt.ch/x', 10_000)],
+        ['an unexpected error', new Error('unexpected markup')],
       ])(
-        'single add: a transient scrape failure is reported once and leaves no trace (%s)',
+        'single add: a failed check is reported once and leaves no trace (%s)',
         async (_kind, failure) => {
           const session = clashSession();
           mockFetchMatches.mockRejectedValue(failure);
@@ -1442,6 +1443,21 @@ describe('edit handlers', () => {
           expect(reloaded).not.toContain('Schedule check failed');
         },
       );
+
+      test('single add: a match without team identities has nothing to check, so no failure is reported', async () => {
+        const { homeTeamIdentity: _home, guestTeamIdentity: _guest, ...session } = clashSession();
+        const app = editApp({
+          params: { id: session.id },
+          headers: { 'HX-Request': 'true' },
+          body: { proposedDateTime: '09/01/2026 08:00 pm' },
+        });
+        await app.store.save(session, 0);
+
+        const html = await (await handleEditProposedDatesPost(app)).text();
+
+        expect(html).toContain('Proposed date added');
+        expect(html).not.toContain('Schedule check failed');
+      });
 
       test('single add without a partial update: saves, redirects, and the page shows no notice', async () => {
         const session = clashSession();

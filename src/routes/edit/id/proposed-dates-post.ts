@@ -269,10 +269,10 @@ export const handleEditProposedDatesPost = async (app: App): Promise<Response> =
 
 /**
  * Fetches a fresh clash check and applies the pure session rule: attach the
- * snapshot and auto-deselect the newly added clashing dates. An `unchanged`
- * outcome leaves the session untouched — the dates are saved clash-free. A
- * transient scrape failure also saves the dates. It is reported by the notice, in
- * this response only (ADR-0035), and so is a Venue Occupancy count that was kept.
+ * snapshot and auto-deselect the newly added clashing dates. Any other outcome
+ * leaves the session untouched — the dates are saved clash-free. A failed check is
+ * reported by the notice, in this response only (ADR-0035), and so is a Venue
+ * Occupancy count that was kept.
  */
 async function withClashCheck(
   app: App,
@@ -286,7 +286,7 @@ async function withClashCheck(
       ...(keepsVenueOccupancy(session, outcome.result) ? { notice: 'occupancy-kept' } : {}),
     };
   }
-  return outcome.state === 'transient-failure' ? { session, notice: 'check-failed' } : { session };
+  return outcome.state === 'failed' ? { session, notice: 'check-failed' } : { session };
 }
 
 function handleTupleSubmit(

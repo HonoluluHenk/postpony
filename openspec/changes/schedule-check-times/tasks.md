@@ -41,7 +41,7 @@ Blocked by: 1
 - [x] 4.3 Opponent page: the same in `src/routes/opponent/render-opponent.tsx` and `opponent.tsx`, with the Opponent Captain's own side only, the new text `clash_check_refresh_own_tooltip` and `id="opponent-refresh-clashes"`. — verify: unit, `npx vitest run src/routes/opponent/opponent-page.spec.tsx src/routes/opponent/opponent-handlers.spec.ts` covers the scenarios of "The re-check tooltip names the own side's Check Time".
 - [ ] 4.4 e2e, browser level because the evidence is a tooltip on hover and focus: one test in `e2e-tests/clash-checks.e2e.ts` and one in `e2e-tests/opponent-captain.e2e.ts` pin the test clock, run a check with the keyboard, assert that the button still has the focus and read "Last checked: …" from its description; each adds one `toBeAccessible()` scan with the tooltip open, unless an existing test already scans that open tooltip. — verify: both tests are green in the final `npm run verify` (task 5.1); subagents do not run e2e.
 - [x] 4.5 arc42 §5: both captain pages' descriptions name the Check Time in the re-check tooltip. — verify: the section says which time each page shows.
-- [ ] 4.6 The `ux-reviewer` agent reviews both captain pages as built, at 390 px and 1280 px, in English and German: the open tooltip covers nothing needed next, the notices wrap. — verify: every finding is fixed or put to the user.
+- [x] 4.6 The `ux-reviewer` agent reviews both captain pages as built, at 390 px and 1280 px, in English and German: the open tooltip covers nothing needed next, the notices wrap. — verify: every finding is fixed or put to the user.
 
 ## 5. Integration
 

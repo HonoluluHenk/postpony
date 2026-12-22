@@ -1,7 +1,7 @@
 import { computeClashes, type ClashCheckResult, type OriginalMatchIdentity } from './clashes';
 import { fetchClubMeetings, fetchMatches, seasonWindow, type Match } from './click-tt-scraper';
 import { DEFAULT_CLUB_ID, type ClickTtTeamIdentity, type Postponement, type Team } from './models';
-import { logScrapeFailure, transientScrapeErrorKey } from './scrape-errors';
+import { logScrapeFailure } from './scrape-errors';
 import { computeVenueOccupancy, type VenueOccupancyByProposedDate } from './venue-occupancy';
 
 function originalMatchOf(
@@ -41,10 +41,10 @@ function checkInputs(
 
 /**
  * The result of a schedule check attempt: `ok` carries the fresh snapshot,
- * `transient-failure` means a retryable scrape failure (click-tt error or host
- * unreachable), and `unchanged` means there was nothing to check or the error was
- * non-transient. On both the caller keeps its current state; it reports the failure
- * in its own response and stores no trace of it (ADR-0035).
+ * `failed` means a team schedule could not be fetched or read, and `not-checkable`
+ * that the match has no team identities, so there is nothing to fetch. On both the
+ * caller keeps its current state; it reports a failure in its own response and
+ * stores no trace of it (ADR-0035).
  */
 export type ClashCheckOutcome =
   | {
@@ -52,29 +52,27 @@ export type ClashCheckOutcome =
       result: ClashCheckResult;
     }
   | {
-      state: 'transient-failure';
+      state: 'failed';
     }
   | {
-      state: 'unchanged';
+      state: 'not-checkable';
     };
 
 /**
  * Scrapes both teams' click-tt schedules once and computes the Clashes of every
  * Proposed Date in the session, plus the home club's Venue Occupancy in the same
- * parallel pass. Returns `unchanged` when the session has no team identities
- * (hand-entered match) or the error was non-transient — the caller then saves the
- * dates clash-free and the page renders without clash info. A transient scrape
- * failure returns `transient-failure` so the caller can say so and offer a retry.
- * The occupancy scrape degrades on its own: a missing/failed club scrape resolves
- * to undefined and the dates keep the counts they had; clashes and the save are
- * unaffected. Shared by the add paths and the manual
- * refresh handler so one code path drives both.
+ * parallel pass. Returns `not-checkable` when the session has no team identities
+ * (hand-entered match) and `failed` on any error, logged here, so the caller can say
+ * so and offer a retry. The occupancy scrape degrades on its own: a missing/failed
+ * club scrape resolves to undefined and the dates keep the counts they had; clashes
+ * and the save are unaffected. Shared by the add paths and the manual refresh
+ * handler so one code path drives both.
  */
 export async function computeClashesForSession(session: Postponement): Promise<ClashCheckOutcome> {
   const homeIdentity = session.homeTeamIdentity;
   const guestIdentity = session.guestTeamIdentity;
   if (!homeIdentity || !guestIdentity) {
-    return { state: 'unchanged' };
+    return { state: 'not-checkable' };
   }
   try {
     const [homeSchedule, awaySchedule, homeMeetings] = await Promise.all([
@@ -109,12 +107,7 @@ export async function computeClashesForSession(session: Postponement): Promise<C
       home: homeIdentity,
       guest: guestIdentity,
     });
-    // ponytail: adding dates reports only a transient failure; anything else is a
-    // likely programming error, logged above, and the dates save without clash
-    // data. A manual refresh reports both.
-    return transientScrapeErrorKey(err) === undefined
-      ? { state: 'unchanged' }
-      : { state: 'transient-failure' };
+    return { state: 'failed' };
   }
 }
 

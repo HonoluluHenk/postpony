@@ -112,12 +112,22 @@ When a schedule check cannot fetch the home club's schedule, every Proposed Date
 
 ### Requirement: A failed schedule check is reported once
 
-The response to a request whose schedule check failed transiently SHALL say so in an alert. The system SHALL NOT remember that an attempt failed: a later page load SHALL show no such notice.
+The response to a request whose schedule check failed, for whatever reason, SHALL say so in an alert. A match without team identities has nothing to check, so adding dates to it SHALL report no failure. The system SHALL NOT remember that an attempt failed: a later page load SHALL show no such notice.
 
 #### Scenario: Failed check while adding dates
 
 - **WHEN** the Organizer adds dates and the team schedules cannot be fetched
 - **THEN** the dates are saved and the response says 'Schedule check failed. Try again with "Refresh schedule check".'
+
+#### Scenario: Unexpected answer while adding dates
+
+- **WHEN** the Organizer adds dates and a team schedule arrives but cannot be read
+- **THEN** the dates are saved and the response shows the same alert
+
+#### Scenario: Match without team identities
+
+- **WHEN** the Organizer adds dates to a match without team identities
+- **THEN** the dates are saved and no alert is shown
 
 #### Scenario: After a reload
 

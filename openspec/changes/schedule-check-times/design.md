@@ -21,7 +21,7 @@ See proposal.md for the motivation. What shapes the approach:
 
 **Non-Goals:**
 
-- Changing `computeClashesForSession` or `computeOwnSideCheck`: their results already say which sources arrived.
+- Changing what `computeClashesForSession` or `computeOwnSideCheck` fetch: their results already say which sources arrived. Only the failure states of the first are renamed (D4).
 - A result type that tells "home club's schedule failed" from "not applicable" (no club id, no season window). Both keep what is there; a Postponement where the source never applies never had a count to keep.
 - A relative time ("3 days ago") or a new date formatter.
 
@@ -90,7 +90,7 @@ It travels as an `extras` value of the response, like `refreshError` does today,
 | Re-check | failed, some date has clash data | `refresh-failed` | none |
 | Re-check | failed, no date has clash data | `check-failed` | none |
 
-On the re-check rows "failed" means `outcome.state !== 'ok'`: a non-transient error (`unchanged`) fetched nothing either and must not announce a refresh.
+"Failed" covers every error, transient or not: both fetched nothing, and the captain can only try again. `ClashCheckOutcome` therefore has three states: `ok`, `failed` and `not-checkable` (no team identities). Adding dates to a hand-entered match is `not-checkable` and shows no notice. The re-check rows apply to `outcome.state !== 'ok'`. (Adding dates reports non-transient errors by user decision after the UX review of the built pages, 2026-12-22.)
 
 `withClashCheck` returns the updated Postponement together with its notice instead of the Postponement alone. "A count was kept" is a pure predicate next to `applyClashCheckResult`: the result has no occupancy and some date has a count.
 
