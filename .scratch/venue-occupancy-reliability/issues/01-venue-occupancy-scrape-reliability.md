@@ -1,17 +1,17 @@
 # 01: Handle a missing Venue Occupancy snapshot consistently
 
-**What to build:** Treat a missing or outdated Venue Occupancy snapshot the same way on every path, and show its state to the people who read it. The safety rules are in place (see Comments); what is left is the handling after a failed home-club scrape and its display.
+**What to build:** Treat a missing or outdated Venue Occupancy snapshot the same way on every path, and show its state to the people who read it. A failed home-club scrape keeps the previous snapshot (decided, see Comments). The safety rules are in place; what is left is that one rule on both re-check paths and its display.
 
 **Blocked by:** None.
 
 **Status:** needs-triage
 
-- [ ] Use one rule for a failed home-club scrape during a re-check. Today the Organizer's re-check removes the previous snapshot (`applyClashCheckResult`, `src/lib/clashes.ts`), while the Opponent Captain's home-side re-check keeps it (`handleOpponentRefreshPost`, `src/routes/opponent/refresh-clashes-post.ts`).
-- [ ] Never present a kept snapshot as fresh. The Opponent Captain's home-side re-check keeps the old occupancy and still reports "refreshed". The snapshot stores no check time, and `clashDataStale` covers the two team scrapes only.
-- [ ] Keep the reason a date is closed visible. After an Organizer re-check with a failed occupancy scrape, a date that its Venue Occupancy Limit closed stays closed, but its chip reads "not checked".
+- [ ] Keep the previous snapshot when the home-club scrape fails during a re-check, on both paths. The Opponent Captain's home-side re-check does so already (`handleOpponentRefreshPost`, `src/routes/opponent/refresh-clashes-post.ts`); the Organizer's re-check removes it (`applyClashCheckResult`, `src/lib/clashes.ts`). A date that never had a snapshot stays "not checked".
+- [ ] Never present a kept snapshot as fresh, on both paths. Today the Opponent Captain's home-side re-check keeps the old occupancy and still reports "refreshed". The snapshot stores no check time, and `clashDataStale` covers the two team scrapes only: `computeClashesForSession` returns `ok` when only the occupancy scrape failed, which clears the flag.
+- [ ] Decide whether a kept count still enforces the Venue Occupancy Limit. The Organizer's re-check closes every date at or above its limit again, so a kept count would close a date the Organizer reopened by hand, on data the check could not confirm.
 - [ ] Let voters tell "no other matches" from "not checked". The vote page shows nothing for both (`occupancyClause`, `src/routes/join/vote.tsx`).
 - [ ] Decide whether the Organizer needs the cause of "not checked". A permanent cause (no club id, a championship without a season window) and a failed scrape show the same chip; only the second one is worth a re-check.
-- [ ] Add a test for failure then recovery: a failed occupancy scrape, then a successful re-check that restores the count.
+- [ ] Add tests: a failed occupancy scrape on the Organizer's re-check keeps the previous count and marks it as not fresh; the next successful re-check replaces the count and clears the mark.
 
 ## Comments
 
@@ -25,4 +25,5 @@
   - The Organizer's date row shows a "Venue occupancy: not checked" chip.
   - Tests cover a successful retrieval, a transient failure (upstream error and timeout), a session without a club id, and a championship without a season window.
 - Failure rate, reported by the maintainer on 2026-12-22: one failed scrape in the last half year. Bounded retries are therefore dropped from this ticket: the manual re-check is the retry. A missing snapshot comes almost always from a permanent cause, not from a failed scrape.
-- Recommendation from the review, not yet decided: on a failed occupancy scrape, remove the previous snapshot on both re-check paths. It needs no stored check time and no stale state, and it resolves the first two items; the third item (the chip of a date its limit closed) remains.
+- Decision by the maintainer on 2026-12-22: a failed attempt keeps the existing data, because old data is probably better than no data. This replaces the review's suggestion to remove the snapshot on both paths. It also settles one finding of the review: a date that its limit closed keeps its count chip after a failed re-check and no longer reads "not checked".
+- Recommendation from the review for the limit question, not yet decided: a kept count closes no date. This matches the rule already in place, that a limit closes no date without a count from the current check.
