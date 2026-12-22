@@ -109,6 +109,10 @@ describe('logger backend at module load', () => {
   async function loadFresh(
     factory: () => Record<string, unknown>,
   ): Promise<typeof import('./logger')> {
+    // The top-level import of ./logger started its own `import('pino')`. Vitest
+    // checks the mocks again after fetching a module, so if that import is still
+    // in flight (slow machine) it would pick up the doMock below.
+    await vi.dynamicImportSettled();
     vi.resetModules();
     vi.doMock('pino', factory);
     const mod = await import('./logger');
