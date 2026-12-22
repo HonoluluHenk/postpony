@@ -112,7 +112,6 @@ const PostponementSchema = v.object({
   organizerTeam: TeamSchema,
   reopenCount: v.number(),
   confirmedProposedDateId: v.exactOptional(v.string()),
-  clashDataStale: v.exactOptional(v.boolean()),
   checkTimes: CheckTimesSchema,
   players: v.array(v.object({ id: v.string(), name: v.string(), teamId: TeamSchema })),
   venues: v.array(

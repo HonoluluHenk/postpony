@@ -1432,7 +1432,6 @@ describe('edit handlers', () => {
 
           const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates[0]?.clashes).toBeUndefined();
-          expect(stored).not.toHaveProperty('clashDataStale');
           expect(stored?.checkTimes).toEqual({});
           expect(html).toContain(CHECK_FAILED_ALERT);
           expect(html).toContain('Proposed date added');

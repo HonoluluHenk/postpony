@@ -42,9 +42,9 @@ function checkInputs(
 /**
  * The result of a schedule check attempt: `ok` carries the fresh snapshot,
  * `transient-failure` means a retryable scrape failure (click-tt error or host
- * unreachable) that the caller surfaces and marks `clashDataStale`, and
- * `unchanged` means there was nothing to check or the error was non-transient —
- * the caller keeps its current state.
+ * unreachable), and `unchanged` means there was nothing to check or the error was
+ * non-transient. On both the caller keeps its current state; it reports the failure
+ * in its own response and stores no trace of it (ADR-0035).
  */
 export type ClashCheckOutcome =
   | {
@@ -64,8 +64,7 @@ export type ClashCheckOutcome =
  * parallel pass. Returns `unchanged` when the session has no team identities
  * (hand-entered match) or the error was non-transient — the caller then saves the
  * dates clash-free and the page renders without clash info. A transient scrape
- * failure returns `transient-failure` so the caller can mark the clash data stale
- * and offer a retry. The occupancy scrape degrades on its own: a missing/failed
+ * failure returns `transient-failure` so the caller can say so and offer a retry. The occupancy scrape degrades on its own: a missing/failed
  * club scrape resolves to undefined and only the occupancy line is absent;
  * clashes and the save are unaffected. Shared by the add paths and the manual
  * refresh handler so one code path drives both.
@@ -109,9 +108,9 @@ export async function computeClashesForSession(session: Postponement): Promise<C
       home: homeIdentity,
       guest: guestIdentity,
     });
-    // ponytail: only transient scrape failures are surfaceable; anything else is a
-    // likely programming error and keeps today's behaviour (dates save without
-    // clash data, a manual refresh keeps the previous snapshot).
+    // ponytail: adding dates reports only a transient failure; anything else is a
+    // likely programming error, logged above, and the dates save without clash
+    // data. A manual refresh reports both.
     return transientScrapeErrorKey(err) === undefined
       ? { state: 'unchanged' }
       : { state: 'transient-failure' };

@@ -543,6 +543,16 @@ describe('SqliteSessionStore', () => {
   });
 });
 
+test.each([2, 3])('drops the retired stale mark of a schema-version-%i row', async (version) => {
+  const store = new MemorySessionStore();
+  store.seedStaleRow('test-session', { ...aSession(), clashDataStale: true }, version);
+
+  const stored = await store.get('test-session');
+
+  expect(stored?.session.id).toBe('test-session');
+  expect(stored?.session).not.toHaveProperty('clashDataStale');
+});
+
 describe('Check Times of a row stored before they existed', () => {
   const CREATED_AT = '2026-11-03T18:00:00.000Z';
   const checked = { clashes: { home: [], away: [] } };
