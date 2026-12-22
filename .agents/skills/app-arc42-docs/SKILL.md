@@ -18,13 +18,13 @@ The architecture documentation lives in `docs/arc42/` — 12 numbered section fi
 | deployment/infra (cf/cloudflare.config.ts, Docker, Turso, TLS, config keys)                 | `07-deployment-view.md`                                        |
 | a cross-cutting concern (validation, i18n, security, a11y, logging, testing) | `08-concepts.md`                                               |
 | an ADR (add, accept, supersede, withdraw)                                    | nothing: `09-decisions.md` points to `docs/adr/`, names no ADR |
-| a new domain term                                                            | `CONTEXT.md` and the `12-glossary.md` pointer                  |
+| a new domain term                                                            | `GLOSSARY.md` and the `12-glossary.md` pointer                 |
 | discovered or resolved debt                                                  | `11-risks.md`                                                  |
 
 ## Rules
 
 - Ticket and feature branches update the arc42 sections with the code. The "last verified against commit <sha>" line in `docs/arc42/README.md` moves on `main` only: whoever merges sets it to `git rev-parse HEAD` in one commit right after the merge, so parallel branches never conflict on it.
 - Diagrams are Mermaid; keep them valid and minimal.
-- §9 and §12 are pointers only (to `docs/adr/` and `CONTEXT.md`) — never duplicate their content. §9 never lists or summarizes a single ADR: an ADR change leaves it untouched.
+- §9 and §12 are pointers only (to `docs/adr/` and `GLOSSARY.md`) — never duplicate their content. §9 never lists or summarizes a single ADR: an ADR change leaves it untouched.
 - Requirements are "as built": when a capability is added or removed, update the list in `01-introduction.md` (and `1.1.1` if a non-goal changes).
 - Prefer fixing drift over documenting it, but record what you don't fix in `11-risks.md`.
