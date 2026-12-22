@@ -8,13 +8,14 @@ The chips on a Proposed Date carry whole sentences ("Überschneidung im Team-Spi
 
 - **Every chip becomes a button that opens a small popup** with its details. The popup closes on Escape and on a click outside, and it works with touch, keyboard and without JavaScript. What has no details to show is plain text, not a chip.
 - **One Clash chip per Proposed Date for both teams**, showing the count: "1 clash", "3 clashes". The popup lists each team with its Matches, time and opponent.
-- **"No other games", "Schedule not checked", "Venue occupancy not checked" and "Venue limit reached: 2 matches"** are the other check chips. Their popups name the teams, the next step where one exists, and the occupying Matches with the limit.
+- **"No other matches", "Schedule not checked", "Venue occupancy not checked" and "Venue limit reached: 2 matches"** are the other check chips. Their popups name the teams, the next step where one exists, and the occupying Matches with the limit. A "not checked" with neither a next step nor a team to name is plain text.
 - **The Status chip lists the next steps** for the reader's role: Organizer, Opponent Captain or Player.
 - **The Venue chip on the vote page** opens to the Venue's address and names the other home Matches around that time. The spec allowed only their number so far; the Matches are public.
 - **The opponent page shows both teams' Clashes**, in the same chip as the Organizer page. Its re-check still refreshes the Opponent Captain's own side only.
-- **Fix: a team that was never checked no longer counts as clear.** Today an Opponent Captain's re-check stores "no Clash" for the Organizer's unchecked team, and the Organizer can read "No other games".
+- **Fix: a team that was never checked no longer counts as clear.** Today an Opponent Captain's re-check stores "no Clash" for the Organizer's unchecked team, and the Organizer can read "No other matches".
 - **Fix: the vote page no longer drops the count of a busy Venue** when dates in one week share the Venue but not the count. A week with a busy date names the Venue on each date.
 - **"Postponed" in the match-finding wizard becomes plain text.** It has no details and no next step.
+- **English UI text says "match", never "game"**: the all-clear chip becomes "No other matches" (GLOSSARY.md, Match).
 
 ## Capabilities
 

@@ -14,7 +14,7 @@ The opponent page SHALL show the team schedule result of both teams on each Prop
 #### Scenario: Neither team has a Clash
 
 - **WHEN** a schedule check found no Clash for either team on a date
-- **THEN** the opponent page shows a "No other games" chip for that date
+- **THEN** the opponent page shows a "No other matches" chip for that date
 
 #### Scenario: Never checked
 

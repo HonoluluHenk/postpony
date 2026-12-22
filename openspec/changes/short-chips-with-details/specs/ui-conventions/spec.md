@@ -68,17 +68,27 @@ A chip's popup SHALL open and close with the keyboard and without JavaScript, SH
 
 ### Requirement: The Status chip lists the next steps
 
-Wherever a page head or Status block shows the Status, its chip SHALL open to the next steps of the reader's role in that Status: Organizer, Opponent Captain or Player. The steps SHALL name only what the page offers in that state. A Status without a possible next step SHALL be plain text.
+Wherever a page head or Status block shows the Status, its chip SHALL open to the next steps of the reader's role in that Status: Organizer, Opponent Captain or Player. The steps SHALL name only what the page offers in that state, controls by their visible label. A Status without a possible next step SHALL be plain text.
 
 #### Scenario: Organizer in Voting
 
 - **WHEN** the Organizer opens "Status: Voting"
-- **THEN** the popup says to share both links, to wait until the opponent captain accepts a date, and to confirm an accepted date
+- **THEN** the popup says to send both links under 'Sharing links', to wait until the opponent captain accepts a date, and to confirm an accepted date
 
 #### Scenario: Player in Voting
 
-- **WHEN** a Player opens "Status: Voting"
+- **WHEN** a Player who chose their name opens "Status: Voting"
 - **THEN** the popup says to vote on each date and that the organizer then confirms one
+
+#### Scenario: Player before choosing a name
+
+- **WHEN** a Player opens "Status: Voting" on the join page's name step
+- **THEN** the popup says to enter or select a name and then vote, and that the organizer then confirms one date
+
+#### Scenario: Player without a date to vote on
+
+- **WHEN** every Proposed Date is hidden from the Player on the vote step
+- **THEN** "Status: Voting" is plain text
 
 #### Scenario: Status changes without a reload
 
@@ -87,5 +97,5 @@ Wherever a page head or Status block shows the Status, its chip SHALL open to th
 
 #### Scenario: No step possible
 
-- **WHEN** the Organizer opens a Draft Postponement whose Planning Window has ended
+- **WHEN** the Organizer, the Opponent Captain or a Player opens a Draft Postponement whose Planning Window has ended
 - **THEN** "Status: Draft" is plain text

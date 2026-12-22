@@ -4,7 +4,7 @@
 
 ### Requirement: Venue on the vote view
 
-The vote view SHALL name a week's Venue beside the week heading the first time that Venue appears and wherever it differs from the week before, not on every week. A Venue whose Venue Occupancy is above zero SHALL always be named, with the number of other home Matches at it. A week whose dates use different Venues, or that has a date with other home Matches, SHALL name the Venue on each date instead. The vote view SHALL show no Clash chips.
+The vote view SHALL name a week's Venue beside the week heading the first time that Venue appears and wherever it differs from the week before, not on every week. A Venue whose Venue Occupancy is above zero SHALL always be named, with the number of other home Matches at it. A week whose dates use different Venues, or that has a date with other home Matches, SHALL name the Venue on each date instead, on its own line above the vote options. The vote view SHALL show no Clash chips.
 
 #### Scenario: Same Venue for weeks
 
@@ -30,7 +30,7 @@ The vote view SHALL name a week's Venue beside the week heading the first time t
 
 ### Requirement: The Venue chip opens the address and the other Matches
 
-On the vote view the popup of a Venue SHALL show its full name, address, postal code and city, as far as they are known, and each other home Match counted for that date with its start time, the home club's team and the opponent. A Venue the Postponement does not know, on a date without other home Matches, SHALL be plain text ("Venue 1") and not a chip.
+On the vote view the popup of a Venue SHALL show its full name, address, postal code and city, as far as they are known, and each other home Match counted for that date with its start time, the home club's team and the opponent. A Venue the Postponement does not know SHALL be named by its number ("Venue 1"): as plain text on a date without other home Matches, and as a chip that lists the Matches, without an address, otherwise.
 
 #### Scenario: Quiet Venue
 
@@ -51,3 +51,8 @@ On the vote view the popup of a Venue SHALL show its full name, address, postal 
 
 - **WHEN** a date's Venue is not known and has no other home Matches
 - **THEN** the date shows "Venue 1" as plain text
+
+#### Scenario: Unknown busy Venue
+
+- **WHEN** a date's Venue is not known and two other home Matches are counted for it
+- **THEN** the date shows the chip "Venue 1, 2 other matches" and its popup lists both Matches without an address

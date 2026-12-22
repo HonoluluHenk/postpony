@@ -12,9 +12,9 @@ Blocked by: none
 - [ ] 1.2 `src/public/assets/css/schedule.css`: the shared chip and popup rules (D8); remove `.occupancy-matches`. — verify: browser level because the evidence is layout, `npx vitest run src/public/assets/js/target-size.spec.js` covers a chip of at least 24 px and a popup inside a 360 px viewport for a chip at the left and at the right edge.
 - [ ] 1.3 Look at an open popup in Firefox and WebKit (Playwright's builds) at 390 px. — verify: a screenshot per browser shows the popup fully on screen; the result is noted under this task.
 - [ ] 1.4 `canCheckVenueOccupancy` in `src/lib/clash-check.ts` (D5). — verify: unit, `npx vitest run src/lib/clash-check.spec.ts` covers a known club, the default club, a championship without a season window, and no team identity.
-- [ ] 1.5 Organizer page: both Venue Occupancy chips use `Chip`, with the new texts and popups (D5). — verify: unit, `npx vitest run src/routes/edit/id/proposed-dates-section.spec.tsx src/locales` covers the scenarios of "Venue Occupancy is shown only as an exception", "The Venue Occupancy chip lists the occupying Matches" and the two Venue Occupancy cases of "A 'not checked' popup names the next step only where it helps".
+- [ ] 1.5 Organizer page: both Venue Occupancy chips use `Chip`, with the new texts and popups (D5). — verify: unit, `npx vitest run src/routes/edit/id/proposed-dates-section.spec.tsx src/locales` covers the scenarios of "Venue Occupancy is shown only as an exception", "The Venue Occupancy chip lists the occupying Matches" and the Venue Occupancy cases of ""Not checked" names the next step only where it helps". Includes the German refresh tooltip and alert, and "match" for "game" in the English texts.
 - [ ] 1.6 e2e, browser level because the evidence is keyboard and pointer behaviour: adapt the at-limit test in `e2e-tests/clash-checks.e2e.ts` and `occupancyMatches` in `e2e-tests/pages/EditPage.ts`; it opens the chip with Enter, reads the Match, closes it with Escape with focus on the chip, and closes it with an outside click; one `toBeAccessible()` scan with the popup open. — verify: green in the final `npm run verify` (5.3).
-- [ ] 1.7 `docs/ux-guidelines.md`: chips are buttons with details, everything else is text; the disclosure rule, the Date row pattern and checklist item 9 follow. — verify: no sentence of the guidelines contradicts `specs/ui-conventions`.
+- [ ] 1.7 `docs/ux-guidelines.md`: chips are buttons with details, everything else is text; the disclosure rule, the Date row pattern, checklist item 9, "Show exceptions, not the normal state", "Secondary actions use the bordered button" (chips are the exception) and "no icons beside text" (the chevron is an accepted exception) follow. — verify: no sentence of the guidelines contradicts `specs/ui-conventions`.
 
 ## 2. One schedule chip for both teams
 
@@ -30,7 +30,7 @@ Blocked by: 1
 
 Blocked by: 1
 
-- [ ] 3.1 `src/routes/partials/venues.tsx`: the chip form of `VenueChip` uses `Chip` with the address and the date's Matches; plain "Venue 1" when there is nothing to open. Move `venueMatchLine` to where both pages can import it. — verify: unit, `npx vitest run src/routes/join/vote-view.spec.tsx` covers the scenarios of "The Venue chip opens the address and the other Matches", including empty address fields.
+- [ ] 3.1 `src/routes/partials/venues.tsx`: the chip form of `VenueChip` uses `Chip` with the address and the date's Matches; plain "Venue 1" when there is nothing to open; an unknown busy Venue lists its Matches; the Organizer's plain form says "Venue 1" too. Move `venueMatchLine` to where both pages can import it. — verify: unit, `npx vitest run src/routes/join/vote-view.spec.tsx` covers the scenarios of "The Venue chip opens the address and the other Matches", including empty address fields.
 - [ ] 3.2 `src/routes/join/vote.tsx` and `src/routes/partials/sort-control.tsx`: the chip sits beside the `<h3>` and after the `<legend>`; a week with a busy date names the Venue per date (D6). — verify: unit, `vote-view.spec.tsx` covers the scenarios of "Venue on the vote view", with heading and legend free of the Venue.
 - [ ] 3.3 e2e, browser level because the evidence is that a click inside the form saves nothing: one test in `e2e-tests/join-voting.e2e.ts` opens a date's Venue chip, reads the address, closes it and finds no Vote saved; one `toBeAccessible()` scan with the popup open. — verify: green in the final `npm run verify` (5.3).
 - [ ] 3.4 arc42 §5: the vote page's Venue chip. — verify: the section says when the Venue is named per week and when per date.
@@ -39,9 +39,9 @@ Blocked by: 1
 
 Blocked by: 1
 
-- [ ] 4.1 `src/routes/edit/id/status-chip.tsx`: role, step table, plain text without steps (D7); `HeadMeta` and its callers pass the role. — verify: unit, `npx vitest run src/routes/edit/id/status-chip.spec.tsx` covers every role and Status, and the ended Planning Window; `npx vitest run src/routes/edit src/routes/opponent src/routes/join` is green.
+- [ ] 4.1 `src/routes/edit/id/status-chip.tsx`: role, step table, plain text without steps (D7); `HeadMeta` and its callers pass the role. — verify: unit, `npx vitest run src/routes/edit/id/status-chip.spec.tsx` covers every role and Status, the ended Planning Window for each role, the join page's name step and a vote step without visible dates; `npx vitest run src/routes/edit src/routes/opponent src/routes/join` is green.
 - [ ] 4.2 Status change without a reload: the swapped head and Status block carry the new steps. — verify: unit, `edit-handlers.spec.ts` (confirm and reopen) and `opponent-handlers.spec.ts` read the new steps in the partial, with one `id="status-chip"` per response.
-- [ ] 4.3 `src/routes/create/scrape/matches.tsx`: "Postponed" as plain secondary text; remove `.match-picker .chip` from `style.css`. — verify: unit, `npx vitest run src/routes/create/scrape/matches.spec.ts`.
+- [ ] 4.3 `src/routes/create/scrape/matches.tsx`: "Postponed" as plain text in primary ink, weight 500, with today's gap; remove `.match-picker .chip` from `style.css`. — verify: unit, `npx vitest run src/routes/create/scrape/matches.spec.ts`.
 - [ ] 4.4 `docs/ux-guidelines.md` (Head pattern: the Status chip lists next steps; its texts and "How it works" change together) and arc42 §5 and §8. — verify: both name the three roles.
 
 ## 5. Integration
@@ -55,6 +55,6 @@ Blocked by: 1, 2, 3, 4
 
 ## Workflow follow-up
 
-- Before the first task: the `ux-plan-review` lifecycle action redlines the UI text table, above all the texts listed under Assumptions.
+- The `ux-plan-review` lifecycle action ran on 2026-12-22; its 19 findings are folded into these artifacts.
 - Implement by `.agents/skills/implement/SKILL.md`: one subagent per task group, a commit after each task. Groups 2, 3 and 4 can run in parallel.
 - On archive: bump the "last verified against commit" line in `docs/arc42/README.md`, and add the ADR-0026 note to the references in `openspec/specs/opponent-page/spec.md`.

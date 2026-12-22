@@ -9,17 +9,17 @@
 
 ### Requirement: The team schedule result is one chip
 
-Each Proposed Date row on the Organizer page and on the opponent page SHALL show the team schedule result of both teams as one chip: the number of Clashes ("1 clash", "3 clashes") when either team has one; "No other games" when both teams were checked and neither has a Clash (ADR-0030, dated note); "Schedule not checked" otherwise. The vote page SHALL show no Clash chips.
+Each Proposed Date row on the Organizer page and on the opponent page SHALL show the team schedule result of both teams as one chip: the number of Clashes ("1 clash", "3 clashes") when either team has one; "No other matches" when both teams were checked and neither has a Clash (ADR-0030, dated note); "Schedule not checked" otherwise. The vote page SHALL show no Clash chips.
 
 #### Scenario: Checked and clear
 
 - **WHEN** both teams' schedules were checked for a date and neither team has a Clash
-- **THEN** the row shows one neutral "No other games" chip and no Clash chip
+- **THEN** the row shows one neutral "No other matches" chip and no Clash chip
 
 #### Scenario: A Clash replaces the all-clear chip
 
 - **WHEN** the home team has two Clashes on a date and the guest team has one
-- **THEN** the row shows one error chip "3 clashes" and no "No other games" chip
+- **THEN** the row shows one error chip "3 clashes" and no "No other matches" chip
 
 #### Scenario: One Clash
 
@@ -34,12 +34,12 @@ Each Proposed Date row on the Organizer page and on the opponent page SHALL show
 #### Scenario: Never checked
 
 - **WHEN** a date has no team schedule result, also after a failed check
-- **THEN** the row shows a neutral "Schedule not checked" chip
+- **THEN** the row shows "Schedule not checked"
 
 #### Scenario: Only one team checked, no Clash
 
 - **WHEN** one team's schedule was checked for a date without a Clash and the other team's was never checked
-- **THEN** the row shows "Schedule not checked" and not "No other games"
+- **THEN** the row shows "Schedule not checked" and not "No other matches"
 
 #### Scenario: Only one team checked, with a Clash
 
@@ -48,7 +48,7 @@ Each Proposed Date row on the Organizer page and on the opponent page SHALL show
 
 ### Requirement: Venue Occupancy is shown only as an exception
 
-The Organizer page SHALL show a Venue Occupancy chip only when the count is at or above the date's Venue Occupancy Limit, as an error chip stating the count, or when Venue Occupancy was not checked ("Venue occupancy not checked"). A count below the limit, or without a limit, SHALL show no chip on the Organizer page; there SHALL be no all-clear chip for Venue Occupancy. Clash and Venue Occupancy SHALL stay distinct chips when both apply.
+The Organizer page SHALL show a Venue Occupancy chip only when the count is at or above the date's Venue Occupancy Limit, as an error chip stating the count, or when Venue Occupancy was not checked ("Venue occupancy not checked", plain text where no next step exists). A count below the limit, or without a limit, SHALL show no chip on the Organizer page; there SHALL be no all-clear chip for Venue Occupancy. Clash and Venue Occupancy SHALL stay distinct chips when both apply.
 
 #### Scenario: Busy Venue below the limit
 
@@ -67,7 +67,7 @@ The Organizer page SHALL show a Venue Occupancy chip only when the count is at o
 
 ### Requirement: The Venue Occupancy chip lists the occupying Matches
 
-On the Organizer page the popup of the at-limit Venue Occupancy chip SHALL list each occupying Match from the stored snapshot, without a new scrape: its local start time, the home club's team and the opponent ("8:15 PM Thun II vs Port"), or "…, time not set" for a Match without a time. It SHALL also state the date's Venue Occupancy Limit ("Your limit: 2"). A snapshot stored before the home team was recorded SHALL still render, with the time and opponent only.
+On the Organizer page the popup of the at-limit Venue Occupancy chip SHALL list each occupying Match from the stored snapshot, without a new scrape: its local start time, the home club's team and the opponent ("8:15 PM Thun II vs Port"), or "…, time not set" for a Match without a time. It SHALL also state the date's Venue Occupancy Limit ("Your venue occupancy limit: 2"). A snapshot stored before the home team was recorded SHALL still render, with the time and opponent only.
 
 #### Scenario: Opening the list
 
@@ -124,12 +124,22 @@ When a schedule check cannot fetch the home club's schedule, every Proposed Date
 
 ### Requirement: A failed schedule check is reported once
 
-The response to a request whose schedule check failed transiently SHALL say so in an alert. The system SHALL NOT remember that an attempt failed: a later page load SHALL show no such notice.
+The partial update that answers a request whose schedule check failed, for whatever reason, SHALL say so in an alert. A match without team identities has nothing to check, so adding dates to it SHALL report no failure. The system SHALL NOT remember that an attempt failed (ADR-0035): a later page load SHALL show no such notice.
 
 #### Scenario: Failed check while adding dates
 
 - **WHEN** the Organizer adds dates and the team schedules cannot be fetched
-- **THEN** the dates are saved and the response says "Schedule check failed — the dates were saved without clash data. Refresh the check to try again."
+- **THEN** the dates are saved and the response says 'Schedule check failed. Try again with "Refresh schedule check".'
+
+#### Scenario: Unexpected error while adding dates
+
+- **WHEN** the Organizer adds dates and the check ends in an error other than a failed fetch
+- **THEN** the dates are saved and the response shows the same alert
+
+#### Scenario: Match without team identities
+
+- **WHEN** the Organizer adds dates to a match without team identities
+- **THEN** the dates are saved and no alert is shown
 
 #### Scenario: After a reload
 
@@ -146,7 +156,7 @@ The response to a request whose schedule check failed transiently SHALL say so i
 
 ### Requirement: The schedule chip's popup names both teams
 
-The popup of a "clashes" or "No other games" chip SHALL name the home team and the guest team, and under each its Clashes as the Match's start time and opponent ("7:00 PM vs Port"), "No other game" when it has none, or "Not checked" when its schedule was never checked for that date. A Clash with a Match without a time SHALL read "vs Port, time not set".
+The popup of a "clashes" or "No other matches" chip SHALL name the home team and the guest team, and under each its Clashes as the Match's start time and opponent ("7:00 PM vs Port"), "No other matches" when it has none, or "Not checked" when its schedule was never checked for that date. A Clash with a Match without a time SHALL read "vs Port, time not set".
 
 #### Scenario: Clashes of both teams
 
@@ -161,36 +171,50 @@ The popup of a "clashes" or "No other games" chip SHALL name the home team and t
 #### Scenario: One team clear
 
 - **WHEN** only the home team has a Clash
-- **THEN** the popup says "No other game" under the guest team
+- **THEN** the popup says "No other matches" under the guest team
 
 #### Scenario: One team never checked
 
 - **WHEN** the home team has a Clash and the guest team was never checked for that date
 - **THEN** the popup says "Not checked" under the guest team
 
-### Requirement: A "not checked" popup names the next step only where it helps
+### Requirement: "Not checked" names the next step only where it helps
 
-The popup of "Schedule not checked" SHALL say which team has no result, or that there is none yet when both are missing. The popup of "Venue occupancy not checked" SHALL say that there is no result yet. Either SHALL point to "Refresh schedule check" only when that button is on the page and its check can deliver a missing result.
+A popup that shows a missing result SHALL point to "Refresh schedule check" only when that button is on the page and its check can deliver the result. This SHALL hold for the schedule chip in every state and for "Venue occupancy not checked".
 
 #### Scenario: Organizer, never checked
 
 - **WHEN** the Organizer opens "Schedule not checked" on a Voting Postponement with team identities
-- **THEN** the popup says "No result for this date yet." and "Next: choose 'Refresh schedule check'."
+- **THEN** the popup says "No result for this date." and "Next: choose 'Refresh schedule check'."
+
+#### Scenario: One Clash, the other team missing
+
+- **WHEN** the Organizer opens "1 clash" on a Voting Postponement and the guest team was never checked
+- **THEN** the popup says "Not checked" under the guest team and "Next: choose 'Refresh schedule check'."
 
 #### Scenario: Opponent Captain, only the other team missing
 
 - **WHEN** the Opponent Captain's team was checked, the Organizer's was not, and the Opponent Captain opens "Schedule not checked"
 - **THEN** the popup says "Not checked" under the Organizer's team and names no next step
 
-#### Scenario: Confirmed
+#### Scenario: Confirmed, one team checked
 
-- **WHEN** a captain opens a "not checked" chip on a Confirmed Postponement
-- **THEN** the popup names no next step
+- **WHEN** a captain opens "Schedule not checked" on a Confirmed Postponement and one team has a result
+- **THEN** the popup names both teams' results and no next step
+
+### Requirement: "Not checked" without details is plain text
+
+When both teams' results are missing, or the Venue Occupancy result is, the popup SHALL say "No result for this date." and the next step. Without a next step, that text SHALL be plain text and not a chip.
+
+#### Scenario: Confirmed, never checked
+
+- **WHEN** a date of a Confirmed Postponement has no result for either team and no Venue Occupancy result
+- **THEN** "Schedule not checked" and "Venue occupancy not checked" are plain text
 
 #### Scenario: Venue Occupancy can never be checked
 
-- **WHEN** the Postponement's home club is unknown and the Organizer opens "Venue occupancy not checked"
-- **THEN** the popup says "No result for this date yet." and names no next step
+- **WHEN** the Postponement's home club is unknown
+- **THEN** "Venue occupancy not checked" is plain text
 
 ### Requirement: A single-team re-check leaves the other team not checked
 
@@ -200,9 +224,9 @@ A schedule check that fetches one team's schedule SHALL NOT record a result for 
 
 - **WHEN** a Proposed Date was never checked and the Opponent Captain's re-check finds no Clash for their team
 - **THEN** both captain pages show "Schedule not checked" for that date
-- **AND** the popup says "No other game" under the Opponent Captain's team and "Not checked" under the Organizer's
+- **AND** the popup says "No other matches" under the Opponent Captain's team and "Not checked" under the Organizer's
 
 #### Scenario: Organizer's check completes it
 
 - **WHEN** the Organizer's check then fetches both schedules and finds no Clash
-- **THEN** both captain pages show "No other games" for that date
+- **THEN** both captain pages show "No other matches" for that date
