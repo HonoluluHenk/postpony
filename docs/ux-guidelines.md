@@ -60,6 +60,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 - **Labels are not secondary text.** Every field keeps a visible label and every control an accessible name.
 - **Show exceptions, not the normal state; a clear team schedule is the one normal state shown.** A checked and clear team schedule shows one neutral chip, "No other games", on the Organizer and the Opponent Captain page alike: it tells the user the system ran the check (user decision, grilling ticket 30). A Clash on either team replaces it with the red Clash chips. "Not checked" keeps its own chip. Venue Occupancy has no all-clear chip: below its limit is not an exception, so its chip appears only at the limit or when not checked. The accepted exception is the status chip ("Status: Voting") in the page head: the state is always shown (join Confirmed view aside, see Head).
 - **One word per concept** across pages and roles. German: the Opponent Captain's acceptance is "angenommen" everywhere, reopening is "wieder öffnen".
+- **Point only at what is on screen.** A text names only sections, links and labels the page shows in the state where the text appears, quoted by their visible label: "How it works" is open in Draft, where no "Players" section exists, so a Draft step says "anyone missing", not "missing from the list".
 - **Status feedback stays**, short: "Votes saved".
 - **English is read by French and Italian speakers too.** Keep it short and plain.
 - **Every claim is real.** Show only data the app has. No invented counts, testimonials or logos.
@@ -108,3 +109,4 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 11. No pill shapes; one field style; visible focus ring.
 12. No horizontal scrolling at 390 px.
 13. Swap test: with another product's name on it, would the page still fit? If yes, the Proposed Date row or the vote dots are not doing their job.
+14. Every text points only at sections, links and labels shown in the state where it appears.

@@ -51,6 +51,10 @@ rules:
     - "Use typed data over \"stringly\" typings; Valibot schemas for input
       validation mapped to UI errors with mapValidationToErrors()."
     - "Consider the `ponytail` lazy senior developer skill"
+    - "List every user-facing text the change adds or changes in one \"UI
+      text\" table: key, de, en, and the page and state where it shows. Each
+      text follows the Copy section of docs/ux-guidelines.md and its
+      \"Instead of / Write\" table."
   tasks:
     - "Each task group is a vertical slice: a complete path through every
       layer, demoable on its own, sized for one fresh context window.
@@ -95,8 +99,19 @@ lifecycle:
         - Skip decisions this conversation already settled. If the frontier is empty, say so and continue.
         - Write a settled term to GLOSSARY.md and a settled ADR to docs/adr/ at once, without asking again. An ADR must meet the ADR bar from the project context.
         - When the user confirms the shared understanding, commit GLOSSARY.md and docs/adr/ on main as one docs-only commit. Leave the push to the user.
+    ux-plan-review:
+      title: UX review of the plan
+      description: Redline the planned pages and texts before any code.
+      instructions: |
+        When the change adds or changes no page, view or UI text, say so and continue.
+        Otherwise dispatch the `ux-reviewer` agent with the change folder as its input and wait for its report.
+        Put every finding to the user with its proposed replacement, as questions in one round.
+        Fold the answers into the change's artifacts (openspec-update-change skill) and commit them before the first task starts.
   triggers:
     - on: change.create.before
       action: grill
+      mode: auto
+    - on: change.apply.before
+      action: ux-plan-review
       mode: auto
 skillsScope: project
