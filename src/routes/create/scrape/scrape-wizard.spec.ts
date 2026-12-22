@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
+import config from '../../../config';
 import { type AppClock, serverClock } from '../../../lib/clock';
 import { zurichClockAt } from '../../../lib/__test-utils__/clock';
 import {
   createApp as createMockApp,
   type MockOptions,
 } from '../../../lib/__test-utils__/create-app';
+import { hangUntilAborted } from '../../../lib/__test-utils__/hanging-fetch';
 import { ClickTTError } from '../../../lib/errors';
 import { handleScrapeGroupsGet } from './groups-get';
 import { handleScrapeLeaguesGet } from './leagues-get';
@@ -468,6 +470,28 @@ describe('scrape wizard GET handlers', () => {
       expect(html).toContain(`href="${WIZARD_URL}"`);
       expect(html).toContain('class="site-header__title">Find your match (click-tt.ch)</h1>');
       expect(html).not.toContain('<h2');
+    });
+
+    test('leagues step: a host that does not answer in time renders the unreachable alert with a retry to the same URL', async () => {
+      config.set('click-tt-fetch-timeout-ms', 10);
+      try {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn((_url: string, init?: RequestInit) => hangUntilAborted(init)),
+        );
+        const app = createApp({ headers: { 'HX-Current-URL': WIZARD_URL } });
+
+        const response = await handleScrapeLeaguesGet(app);
+        const html = await response.text();
+
+        expect(response.status).toBe(400);
+        expect(html).toContain('role="alert"');
+        expect(html).toContain('click-tt.ch could not be reached.');
+        expect(html).toContain('Try again');
+        expect(html).toContain(`href="${WIZARD_URL}"`);
+      } finally {
+        config.reset('click-tt-fetch-timeout-ms');
+      }
     });
 
     test('groups step: a transport failure renders the unreachable message and the wizard back link', async () => {

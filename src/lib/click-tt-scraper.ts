@@ -1,6 +1,6 @@
 import { type HTMLElement, parse } from 'node-html-parser';
 import config from '../config';
-import { ClickTTError, InternalError } from './errors';
+import { ClickTTError, ClickTTTimeoutError, InternalError } from './errors';
 import type { Venue } from './models';
 
 // ponytail: fixture loading is dev/E2E-only and uses `node:fs`. The import is
@@ -151,19 +151,36 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
     const html = fsNs.readFileSync(pathNs.join(fixturesDir, fixtureNameForUrl(url)), 'utf-8');
     return parse(html);
   }
-  const res = await fetch(url, {
-    headers: {
-      // click-tt.ch's Akamai bot filter answers 403 to an anonymous User-Agent;
-      // one that names a contact URL passes (measured 2026-12-20, risk R4).
-      'User-Agent': 'PostPony/1.0 (+https://spielverlegung.date)',
-      Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'de,en;q=0.8',
-    },
-  });
+  const { res, body } = await fetchWithinLimit(url);
   if (!res.ok) {
     throw new ClickTTError(`click-tt.ch returned ${res.status} ${res.statusText} on url ${url}`);
   }
-  return parse(await res.text());
+  return parse(body);
+}
+
+/** One time limit covers headers and body, so a host that stalls mid-page is cut off too. */
+async function fetchWithinLimit(url: string): Promise<{ res: Response; body: string }> {
+  const limitMs = config.get('click-tt-fetch-timeout-ms');
+  const signal = AbortSignal.timeout(limitMs);
+  try {
+    const res = await fetch(url, {
+      signal,
+      headers: {
+        // click-tt.ch's Akamai bot filter answers 403 to an anonymous User-Agent;
+        // one that names a contact URL passes (measured 2026-12-20, risk R4).
+        'User-Agent': 'PostPony/1.0 (+https://spielverlegung.date)',
+        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'de,en;q=0.8',
+      },
+    });
+    return { res, body: res.ok ? await res.text() : '' };
+  } catch (err) {
+    // Node and workerd may reject an aborted fetch differently; the signal is the same on both.
+    if (signal.aborted) {
+      throw new ClickTTTimeoutError(url, limitMs, { cause: err });
+    }
+    throw err;
+  }
 }
 
 /**

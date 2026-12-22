@@ -98,6 +98,7 @@ failures.
 | base-url              | `APP_BASE_URL`              | `''`                                  |
 | use-fixtures          | `APP_USE_FIXTURES`          | false                                 |
 | click-tt-fixtures-dir | `APP_CLICK_TT_FIXTURES_DIR` | `''`                                  |
+| click-tt-fetch-timeout-ms | `APP_CLICK_TT_FETCH_TIMEOUT_MS` | 10000 (per request, headers and body) |
 | db-url                | `APP_DB_URL`                | `file:./data/postpony.db`             |
 | db-auth-token         | `APP_DB_AUTH_TOKEN`         | `''`                                  |
 | tls-enabled           | `APP_TLS_ENABLED`           | true                                  |

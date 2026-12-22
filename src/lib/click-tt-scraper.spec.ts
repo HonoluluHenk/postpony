@@ -16,7 +16,8 @@ import {
   fetchVenues,
   seasonWindow,
 } from './click-tt-scraper';
-import { ClickTTError } from './errors';
+import { ClickTTError, ClickTTTimeoutError } from './errors';
+import { hangUntilAborted } from './__test-utils__/hanging-fetch';
 
 describe('click-tt-scraper', () => {
   const FIXTURES_DIR = join(__dirname, '__fixtures__');
@@ -601,6 +602,77 @@ describe('click-tt-scraper', () => {
 
       await expect(fetchLeagues()).rejects.toThrow(ClickTTError);
     });
+
+    test('surfaces a transport failure unchanged', async () => {
+      const failure = new TypeError('fetch failed');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(failure)),
+      );
+
+      await expect(fetchLeagues()).rejects.toBe(failure);
+    });
+
+    describe('time limit', () => {
+      beforeEach(() => {
+        config.set('click-tt-fetch-timeout-ms', 10);
+      });
+
+      afterEach(() => {
+        config.reset('click-tt-fetch-timeout-ms');
+      });
+
+      async function expectTimeout(): Promise<void> {
+        const err: unknown = await fetchLeagues().catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(ClickTTTimeoutError);
+        expect(err).toMatchObject({
+          message:
+            'click-tt.ch did not answer within 10 ms on url https://www.click-tt.ch/index.htm.de',
+          cause: { name: 'TimeoutError' },
+        });
+      }
+
+      test('gives up on a host that never answers', async () => {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn((_url: string, init?: RequestInit) => hangUntilAborted(init)),
+        );
+
+        await expectTimeout();
+      });
+
+      test('reports an upstream error without waiting for its body', async () => {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn((_url: string, init?: RequestInit) =>
+            Promise.resolve({
+              ok: false,
+              status: 503,
+              statusText: 'Service Unavailable',
+              text: (): Promise<string> => hangUntilAborted(init),
+            } as Response),
+          ),
+        );
+
+        await expect(fetchLeagues()).rejects.toThrow('click-tt.ch returned 503');
+      });
+
+      test('gives up on a body that never ends', async () => {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn((_url: string, init?: RequestInit) =>
+            Promise.resolve({
+              ok: true,
+              status: 200,
+              statusText: 'OK',
+              text: (): Promise<string> => hangUntilAborted(init),
+            } as Response),
+          ),
+        );
+
+        await expectTimeout();
+      });
+    });
   });
 
   describe('fixture-backed loading', () => {
@@ -628,6 +700,16 @@ describe('click-tt-scraper', () => {
           guestTeam: 'Ostermundigen',
         }),
       ).toBeDefined();
+    });
+
+    test('has no time limit and never fetches', async () => {
+      config.set('click-tt-fetch-timeout-ms', 1);
+      try {
+        expect(await fetchLeagues()).not.toHaveLength(0);
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        config.reset('click-tt-fetch-timeout-ms');
+      }
     });
 
     test('throws a ClickTTError when the URL carries the e2e error marker', async () => {

@@ -6,6 +6,17 @@ import convict from 'convict';
 // in node:fs / node:process. In the Worker, workerd fills the global `process.env`
 // from its bindings and `loadDotEnv()` is never called.
 
+// A named format, because convict turns env strings into numbers only for those.
+convict.addFormat({
+  name: 'positive-int',
+  validate: (value: unknown): void => {
+    if (!Number.isInteger(value) || Number(value) <= 0) {
+      throw new Error('must be a positive integer');
+    }
+  },
+  coerce: Number,
+});
+
 const config = convict({
   env: {
     doc: 'The application environment.',
@@ -47,6 +58,12 @@ const config = convict({
     default: '',
     env: 'APP_CLICK_TT_FIXTURES_DIR',
     arg: 'click-tt-fixtures-dir',
+  },
+  'click-tt-fetch-timeout-ms': {
+    doc: 'Time limit in milliseconds for one click-tt.ch request, headers and body.',
+    format: 'positive-int',
+    default: 10_000,
+    env: 'APP_CLICK_TT_FETCH_TIMEOUT_MS',
   },
   'db-url': {
     doc: 'SQLite database URL (libsql:// or file:).',

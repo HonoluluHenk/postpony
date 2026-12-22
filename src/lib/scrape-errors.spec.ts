@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { ClickTTError } from './errors';
+import { ClickTTError, ClickTTTimeoutError } from './errors';
 import { logger } from './logger';
 import { logScrapeFailure, transientScrapeErrorKey } from './scrape-errors';
 
@@ -7,6 +7,12 @@ describe('transientScrapeErrorKey', () => {
   test('maps an upstream click-tt failure to the click-tt error message', () => {
     expect(transientScrapeErrorKey(new ClickTTError('click-tt.ch returned 503'))).toBe(
       'scrape_error_click_tt',
+    );
+  });
+
+  test('maps a timeout to the unreachable message, although it is a ClickTTError', () => {
+    expect(transientScrapeErrorKey(new ClickTTTimeoutError('https://www.click-tt.ch/x', 10))).toBe(
+      'scrape_error_unreachable',
     );
   });
 
@@ -40,6 +46,26 @@ describe('logScrapeFailure', () => {
       },
       'Clash check failed',
     );
+  });
+
+  test('warns a timeout with the URL, the limit and the cause', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const err = new ClickTTTimeoutError('https://www.click-tt.ch/x', 10_000, {
+      cause: new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+    });
+
+    logScrapeFailure(err, 'Clash check', { sessionId: 's1' });
+
+    expect(warn).toHaveBeenCalledWith(
+      {
+        sessionId: 's1',
+        error: 'click-tt.ch did not answer within 10000 ms on url https://www.click-tt.ch/x',
+        cause: 'TimeoutError: The operation was aborted due to timeout',
+      },
+      'Clash check failed',
+    );
+    expect(error).not.toHaveBeenCalled();
   });
 
   test('logs a non-transient failure as an error with its stack', () => {

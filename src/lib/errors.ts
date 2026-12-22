@@ -4,8 +4,9 @@ export class AppError extends Error {
   constructor(
     message: string,
     public readonly status: ContentfulStatusCode = 400,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = 'AppError';
   }
 }
@@ -34,9 +35,23 @@ export class StateError extends AppError {
  * Errors when an external service (e.g. click-tt.ch) returns a 5xx error.
  */
 export class ClickTTError extends AppError {
-  constructor(message: string) {
-    super(message, 200);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, 200, options);
     this.name = 'ClickTTError';
+  }
+}
+
+/**
+ * click-tt.ch did not deliver a complete answer within the time limit.
+ */
+export class ClickTTTimeoutError extends ClickTTError {
+  constructor(
+    public readonly url: string,
+    public readonly limitMs: number,
+    options?: ErrorOptions,
+  ) {
+    super(`click-tt.ch did not answer within ${String(limitMs)} ms on url ${url}`, options);
+    this.name = 'ClickTTTimeoutError';
   }
 }
 

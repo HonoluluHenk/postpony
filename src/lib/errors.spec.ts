@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AppError, ClickTTError, ConflictError, InternalError, StateError } from './errors';
+import {
+  AppError,
+  ClickTTError,
+  ClickTTTimeoutError,
+  ConflictError,
+  InternalError,
+  StateError,
+} from './errors';
 
 describe('AppError', () => {
   it('uses the default 400 status and names itself', () => {
@@ -13,6 +20,11 @@ describe('AppError', () => {
   it('honours an explicit status', () => {
     const err = new AppError('custom', 422);
     expect(err.status).toBe(422);
+  });
+
+  it('keeps a passed cause', () => {
+    const cause = new Error('root');
+    expect(new AppError('custom', 422, { cause }).cause).toBe(cause);
   });
 });
 
@@ -51,6 +63,26 @@ describe('ClickTTError', () => {
 
   it('is an AppError', () => {
     expect(new ClickTTError('x')).toBeInstanceOf(AppError);
+  });
+
+  it('keeps a passed cause', () => {
+    const cause = new Error('root');
+    expect(new ClickTTError('x', { cause }).cause).toBe(cause);
+  });
+});
+
+describe('ClickTTTimeoutError', () => {
+  it('is a ClickTTError that names the URL and the limit and keeps the cause', () => {
+    const cause = new Error('aborted');
+    const err = new ClickTTTimeoutError('https://www.click-tt.ch/x', 10_000, { cause });
+    expect(err).toBeInstanceOf(ClickTTError);
+    expect(err).toMatchObject({
+      name: 'ClickTTTimeoutError',
+      message: 'click-tt.ch did not answer within 10000 ms on url https://www.click-tt.ch/x',
+      url: 'https://www.click-tt.ch/x',
+      limitMs: 10_000,
+      cause,
+    });
   });
 });
 

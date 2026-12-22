@@ -82,6 +82,26 @@ describe('config required-field validation', () => {
     expect(config.get('tls-cert-dir')).toBe('developer-local-settings/conf/certs');
   });
 
+  it('gives a click-tt.ch request 10 seconds by default', async () => {
+    vi.stubEnv('APP_CLICK_TT_FETCH_TIMEOUT_MS', undefined);
+    const { default: config } = await freshConfig();
+    expect(config.get('click-tt-fetch-timeout-ms')).toBe(10_000);
+  });
+
+  it('reads the click-tt.ch time limit as a number', async () => {
+    vi.stubEnv('APP_CLICK_TT_FETCH_TIMEOUT_MS', '2500');
+    const { default: config } = await freshConfig();
+    expect(config.get('click-tt-fetch-timeout-ms')).toBe(2500);
+  });
+
+  it.each(['0', '-1', '2.5', '2500ms', 'abc'])(
+    'refuses %s as the click-tt.ch time limit',
+    async (value) => {
+      vi.stubEnv('APP_CLICK_TT_FETCH_TIMEOUT_MS', value);
+      await expect(freshConfig()).rejects.toThrow('click-tt-fetch-timeout-ms');
+    },
+  );
+
   it('leaves the clock unpinned by default', async () => {
     vi.stubEnv('APP_FIXED_NOW', undefined);
     const { default: config } = await freshConfig();
