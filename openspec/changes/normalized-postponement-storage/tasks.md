@@ -2,6 +2,8 @@
 
 Gates for every group: no e2e run in a subagent. A group ends with `npm run lint` and `npx vitest run` green, coverage ≥ 95 % on every metric. The full `npm run verify` (with e2e) runs once, in group 8, on the integration branch.
 
+Start only after the change `schedule-check-times` is archived: it replaces `clashDataStale` with the three Check Times that design D1 maps to columns.
+
 ## 1. Player names: unique within a team, listed by name
 
 Blocked by: none

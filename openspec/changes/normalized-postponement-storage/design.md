@@ -53,7 +53,9 @@ CREATE TABLE postponement (
   organizer_team TEXT NOT NULL CHECK (organizer_team IN ('home', 'away')),
   reopen_count INTEGER NOT NULL,
   confirmed_proposed_date_id TEXT,
-  clash_data_stale INTEGER CHECK (clash_data_stale IN (0, 1)),
+  home_checked_at TEXT,             -- Check Times (ADR-0035), ISO instants; NULL = never fetched
+  away_checked_at TEXT,
+  venue_occupancy_checked_at TEXT,
   home_team TEXT NOT NULL,
   guest_team TEXT NOT NULL,
   home_championship TEXT, home_group TEXT, home_teamtable TEXT,
@@ -254,7 +256,7 @@ Existing seams, highest first; no new one:
 - [A stored blob violates a constraint the import does not repair, and that Postponement answers 500] → the dry run imports every blob of a production copy into an in-memory database before the release and lists failures; the blob stays intact, so a forward fix can import it later.
 - [Remote Turso differs from local libSQL in foreign-key enforcement, error codes or batch rollback] → `worker:smoke` asserts all three against `turso dev`; staging runs the change before production.
 - [Roll-forward only] → staging soak, the dry run, and the untouched blobs as a last-resort source.
-- [A schedule check that flips `clashDataStale` is a root change and is refused when a Vote landed during its slow scrape] → rare (the mark flips only when a check starts or stops failing); the captain repeats the refresh. Today every such check has this exposure.
+- [Every successful schedule check moves a Check Time (ADR-0035, change `schedule-check-times`), so it is a root change and is refused when a Vote or roster edit landed during its scrape] → rare (the scrape takes about a second); the captain repeats the check. Today every check has this exposure, so checks gain nothing from this change but lose nothing either (user decision, 2026-12-22).
 - [A bug that violates a constraint looks like a conflict to the user] → `warn` log with the constraint; see D6.
 - [The spec suite slows down on SQLite] → in-memory, one tiny schema per store; measure in group 3 and report the before and after of `npm run test`.
 - [A later non-idempotent schema step racing between two cold starts] → the marker commits with the step (D10).
