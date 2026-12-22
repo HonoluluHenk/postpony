@@ -92,6 +92,8 @@ export default defineConfig({
       APP_FIXED_NOW: E2E_FIXED_NOW,
       // Let a test move "today" for its own browser context (e2e-tests/test-clock.ts, ADR-0034).
       APP_TEST_CLOCK: 'true',
+      // Cheap password hashes: at production's 100 000 PBKDF2 iterations, hashing is most of the server's CPU time.
+      APP_PASSWORD_HASH_ITERATIONS: '1000',
     },
     ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
     command: 'npm run start',

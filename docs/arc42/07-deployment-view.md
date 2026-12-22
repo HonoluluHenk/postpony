@@ -107,8 +107,9 @@ failures.
 | tls-cert-dir          | `APP_TLS_CERT_DIR`          | `developer-local-settings/conf/certs` |
 | fixed-now             | `APP_FIXED_NOW`             | `''` (real clock; e2e only, §8.9)     |
 | test-clock            | `APP_TEST_CLOCK`            | false (e2e/local only, needs use-fixtures; Node only, §8.9, ADR-0034) |
+| password-hash-iterations | `APP_PASSWORD_HASH_ITERATIONS` | 100000 (lower for e2e/local only, needs use-fixtures; §8.6, §8.9) |
 
-`config.validate({allowed:'strict'})` runs at import; it refuses `test-clock` without `use-fixtures`. `E2E_APP_PORT` (default 3001), `E2E_IGNORE_HTTPS_ERRORS` (default: ignore; the E2E container sets `false`) and `CI` are read by Playwright, not convict.
+`config.validate({allowed:'strict'})` runs at import; it refuses `test-clock`, and a `password-hash-iterations` below 100 000, without `use-fixtures`. The Worker has no binding for either (`cloudflare.config.ts`), so it runs on the defaults. `E2E_APP_PORT` (default 3001), `E2E_IGNORE_HTTPS_ERRORS` (default: ignore; the E2E container sets `false`) and `CI` are read by Playwright, not convict.
 
 ## 7.4 Data layer
 

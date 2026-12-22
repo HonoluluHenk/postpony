@@ -141,6 +141,36 @@ describe('config required-field validation', () => {
     );
   });
 
+  it('hashes passwords with 100 000 iterations by default', async () => {
+    vi.stubEnv('APP_PASSWORD_HASH_ITERATIONS', undefined);
+    vi.stubEnv('APP_USE_FIXTURES', 'false');
+    vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '');
+    const { default: config } = await freshConfig();
+    expect(config.get('password-hash-iterations')).toBe(100_000);
+  });
+
+  it('lowers the password-hash cost next to the fixtures', async () => {
+    vi.stubEnv('APP_PASSWORD_HASH_ITERATIONS', '1000');
+    vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', './src/lib/__fixtures__');
+    const { default: config } = await freshConfig();
+    expect(config.get('password-hash-iterations')).toBe(1000);
+  });
+
+  it('refuses a lowered password-hash cost without the fixtures', async () => {
+    vi.stubEnv('APP_PASSWORD_HASH_ITERATIONS', '99999');
+    vi.stubEnv('APP_USE_FIXTURES', 'false');
+    vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', '');
+    await expect(freshConfig()).rejects.toThrow(
+      'Config password-hash-iterations (APP_PASSWORD_HASH_ITERATIONS) is 99999: below 100000 it needs use-fixtures (APP_USE_FIXTURES)',
+    );
+  });
+
+  it.each(['0', '-1', '1000.5', 'abc'])('refuses %s as the password-hash cost', async (value) => {
+    vi.stubEnv('APP_PASSWORD_HASH_ITERATIONS', value);
+    vi.stubEnv('APP_CLICK_TT_FIXTURES_DIR', './src/lib/__fixtures__');
+    await expect(freshConfig()).rejects.toThrow('password-hash-iterations');
+  });
+
   it('uses the configured absolute TLS certificate directory', async () => {
     vi.stubEnv('APP_TLS_CERT_DIR', '/container/certs');
     const { default: config } = await freshConfig();

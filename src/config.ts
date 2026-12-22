@@ -17,6 +17,9 @@ convict.addFormat({
   coerce: Number,
 });
 
+// The PBKDF2 cost production hashes with; only a server on fixtures may go lower (fence below).
+const PRODUCTION_PASSWORD_HASH_ITERATIONS = 100_000;
+
 const config = convict({
   env: {
     doc: 'The application environment.',
@@ -109,6 +112,12 @@ const config = convict({
     default: false,
     env: 'APP_TEST_CLOCK',
   },
+  'password-hash-iterations': {
+    doc: 'PBKDF2 iterations for a new password hash; a stored hash keeps the count it was made with. Lower it for e2e and local testing only: below the default it needs use-fixtures.',
+    format: 'positive-int',
+    default: PRODUCTION_PASSWORD_HASH_ITERATIONS,
+    env: 'APP_PASSWORD_HASH_ITERATIONS',
+  },
 });
 
 // Perform validation
@@ -132,6 +141,13 @@ if (config.get('click-tt-fixtures-dir') && !config.get('use-fixtures')) {
 if (config.get('test-clock') && !config.get('use-fixtures')) {
   throw Error(
     'Config test-clock (APP_TEST_CLOCK) needs use-fixtures (APP_USE_FIXTURES): the test clock is for e2e and local testing only',
+  );
+}
+// Fence: a cheap hash makes a leaked password hash easy to brute-force, so it only runs next to the fixtures.
+const passwordHashIterations = config.get('password-hash-iterations');
+if (passwordHashIterations < PRODUCTION_PASSWORD_HASH_ITERATIONS && !config.get('use-fixtures')) {
+  throw Error(
+    `Config password-hash-iterations (APP_PASSWORD_HASH_ITERATIONS) is ${String(passwordHashIterations)}: below ${String(PRODUCTION_PASSWORD_HASH_ITERATIONS)} it needs use-fixtures (APP_USE_FIXTURES), because a cheap password hash is for e2e and local testing only`,
   );
 }
 config.validate({ allowed: 'strict' });

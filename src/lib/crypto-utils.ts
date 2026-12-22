@@ -1,4 +1,5 @@
-const PBKDF2_ITERATIONS = 100_000;
+import config from '../config';
+
 const SALT_LENGTH_BYTES = 16;
 const HASH_LENGTH_BYTES = 64;
 
@@ -44,8 +45,10 @@ async function deriveKey(
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = webcrypto.getRandomValues(new Uint8Array(SALT_LENGTH_BYTES));
-  const hash = await deriveKey(password, salt, PBKDF2_ITERATIONS);
-  return `pbkdf2$${PBKDF2_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(hash)}`;
+  // The count is stored in the hash, so hashes of a different cost keep verifying.
+  const iterations = config.get('password-hash-iterations');
+  const hash = await deriveKey(password, salt, iterations);
+  return `pbkdf2$${String(iterations)}$${toBase64Url(salt)}$${toBase64Url(hash)}`;
 }
 
 export async function comparePassword(password: string, stored: string): Promise<boolean> {

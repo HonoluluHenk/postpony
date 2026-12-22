@@ -1,13 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import config from '../config';
 import { comparePassword, generateId, generateRandomPassword, hashPassword } from './crypto-utils';
 
 describe('crypto-utils (Web Crypto PBKDF2)', () => {
+  afterEach(() => {
+    config.reset('password-hash-iterations');
+  });
+
   it('hashes and verifies a password (round-trip)', async () => {
     const password = 'organizer-secret';
     const hash = await hashPassword(password);
 
     expect(hash.startsWith('pbkdf2$')).toBe(true);
     expect(await comparePassword(password, hash)).toBe(true);
+  });
+
+  it('hashes with 100 000 iterations by default', async () => {
+    expect(await hashPassword('organizer-secret')).toMatch(/^pbkdf2\$100000\$/);
+  });
+
+  it('hashes with the configured iteration count; the hash verifies under any later count', async () => {
+    config.set('password-hash-iterations', 1000);
+    const hash = await hashPassword('organizer-secret');
+    config.reset('password-hash-iterations');
+
+    expect(hash).toMatch(/^pbkdf2\$1000\$/);
+    expect(await comparePassword('organizer-secret', hash)).toBe(true);
+    expect(await comparePassword('wrong-secret', hash)).toBe(false);
   });
 
   it('rejects a wrong password', async () => {
