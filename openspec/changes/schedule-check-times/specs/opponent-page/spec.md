@@ -63,5 +63,5 @@ The "Last checked" sentence SHALL be part of the accessible description of "Refr
 #### Scenario: Focus after a re-check
 
 - **WHEN** the Opponent Captain re-checks with the keyboard
-- **THEN** "Refresh schedule check" still has the focus
+- **THEN** "Refresh schedule check" still has the focus and is still on the screen
 - **AND** its description names the new Check Time

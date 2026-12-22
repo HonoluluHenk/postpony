@@ -1030,6 +1030,13 @@
     border-radius: var(--radius-xs);
   }
 
+  /* Every opponent action swaps the whole view. Scroll anchoring would then follow
+     what is left on the page below it, to the bottom, away from the control used
+     and its result. */
+  #opponent-view {
+    overflow-anchor: none;
+  }
+
   /* ------------------------------------------------------------------
      Refresh-schedule-check tooltip: the wrapper is the positioned trigger,
      revealed on :hover and for keyboard focus. Not on :focus-within like the

@@ -454,8 +454,16 @@ test.describe('Opponent Captain', () => {
   test("a keyboard re-check keeps the focus on its button, whose tooltip names the own side's new Check Time", async ({
     page,
   }) => {
-    // The Organizer's check ran when the date was added, at the suite's pinned time (20.12.2026).
-    const { session } = await EditPage.createSession(page, ['2027-01-23T18:00']);
+    // The Organizer's check ran when the dates were added, at the suite's pinned time (20.12.2026).
+    // Enough dates below the button that the browser's scroll anchoring would follow them.
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-23T18:00',
+      '2027-02-01T20:00',
+      '2027-02-02T20:00',
+      '2027-02-03T20:00',
+      '2027-02-04T20:00',
+    ]);
+    await setViewport(page, 'phone');
     const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
     // Two days later, 14:05 in Switzerland.
     await setToday(page, '2026-12-22T13:05:00Z');
@@ -466,6 +474,7 @@ test.describe('Opponent Captain', () => {
       "Re-check your team's schedule on click-tt.ch. Last checked: Tu December 22 2:05 PM 2026.",
     );
     await expect(opponentPage.refreshButton).toBeFocused();
+    await expect(opponentPage.refreshButton).toBeInViewport();
     await expect(
       page.getByRole('tooltip').filter({ hasText: 'Last checked: Tu December 22' }),
     ).toBeVisible();
