@@ -44,6 +44,13 @@ the ADR-0023 guarantee that a refresh cannot pull dates out of anyone's poll.
 - Home-side opponent re-checks also freshen Venue Occupancy; away-side ones never do.
 - A scrape outage never wipes good data: previous snapshot plus warning, or the
   plain nothing state on a first check that fails.
+- **Amended in part (2026-12-22, change `short-chips-with-details`):** the
+  opponent page shows both teams' Clashes, no longer only its own side's. Reason
+  (user decision): click-tt schedules are public, so there is nothing to hide,
+  and both captains should judge a date on the same facts. The re-check itself
+  stays own-side-only as decided here. A side that was never checked is stored
+  as absent, not as an empty list, so one captain's re-check never makes the
+  other side look clear.
 - No re-check button renders when the opponent side has no team identity
   (hand-entered match), since there is nothing to scrape.
 
