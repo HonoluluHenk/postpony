@@ -24,22 +24,11 @@ test.describe('Proposed date picker', () => {
     await expect(picker.locator('input[name="minutes"]')).toHaveAttribute('step', '15');
     await expect(picker.locator('input[name="hours"]')).toHaveAttribute('step', '1');
 
-    // The Material dynamic-color theme applies its tonal palette asynchronously;
-    // wait for it to settle before the axe scan — a mid-transition tone can sit
-    // just under the 4.5:1 contrast bar and flake the scan.
-    await expect
-      .poll(async () => {
-        const sample = (): Promise<string> =>
-          picker
-            .locator('.air-datepicker-body--day-name')
-            .first()
-            .evaluate((el) => getComputedStyle(el).color);
-        const first = await sample();
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        const second = await sample();
-        return first === second ? first : '';
-      })
-      .toBeDefined();
+    // The picker fades in (opacity transition); axe measures contrast through
+    // that opacity, so scan only once its transitions have finished.
+    await picker.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
 
     await expect(page).toBeAccessible();
 
@@ -96,21 +85,11 @@ test.describe('Proposed date picker', () => {
       await expect(picker.locator('input[name="hours"]')).toHaveCount(0);
       await expect(picker.locator('input[name="minutes"]')).toHaveCount(0);
 
-      // The Material dynamic-color theme applies its tonal palette
-      // asynchronously; wait for it to settle before the axe scan.
-      await expect
-        .poll(async () => {
-          const sample = (): Promise<string> =>
-            picker
-              .locator('.air-datepicker-body--day-name')
-              .first()
-              .evaluate((el) => getComputedStyle(el).color);
-          const first = await sample();
-          await new Promise((resolve) => setTimeout(resolve, 150));
-          const second = await sample();
-          return first === second ? first : '';
-        })
-        .toBeDefined();
+      // The picker fades in (opacity transition); axe measures contrast through
+      // that opacity, so scan only once its transitions have finished.
+      await picker.evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
 
       // An open From/To picker passes the accessibility check.
       await expect(page).toBeAccessible();
