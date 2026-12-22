@@ -841,7 +841,9 @@ describe('opponent handlers', () => {
     });
 
     test('on the home side a failed occupancy fetch preserves the previous occupancy', async () => {
+      const earlier = '2026-12-01T10:00:00.000Z';
       const session = seedSession({
+        checkTimes: { home: earlier, away: earlier, venueOccupancy: earlier },
         organizerTeam: 'away',
         homeTeam: 'Home Team',
         guestTeam: 'Guest Team',
@@ -861,7 +863,11 @@ describe('opponent handlers', () => {
       });
       mockFetchMatches.mockResolvedValue([]);
       mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+      const app = opponentApp({
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        clock: zurichClockAt('2026-12-22T14:05'),
+      });
       await app.store.save(session, 0);
 
       const html = await (await handleOpponentRefreshPost(app)).text();
@@ -871,8 +877,15 @@ describe('opponent handlers', () => {
         count: 2,
         matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
       });
-      // The team scrape succeeded, so the refresh still announces success.
+      expect(stored?.checkTimes).toEqual({
+        home: '2026-12-22T13:05:00.000Z',
+        away: earlier,
+        venueOccupancy: earlier,
+      });
+      // The team scrape succeeded, so the refresh still announces success; this page
+      // never shows Venue Occupancy, so it does not mention the kept count.
       expect(html).toContain('Schedule check refreshed');
+      expect(html).not.toContain('role="alert"');
     });
 
     test.each([
