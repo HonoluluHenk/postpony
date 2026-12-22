@@ -197,13 +197,15 @@ test.describe('Join and Voting', () => {
       joinPage.setAllControls.getByRole('button', { name: 'Set all: Yes', exact: true }),
     ).toHaveText('Yes');
 
-    // The full venue name reaches assistive tech through the weekly group
-    // heading (hoisted per homogeneous group, then only where the venue
-    // changes), not a hover title or each date's legend.
+    // Both weeks share one venue: a chip named after the first week, beside a
+    // heading that holds the week only.
+    await expect(joinPage.voteForm.getByRole('button', { name: /^\(1\) / })).toHaveAccessibleName(
+      '(1) Turnhalle orange · Week 2',
+    );
     await expect(
-      joinPage.voteForm.getByRole('heading', { name: /Turnhalle orange, UG, Schule Dennigkofen/ }),
-    ).toHaveCount(1);
-    // The per-date radio groups keep date-only legends once the chip is hoisted.
+      joinPage.voteForm.getByRole('heading', { name: /^Week 2\s*Jan 11 – Jan 17$/ }),
+    ).toBeVisible();
+    // The per-date radio groups are named by their date.
     for (const legend of ['January 14', 'January 21']) {
       await expect(joinPage.voteForm.getByRole('group', { name: legend })).toBeVisible();
     }
@@ -213,6 +215,40 @@ test.describe('Join and Voting', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
 
     await expect(page).toBeAccessible();
+  });
+
+  test("a date's Venue chip opens the address and saves no vote", async ({ page }) => {
+    // Two venues in one week, so each date names its own.
+    const { session, editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    await editPage.openAddDates();
+    await editPage.addDateVenueSelect.selectOption('2');
+    await editPage.addProposedDate('2027-01-15T20:00');
+    await expect(editPage.proposedDateRows).toHaveCount(2);
+
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    const savedVotes: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') {
+        savedVotes.push(request.postData() ?? '');
+      }
+    });
+
+    const chip = joinPage.dateVenueChip(0);
+    await expect(chip).toHaveAccessibleName('(1) Turnhalle orange · Th January 14 8:00 PM 2027');
+    const address = joinPage.voteGroup(0).getByText('Dennigkofenweg 169');
+    await expect(address).toBeHidden();
+    await chip.click();
+    await expect(address).toBeVisible();
+    await expect(page).toBeAccessible();
+    await chip.click();
+    await expect(address).toBeHidden();
+
+    // The next save is the vote on the other date, and it is the only one.
+    await joinPage.castVote(1, 'Yes');
+    expect(savedVotes).toHaveLength(1);
+    await expect(joinPage.voteGroup(1).getByRole('radio', { name: 'Yes' })).toBeChecked();
+    await expect(joinPage.voteGroup(0).getByRole('radio', { checked: true })).toHaveCount(0);
   });
 
   test('phone, German: dates read like the head, Set all fits one line, tooltips stay on screen, a compact summary', async ({
