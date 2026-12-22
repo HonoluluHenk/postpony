@@ -112,7 +112,7 @@ describe('OpponentPage clash chips', () => {
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html).toContain('<span class="chip chip--clean">No other games</span>');
+    expect(html).toContain('<span class="chip chip--clean">No other matches</span>');
   });
 
   it('renders no clash UI at all for a date with no clash data', () => {
@@ -130,7 +130,7 @@ describe('OpponentPage clash chips', () => {
     const html = renderToString(OpponentPage(pageProps(session)));
 
     expect(html).not.toContain('date-chips');
-    expect(html).not.toContain('No other games');
+    expect(html).not.toContain('No other matches');
     expect(html).not.toContain('Not checked');
     expect(html).not.toContain('Venue empty');
   });
@@ -200,7 +200,7 @@ describe('OpponentPage row-level labels', () => {
     });
     const html = renderToString(OpponentPage(pageProps(session)));
 
-    expect(html).toContain('aria-label="No other games: Tu, Sep 1, 2026, 8:00 PM"');
+    expect(html).toContain('aria-label="No other matches: Tu, Sep 1, 2026, 8:00 PM"');
     expect(html).not.toContain('clash-row');
   });
 
@@ -221,7 +221,7 @@ describe('OpponentPage row-level labels', () => {
     expect(html).toContain('class="date-row"');
     expect(html).not.toContain('role="group"');
     expect(html).not.toContain('aria-label="Schedule clash:');
-    expect(html).not.toContain('aria-label="No other games:');
+    expect(html).not.toContain('aria-label="No other matches:');
   });
 
   it('ends an own clash without a time with "time not set", not midnight (en and de)', () => {

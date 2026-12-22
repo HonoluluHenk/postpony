@@ -22,6 +22,7 @@ import type { VenueMatch, VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
 import { type CheckNotice, CheckNoticeAlert } from '../../partials/check-notice';
+import { Chip } from '../../partials/chip';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';
 import {
@@ -86,6 +87,8 @@ export type EditPartialsData = TeamVotesView & {
   availabilityBands: AvailabilityBand[];
   proposedDates: ProposedDateTallyItem[];
   clashCheckable: boolean;
+  /** A schedule check can deliver Venue Occupancy: home club and season are known. */
+  venueOccupancyCheckable: boolean;
   /** The oldest Check Time as shown in the refresh tooltip; absent until both team schedules were fetched. */
   lastChecked: string | undefined;
   venues: Venue[];
@@ -336,17 +339,75 @@ function confirmable(row: ProposedDateTallyItem): boolean {
   return row.votable && row.opponentVotable && row.accepted;
 }
 
+/** Whether "Refresh schedule check" is on the page; only then may a text point to it. */
+function refreshCheckShown(
+  props: Pick<EditPartialsData, 'status' | 'clashCheckable' | 'proposedDates'>,
+): boolean {
+  return props.status !== 'Confirmed' && props.clashCheckable && props.proposedDates.length > 0;
+}
+
 /**
- * Chips for exceptions (a Clash, Venue Occupancy at its limit), for "not checked", and one
- * neutral all-clear chip when the team schedule check found no Clash on either team, so the
- * Organizer sees the check ran (ticket 41). Venue Occupancy has no all-clear chip. Clash and
- * Venue Occupancy stay separate chips.
+ * Venue Occupancy as an exception: at the date's limit, or not checked. A busy venue below
+ * the limit (or without one) is no exception, and there is no all-clear chip.
  */
-function DateChips(props: {
+function VenueOccupancyChip(props: {
   row: ProposedDateTallyItem;
+  /** The page's refresh button can deliver the missing result. */
+  refreshHelps: boolean;
   t: TranslateFn;
   locale: AppLocale;
 }): JSX.Element | null {
+  const { row, t, locale } = props;
+  const { venueOccupancy: occupancy, venueOccupancyLimit: limit } = row;
+  const id = `occupancy-${row.id}`;
+  if (occupancy === undefined) {
+    const label = t('venue_occupancy_not_checked');
+    return props.refreshHelps ? (
+      <Chip id={id} label={label} rowLabel={row.display}>
+        <p>{t('check_no_result')}</p>
+        <p>{t('check_next_step')}</p>
+      </Chip>
+    ) : (
+      <span class="chip-text">{label}</span>
+    );
+  }
+  if (limit === undefined || occupancy.count < limit) {
+    return null;
+  }
+  return (
+    <Chip
+      id={id}
+      label={
+        occupancy.count === 1
+          ? t('venue_limit_reached_one')
+          : t('venue_limit_reached', { count: String(occupancy.count) })
+      }
+      rowLabel={row.display}
+      tone="error"
+      title={t('venue_occupancy_matches_title')}
+    >
+      {/* `role`: WebKit drops the list semantics of a list without markers. */}
+      <ul class="chip-details-list" role="list">
+        {occupancy.matches.map((match) => (
+          <li>{venueMatchLine(match, locale, t)}</li>
+        ))}
+      </ul>
+      <p>{t('venue_occupancy_your_limit', { limit: String(limit) })}</p>
+    </Chip>
+  );
+}
+
+/**
+ * The team schedule result (a Clash, "not checked", or one neutral all-clear chip when
+ * the check found no Clash on either team, so the Organizer sees the check ran, ticket 41)
+ * and the Venue Occupancy exception. Clash and Venue Occupancy stay separate chips.
+ */
+function DateChips(props: {
+  row: ProposedDateTallyItem;
+  refreshFillsOccupancy: boolean;
+  t: TranslateFn;
+  locale: AppLocale;
+}): JSX.Element {
   const { row, t, locale } = props;
   const chips: JSX.Element[] = [];
   if (row.clashes === undefined) {
@@ -362,31 +423,17 @@ function DateChips(props: {
   } else {
     chips.push(<ClashCheckCleanChip t={t} />);
   }
-  if (row.venueOccupancy === undefined) {
-    chips.push(<span class="chip">{t('venue_occupancy_not_checked')}</span>);
-  } else if (
-    row.venueOccupancyLimit !== undefined
-    && row.venueOccupancy.count >= row.venueOccupancyLimit
-  ) {
-    // Only at the limit; a busy venue below it (or without a limit) is no exception.
-    // The chip opens to the stored snapshot's matches, like the vote dots (no JS).
-    chips.push(
-      <details class="occupancy-matches">
-        <summary class="chip chip--error">
-          {row.venueOccupancy.count === 1
-            ? t('venue_occupancy_line_one')
-            : t('venue_occupancy_line', { count: String(row.venueOccupancy.count) })}
-          <i aria-hidden="true">expand_more</i>
-        </summary>
-        <ul class="occupancy-matches-list" aria-label={t('venue_occupancy_matches_title')}>
-          {row.venueOccupancy.matches.map((match) => (
-            <li>{venueMatchLine(match, locale, t)}</li>
-          ))}
-        </ul>
-      </details>,
-    );
-  }
-  return chips.length > 0 ? <div class="date-chips">{chips}</div> : null;
+  return (
+    <div class="date-chips">
+      {chips}
+      <VenueOccupancyChip
+        row={row}
+        refreshHelps={props.refreshFillsOccupancy}
+        t={t}
+        locale={locale}
+      />
+    </div>
+  );
 }
 
 function opponentStateKey(row: ProposedDateTallyItem, confirmed: boolean): TranslationKeys {
@@ -914,7 +961,12 @@ function DateRow(
           <VenueChip venueNumber={row.venueNumber} venues={props.venues} plain />
           <span>{props.t(opponentStateKey(row, confirmed))}</span>
         </div>
-        <DateChips row={row} t={props.t} locale={props.locale} />
+        <DateChips
+          row={row}
+          refreshFillsOccupancy={refreshCheckShown(props) && props.venueOccupancyCheckable}
+          t={props.t}
+          locale={props.locale}
+        />
         <VoteDots row={row} ownTeamResults={props.ownTeamResults} t={props.t} />
         {confirmed ? null : (
           <DateActions
@@ -1017,7 +1069,7 @@ function VotingDates(props: EditGridProps): JSX.Element {
         {props.proposedDates.some((pd) => pd.votable) ? (
           <ExportCalendarLink href={organizerCalendarHref(props)} t={props.t} />
         ) : null}
-        {props.clashCheckable && props.proposedDates.length > 0 ? (
+        {refreshCheckShown(props) ? (
           <div class="refresh-check-tooltip">
             <button
               type="button"

@@ -32,8 +32,8 @@ const PROPOSED_DATE_STATUS_KEYS = [
   'clash_line_away',
   'clash_line_home',
   'team_schedule_clash_row_label',
-  'venue_occupancy_line',
-  'venue_occupancy_line_one',
+  'venue_limit_reached',
+  'venue_limit_reached_one',
   'venue_occupancy_not_checked',
 ] as const satisfies readonly TranslationKeys[];
 
@@ -91,22 +91,22 @@ describe('translations registry', () => {
         'Überschneidung im Team-Spielplan (Heim): 19:30 gegen Burgdorf',
       );
       expect(getTranslation('en-US', 'venue_occupancy_not_checked')).toBe(
-        'Venue occupancy: not checked',
+        'Venue occupancy not checked',
       );
       expect(getTranslation('de-CH', 'venue_occupancy_not_checked')).toBe(
-        'Belegung am Austragungsort: nicht geprüft',
+        'Hallenbelegung nicht geprüft',
       );
-      expect(getTranslation('en-US', 'venue_occupancy_line', { count: '2' })).toBe(
-        'Venue occupancy: 2 other home matches at this venue',
+      expect(getTranslation('en-US', 'venue_limit_reached', { count: '2' })).toBe(
+        'Venue limit reached: 2 matches',
       );
-      expect(getTranslation('de-CH', 'venue_occupancy_line', { count: '2' })).toBe(
-        'Belegung am Austragungsort: 2 weitere Heimspiele',
+      expect(getTranslation('de-CH', 'venue_limit_reached', { count: '2' })).toBe(
+        'Hallenlimit erreicht: 2 Spiele',
       );
-      expect(getTranslation('en-US', 'venue_occupancy_line_one')).toBe(
-        'Venue occupancy: 1 other home match at this venue',
+      expect(getTranslation('en-US', 'venue_limit_reached_one')).toBe(
+        'Venue limit reached: 1 match',
       );
-      expect(getTranslation('de-CH', 'venue_occupancy_line_one')).toBe(
-        'Belegung am Austragungsort: 1 weiteres Heimspiel',
+      expect(getTranslation('de-CH', 'venue_limit_reached_one')).toBe(
+        'Hallenlimit erreicht: 1 Spiel',
       );
     });
 

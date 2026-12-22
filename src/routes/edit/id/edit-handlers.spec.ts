@@ -95,6 +95,9 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
 const CHECK_FAILED_ALERT =
   'role="alert">Schedule check failed. Try again with &quot;Refresh schedule check&quot;.</p>';
 
+/** Any Venue Occupancy text of a date row. */
+const VENUE_OCCUPANCY_SHOWN = /Venue occupancy not checked|Venue limit reached/;
+
 // A stale tab or a hand-made request must not change a Confirmed Postponement.
 async function expectConfirmedChangeRejected(
   handler: (app: App) => Promise<Response>,
@@ -1564,7 +1567,7 @@ describe('edit handlers', () => {
           // The clash snapshot still attaches in the same pass.
           expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
           // A single date carries no Venue Occupancy Limit, so a busy venue is no exception chip.
-          expect(html).not.toContain('Venue occupancy:');
+          expect(html).not.toMatch(VENUE_OCCUPANCY_SHOWN);
         });
 
         test.each([
@@ -1622,7 +1625,7 @@ describe('edit handlers', () => {
           expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
           // clashes still attach: the session has team identities
           expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
-          expect(html).toContain('<span class="chip">Venue occupancy: not checked</span>');
+          expect(html).toContain('<span class="chip-text">Venue occupancy not checked</span>');
         });
 
         test('a clean occupancy (zero count) renders no occupancy chip', async () => {
@@ -1649,7 +1652,7 @@ describe('edit handlers', () => {
 
           const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({ count: 0, matches: [] });
-          expect(html).not.toContain('Venue occupancy:');
+          expect(html).not.toMatch(VENUE_OCCUPANCY_SHOWN);
         });
 
         test('a home championship without a season window skips the occupancy fetch, clashes still attach', async () => {
@@ -1670,7 +1673,7 @@ describe('edit handlers', () => {
           const stored = (await app.store.get(session.id))?.session;
           expect(stored?.proposedDates[0]?.venueOccupancy).toBeUndefined();
           expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
-          expect(html).toContain('<span class="chip">Venue occupancy: not checked</span>');
+          expect(html).toContain('<span class="chip-text">Venue occupancy not checked</span>');
         });
       });
     });
@@ -2103,11 +2106,11 @@ describe('edit handlers', () => {
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status).toBe('Confirmed');
       expect(stored?.confirmedProposedDateId).toBe('pd-1');
-      expect(html).toContain('A scheduled game clashes with this date.');
+      expect(html).toContain('A scheduled match clashes with this date.');
       // The clash warning is the single polite status announcement; the plain
       // confirmation is not also announced.
       expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">A scheduled game clashes with this date.</p>',
+        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">A scheduled match clashes with this date.</p>',
       );
       expect(html).not.toContain(
         '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
@@ -2135,7 +2138,7 @@ describe('edit handlers', () => {
 
       const html = await (await handleConfirmDatePost(app)).text();
 
-      expect(html).not.toContain('A scheduled game clashes with this date.');
+      expect(html).not.toContain('A scheduled match clashes with this date.');
       expect(html).toContain(
         '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
       );
@@ -2170,7 +2173,7 @@ describe('edit handlers', () => {
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.confirmedProposedDateId).toBe('pd-clean');
-      expect(html).not.toContain('A scheduled game clashes with this date.');
+      expect(html).not.toContain('A scheduled match clashes with this date.');
     });
 
     test('renders the partial with the reopen control and no confirm control when partial', async () => {
@@ -2722,7 +2725,7 @@ describe('edit handlers', () => {
         matches: [{ homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30' }],
       });
       expect(stored?.proposedDates[0]?.clashes).toEqual({ home: [], away: [] });
-      expect(html).toContain('Venue occupancy: 1 other home match at this venue');
+      expect(html).toContain('Venue limit reached: 1 match');
     });
   });
 
@@ -2904,7 +2907,7 @@ describe('edit handlers', () => {
         for (const added of stored?.proposedDates.slice(1) ?? []) {
           expect(added).not.toHaveProperty('venueOccupancy');
         }
-        expect(html).toContain('Venue occupancy: not checked');
+        expect(html).toContain('Venue occupancy not checked');
         expect(html).toContain(KEPT_ALERT);
         expect(html).toContain(announcement);
       },

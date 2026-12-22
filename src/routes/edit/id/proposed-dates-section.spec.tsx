@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import merge from 'lodash-es/merge';
 import { describe, expect, it } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
-import type { Postponement } from '../../../lib/models';
+import { DEFAULT_CLUB_ID, type Postponement } from '../../../lib/models';
 import { getTranslation, type TranslationKeys } from '../../../locales';
 import {
   AddDateForm,
@@ -18,6 +18,9 @@ const TODAY = Temporal.PlainDate.from('2026-08-25');
 const t = (key: TranslationKeys, params?: Record<string, string>): string =>
   getTranslation('en-US', key, params);
 
+/** Any Venue Occupancy text of a date row. */
+const VENUE_OCCUPANCY_SHOWN = /Venue occupancy not checked|Venue limit reached/;
+
 const BASE_URL = 'https://game-scheduler.localhost:3000';
 
 const identities = {
@@ -32,8 +35,9 @@ function buildSession(overrides: Parameters<typeof aSession>[0] = {}): Postponem
         homeTeam: 'Home Team',
         guestTeam: 'Guest Team',
         status: 'Voting',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
+        // Copies: merge writes the overrides into them.
+        homeTeamIdentity: { ...identities.home },
+        guestTeamIdentity: { ...identities.away },
         players: [
           aPlayer({ id: 'p1', name: 'Alice', teamId: 'home' }),
           aPlayer({ id: 'p2', name: 'Bob', teamId: 'home' }),
@@ -195,6 +199,24 @@ const at = (
   });
 
 describe('ProposedDates check chips', () => {
+  const de = (key: TranslationKeys, params?: Record<string, string>): string =>
+    getTranslation('de-CH', key, params);
+
+  /** The accessible text of a date's Venue Occupancy chip and its popup; undefined without a chip. */
+  function occupancyChip(
+    html: string,
+    dateId: string,
+  ): { chip: string; popup: string } | undefined {
+    const id = `occupancy-${dateId}`;
+    const match = new RegExp(
+      `<button type="button" id="${id}" class="([^"]*)" popovertarget="${id}-details">(.*?)</button>`
+        + `<div id="${id}-details" class="chip-details" popover="auto">(.*?)</div>`,
+    ).exec(html);
+    return match
+      ? { chip: `${match[1] ?? ''}: ${match[2] ?? ''}`, popup: match[3] ?? '' }
+      : undefined;
+  }
+
   it('renders one neutral all-clear chip, and no venue chip, for a date that is checked and clear', () => {
     const session = buildSession({
       proposedDates: [
@@ -207,7 +229,7 @@ describe('ProposedDates check chips', () => {
     const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html).toContain(
-      '<div class="date-chips"><span class="chip chip--clean">No other games</span></div>',
+      '<div class="date-chips"><span class="chip chip--clean">No other matches</span></div>',
     );
     expect(html.match(/class="chip/g)).toHaveLength(1);
   });
@@ -226,19 +248,43 @@ describe('ProposedDates check chips', () => {
     expect(html).toContain(
       '<div class="date-chips"><span class="chip chip--error">Team schedule clash (away): 7:00 PM vs Port</span></div>',
     );
-    expect(html).not.toContain('No other games');
+    expect(html).not.toContain('No other matches');
   });
 
-  it('renders the all-clear chip beside a venue "not checked" chip', () => {
+  it('renders the all-clear chip beside a venue "not checked" chip that names the next step', () => {
     const session = buildSession({
       proposedDates: [at('pd-clear-unchecked-venue', '01', { clashes: { home: [], away: [] } })],
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html).toContain(
-      '<div class="date-chips"><span class="chip chip--clean">No other games</span>'
-        + '<span class="chip">Venue occupancy: not checked</span></div>',
-    );
+    expect(html).toContain('<span class="chip chip--clean">No other matches</span>');
+    expect(occupancyChip(html, 'pd-clear-unchecked-venue')).toEqual({
+      chip:
+        'chip: <span>Venue occupancy not checked</span>'
+        + '<span class="visually-hidden"> · Tu, Sep 1, 2026, 8:00 PM</span><i aria-hidden="true">expand_more</i>',
+      popup: '<p>No result for this date.</p><p>Next: choose &#39;Refresh schedule check&#39;.</p>',
+    });
+  });
+
+  it.each([
+    ['the Postponement is Confirmed', { status: 'Confirmed', confirmedProposedDateId: 'pd-other' }],
+    ['the home club is unknown', { clubId: DEFAULT_CLUB_ID }],
+    [
+      'the championship names no season',
+      { homeTeamIdentity: { ...identities.home, championship: 'Sommerliga' } },
+    ],
+  ] as const)('says "not checked" for the venue as plain text when %s', (_case, overrides) => {
+    const session = buildSession({
+      ...overrides,
+      proposedDates: [
+        at('pd-other', '01', { accepted: true }),
+        at('pd-unchecked', '08', { clashes: { home: [], away: [] } }),
+      ],
+    });
+    const html = renderToString(ProposedDates(railProps(session)));
+
+    expect(html).toContain('<span class="chip-text">Venue occupancy not checked</span>');
+    expect(occupancyChip(html, 'pd-unchecked')).toBeUndefined();
   });
 
   it('shows the venue as text, not as a chip', () => {
@@ -262,8 +308,8 @@ describe('ProposedDates check chips', () => {
     const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
-    expect(html).toContain('<span class="chip">Venue occupancy: not checked</span>');
-    expect(html).not.toContain('No other games');
+    expect(occupancyChip(html, 'pd-unchecked')?.chip).toContain('Venue occupancy not checked');
+    expect(html).not.toContain('No other matches');
   });
 
   it('keeps the schedule not-checked chip when the match has no click-tt identities', () => {
@@ -273,7 +319,15 @@ describe('ProposedDates check chips', () => {
     const html = renderToString(ProposedDates(railProps(session)));
 
     expect(html).toContain('<span class="chip">Team schedule: not checked</span>');
-    expect(html).not.toContain('Venue occupancy:');
+    expect(html).not.toMatch(VENUE_OCCUPANCY_SHOWN);
+  });
+
+  it('says "not checked" for the venue as plain text when the match has no click-tt identities', () => {
+    const session = aSession({ proposedDates: [at('pd-unchecked', '01')] });
+    const html = renderToString(ProposedDates(railProps(session)));
+
+    expect(html).toContain('<span class="chip-text">Venue occupancy not checked</span>');
+    expect(occupancyChip(html, 'pd-unchecked')).toBeUndefined();
   });
 
   it('renders a Clash and a Venue Occupancy at its limit as two distinct error chips', () => {
@@ -295,9 +349,10 @@ describe('ProposedDates check chips', () => {
     expect(html).toContain('class="date-row date-row--hidden clash-row"');
     expect(html).toContain('aria-label="Team schedule clash: Tu, Sep 1, 2026, 8:00 PM"');
     expect(html).toContain(
-      '<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>'
-        + '<details class="occupancy-matches"><summary class="chip chip--error">'
-        + 'Venue occupancy: 1 other home match at this venue',
+      '<span class="chip chip--error">Team schedule clash (home): 7:00 PM vs Opponent</span>',
+    );
+    expect(occupancyChip(html, 'pd-clash')?.chip).toContain(
+      'chip chip--error: <span>Venue limit reached: 1 match</span>',
     );
   });
 
@@ -350,7 +405,7 @@ describe('ProposedDates check chips', () => {
     );
   });
 
-  it('makes the occupancy chip at the limit the closed summary of the conflicting matches', () => {
+  it('opens the chip at the limit to the occupying matches and the limit', () => {
     const session = buildSession({
       proposedDates: [
         at('pd-occ-list', '01', {
@@ -369,20 +424,18 @@ describe('ProposedDates check chips', () => {
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    // Closed: no `open`; the chip is the summary.
-    expect(html).toContain(
-      '<details class="occupancy-matches"><summary class="chip chip--error">'
-        + 'Venue occupancy: 2 other home matches at this venue<i aria-hidden="true">expand_more</i></summary>',
-    );
-    // Open: the stored snapshot, one line per match with its local start time, home team and opponent;
-    // a legacy line without the home team names only the opponent.
-    expect(html).toContain(
-      '<ul class="occupancy-matches-list" aria-label="Matches at this venue">'
-        + '<li>7:30 PM Thun II vs Köniz II</li><li>9:15 PM vs Port</li></ul></details>',
-    );
+    expect(occupancyChip(html, 'pd-occ-list')).toEqual({
+      chip:
+        'chip chip--error: <span>Venue limit reached: 2 matches</span>'
+        + '<span class="visually-hidden"> · Tu, Sep 1, 2026, 8:00 PM</span><i aria-hidden="true">expand_more</i>',
+      popup:
+        '<p class="chip-details-title">Other home matches here around this time</p>'
+        + '<ul class="chip-details-list" role="list"><li>7:30 PM Thun II vs Köniz II</li><li>9:15 PM vs Port</li></ul>'
+        + '<p>Your venue occupancy limit: 2</p>',
+    });
   });
 
-  it('lists the conflicting matches in German on the German page', () => {
+  it('words the chip at the limit and its popup in German on the German page', () => {
     const session = buildSession({
       proposedDates: [
         at('pd-occ-de', '01', {
@@ -395,12 +448,14 @@ describe('ProposedDates check chips', () => {
         }),
       ],
     });
-    const de = (key: TranslationKeys, params?: Record<string, string>): string =>
-      getTranslation('de-CH', key, params);
     const html = renderToString(ProposedDates(railProps(session, { t: de, locale: 'de-CH' })));
+    const occupancy = occupancyChip(html, 'pd-occ-de');
 
-    expect(html).toContain(
-      'aria-label="Spiele am Austragungsort"><li>19:30 Thun II gegen Köniz II</li></ul>',
+    expect(occupancy?.chip).toContain('<span>Hallenlimit erreicht: 1 Spiel</span>');
+    expect(occupancy?.popup).toBe(
+      '<p class="chip-details-title">Weitere Heimspiele in dieser Halle um diese Zeit</p>'
+        + '<ul class="chip-details-list" role="list"><li>19:30 Thun II gegen Köniz II</li></ul>'
+        + '<p>Dein Hallenbelegungslimit: 1</p>',
     );
   });
 
@@ -426,28 +481,7 @@ describe('ProposedDates check chips', () => {
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html).not.toContain('Venue occupancy:');
-    expect(html).not.toContain('occupancy-matches');
-  });
-
-  it('renders the plural occupancy line at the limit', () => {
-    const session = buildSession({
-      proposedDates: [
-        at('pd-occ-two', '01', {
-          clashes: { home: [], away: [] },
-          venueOccupancyLimit: 2,
-          venueOccupancy: {
-            count: 2,
-            matches: [{ opponent: 'Köniz II', start: '2026-09-01T19:30' }],
-          },
-        }),
-      ],
-    });
-    const html = renderToString(ProposedDates(railProps(session)));
-
-    expect(html).toContain(
-      '<summary class="chip chip--error">Venue occupancy: 2 other home matches at this venue<i',
-    );
+    expect(html).not.toMatch(VENUE_OCCUPANCY_SHOWN);
   });
 });
 
@@ -642,7 +676,7 @@ describe('ProposedDates date actions', () => {
   it('makes Confirm the only filled button of the row', () => {
     const session = buildSession({ proposedDates: [at('pd-ready', '01', { accepted: true })] });
     const row = rowHtml(renderToString(ProposedDates(railProps(session))), 'pd-ready');
-    const buttons = [...row.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)].map(
+    const buttons = [...row.matchAll(/<button[^>]*class="(button[^"]*)"[^>]*>([^<]*)</g)].map(
       ([, cls, text]) => `${text ?? ''}: ${cls ?? ''}`,
     );
 
@@ -736,7 +770,7 @@ describe('ProposedDates in Confirmed (history)', () => {
     });
     const html = renderToString(ProposedDates(railProps(session)));
 
-    expect(html).toContain('<span class="chip chip--clean">No other games</span>');
+    expect(html).toContain('<span class="chip chip--clean">No other matches</span>');
   });
 
   // Spec review 6: no alert inside the closed history disclosure.
@@ -857,7 +891,7 @@ describe('ProposedDates rail-level controls', () => {
       );
 
       expect(html).toContain(
-        'Spielpläne beider Teams und Belegung am Austragungsort auf click-tt.ch erneut prüfen. Zuletzt geprüft: Di 22. Dezember 14:05 2026.',
+        'Spielpläne beider Teams und Hallenbelegung auf click-tt.ch erneut prüfen. Zuletzt geprüft: Di 22. Dezember 14:05 2026.',
       );
     });
   });

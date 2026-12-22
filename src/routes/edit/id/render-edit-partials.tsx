@@ -1,5 +1,6 @@
 import type { Temporal } from '@js-temporal/polyfill';
 import type { App, ViewContext } from '../../../app';
+import { canCheckVenueOccupancy } from '../../../lib/clash-check';
 import { oldestCheckTime } from '../../../lib/clashes';
 import { swissWallClockIso } from '../../../lib/clock';
 import { generatorMemoryKey } from '../../../lib/generator-memory';
@@ -140,6 +141,7 @@ export function buildEditPartialsData(
     proposedDates,
     clashCheckable:
       session.homeTeamIdentity !== undefined && session.guestTeamIdentity !== undefined,
+    venueOccupancyCheckable: canCheckVenueOccupancy(session),
     lastChecked: lastCheckedDisplay(session.checkTimes, locale),
     venues: session.venues,
     generatorMemoryKey: generatorMemoryKey(session),

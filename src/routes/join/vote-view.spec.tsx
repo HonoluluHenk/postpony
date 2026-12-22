@@ -899,7 +899,7 @@ describe('renderVoteStep hides clash info', () => {
     });
     const body = await response.text();
 
-    expect(body).not.toContain('No other games');
+    expect(body).not.toContain('No other matches');
   });
 
   test('renders no "not checked" chip for a hand-entered match without team identities', async () => {

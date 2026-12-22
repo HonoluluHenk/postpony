@@ -472,45 +472,6 @@
     list-style: none;
   }
 
-  /* Venue Occupancy at its limit: the chip is the summary of a disclosure;
-     open, it takes the full line and lists the conflicting matches under the
-     chips (same pattern as the vote dots). */
-  .occupancy-matches[open] {
-    flex-basis: 100%;
-  }
-
-  .occupancy-matches > summary {
-    flex: none;
-    inline-size: fit-content;
-    min-block-size: 1.5rem;
-    padding-block: var(--space-1);
-    white-space: normal;
-    cursor: pointer;
-
-    /* BeerCSS pulls a chip's icon in by -8px; it would overlap the text. */
-    > i {
-      margin: 0;
-      font-size: 1rem;
-      transition: transform var(--motion-fast) ease;
-    }
-  }
-
-  .occupancy-matches[open] > summary > i {
-    transform: rotate(180deg);
-  }
-
-  .occupancy-matches-list {
-    display: grid;
-    gap: var(--space-1);
-    margin: var(--space-2) 0 0;
-    padding: 0;
-    padding-inline-start: var(--space-2);
-    list-style: none;
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-soft);
-  }
-
   /* ------------------------------------------------------------------
      Inline per-player vote dots: the own team's votes on one date. The
      summary is the dots line; opening it lists the players by name.
@@ -1417,7 +1378,6 @@
     .refresh-check-tooltip > .tooltip,
     .week-head-label > .tooltip,
     details.availability-band > summary::before,
-    .occupancy-matches > summary > i,
     .chip > i,
     .vote-dots > summary > i {
       transition: none;
