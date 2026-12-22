@@ -251,6 +251,26 @@ Existing seams, highest first; no new one:
 - **Guard for stored shape:** one round-trip spec over a fixture that sets every optional field, plus the same fixture with every optional field absent; a guard assertion fails when `Postponement` gains a key the fixture lacks (the `builders.spec.ts` pattern).
 - **E2E:** taken name on both captain pages (with `toBeAccessible`), typing a roster name on the join page, roster order after an add. A real race is not reproducible in the shared e2e database (decided in the archived `session-store-version-and-lock` change); the conflict scenarios are covered at the store and handler seams.
 
+### D12. "Game" becomes "match" in the code
+
+A mechanical rename in its own commits, independent of the storage work:
+
+| Now | New |
+|---|---|
+| `WindowedGame` | `WindowedMatch` |
+| `gamesAroundProposedDate` | `matchesAroundProposedDate` |
+| `gameLine` | `matchLine` |
+| keys `game_line`, `game_line_untimed` | `match_line`, `match_line_untimed` |
+| locals and parameters `game`, `games`, `homeGames`, `awayGames`, `gameYear` and the like | `match`, `matches`, `homeMatches`, `awayMatches`, `matchYear` |
+
+In `venue-occupancy.ts` the names `homeMatches` and `matches` are taken, so its local `games` becomes `otherMatches`.
+
+Comments, test names, arc42 prose and the `package.json` description follow. The stored clash data has no field named "game", so no stored value, schema step or import rule is affected.
+
+Kept: the hostname `game-scheduler.localhost` (hosts files, certificates, the e2e image), click-tt fixtures, vendored files and third-party skills, the User-Agent quoted in arc42 §11 and in the `app-update-test-fixtures` skill (a literal that was sent), and accepted ADRs.
+
+`short-chips-with-details` removes the `clash_line_*` keys with their `game` parameter and moves the line helpers. The table names what exists today; the grep in task 8.3 decides what is left.
+
 ## Risks / Trade-offs
 
 - [A stored blob violates a constraint the import does not repair, and that Postponement answers 500] → the dry run imports every blob of a production copy into an in-memory database before the release and lists failures; the blob stays intact, so a forward fix can import it later.
