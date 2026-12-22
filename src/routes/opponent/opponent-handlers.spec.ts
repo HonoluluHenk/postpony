@@ -751,6 +751,7 @@ describe('opponent handlers', () => {
       // The command seam only writes a changed session; keeping the stale
       // snapshot is a no-op.
       expect(saveSpy).not.toHaveBeenCalled();
+      expect(stored?.checkTimes).toEqual({});
       // The stale snapshot still renders, with the reused failure notice and
       // no success announcement.
       expect(html).toContain('8:00 AM vs Old Away Opp');
@@ -758,7 +759,7 @@ describe('opponent handlers', () => {
       expect(html).not.toContain('Schedule check refreshed');
     });
 
-    test('first check fails: no snapshot existed, so the plain nothing state renders', async () => {
+    test('first check fails: no snapshot existed, so an alert says only that the check failed', async () => {
       const session = seedSession({
         homeTeam: 'Home Team',
         guestTeam: 'Guest Team',
@@ -772,6 +773,9 @@ describe('opponent handlers', () => {
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
+      expect(html).toContain(
+        'role="alert">Schedule check failed. Try again with &quot;Refresh schedule check&quot;.</p>',
+      );
       expect(html).not.toContain('showing the previous results');
       expect(html).not.toContain('Schedule check refreshed');
       expect(html).not.toContain('date-chips');

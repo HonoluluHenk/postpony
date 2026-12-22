@@ -21,7 +21,7 @@ export interface OpponentCommand {
   /** Polite outcome announcement; a function sees the updated session. */
   message?: Derived<string | undefined>;
   /** Extra fields for the re-rendered page/partial. */
-  extras?: Derived<Partial<Pick<OpponentPageProps, 'playerName' | 'playerError' | 'refreshError'>>>;
+  extras?: Derived<Partial<Pick<OpponentPageProps, 'playerName' | 'playerError' | 'checkNotice'>>>;
   /** Override for the non-partial redirect target. */
   redirectTo?: string;
   /** Render even without an HTMX request (the votable/accepted toggles). */

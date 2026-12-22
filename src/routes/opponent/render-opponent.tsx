@@ -87,7 +87,7 @@ export function renderOpponent(
   extra: Partial<
     Pick<
       OpponentPageProps,
-      'playerName' | 'playerError' | 'statusMessage' | 'refreshError' | 'globalError'
+      'playerName' | 'playerError' | 'statusMessage' | 'checkNotice' | 'globalError'
     >
   > = {},
 ): string {

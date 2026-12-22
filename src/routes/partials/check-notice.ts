@@ -13,8 +13,11 @@ export const CHECK_NOTICE_TEXT = {
   'refresh-failed': 'clash_check_refresh_failed',
 } as const satisfies Record<CheckNotice, TranslationKeys>;
 
+/** The notices of a failed re-check, the only ones the opponent page has. */
+export type FailedRecheckNotice = Extract<CheckNotice, 'check-failed' | 'refresh-failed'>;
+
 /** The notice of a failed re-check: "showing the previous results" only when there are some. */
-export function failedRecheckNotice(session: Postponement): 'check-failed' | 'refresh-failed' {
+export function failedRecheckNotice(session: Postponement): FailedRecheckNotice {
   return session.proposedDates.some((pd) => pd.clashes !== undefined)
     ? 'refresh-failed'
     : 'check-failed';

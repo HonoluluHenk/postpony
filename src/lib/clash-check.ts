@@ -132,7 +132,7 @@ export interface OwnSideCheckResult {
  * resolves to undefined and the caller preserves the previous snapshot. The
  * away side never touches occupancy. Returns undefined when the side has no
  * team identity (hand-entered match) or its scrape fails — the caller then
- * keeps the previous snapshot and renders the refresh-failed warning.
+ * keeps the previous snapshot and says that the check failed.
  */
 export async function computeOwnSideCheck(
   session: Postponement,

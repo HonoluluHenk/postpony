@@ -980,12 +980,21 @@ describe('OpponentPage schedule re-check', () => {
     expect(html).not.toContain('refresh-clashes');
   });
 
-  it('renders the refresh-failed warning when the re-check failed on a previous snapshot', () => {
+  it.each([
+    ['refresh-failed', 'Couldn&#39;t refresh the schedule check — showing the previous results.'],
+    ['check-failed', 'Schedule check failed. Try again with &quot;Refresh schedule check&quot;.'],
+  ] as const)('shows the %s notice as one alert', (checkNotice, text) => {
     const html = renderToString(
-      OpponentPage(pageProps(checkableSession(), 'en-US', { refreshError: true })),
+      OpponentPage(pageProps(checkableSession(), 'en-US', { checkNotice })),
     );
 
-    expect(html).toContain('role="alert"');
-    expect(html).toContain('showing the previous results');
+    expect(html).toContain(`role="alert">${text}</p>`);
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+  });
+
+  it('shows no alert without a check notice', () => {
+    const html = renderToString(OpponentPage(pageProps(checkableSession(), 'en-US')));
+
+    expect(html).not.toContain('role="alert"');
   });
 });

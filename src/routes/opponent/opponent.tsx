@@ -21,6 +21,7 @@ import {
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
+import { CHECK_NOTICE_TEXT, type FailedRecheckNotice } from '../partials/check-notice';
 import { ConfirmedHistory } from '../partials/confirmed-history';
 import { HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../partials/match-head';
 import { type SharingLink, SharingLinks } from '../partials/sharing-links';
@@ -82,8 +83,8 @@ export interface OpponentPageProps extends ViewContext, OpponentViewData {
   playerName?: string;
   playerError?: string | undefined;
   statusMessage?: string;
-  /** Failed re-check with a previous snapshot: keep the chips, show the warning. */
-  refreshError?: boolean;
+  /** Shown once, in the response to a re-check that failed. */
+  checkNotice?: FailedRecheckNotice | undefined;
   globalError?: string | undefined;
 }
 
@@ -370,11 +371,11 @@ export function OpponentView(props: OpponentPageProps): JSX.Element {
               </div>
             ) : null}
           </div>
-          {props.refreshError ? (
+          {props.checkNotice === undefined ? null : (
             <p class="error mt-2" role="alert">
-              {props.t('clash_check_refresh_failed')}
+              {props.t(CHECK_NOTICE_TEXT[props.checkNotice])}
             </p>
-          ) : null}
+          )}
           {props.dates.length > 1 ? (
             <SortControl
               sort={props.sort}
