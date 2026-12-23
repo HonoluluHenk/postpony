@@ -1208,12 +1208,12 @@ describe('edit handlers', () => {
         }
         mockFetchMatches.mockResolvedValue(
           expected.added.map((start) => {
-            const [gameYear, gameMonth, gameDay] = start.split('T')[0]?.split('-') ?? [];
-            const gameStartTime = start.split('T')[1]?.slice(0, 5);
+            const [matchYear, matchMonth, matchDay] = start.split('T')[0]?.split('-') ?? [];
+            const matchStartTime = start.split('T')[1]?.slice(0, 5);
             return {
               day: 'Mo',
-              date: `${gameDay}.${gameMonth}.${gameYear}`,
-              time: gameStartTime ?? '',
+              date: `${matchDay}.${matchMonth}.${matchYear}`,
+              time: matchStartTime ?? '',
               homeTeam: 'Home Team',
               guestTeam: 'Guest Team',
             };
@@ -1320,13 +1320,13 @@ describe('edit handlers', () => {
         if (clashStart === undefined) {
           throw new Error('generator produced no dates');
         }
-        const [gameYear, gameMonth, gameDay] = clashStart.split('T')[0]?.split('-') ?? [];
-        const gameStartTime = clashStart.split('T')[1]?.slice(0, 5);
+        const [matchYear, matchMonth, matchDay] = clashStart.split('T')[0]?.split('-') ?? [];
+        const matchStartTime = clashStart.split('T')[1]?.slice(0, 5);
         mockFetchMatches.mockResolvedValue([
           {
             day: 'Mo',
-            date: `${gameDay}.${gameMonth}.${gameYear}`,
-            time: gameStartTime ?? '',
+            date: `${matchDay}.${matchMonth}.${matchYear}`,
+            time: matchStartTime ?? '',
             homeTeam: 'Home Team',
             guestTeam: 'Guest Team',
           },

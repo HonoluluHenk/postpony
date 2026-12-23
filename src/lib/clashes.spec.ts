@@ -91,7 +91,7 @@ describe('computeClashes', () => {
     });
   });
 
-  test('counts games starting exactly at the ±2h buffer edges and skips just outside', () => {
+  test('counts matches starting exactly at the ±2h buffer edges and skips just outside', () => {
     const rangeStart = '2026-09-05T18:00';
     const lowerEdge = Temporal.PlainDateTime.from(rangeStart)
       .subtract({ hours: CLASH_BUFFER_HOURS })
@@ -120,16 +120,16 @@ describe('computeClashes', () => {
     ]);
   });
 
-  test('splits clashes per team and reports a game on both team pages on both sides', () => {
+  test('splits clashes per team and reports a match on both team pages on both sides', () => {
     const shared = match('05.09.2026', '19:00', HOME, AWAY); // a rematch listed on both pages
     const homeSchedule = [
-      match('05.09.2026', '17:00', HOME, 'Port'), // Thun home game
-      match('05.09.2026', '17:30', 'Bern', HOME), // Thun away game: opponent is Bern
+      match('05.09.2026', '17:00', HOME, 'Port'), // Thun home match
+      match('05.09.2026', '17:30', 'Bern', HOME), // Thun away match: opponent is Bern
       shared,
     ];
     const awaySchedule = [
-      match('05.09.2026', '17:00', AWAY, 'Port'), // Ostermundigen home game: opponent is Port
-      match('05.09.2026', '17:30', 'Burgdorf', AWAY), // Ostermundigen away game
+      match('05.09.2026', '17:00', AWAY, 'Port'), // Ostermundigen home match: opponent is Port
+      match('05.09.2026', '17:30', 'Burgdorf', AWAY), // Ostermundigen away match
       shared,
     ];
 
@@ -167,7 +167,7 @@ describe('computeClashes', () => {
       }),
     ];
     // The postponed match at 16:00 falls exactly on the start - 2h edge of the
-    // proposed range; a same-date game against a different team still clashes.
+    // proposed range; a same-date match against a different team still clashes.
     const homeSchedule = [
       match('29.08.2026', '16:00', HOME, AWAY),
       match('29.08.2026', '16:00', HOME, 'Port'),
@@ -182,7 +182,7 @@ describe('computeClashes', () => {
     });
   });
 
-  test('reports every clashing game on a date, not just the first', () => {
+  test('reports every clashing match on a date, not just the first', () => {
     const clashes = computeClashes(
       [
         aProposedDate({
@@ -229,7 +229,7 @@ describe('computeClashes', () => {
     ]);
   });
 
-  test('counts a game without a time on the same day as a possible clash at any time of day', () => {
+  test('counts a match without a time on the same day as a possible clash at any time of day', () => {
     const proposedDates = [
       aProposedDate({
         id: 'morning',

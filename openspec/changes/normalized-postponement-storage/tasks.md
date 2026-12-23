@@ -81,10 +81,10 @@ Blocked by: 5
 
 Blocked by: none
 
-- [ ] 8.1 Rename the types, functions, variables, comments and test names of design D12 in `src/` and `e2e-tests/`. — verify: `npx tsc --noEmit`; `npx tsc -p tsconfig.e2e.json --noEmit`; `npx vitest run src/lib src/routes`
-- [ ] 8.2 Rename the translation keys `game_line` and `game_line_untimed` in both locale files and their callers; the texts stay. — verify: `npx vitest run src/locales`
-- [ ] 8.3 Update arc42 §3 and §5 and the `package.json` description. — verify: `git grep -niE "game" -- src e2e-tests docs/arc42 package.json ':!src/lib/__fixtures__' ':!src/public/assets/vendor'` finds only `game-scheduler` and the User-Agent quoted in arc42 §11
-- [ ] 8.4 Group gate. — verify: `npm run lint`, then `npx vitest run`; no assertion on a UI text changed
+- [x] 8.1 Rename the types, functions, variables, comments and test names of design D12 in `src/` and `e2e-tests/`. — verify: `npx tsc --noEmit`; `npx tsc -p tsconfig.e2e.json --noEmit`; `npx vitest run src/lib src/routes`
+- [x] 8.2 Rename the translation keys `game_line` and `game_line_untimed` in both locale files and their callers; the texts stay. — verify: `npx vitest run src/locales`
+- [x] 8.3 Update arc42 §3 and §5 and the `package.json` description. — verify: `git grep -niE "game" -- src e2e-tests docs/arc42 package.json ':!src/lib/__fixtures__' ':!src/public/assets/vendor'` finds only `game-scheduler` and the User-Agent quoted in arc42 §11
+- [x] 8.4 Group gate. — verify: `npm run lint`, then `npx vitest run`; no assertion on a UI text changed
 
 ## 9. Integration
 

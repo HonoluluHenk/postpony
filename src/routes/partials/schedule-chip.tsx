@@ -4,7 +4,7 @@ import { type Postponement, type Team, TEAMS } from '../../lib/models';
 import { teamName } from '../../lib/postponement';
 import type { AppLocale, TranslateFn } from '../../locales';
 import { Chip, ChipDetailsList, type ChipTone } from './chip';
-import { gameLine } from './match-line';
+import { matchLine } from './match-line';
 
 /**
  * A Proposed Date's team schedule result, both teams in one chip: the number of
@@ -86,5 +86,5 @@ function TeamResult(props: {
   if (clashes.length === 0) {
     return <p>{t('clash_check_clean')}</p>;
   }
-  return <ChipDetailsList lines={clashes.map((clash) => gameLine(clash, locale, t))} />;
+  return <ChipDetailsList lines={clashes.map((clash) => matchLine(clash, locale, t))} />;
 }

@@ -488,7 +488,7 @@ test.describe('Opponent Captain', () => {
     // Organizer-only clash: Port hosts Ostermundigen on 25.01.2027, Thun is
     // free that day. Both-sides clash: Ostermundigen hosts Burgdorf and
     // Solothurn hosts Thun, both on 08.02.2027. click-tt shows these at 00:00,
-    // "time not set yet": such a game is a possible clash all day, so the
+    // "time not set yet": such a match is a possible clash all day, so the
     // 8:00 PM dates clash, and its line ends with "time not set".
     // Opponent-only clash: Thun hosts Bern on 30.01.2027 13:00. Clean: nothing
     // on 23.01.2027.

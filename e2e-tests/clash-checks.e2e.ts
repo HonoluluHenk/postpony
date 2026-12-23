@@ -26,7 +26,7 @@ test.describe('Clash checks', () => {
     // Planning Window is still open): Thun is the away side.
     const { editPage } = await EditPage.createSession(page);
 
-    // 2. Propose a date that clashes with a game of the away team (Thun):
+    // 2. Propose a date that clashes with a match of the away team (Thun):
     // Thun vs Bern plays on 30.01.2027 at 13:00, inside the proposed
     // 12:00 ± 2h window. The check scrapes both teams' schedules
     // (team.html / team-thun.html).
@@ -43,7 +43,7 @@ test.describe('Clash checks', () => {
     // hidden.
     await expect(editPage.showButton(0)).toBeVisible();
 
-    // 3. A second, clean date: no scheduled game within 23.01.2027 18:00 ± 2h.
+    // 3. A second, clean date: no scheduled match within 23.01.2027 18:00 ± 2h.
     await editPage.addProposedDate('2027-01-23T18:00');
     await expect(
       page.getByRole('paragraph').filter({ hasText: 'Proposed date added' }),

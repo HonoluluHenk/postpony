@@ -419,7 +419,7 @@ describe('ProposedDates check chips', () => {
     );
   });
 
-  it('ends a game without a time (click-tt shows 00:00) with "time not set", not midnight', () => {
+  it('ends a match without a time (click-tt shows 00:00) with "time not set", not midnight', () => {
     const session = buildSession({
       proposedDates: [
         at('pd-untimed', '01', {
@@ -446,7 +446,7 @@ describe('ProposedDates check chips', () => {
     expect(html).toContain('<li>vs Bern, time not set</li>');
   });
 
-  it('ends a German game without a time with "Zeit noch offen"', () => {
+  it('ends a German match without a time with "Zeit noch offen"', () => {
     const session = buildSession({
       proposedDates: [
         at('pd-untimed', '01', {

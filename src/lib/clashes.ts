@@ -51,7 +51,7 @@ export interface BufferedWindow {
 }
 
 /** A scraped Match near a Proposed Date: inside its buffered window, or untimed on its day. */
-export interface WindowedGame {
+export interface WindowedMatch {
   match: Match;
   start: string;
 }
@@ -70,25 +70,25 @@ export function bufferedWindow(dateTimeRange: ProposedDate['dateTimeRange']): Bu
 
 /**
  * The shared scan behind the clash and venue-occupancy checks, so their rules
- * never drift: a timed game counts when its start falls inside
+ * never drift: a timed match counts when its start falls inside
  * `[proposedStart − CLASH_BUFFER_HOURS, proposedEnd + CLASH_BUFFER_HOURS]`,
- * inclusive at the edges; a game click-tt has no time for yet counts on every
+ * inclusive at the edges; a match click-tt has no time for yet counts on every
  * day the range touches, whatever the time of day, since the app can't know
- * when it starts and must not call the date clear. Each game is paired with its
- * ISO-normalized start (the date alone when untimed). A game with no parsable
+ * when it starts and must not call the date clear. Each match is paired with its
+ * ISO-normalized start (the date alone when untimed). A match with no parsable
  * date is skipped.
  */
-export function gamesAroundProposedDate(
+export function matchesAroundProposedDate(
   dateTimeRange: ProposedDate['dateTimeRange'],
-  games: readonly Match[],
-): WindowedGame[] {
+  matches: readonly Match[],
+): WindowedMatch[] {
   const { lower, upper } = bufferedWindow(dateTimeRange);
   const firstDay = parseIsoToPlainDateTime(dateTimeRange.start).toPlainDate();
   const lastDay = parseIsoToPlainDateTime(dateTimeRange.end).toPlainDate();
 
-  const windowed: WindowedGame[] = [];
-  for (const game of games) {
-    const start = parseClickTtDateTime(game.date, game.time);
+  const windowed: WindowedMatch[] = [];
+  for (const match of matches) {
+    const start = parseClickTtDateTime(match.date, match.time);
     if (!start) {
       continue;
     }
@@ -99,7 +99,7 @@ export function gamesAroundProposedDate(
     ) {
       continue;
     }
-    windowed.push({ match: game, start });
+    windowed.push({ match, start });
   }
   return windowed;
 }
@@ -129,12 +129,12 @@ function isWithinDays(
 
 /**
  * Computes the Clashes of every Proposed Date against both teams' scraped
- * schedules, keyed by Proposed Date id. A game clashes when its start falls
+ * schedules, keyed by Proposed Date id. A match clashes when its start falls
  * within `[proposedStart - CLASH_BUFFER_HOURS, proposedEnd + CLASH_BUFFER_HOURS]`,
- * inclusive at the edges; a game without a time clashes with every Proposed
- * Date on its day (`gamesAroundProposedDate`). The postponed match (same date
+ * inclusive at the edges; a match without a time clashes with every Proposed
+ * Date on its day (`matchesAroundProposedDate`). The postponed match (same date
  * plus home/guest names) is excluded from both schedules before evaluation. A
- * game listed on both team pages appears on both sides; a hand-entered match
+ * match listed on both team pages appears on both sides; a hand-entered match
  * (no identity) excludes nothing.
  */
 export function computeClashes(
@@ -143,14 +143,14 @@ export function computeClashes(
   awaySchedule: Match[],
   originalMatch: OriginalMatchIdentity = {},
 ): ClashesByProposedDate {
-  const homeGames = homeSchedule.filter((game) => !isOriginalMatch(game, originalMatch));
-  const awayGames = awaySchedule.filter((game) => !isOriginalMatch(game, originalMatch));
+  const homeMatches = homeSchedule.filter((match) => !isOriginalMatch(match, originalMatch));
+  const awayMatches = awaySchedule.filter((match) => !isOriginalMatch(match, originalMatch));
 
   const result: ClashesByProposedDate = {};
   for (const proposedDate of proposedDates) {
     result[proposedDate.id] = {
-      home: clashesInRange(proposedDate.dateTimeRange, homeGames, originalMatch.homeTeam),
-      away: clashesInRange(proposedDate.dateTimeRange, awayGames, originalMatch.guestTeam),
+      home: clashesInRange(proposedDate.dateTimeRange, homeMatches, originalMatch.homeTeam),
+      away: clashesInRange(proposedDate.dateTimeRange, awayMatches, originalMatch.guestTeam),
     };
   }
   return result;
@@ -158,10 +158,10 @@ export function computeClashes(
 
 function clashesInRange(
   dateTimeRange: ProposedDate['dateTimeRange'],
-  games: Match[],
+  matches: Match[],
   sideName: string | undefined,
 ): Clash[] {
-  return gamesAroundProposedDate(dateTimeRange, games).map(({ match, start }) => ({
+  return matchesAroundProposedDate(dateTimeRange, matches).map(({ match, start }) => ({
     opponent: opponentOf(match, sideName),
     start,
   }));
@@ -329,10 +329,10 @@ export function withVenueOccupancy(
 }
 
 /**
- * True when the game is the postponed match itself (same date plus home and
+ * True when `match` is the postponed match itself (same date plus home and
  * guest names); a hand-entered match (no identity) matches nothing.
  */
-export function isOriginalMatch(game: Match, originalMatch: OriginalMatchIdentity): boolean {
+export function isOriginalMatch(match: Match, originalMatch: OriginalMatchIdentity): boolean {
   if (
     originalMatch.start === undefined
     || originalMatch.homeTeam === undefined
@@ -340,18 +340,18 @@ export function isOriginalMatch(game: Match, originalMatch: OriginalMatchIdentit
   ) {
     return false;
   }
-  const start = parseClickTtDateTime(game.date, game.time);
+  const start = parseClickTtDateTime(match.date, match.time);
   return (
     start?.slice(0, 10) === originalMatch.start.slice(0, 10)
-    && game.homeTeam === originalMatch.homeTeam
-    && game.guestTeam === originalMatch.guestTeam
+    && match.homeTeam === originalMatch.homeTeam
+    && match.guestTeam === originalMatch.guestTeam
   );
 }
 
-function opponentOf(game: Match, sideName: string | undefined): string {
-  // ponytail: click-tt lists the actual home team first, so a game can show the
+function opponentOf(match: Match, sideName: string | undefined): string {
+  // ponytail: click-tt lists the actual home team first, so a match can show the
   // affected team as guest ("Bern vs Thun" on Thun's page); the opponent is the
   // other side. Without the team name (hand-entered match) fall back to the
   // guest/home extraction from the ticket.
-  return sideName !== undefined && game.homeTeam !== sideName ? game.homeTeam : game.guestTeam;
+  return sideName !== undefined && match.homeTeam !== sideName ? match.homeTeam : match.guestTeam;
 }

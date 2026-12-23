@@ -1,4 +1,4 @@
-import { gamesAroundProposedDate, isOriginalMatch } from './clashes';
+import { isOriginalMatch, matchesAroundProposedDate } from './clashes';
 import type { Clash, OriginalMatchIdentity } from './clashes';
 import type { Match } from './click-tt-scraper';
 import type { ProposedDate } from './models';
@@ -31,13 +31,16 @@ export function computeVenueOccupancy(
   homeMatches: Match[],
   originalMatch: OriginalMatchIdentity = {},
 ): VenueOccupancyByProposedDate {
-  const games = homeMatches.filter((game) => !isOriginalMatch(game, originalMatch));
+  const otherMatches = homeMatches.filter((match) => !isOriginalMatch(match, originalMatch));
 
   const result: VenueOccupancyByProposedDate = {};
   for (const proposedDate of proposedDates) {
     const venue = defaultVenueNumber(proposedDate.venueNumber);
 
-    const matches: VenueMatch[] = gamesAroundProposedDate(proposedDate.dateTimeRange, games)
+    const matches: VenueMatch[] = matchesAroundProposedDate(
+      proposedDate.dateTimeRange,
+      otherMatches,
+    )
       .filter(({ match }) => match.venueNumber === venue)
       .map(({ match, start }) => ({ homeTeam: match.homeTeam, opponent: match.guestTeam, start }));
     result[proposedDate.id] = { count: matches.length, matches };
