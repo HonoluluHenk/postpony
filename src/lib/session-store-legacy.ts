@@ -1,12 +1,3 @@
-/**
- * The last version of the JSON blob schema (`sessions.schema_version`). Nothing writes blobs
- * any more, so it stays; a blob with an older one goes through `normalize()` when it is read.
- */
-export const CURRENT_SCHEMA_VERSION = 3;
-// History: v0 → v1 introduced migrate-once (`normalize()`); v1 → v2 re-runs the
-// extended `normalize()`, because v1 rows can still hold values it once let
-// through (`Maybe` votes, free-string teams, missing fields); v2 → v3 adds `checkTimes`.
-
 import type { Client } from '@libsql/client/web';
 import * as v from 'valibot';
 import {
@@ -27,6 +18,15 @@ import {
   VoteTypeSchema,
 } from './session-store-parse';
 import { withUniqueVenueNumbers } from './venues';
+
+/**
+ * The last version of the JSON blob schema (`sessions.schema_version`). Nothing writes blobs
+ * any more, so it stays; a blob with an older one goes through `normalize()` when it is read.
+ */
+export const CURRENT_SCHEMA_VERSION = 3;
+// History: v0 → v1 introduced migrate-once (`normalize()`); v1 → v2 re-runs the
+// extended `normalize()`, because v1 rows can still hold values it once let
+// through (`Maybe` votes, free-string teams, missing fields); v2 → v3 adds `checkTimes`.
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
