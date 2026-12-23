@@ -6,6 +6,7 @@ import { describe, expect, type MockInstance, onTestFinished, test, vi } from 'v
 import { aPlayer, aProposedDate, aSession, aVenue, aVote } from './__test-utils__/builders';
 import { logger } from './logger';
 import {
+  type CheckSource,
   DEFAULT_MATCH_FORMAT,
   type Postponement,
   type ProposedDate,
@@ -1095,10 +1096,6 @@ describe('SqliteSessionStore save()', () => {
   const ROOT_CHANGES: [string, Change][] = [
     ['a changed Status', (s): Postponement => ({ ...s, status: 'Draft' })],
     [
-      'a new Check Time',
-      (s): Postponement => ({ ...s, checkTimes: { home: '2026-12-09T10:00:00.000Z' } }),
-    ],
-    [
       'a deleted confirmed date with its Votes',
       ({ confirmedProposedDateId: _confirmed, ...s }): Postponement => ({
         ...s,
@@ -1115,6 +1112,16 @@ describe('SqliteSessionStore save()', () => {
 
     expect((await load(store, 'full-1')).session).toEqual(change(fullSession()));
     expect(await counters(client)).toEqual({ version: 1, revision: 1 });
+  });
+
+  test('stores a new Check Time without counting a version', async () => {
+    const { store, client, session, loaded } = await stored();
+    const checkTimes = { home: '2026-12-09T10:00:00.000Z' };
+
+    await store.save({ ...session, checkTimes }, loaded);
+
+    expect((await load(store, 'full-1')).session).toEqual({ ...fullSession(), checkTimes });
+    expect(await counters(client)).toEqual({ version: 0, revision: 1 });
   });
 
   test('counts a version on the changed Proposed Date and Vote only', async () => {
@@ -1531,15 +1538,79 @@ describe('Simultaneous changes', () => {
     expect(outcome.stored.votes).toEqual([]);
   });
 
-  test('two tabs deleting the same Proposed Date agree', async () => {
-    const { refused, afterFirst, stored } = await race(
-      votingSession({ votes: [aVote({ participantId: 'anna', proposedDateId: 'pd-2' })] }),
-      deletes('pd-2'),
-      deletes('pd-2'),
-    );
+  describe('while a Proposed Date is deleted', () => {
+    test.each<[string, Change, Change]>([
+      ['Deleting a date while it is accepted', accepts('pd-2'), deletes('pd-2')],
+      ['Deleting the last two dates from two tabs', deletes('pd-1'), deletes('pd-2')],
+      ['Deleting one date from two tabs', deletes('pd-2'), deletes('pd-2')],
+      ['Deleting a date while a Vote is saved', annaVotes({ 'pd-1': 'Yes' }), deletes('pd-2')],
+    ])('%s', async (_name, first, second) => {
+      const given = votingSession({
+        proposedDates: [aProposedDate({ id: 'pd-1' }), aProposedDate({ id: 'pd-2' })],
+      });
 
-    expect(refused).toBeUndefined();
-    expect(stored).toEqual(afterFirst);
+      expectRefused(await race(given, first, second));
+    });
+
+    test('A Vote on another date after the deletion', async () => {
+      const { refused, stored } = await race(
+        votingSession(),
+        deletes('pd-2'),
+        annaVotes({ 'pd-1': 'Yes' }),
+      );
+
+      expect(refused).toBeUndefined();
+      expect(stored.proposedDates.map((pd) => pd.id)).toEqual(['pd-1', 'pd-3']);
+      expect(stored.votes).toMatchObject([{ participantId: 'anna', proposedDateId: 'pd-1' }]);
+    });
+  });
+
+  describe('of a schedule check', () => {
+    const CHECKED_AT = '2026-12-23T10:00:00.000Z';
+    const checks =
+      (...sources: CheckSource[]): Change =>
+      (session) => ({
+        ...session,
+        checkTimes: {
+          ...session.checkTimes,
+          ...Object.fromEntries(sources.map((source) => [source, CHECKED_AT])),
+        },
+        proposedDates: session.proposedDates.map((pd) => ({ ...pd, clashes: { home: [] } })),
+      });
+
+    test.each<[string, Change, Change]>([
+      ['the Vote is saved first', annaVotes({ 'pd-1': 'Yes' }), checks('home', 'away')],
+      ['the check is saved first', checks('home', 'away'), annaVotes({ 'pd-1': 'Yes' })],
+    ])('A Participant votes during a schedule check: %s', async (_order, first, second) => {
+      const { refused, stored } = await race(votingSession(), first, second);
+
+      expect(refused).toBeUndefined();
+      expect(stored.votes).toMatchObject([{ participantId: 'anna', type: 'Yes' }]);
+      expect(stored.checkTimes).toEqual({ home: CHECKED_AT, away: CHECKED_AT });
+      expect(stored.proposedDates).toMatchObject([
+        { clashes: { home: [] } },
+        { clashes: { home: [] } },
+        { clashes: { home: [] } },
+      ]);
+    });
+
+    test('keeps the Check Time a rival check saved for another source', async () => {
+      const { refused, stored } = await race(
+        votingSession({ proposedDates: [] }),
+        checks('home'),
+        checks('venueOccupancy'),
+      );
+
+      expect(refused).toBeUndefined();
+      expect(stored.checkTimes).toEqual({ home: CHECKED_AT, venueOccupancy: CHECKED_AT });
+    });
+
+    test.each<[string, Change, Change]>([
+      ['the confirm is saved first', confirms, checks('home')],
+      ['the check is saved first', checks('home'), confirms],
+    ])('Confirm during a schedule check: %s', async (_order, first, second) => {
+      expectRefused(await race(votingSession(), first, second));
+    });
   });
 
   test.each<[string, Change, Change]>([

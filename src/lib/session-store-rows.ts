@@ -1,6 +1,7 @@
 import type { Client, InStatement, InValue, Row, Value } from '@libsql/client/web';
 import type {
   CheckSource,
+  CheckTimes,
   ClickTtTeamIdentity,
   Player,
   Postponement,
@@ -13,7 +14,7 @@ import { parseStoredPostponement } from './session-store-parse';
 
 /** The version counters of the rows a Postponement was read from. */
 export interface RowVersions {
-  /** Moves when the `postponement` row itself changes. */
+  /** Moves when the `postponement` row changes in more than a Check Time. */
   readonly version: number;
   /** Moves on every save. */
   readonly revision: number;
@@ -40,6 +41,14 @@ function json(value: unknown): string | null {
   return value === undefined ? null : JSON.stringify(value);
 }
 
+function checkTimeColumns(checkTimes: CheckTimes): Columns {
+  return {
+    home_checked_at: checkTimes.home ?? null,
+    away_checked_at: checkTimes.away ?? null,
+    venue_occupancy_checked_at: checkTimes.venueOccupancy ?? null,
+  };
+}
+
 function postponementColumns(session: Postponement): Columns {
   const { homeTeamIdentity: home, guestTeamIdentity: guest, checkTimes, matchFormat } = session;
   return {
@@ -50,9 +59,7 @@ function postponementColumns(session: Postponement): Columns {
     organizer_team: session.organizerTeam,
     reopen_count: session.reopenCount,
     confirmed_proposed_date_id: session.confirmedProposedDateId ?? null,
-    home_checked_at: checkTimes.home ?? null,
-    away_checked_at: checkTimes.away ?? null,
-    venue_occupancy_checked_at: checkTimes.venueOccupancy ?? null,
+    ...checkTimeColumns(checkTimes),
     home_team: session.homeTeam,
     guest_team: session.guestTeam,
     home_championship: home?.championship ?? null,
@@ -384,7 +391,8 @@ function childChanges(
       .map(([key, version]) =>
         guard(version, { sql: `SELECT version FROM ${table.name} WHERE ${own}`, args: [id, key] }),
       ),
-    // Without a guard: two deletes of one row agree.
+    // No guard on the row: a deleted Proposed Date takes the strict root guard, and two removals
+    // of one Player agree.
     deletes: [...oldRows.keys()]
       .filter((key) => !kept.has(key))
       .map((key) => ({ sql: `DELETE FROM ${table.name} WHERE ${own}`, args: [id, key] })),
@@ -402,26 +410,43 @@ function childChanges(
 }
 
 /**
- * A change of the `postponement` row tolerates no other save since the load, so it checks
- * `revision`; a change of child rows only tolerates every save that left that row alone.
+ * A change that depends on the whole Postponement tolerates no other save since the load, so
+ * it checks `revision`; any other tolerates every save that left the Postponement itself alone.
  */
-function rootGuard(id: string, versions: RowVersions, changesRoot: boolean): InStatement {
-  const counter = changesRoot ? 'revision' : 'version';
+function rootGuard(id: string, versions: RowVersions, strict: boolean): InStatement {
+  const counter = strict ? 'revision' : 'version';
   return guard(versions[counter], {
     sql: `SELECT ${counter} FROM postponement WHERE id = ?`,
     args: [id],
   });
 }
 
-function rootUpdate(before: Postponement, after: Postponement): InStatement | undefined {
-  const row = postponementColumns(after);
-  return sameRow(postponementColumns(before), row)
-    ? undefined
-    : {
-        sql: `UPDATE postponement SET ${assignments(row).join(', ')},
-          version = version + 1, revision = revision + 1 WHERE id = ?`,
-        args: [...Object.values(row), after.id],
-      };
+function deletesProposedDate(before: Postponement, after: Postponement): boolean {
+  const kept = new Set(after.proposedDates.map((date) => date.id));
+  return before.proposedDates.some((date) => !kept.has(date.id));
+}
+
+/** The columns of `after` that differ from `before`. */
+function changedColumns(before: Columns, after: Columns): Columns {
+  return Object.fromEntries(
+    Object.entries(after).filter(([column, value]) => before[column] !== value),
+  );
+}
+
+/**
+ * Moves the counters and writes the changed columns only: a rival schedule check may have saved
+ * another source's Check Time since the load.
+ */
+function rootUpdate(id: string, changed: Columns, movesVersion: boolean): InStatement {
+  const sets = [
+    ...assignments(changed),
+    ...(movesVersion ? ['version = version + 1'] : []),
+    'revision = revision + 1',
+  ];
+  return {
+    sql: `UPDATE postponement SET ${sets.join(', ')} WHERE id = ?`,
+    args: [...Object.values(changed), id],
+  };
 }
 
 /**
@@ -436,17 +461,19 @@ export function changeStatements(loaded: LoadedPostponement, session: Postponeme
     ...children.flatMap((changes) => changes.inserts),
     ...children.flatMap((changes) => changes.updates),
   ];
-  const root = rootUpdate(loaded.session, session);
-  if (rows.length === 0 && root === undefined) {
+  const changed = changedColumns(postponementColumns(loaded.session), postponementColumns(session));
+  if (rows.length === 0 && Object.keys(changed).length === 0) {
     return [];
   }
+  const checkTimes = checkTimeColumns(session.checkTimes);
+  // A Check Time alone is no change of the Postponement itself: a Vote may land during a check.
+  const changesItself = Object.keys(changed).some((column) => !(column in checkTimes));
+  // Whether the Postponement returns to Draft depends on every other date.
+  const strict = changesItself || deletesProposedDate(loaded.session, session);
   return [
-    rootGuard(session.id, loaded.versions, root !== undefined),
+    rootGuard(session.id, loaded.versions, strict),
     ...children.flatMap((changes) => changes.guards),
     ...rows,
-    root ?? {
-      sql: 'UPDATE postponement SET revision = revision + 1 WHERE id = ?',
-      args: [session.id],
-    },
+    rootUpdate(session.id, changed, changesItself),
   ];
 }

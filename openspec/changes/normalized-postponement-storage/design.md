@@ -184,11 +184,17 @@ A guard is `INSERT INTO conflict_guard (expected, actual) VALUES (?, (<scalar su
 
 | What the save changes | Guard | Counters |
 |---|---|---|
-| Child rows only | root `version` equals loaded | `revision + 1` |
-| The `postponement` row (any column) | root `revision` equals loaded | `version + 1`, `revision + 1` |
+| Child rows or Check Times only | root `version` equals loaded | `revision + 1` |
+| Any other column of the `postponement` row | root `revision` equals loaded | `version + 1`, `revision + 1` |
+| A deleted `proposed_date` | root `revision` equals loaded | `revision + 1` |
 | An updated `proposed_date` or `vote` row | that row's `version` equals loaded | row `version + 1` |
 
-Deletes carry no row guard: two deletes of one row agree, and an update racing a delete is caught by the updater's guard.
+Deletes carry no row guard: a deleted Proposed Date takes the strict root guard, two removals of one Player agree, and an update racing a delete is caught by the updater's guard.
+
+Two rows of the table were decided during implementation (user decision, 2026-12-23):
+
+- Deleting a Proposed Date is strict. Whether the Postponement returns to Draft depends on every other date: two tabs that each deleted one of the last two dates left it `Voting` without a date, and a delete silently discarded an acceptance saved just before it.
+- Check Times are no change of the Postponement itself, so a schedule check and a Vote or join are both kept. The root update writes only the changed columns, so two checks of different sources keep both Check Times.
 
 Group 5 ships with one coarse rule (every save guards `revision`), which is exactly today's behavior on the new tables. Group 7 relaxes it to the table above. That keeps the storage move and the policy change in separate, reviewable steps.
 
@@ -284,7 +290,7 @@ The `clash_line_*` keys are gone and the UI text already says "matches" ("No oth
 - [A stored blob violates a constraint the import does not repair, and that Postponement answers 500] → the dry run imports every blob of a production copy into an in-memory database before the release and lists failures; the blob stays intact, so a forward fix can import it later.
 - [Remote Turso differs from local libSQL in foreign-key enforcement, error codes or batch rollback] → `worker:smoke` asserts all three against `turso dev`; staging runs the change before production.
 - [Roll-forward only] → staging soak, the dry run, and the untouched blobs as a last-resort source.
-- [Every successful schedule check moves a Check Time (ADR-0035, change `schedule-check-times`), so it is a root change and is refused when a Vote or roster edit landed during its scrape] → rare (the scrape takes about a second); the captain repeats the check. Today every check has this exposure, so checks gain nothing from this change but lose nothing either (user decision, 2026-12-22).
+- [A schedule check scrapes for about a second, and a captain may change dates meanwhile] → the check is refused when a Proposed Date it updates was changed or deleted, or when the Postponement itself changed; the captain repeats it. Votes and roster edits no longer refuse it (user decision, 2026-12-23, replacing the one of 2026-12-22).
 - [A bug that violates a constraint looks like a conflict to the user] → `warn` log with the constraint; see D6.
 - [The spec suite slows down on SQLite] → in-memory, one tiny schema per store; measure in group 3 and report the before and after of `npm run test`.
 - [A later non-idempotent schema step racing between two cold starts] → the marker commits with the step (D10).

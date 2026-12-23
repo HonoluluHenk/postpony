@@ -21,7 +21,7 @@ ADR-0028 kept each Postponement as one JSON blob and rejected relational tables,
 
 - Writes to different rows both succeed.
 - Two writes to the same row: the later one fails with `ConflictError`.
-- The `postponement` row carries two counters. Every write bumps `revision`; only a change to the row itself bumps `version`. A write to child rows requires `version` unchanged since load. A write that changes the `postponement` row requires `revision` unchanged, so it fails if anything at all was saved since load, as every write did under ADR-0028.
+- The `postponement` row carries two counters. Every write bumps `revision`; only a change to the row itself bumps `version`, and a Check Time (ADR-0035) alone does not count as one. A write to child rows or Check Times requires `version` unchanged since load. A write that changes the `postponement` row otherwise, or deletes a Proposed Date, requires `revision` unchanged, so it fails if anything at all was saved since load, as every write did under ADR-0028.
 
 A foreign-key or unique violation at save is the trace of a lost race and surfaces as `ConflictError` too.
 
@@ -37,7 +37,7 @@ A foreign-key or unique violation at save is the trace of a lost race and surfac
 
 ## Rationale
 
-The traffic is Votes and joins, on rows nobody else touches, so row-level writes remove the conflicts users actually meet. The operations that depend on the whole picture (confirm, reopen, the first Proposed Date) are rare and keep the strict check: without it, a confirm could commit against a date that was hidden a moment earlier, and no row-level check would notice.
+The traffic is Votes and joins, on rows nobody else touches, so row-level writes remove the conflicts users actually meet. The operations that depend on the whole picture (confirm, reopen, the first Proposed Date, deleting one) are rare and keep the strict check: without it, a confirm could commit against a date that was hidden a moment earlier, and no row-level check would notice.
 
 Keeping the aggregate means the change stays behind the `SessionStore` seam. The rules are immutable, so an untouched entity keeps its object reference and the comparison costs one identity check per row.
 

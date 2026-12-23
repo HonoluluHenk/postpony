@@ -23,11 +23,12 @@ The availability sort interpolates the localized reduced-strength player range (
 
 | The save changes | It checks | It moves |
 |---|---|---|
-| only child rows (`player`, `venue`, `proposed_date`, `vote`) | `version` of the `postponement` row | `revision` |
-| any column of the `postponement` row (Status, confirmed date, reopen count, Check Times) | `revision` of the `postponement` row, so any save since the load refuses it | `version` and `revision` |
-| in either case, an existing `proposed_date` or `vote` row | also the `version` of that row | also the `version` of that row |
+| only child rows (`player`, `venue`, `proposed_date`, `vote`) or Check Times | `version` of the `postponement` row | `revision` |
+| any other column of the `postponement` row (Status, confirmed date, reopen count) | `revision` of the `postponement` row, so any save since the load refuses it | `version` and `revision` |
+| deletes a Proposed Date | `revision` too: whether the Postponement returns to Draft depends on every other date | `revision` |
+| in every case, an existing `proposed_date` or `vote` row | also the `version` of that row | also the `version` of that row |
 
-A deleted row is not checked: two deletes of one row agree, and an update of a deleted row fails on its own check. Cross-row rules that only child rows decide are not checked either.
+The row a save deletes is not checked itself: two removals of one Player agree, and an update of a deleted row fails on its own check. The `postponement` update writes only the changed columns, so two schedule checks of different sources keep both Check Times.
 
 Every lost race is one error. An aborted guard, like any other constraint the database refuses (a second Player with one name, a Vote on a deleted date), becomes a `ConflictError` (409, the "reload and try again" notice) with the libSQL error as `cause`, and a `warn` log with the operation, the Postponement id and the message naming the constraint, never the values. A refused save writes nothing.
 

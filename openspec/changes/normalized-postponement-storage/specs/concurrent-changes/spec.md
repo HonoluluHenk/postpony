@@ -8,7 +8,7 @@ Defines what happens when two people change one Postponement at the same moment:
 
 ### Requirement: Simultaneous changes to different parts are both kept
 
-Two changes are simultaneous when each was started before the other was saved. When two simultaneous changes to one Postponement touch different Players, Proposed Dates or Votes, the system SHALL save both and SHALL refuse neither.
+Two changes are simultaneous when each was started before the other was saved. When two simultaneous changes to one Postponement touch different Players, Proposed Dates or Votes, the system SHALL save both and SHALL refuse neither. Deleting a Proposed Date is the exception below.
 
 #### Scenario: Two Participants vote at the same moment
 
@@ -82,6 +82,31 @@ A change that alters a Postponement's Status or its confirmed date SHALL be refu
 - **WHEN** the Organizer adds the first Proposed Date of a Draft Postponement at the moment a visitor joins, and the join is saved first
 - **THEN** the visitor is a Player
 - **AND** adding the date is refused with HTTP status 409 and the message, and the Status stays `Draft`
+
+### Requirement: Deleting a Proposed Date tolerates no simultaneous change
+
+Deleting a Proposed Date SHALL be refused with HTTP status 409 and the same message when any other change to that Postponement was saved at the same moment.
+
+#### Scenario: Deleting a date while it is accepted
+
+- **WHEN** the Organizer deletes a Proposed Date at the moment the Opponent Captain marks it Accepted, and the acceptance is saved first
+- **THEN** the deletion is refused with HTTP status 409 and the message
+- **AND** after a reload the date is still there and Accepted
+
+#### Scenario: Deleting the last two dates from two tabs
+
+- **WHEN** the Organizer deletes each of the last two Proposed Dates in its own tab at the same moment
+- **THEN** the later deletion is refused with HTTP status 409 and the message
+- **AND** the Postponement is never `Voting` without a Proposed Date
+
+### Requirement: A schedule check does not block Votes and joins
+
+A schedule check SHALL NOT cause a simultaneous Vote or join to be refused and SHALL NOT be refused because of one.
+
+#### Scenario: A Participant votes during a schedule check
+
+- **WHEN** a Participant submits a Vote at the moment a captain's schedule check is saved
+- **THEN** the Vote and the check's results are both saved, whichever comes first
 
 ### Requirement: A change that depends on something just removed is refused
 
