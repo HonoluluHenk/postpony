@@ -39,7 +39,7 @@ A foreign-key or unique violation at save is the trace of a lost race and surfac
 
 The traffic is Votes and joins, on rows nobody else touches, so row-level writes remove the conflicts users actually meet. The operations that depend on the whole picture (confirm, reopen, the first Proposed Date, deleting one) are rare and keep the strict check: without it, a confirm could commit against a date that was hidden a moment earlier, and no row-level check would notice.
 
-Keeping the aggregate means the change stays behind the `SessionStore` seam. The rules are immutable, so an untouched entity keeps its object reference and the comparison costs one identity check per row.
+Keeping the aggregate means the change stays behind the `SessionStore` seam. The comparison is by stored column values, not by object identity, so a rule may rebuild an equal object without causing a write; Postponements are small enough for that to cost nothing noticeable.
 
 Composite keys restate what the blob gave for free: everything in a Postponement belongs to that Postponement.
 
