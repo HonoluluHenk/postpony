@@ -108,6 +108,8 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
             hx-post={action}
             hx-target="#vote-region"
             hx-swap="outerHTML"
+            // A choice restored on reload would look unsaved to ui.js and be saved again.
+            autocomplete="off"
             aria-label={props.t('vote_title')}
           >
             <fieldset class="vote-set-all">

@@ -31,6 +31,10 @@ initVoteForm(spinner);
 // must not depend on the load event having run.
 initDisclosureButtons();
 
+// Same for Delete and Copy: a slow image or font must not leave them dead.
+initDeleteDialogs();
+initClipboard();
+
 // Delegated on document: Escape hides a visible tooltip (WCAG 1.4.13).
 initTooltipDismiss();
 
@@ -47,8 +51,6 @@ window.addEventListener('load', () => {
   initThemeColor();
   initLanguage();
   initHtmx(spinner);
-  initClipboard();
-  initDeleteDialogs();
   initFocusManagement();
   initProposedDateTimePicker();
   initGeneratorTimePickers();

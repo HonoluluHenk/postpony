@@ -355,6 +355,8 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
+    // No restored choices on reload: ui.js would take them for unsaved ones.
+    expect(body).toMatch(/<form method="post"[^>]* autocomplete="off"/);
     // The form already posts natively; the <noscript> control gives a scriptless
     // browser a submit device without ever existing for JS users.
     expect(body).toContain('method="post"');

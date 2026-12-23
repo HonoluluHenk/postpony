@@ -466,7 +466,8 @@ function restoreVoteFocus() {
  * necessary" button checks every `vote-<dateId>` radio of its target value and
  * then submits the form immediately; a change to any single vote radio submits
  * the form too, after a short debounce so arrowing through the options saves
- * once. There is no separate submit button — the server casts only the dates
+ * once. Leaving the page sends a save still waiting, and a choice made before
+ * this ran is saved as soon as the DOM is ready. There is no separate submit button — the server casts only the dates
  * present in the request, so votes are saved incrementally per change.
  *
  * The form carries `hx-post`, so `requestSubmit()` becomes an HTMX swap of
@@ -485,6 +486,14 @@ export function initVoteForm(spinner) {
   // vote form; keyed by form so a re-rendered form is never born busy.
   let pendingForms = new WeakSet();
   let timer = null;
+  // The form the timer will save; null when no save is scheduled.
+  let scheduledForm = null;
+
+  const cancelScheduledSave = () => {
+    clearTimeout(timer);
+    timer = null;
+    scheduledForm = null;
+  };
 
   const resetForm = (form) => {
     pendingForms.delete(form);
@@ -495,8 +504,7 @@ export function initVoteForm(spinner) {
   };
 
   window.addEventListener('pageshow', () => {
-    clearTimeout(timer);
-    timer = null;
+    cancelScheduledSave();
     pendingForms = new WeakSet();
     document.querySelectorAll('form[aria-busy="true"]').forEach((form) => resetForm(form));
     restoreVoteFocus();
@@ -546,8 +554,7 @@ export function initVoteForm(spinner) {
     const form = btn.closest('form');
     if (!form || pendingForms.has(form)) return;
     // A set-all click wins over a scheduled radio save.
-    clearTimeout(timer);
-    timer = null;
+    cancelScheduledSave();
     // ponytail: checking the target radio unchecks its siblings via native
     // radio semantics; the `.vote-radio-group` class scopes the fill to the
     // date rows the server renders, so a stray radio with a vote-like name
@@ -565,8 +572,34 @@ export function initVoteForm(spinner) {
     if (!form || pendingForms.has(form)) return;
     // ponytail: a keyboard user arrowing through the options fires a change per
     // keypress; debounce so they get one save once they settle.
-    clearTimeout(timer);
-    timer = setTimeout(() => submit(form, radio, { name: radio.name, value: radio.value }), 400);
+    cancelScheduledSave();
+    scheduledForm = form;
+    timer = setTimeout(() => {
+      cancelScheduledSave();
+      submit(form, radio, { name: radio.name, value: radio.value });
+    }, 400);
+  });
+
+  // Leaving inside the debounce window: an HTMX request would be aborted with the
+  // page, a beacon is not. It is the form's native POST; nobody reads the answer.
+  window.addEventListener('pagehide', () => {
+    if (!scheduledForm) return;
+    navigator.sendBeacon(scheduledForm.action, new URLSearchParams(new FormData(scheduledForm)));
+    cancelScheduledSave();
+  });
+
+  // A radio changed before this script ran fired its `change` unheard: save what
+  // differs from the server's rendering. DOMContentLoaded, because HTMX wires the
+  // form only then. The form's autocomplete="off" keeps a browser from restoring
+  // older choices on reload, which would look the same here.
+  document.addEventListener('DOMContentLoaded', () => {
+    const radio = [
+      ...document.querySelectorAll('.vote-radio-group input[type="radio"]:checked'),
+    ].find((checked) => !checked.defaultChecked);
+    const form = radio?.closest('form');
+    if (!form) return;
+    cancelScheduledSave();
+    submit(form, radio, { name: radio.name, value: radio.value });
   });
 }
 
@@ -806,10 +839,20 @@ function selectStoredOption(select, stored) {
 }
 
 /**
+ * Whether the select still shows what the server rendered: its `selected` option, else the first.
+ * @param {HTMLSelectElement} select
+ * @returns {boolean}
+ */
+function isAtDefault(select) {
+  const rendered = Array.from(select.options).findIndex((option) => option.defaultSelected);
+  return select.selectedIndex === Math.max(rendered, 0);
+}
+
+/**
  * Prefills one generator form from its remembered slate: empty time rows and
  * "No limit" rows only (so the server's authoritative echo always wins on an
- * error re-render), and a limit or the venue only when the stored number is
- * still a selectable option. A cleared grid (no stored `times`) leaves every
+ * error re-render), the venue only while nobody has changed it, and a limit or
+ * the venue only when the stored number is still a selectable option. A cleared grid (no stored `times`) leaves every
  * time empty.
  * @param {HTMLFormElement} form
  */
@@ -833,7 +876,7 @@ function prefillGeneratorForm(form) {
     if (select.value === '') selectStoredOption(select, slate.limits?.[String(index)]);
   });
   const venueSelect = form.querySelector('#generateVenueNumber');
-  if (venueSelect) selectStoredOption(venueSelect, slate.venue);
+  if (venueSelect && isAtDefault(venueSelect)) selectStoredOption(venueSelect, slate.venue);
 }
 
 /**

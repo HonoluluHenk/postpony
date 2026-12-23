@@ -724,6 +724,83 @@ describe('initVoteForm', () => {
     expect(submitSpy).toHaveBeenCalledTimes(1);
   });
 
+  describe('leaving the page', () => {
+    let beacon;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      form.action = '/join/s-1/home/vote?playerId=p-1';
+      beacon = vi.spyOn(navigator, 'sendBeacon').mockReturnValue(true);
+    });
+
+    afterEach(() => beacon.mockRestore());
+
+    function leave() {
+      window.dispatchEvent(new Event('pagehide'));
+    }
+
+    it('sends a choice still inside the debounce window, once', () => {
+      changeRadio('date-1', 'No');
+      leave();
+      vi.advanceTimersByTime(1000);
+
+      expect(beacon).toHaveBeenCalledTimes(1);
+      const [url, body] = beacon.mock.calls[0];
+      expect(url).toBe(form.action);
+      expect(body.toString()).toBe('vote-date-1=No');
+      expect(submitSpy).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when every choice is saved already', () => {
+      changeRadio('date-1', 'No');
+      vi.advanceTimersByTime(400);
+      leave();
+
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+      expect(beacon).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing after a set-all click took over the waiting choice', () => {
+      changeRadio('date-1', 'No');
+      yesButton.click();
+      leave();
+
+      expect(beacon).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('choices made before the script ran', () => {
+    function domReady() {
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+    }
+
+    it('saves a choice the server did not render, once', () => {
+      vi.useFakeTimers();
+      valueByName('date-2', 'Yes').checked = true;
+      domReady();
+      vi.advanceTimersByTime(1000);
+
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves once when another choice is already waiting', () => {
+      vi.useFakeTimers();
+      changeRadio('date-1', 'No');
+      domReady();
+      vi.advanceTimersByTime(1000);
+
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves nothing when the choices are the ones the server rendered', () => {
+      valueByName('date-2', 'Yes').defaultChecked = true;
+      domReady();
+
+      expect(valueByName('date-2', 'Yes').checked).toBe(true);
+      expect(submitSpy).not.toHaveBeenCalled();
+    });
+  });
+
   it('cancels a pending radio save when a set-all button is clicked', () => {
     vi.useFakeTimers();
     changeRadio('date-1', 'No');
@@ -2262,6 +2339,20 @@ describe('initGeneratorMemory', () => {
     expect(inputs[1].value).toBe('');
     expect(inputs[3].value).toBe('08:00 pm');
     expect(form.querySelector('#generateVenueNumber').value).toBe('2');
+  });
+
+  it.each([
+    ['the first option is the default', undefined],
+    ['the server rendered a selected option', 1],
+  ])('keeps the venue the Organizer chose before the prefill when %s', (_case, rendered) => {
+    localStorage.setItem('postpony-generator-test', JSON.stringify({ times: {}, venue: 2 }));
+    const form = installGeneratorForm();
+    const venue = form.querySelector('#generateVenueNumber');
+    if (rendered !== undefined) venue.options[rendered - 1].defaultSelected = true;
+    venue.value = '3';
+    document.dispatchEvent(new Event('htmx:afterSettle'));
+
+    expect(venue.value).toBe('3');
   });
 
   it('does not overwrite a non-empty (server-echoed) row', () => {
