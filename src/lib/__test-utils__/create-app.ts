@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import { App } from '../../app';
 import { type AppLocale, LOCALE_KEY } from '../../locales';
 import { type AppClock, serverClock } from '../clock';
-import { MemorySessionStore, type SessionStore } from '../session-store';
+import { type SessionStore, SqliteSessionStore } from '../session-store';
 
 export interface MockOptions {
   params?: Record<string, string>;
@@ -20,7 +20,7 @@ const DEFAULT_URL = 'https://game-scheduler.localhost:3000/';
 
 /**
  * The one context fake every route spec builds its `App` over. Backed by a
- * `MemorySessionStore` and a minimal Hono context (params, queries, request
+ * `SqliteSessionStore` in memory and a minimal Hono context (params, queries, request
  * headers, parsed body, response html/redirect/text/header). The default
  * `en-US` keeps `app.t(...)` returning the real English strings the specs
  * assert on.
@@ -33,7 +33,7 @@ export function createApp(options: MockOptions = {}): App {
     body = {},
     locale = 'en-US',
     url = DEFAULT_URL,
-    store = new MemorySessionStore(),
+    store = new SqliteSessionStore(':memory:'),
     clock = serverClock,
   } = options;
   const responseHeaders: Record<string, string> = {};

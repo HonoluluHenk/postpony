@@ -29,11 +29,11 @@ Blocked by: none
 
 Blocked by: 2
 
-- [ ] 3.1 `SqliteSessionStore`: accept `:memory:` (Node client) and an already-open client; memoize one migration promise that `get`, `create` and `save` await (design D10, D11). — verify: `npx vitest run src/lib/session-store.spec.ts` runs its cases on an in-memory store without calling `migrate()` first
-- [ ] 3.2 `createApp()` defaults to an in-memory `SqliteSessionStore`; the error handler in `src/build-app.tsx` passes `buildApp`'s own `sessionStore` in place of `new MemorySessionStore()` (design D11). — verify: `npx vitest run src/build-app.spec.ts src/app-handler.spec.ts src/app-render.spec.tsx src/routes`
-- [ ] 3.3 Move the contract spec's cases into `session-store.spec.ts`; delete `MemorySessionStore` and `session-store-contract.spec.ts`; `seedStaleRow` becomes a spec helper that inserts a raw `sessions` row. — verify: `npx vitest run src/lib`; `grep -rn "MemorySessionStore" src worker.ts` finds nothing
-- [ ] 3.4 arc42 §8 (concepts): one store, in-memory SQLite in specs; §4 and §5 no longer name `MemorySessionStore`. Record the duration of `npx vitest run` before and after this group in the commit message. — verify: `grep -n "MemorySessionStore" docs/arc42/*.md` finds nothing
-- [ ] 3.5 Group gate. — verify: `npm run lint`, then `npx vitest run`
+- [x] 3.1 `SqliteSessionStore`: accept `:memory:` (Node client) and an already-open client; memoize one migration promise that `get`, `create` and `save` await (design D10, D11). — verify: `npx vitest run src/lib/session-store.spec.ts` runs its cases on an in-memory store without calling `migrate()` first
+- [x] 3.2 `createApp()` defaults to an in-memory `SqliteSessionStore`; the error handler in `src/build-app.tsx` passes `buildApp`'s own `sessionStore` in place of `new MemorySessionStore()` (design D11). — verify: `npx vitest run src/build-app.spec.ts src/app-handler.spec.ts src/app-render.spec.tsx src/routes`
+- [x] 3.3 Move the contract spec's cases into `session-store.spec.ts`; delete `MemorySessionStore` and `session-store-contract.spec.ts`; `seedStaleRow` becomes a spec helper that inserts a raw `sessions` row. — verify: `npx vitest run src/lib`; `grep -rn "MemorySessionStore" src worker.ts` finds nothing
+- [x] 3.4 arc42 §8 (concepts): one store, in-memory SQLite in specs; §4 and §5 no longer name `MemorySessionStore`. Record the duration of `npx vitest run` before and after this group in the commit message. — verify: `grep -n "MemorySessionStore" docs/arc42/*.md` finds nothing
+- [x] 3.5 Group gate. — verify: `npm run lint`, then `npx vitest run`
 
 ## 4. Schema steps and the new tables
 

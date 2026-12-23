@@ -7,7 +7,7 @@ import config from './config';
 import { fixedClock } from './lib/clock';
 import { AppError, ClickTTError, ConflictError, StateError } from './lib/errors';
 import { createApp } from './lib/__test-utils__/create-app';
-import { MemorySessionStore, type SessionStore } from './lib/session-store';
+import { type SessionStore, SqliteSessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
 
 type TestApp = ReturnType<typeof buildApp>;
@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 function newApp(): TestApp {
-  return buildApp(new MemorySessionStore());
+  return buildApp(new SqliteSessionStore(':memory:'));
 }
 
 class RecordingStore implements SessionStore {
@@ -84,7 +84,7 @@ describe('buildApp seam', () => {
   });
 
   it('gives each request the clock clockFor picks for it', async () => {
-    const app = buildApp(new MemorySessionStore(), {
+    const app = buildApp(new SqliteSessionStore(':memory:'), {
       clockFor: (request) =>
         fixedClock(Temporal.Instant.from(request.headers.get('x-test-now') ?? '')),
     });
@@ -97,7 +97,7 @@ describe('buildApp seam', () => {
   });
 
   it('renders the error page when clockFor refuses the request', async () => {
-    const app = buildApp(new MemorySessionStore(), {
+    const app = buildApp(new SqliteSessionStore(':memory:'), {
       clockFor: () => {
         throw new AppError('Bad clock', 400);
       },

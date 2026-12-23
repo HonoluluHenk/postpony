@@ -368,152 +368,88 @@ function migrateStoredData(
   return { session: normalize(id, data), schemaVersion: CURRENT_SCHEMA_VERSION };
 }
 
-export class MemorySessionStore implements SessionStore {
-  // Rows hold the JSON blob, like the SQL column, so reads parse it the same way.
-  private readonly store = new Map<
-    string,
-    {
-      data: string;
-      version: number;
-      schemaVersion: number;
-    }
-  >();
-
-  async migrate(): Promise<void> {
-    // In-memory store needs no schema setup.
+// ponytail: the libSQL client is loaded lazily. `file:` and `:memory:` use the Node
+// client; `libsql://` (Turso) uses the web client which also runs on
+// Cloudflare Workers. Non-literal specifiers keep both clients out of the
+// Worker bundle — only the web branch is ever reached there.
+async function openClient(url: string, authToken: string | undefined): Promise<Client> {
+  const clientConfig = { url, ...(authToken === undefined ? {} : { authToken }) };
+  if (url.startsWith('file:') || url === ':memory:') {
+    // ponytail: node client is for dev (file: URLs) and specs (:memory:) only.
+    // Non-literal specifier keeps it out of the Cloudflare Worker bundle — this
+    // branch is never reached on the Worker (which uses libsql:// Turso URLs).
+    const nodeMod = '@libsql/client';
+    // A non-literal import() is typed `any`; the specifier above names the module.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
+    const mod = (await import(nodeMod)) as typeof import('@libsql/client');
+    return mod.createClient(clientConfig);
   }
+  // ponytail: the web client MUST be bundled into the Worker (literal
+  // specifier) so the Turso HTTP client actually ships with the deploy.
+  const mod = await import('@libsql/client/web');
+  return mod.createClient(clientConfig);
+}
 
-  /**
-   * Test seam: seeds a row exactly as an older release wrote it (schema v0 unless
-   * given), letting the migrate-once get path run against memory like it does on disk.
-   */
-  seedStaleRow(id: string, session: Record<string, unknown>, schemaVersion = 0): void {
-    this.store.set(id, { data: JSON.stringify(session), version: 0, schemaVersion });
+async function applyMigrations(client: Client): Promise<void> {
+  await client.execute(
+    `CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      club_id TEXT NOT NULL,
+      version INTEGER NOT NULL DEFAULT 0,
+      schema_version INTEGER NOT NULL DEFAULT ${CURRENT_SCHEMA_VERSION},
+      data TEXT NOT NULL
+    )`,
+  );
+  // SQLite has no ADD COLUMN IF NOT EXISTS; guard against re-running on a
+  // table that already gained the columns. Existing rows keep schema_version 0
+  // so the migrate-once read path picks them up (ALTER would otherwise stamp
+  // CURRENT onto legacy blobs and normalise() them straight into the void).
+  const info = await client.execute('PRAGMA table_info(sessions)');
+  const columns = new Set(info.rows.map((row) => row['name']));
+  if (!columns.has('version')) {
+    await client.execute('ALTER TABLE sessions ADD COLUMN version INTEGER NOT NULL DEFAULT 0');
   }
-
-  get(id: string): Promise<StoredSession | undefined> {
-    // The executor turns a parse failure into a rejection, as in the SQL store's async get.
-    return new Promise((resolve) => {
-      resolve(this.read(id));
-    });
-  }
-
-  private read(id: string): StoredSession | undefined {
-    const entry = this.store.get(id);
-    if (!entry) {
-      return undefined;
-    }
-    const migrated = migrateStoredData(id, JSON.parse(entry.data), entry.schemaVersion);
-    if (!migrated) {
-      return undefined;
-    }
-    if (migrated.schemaVersion !== entry.schemaVersion) {
-      this.store.set(id, {
-        data: JSON.stringify(migrated.session),
-        version: entry.version,
-        schemaVersion: migrated.schemaVersion,
-      });
-    }
-    return storedSession(migrated.session, entry.version);
-  }
-
-  create(session: Postponement): Promise<void> {
-    if (this.store.has(session.id)) {
-      return Promise.reject(new ConflictError());
-    }
-    this.write(session, 0);
-    return Promise.resolve();
-  }
-
-  save(session: Postponement, loaded: LoadedState): Promise<void> {
-    const { version } = LoadedState.contentsOf(loaded);
-    if (this.store.get(session.id)?.version !== version) {
-      return Promise.reject(new ConflictError());
-    }
-    this.write(session, version + 1);
-    return Promise.resolve();
-  }
-
-  private write(session: Postponement, version: number): void {
-    this.store.set(session.id, {
-      data: JSON.stringify(session),
-      version,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-    });
+  if (!columns.has('schema_version')) {
+    await client.execute(
+      'ALTER TABLE sessions ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0',
+    );
   }
 }
 
 export class SqliteSessionStore implements SessionStore {
+  private readonly open: () => Promise<Client>;
   private client: Client | undefined;
-  private readonly url: string;
-  private readonly authToken: string | undefined;
+  private migrated: Promise<Client> | undefined;
 
-  constructor(url: string, authToken?: string) {
-    this.url = url;
-    this.authToken = authToken;
-  }
-
-  // ponytail: the libSQL client is loaded lazily. `file:` URLs use the Node
-  // client; `libsql://` (Turso) uses the web client which also runs on
-  // Cloudflare Workers. Non-literal specifiers keep both clients out of the
-  // Worker bundle — only the web branch is ever reached there.
-  private async getClient(): Promise<Client> {
-    if (this.client) {
-      return this.client;
-    }
-    let client: Client;
-    const clientConfig = {
-      url: this.url,
-      ...(this.authToken === undefined ? {} : { authToken: this.authToken }),
-    };
-    if (this.url.startsWith('file:')) {
-      // ponytail: node client is dev-only (file: URLs). Non-literal specifier
-      // keeps it out of the Cloudflare Worker bundle — this branch is never
-      // reached on the Worker (which uses libsql:// Turso URLs).
-      const nodeMod = '@libsql/client';
-      // A non-literal import() is typed `any`; the specifier above names the module.
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-      const mod = (await import(nodeMod)) as typeof import('@libsql/client');
-      client = mod.createClient(clientConfig);
-    } else {
-      // ponytail: the web client MUST be bundled into the Worker (literal
-      // specifier) so the Turso HTTP client actually ships with the deploy.
-      const mod = await import('@libsql/client/web');
-      client = mod.createClient(clientConfig);
-    }
-    this.client = client;
-    return client;
+  /** `source` is a database URL (`file:`, `:memory:`, `libsql:`) or an already-open client. */
+  constructor(source: string | Client, authToken?: string) {
+    this.open =
+      typeof source === 'string'
+        ? (): Promise<Client> => openClient(source, authToken)
+        : (): Promise<Client> => Promise.resolve(source);
   }
 
   async migrate(): Promise<void> {
-    const client = await this.getClient();
-    await client.execute(
-      `CREATE TABLE IF NOT EXISTS sessions (
-        id TEXT PRIMARY KEY,
-        club_id TEXT NOT NULL,
-        version INTEGER NOT NULL DEFAULT 0,
-        schema_version INTEGER NOT NULL DEFAULT ${CURRENT_SCHEMA_VERSION},
-        data TEXT NOT NULL
-      )`,
-    );
-    // SQLite has no ADD COLUMN IF NOT EXISTS; guard against re-running on a
-    // table that already gained the columns. Existing rows keep schema_version 0
-    // so the migrate-once read path picks them up (ALTER would otherwise stamp
-    // CURRENT onto legacy blobs and normalise() them straight into the void).
-    const info = await client.execute('PRAGMA table_info(sessions)');
-    const columns = new Set(info.rows.map((row) => row['name']));
-    if (!columns.has('version')) {
-      await client.execute('ALTER TABLE sessions ADD COLUMN version INTEGER NOT NULL DEFAULT 0');
-    }
-    if (!columns.has('schema_version')) {
-      await client.execute(
-        'ALTER TABLE sessions ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0',
-      );
-    }
+    await this.migratedClient();
+  }
+
+  /** The client, once its schema is current. A failed migration is forgotten, so the next call retries. */
+  private migratedClient(): Promise<Client> {
+    this.migrated ??= this.openAndMigrate().catch((error: unknown) => {
+      this.migrated = undefined;
+      throw error;
+    });
+    return this.migrated;
+  }
+
+  private async openAndMigrate(): Promise<Client> {
+    this.client ??= await this.open();
+    await applyMigrations(this.client);
+    return this.client;
   }
 
   async get(id: string): Promise<StoredSession | undefined> {
-    const client = await this.getClient();
+    const client = await this.migratedClient();
     const result = await client.execute({
       sql: 'SELECT data, version, schema_version FROM sessions WHERE id = ?',
       args: [id],
@@ -544,7 +480,7 @@ export class SqliteSessionStore implements SessionStore {
   }
 
   async create(session: Postponement): Promise<void> {
-    const client = await this.getClient();
+    const client = await this.migratedClient();
     const result = await client.execute({
       sql: `INSERT INTO sessions (id, club_id, version, schema_version, data)
         VALUES (?, ?, 0, ?, ?)
@@ -557,7 +493,7 @@ export class SqliteSessionStore implements SessionStore {
   }
 
   async save(session: Postponement, loaded: LoadedState): Promise<void> {
-    const client = await this.getClient();
+    const client = await this.migratedClient();
     const result = await client.execute({
       sql: `UPDATE sessions SET data = ?, version = version + 1, schema_version = ?
         WHERE id = ? AND version = ?`,

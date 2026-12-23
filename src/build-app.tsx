@@ -7,7 +7,7 @@ import { AppError, ClickTTError, ConflictError } from './lib/errors';
 import { factory, handleAppRequest } from './lib/hono-factory';
 import { logger } from './lib/logger';
 import { languageMiddleware } from './lib/middleware/language';
-import { MemorySessionStore, type SessionStore } from './lib/session-store';
+import type { SessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
 import createRouter from './routes/create/router';
 import editRouter from './routes/edit/router';
@@ -111,9 +111,9 @@ export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = 
   app.route('/opponent', opponentRouter);
 
   app.onError((err, c): Response => {
-    // The error page needs neither the store nor a request clock, and the
-    // request clock may be the very thing that failed to parse.
-    const app = App.create(c, new MemorySessionStore(), serverClock);
+    // The error page needs no request clock, and that clock may be the very
+    // thing that failed to parse.
+    const app = App.create(c, sessionStore, serverClock);
     const { status, message, logMessage } = classifyError(err, (key) => app.t(key));
 
     if (status >= 500) {

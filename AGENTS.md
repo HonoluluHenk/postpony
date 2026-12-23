@@ -107,7 +107,7 @@ docs/adr/             — ADRs
 - **Validation**: Valibot schemas → `mapValidationToErrors()` for UI.
 - **Error handling**: throw `AppError | StateError` in handlers; caught by `onError` in `src/build-app.tsx`.
 - **Logging**: `logger.warn(fields, msg)` from `src/lib/logger.ts`, with flat, secret-free `fields`. On Workers each call logs one object `{...fields, msg}` so Workers Logs indexes every field (an `Error` value becomes its stack); on Node, pino. What to log: `CODING_STANDARDS.md`.
-- **Sessions**: `SessionStore` seam (`src/lib/session-store.ts`) with `MemorySessionStore` (tests) and `SqliteSessionStore` (dev/prod). Access via `app.store.get()` / `app.store.save()`. Upgrade path: Turso/SQLite (ADR-0014).
+- **Sessions**: `SessionStore` seam (`src/lib/session-store.ts`) with one implementation, `SqliteSessionStore` (specs run it on `:memory:`). Access via `app.store.get()` / `app.store.save()`. Upgrade path: Turso/SQLite (ADR-0014).
 - **Join routes**: `/join/:id/:team?token=<invitationPassword>`. Guards in `src/routes/join/join-utils.ts`: `requireTeam`, `requireSessionAndToken`.
 - **Player identity**: per-postponement per-team in `localStorage` key `postpony-player-<sessionId>-<team>`, no cookies/auth. ADR-0013.
 

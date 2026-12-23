@@ -5,7 +5,7 @@ import { createApp } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
 import { ConflictError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
-import { MemorySessionStore } from '../../lib/session-store';
+import { SqliteSessionStore } from '../../lib/session-store';
 import { getTranslation, languageOptions } from '../../locales';
 import { JoinPage, type JoinPageProps } from './join';
 import { handleJoinGet } from './join-get';
@@ -1337,7 +1337,7 @@ describe('join handlers', () => {
   describe('conflict handling', () => {
     test('a concurrent join save surfaces ConflictError instead of overwriting', async () => {
       const session = await seedSession({ players: [aPlayer()], proposedDates: [aProposedDate()] });
-      const store = new MemorySessionStore();
+      const store = new SqliteSessionStore(':memory:');
       await store.create(session);
       const stale = await store.get(session.id);
       if (!stale) {

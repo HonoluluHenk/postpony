@@ -53,7 +53,7 @@ A test that trips a guard gets a fixture or a stub; the guard stays as it is.
 Each test passes alone (`.only`, `-t`) and in the suite. Before writing one, read the code under test and its fixtures for state that leaks between tests:
 
 - `vi.mock`, `vi.spyOn` on globals and fake timers are restored per test (`afterEach(() => { vi.restoreAllMocks(); })`).
-- Shared objects are created in `beforeEach` or inside the test, never at module level. Each test gets its own `MemorySessionStore` (see *Route-handler unit tests*).
+- Shared objects are created in `beforeEach` or inside the test, never at module level. Each test gets its own in-memory `SqliteSessionStore` (see *Route-handler unit tests*).
 - Persistent state (SQLite files, env vars, module caches) is per test and cleaned up.
 
 A fixture that interferes gets narrowed or reset; tests are never ordered around it.
@@ -62,7 +62,7 @@ A fixture that interferes gets narrowed or reset; tests are never ordered around
 
 - Drive through the public API: handler in, response and stored `Postponement` out. Assert outputs, state changes and observable effects, not which internal function ran.
 - Verify an interaction ("logger called with …") only when the call *is* the behaviour, as for the swallowed-error log lines in `CODING_STANDARDS.md`.
-- Sociable tests: real domain module, real `MemorySessionStore`, real translations; doubles only at slow or external boundaries (click-tt.ch fetch, clock).
+- Sociable tests: real domain module, real `SqliteSessionStore` in memory, real translations; doubles only at slow or external boundaries (click-tt.ch fetch, clock).
 - Name the test after the behaviour (`rejects a vote after the postponement is confirmed`), not the function.
 
 ## Cheapest level that gives the evidence
@@ -114,22 +114,22 @@ Model test data comes from the deep-merge partial builders in
 
 ## Route-handler unit tests
 
-Handlers take an `App` (see the `app-route-handlers` skill), so unit tests build a minimal mock `Context`, wrap it with `App.create`, and inject sessions into a `MemorySessionStore`. This is the established pattern in
+Handlers take an `App` (see the `app-route-handlers` skill), so unit tests build a minimal mock `Context`, wrap it with `App.create`, and inject sessions into an in-memory `SqliteSessionStore`. This is the established pattern in
 `src/routes/edit/id/edit-handlers.spec.ts`:
 
 ```ts
 const session = aSession();
 const app = createApp({params: {id: session.id}, body: {playerName: 'Alice'}});
-await app.store.create(session);           // inject into the MemorySessionStore
+await app.store.create(session);           // inject into the in-memory store
 
 await handleEditPlayersPost(app);
 expect((await app.store.get(session.id))?.session.players[0]?.name)
     .toBe('Alice');
 ```
 
-- Copy the `createApp` / `MockOptions` helper from `edit-handlers.spec.ts`; it creates a `MemorySessionStore`, mocks `param`, `query`, `header`, `parseBody`, `html`, and `redirect`, and returns `'en-US'` (or `'de-CH'`) for `LOCALE_KEY` so `app.t(...)` resolves real strings. If the handler/middleware reads cookies, the mock must also provide `req.raw: {headers: new Headers(...)}` — Hono's `getCookie` reads `c.req.raw.headers`, not `c.req.header()`.
+- Copy the `createApp` / `MockOptions` helper from `edit-handlers.spec.ts`; it creates an in-memory `SqliteSessionStore`, mocks `param`, `query`, `header`, `parseBody`, `html`, and `redirect`, and returns `'en-US'` (or `'de-CH'`) for `LOCALE_KEY` so `app.t(...)` resolves real strings. If the handler/middleware reads cookies, the mock must also provide `req.raw: {headers: new Headers(...)}` — Hono's `getCookie` reads `c.req.raw.headers`, not `c.req.header()`.
 - Assert error paths with `.rejects.toThrow(...)` — handlers signal failures by throwing `AppError`/`StateError` via `app.failure`/`app.notFound`.
-- Each test gets its own `MemorySessionStore` instance (injected via `App.create(context, store)`), so tests are fully isolated from one another.
+- Each test gets its own in-memory `SqliteSessionStore` instance (injected via `App.create(context, store)`), so tests are fully isolated from one another.
 
 ## Assertion style: `toMatchObject` vs `toEqual`
 
