@@ -17,9 +17,9 @@ Facts verified by probe against the installed `@libsql/client` 0.17 on a local d
 - Foreign keys are enforced by default; `ON DELETE CASCADE` works.
 - A `batch()` that hits a failing statement rolls back whole.
 - `client.migrate()` keeps an in-memory database alive; an interactive `transaction()` does not (the client reopens the connection and `:memory:` starts empty). Writes therefore use `batch()` only, which is also one round trip to Turso.
-- An `INSTEAD OF INSERT` trigger on a view can `RAISE(ABORT)` and so abort a batch. The error arrives as `LibsqlError` with `code` `SQLITE_CONSTRAINT`; `extendedCode` tells trigger, foreign key, primary key and unique apart.
+- An `INSTEAD OF INSERT` trigger on a view can `RAISE(ABORT)` and so abort a batch. The error arrives as `LibsqlError` with `code` `SQLITE_CONSTRAINT`; `extendedCode` tells trigger, foreign key, primary key and unique apart, on the Node client only: over HTTP (Turso, the Worker) it is `undefined`, and only the message names the constraint.
 
-Not verified: the same four points on remote Turso. Group 4 pins them in `npm run worker:smoke`.
+Probed over HTTP against `turso dev` during implementation (2026-12-23): foreign keys, `CHECK` and unique constraints refuse, a failed guard rolls the batch back, and every one of these errors has the `code` `SQLITE_CONSTRAINT`. Group 4 pins this in `npm run worker:smoke`.
 
 ## Goals / Non-Goals
 
@@ -196,7 +196,7 @@ Group 5 ships with one coarse rule (every save guards `revision`), which is exac
 
 ### D6. One error for every lost race
 
-`save`, `create` and the import catch a `LibsqlError` whose `code` starts with `SQLITE_CONSTRAINT`, log it at `warn` (operation, Postponement id, `extendedCode`, message; no secrets) and throw `ConflictError` with the original as `cause`. Everything else propagates.
+`save`, `create` and the import catch a `LibsqlError` whose `code` starts with `SQLITE_CONSTRAINT`, log it at `warn` (operation, Postponement id, `extendedCode` where the client gives one, message; no secrets) and throw `ConflictError` with the original as `cause`. Everything else propagates.
 
 A constraint violation caused by a bug would also read "reload and try again". Accepted: the log line names the constraint, and the alternative (telling trigger, foreign key and unique apart per call site) buys nothing for the user.
 
@@ -238,7 +238,7 @@ Assumption, flagged for review: step 3 drops orphan and duplicate Votes. `Postpo
 
 ### D10. Schema steps
 
-`SCHEMA_STEPS: readonly (readonly string[])[]` in `session-store.ts`. `migrate()` creates `schema_migration (step INTEGER PRIMARY KEY)` if missing, reads the highest applied step, and applies each later one with `client.migrate([...statements, 'INSERT INTO schema_migration (step) VALUES (n)'])`, so a step and its marker commit together. Two cold starts racing one step: the loser fails on the marker's primary key and rolls back; `migrate()` treats that as "already applied". `npm run db:migrate` is unchanged.
+`SCHEMA_STEPS: readonly (readonly string[])[]` in `session-store.ts`. `migrate()` creates `schema_migration (step INTEGER PRIMARY KEY)` if missing, reads the highest applied step, and applies each later one with `client.migrate(['INSERT INTO schema_migration (step) VALUES (n)', ...statements])`, so a step and its marker commit together. Two cold starts racing one step: the loser fails on the marker's primary key and rolls back; `migrate()` treats that as "already applied". The marker comes first, because a loser would otherwise fail on `CREATE TABLE` ("table already exists", not a constraint error) before it reached the marker. It is recognized as a `LibsqlBatchError` with `statementIndex` 0 and a `code` starting with `SQLITE_CONSTRAINT`, since `extendedCode` is missing over HTTP; any other error propagates. `npm run db:migrate` is unchanged.
 
 `SqliteSessionStore` treats `:memory:` like `file:` (Node client). It memoizes one migration promise that `get`, `create` and `save` await, so `createApp()` stays synchronous and specs need no setup call.
 
