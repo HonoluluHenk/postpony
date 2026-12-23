@@ -191,11 +191,22 @@ export class EditPage {
   }
 
   // Each add-player form is named after its team's heading ("Ostermundigen", the fixtures' organizer team).
-  async addPlayer(name: string, team = 'Ostermundigen'): Promise<void> {
+  addPlayerForm(team = 'Ostermundigen'): Locator {
+    return this.playersDisclosure.getByRole('form', { name: team });
+  }
+
+  playerNameInput(team?: string): Locator {
+    return this.addPlayerForm(team).getByLabel('New player name');
+  }
+
+  addPlayerButton(team?: string): Locator {
+    return this.addPlayerForm(team).getByRole('button', { name: 'Add player' });
+  }
+
+  async addPlayer(name: string, team?: string): Promise<void> {
     await this.openDisclosure(this.playersDisclosure);
-    const form = this.playersDisclosure.getByRole('form', { name: team });
-    await form.getByLabel('New player name').fill(name);
-    await form.getByRole('button', { name: 'Add player' }).click();
+    await this.playerNameInput(team).fill(name);
+    await this.addPlayerButton(team).click();
   }
 
   // A page-level disclosure (`<details>`) by its summary's h2.

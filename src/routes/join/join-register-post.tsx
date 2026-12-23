@@ -1,6 +1,6 @@
 import type { App } from '../../app';
 import { planningWindowOf } from '../../lib/league-rules';
-import { PostponementRules } from '../../lib/postponement';
+import { PostponementRules, teamRoster } from '../../lib/postponement';
 import { JoinPage } from './join';
 import {
   pendingVoteQuery,
@@ -25,7 +25,7 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
   });
 
   if (!player) {
-    const players = session.players.filter((p) => p.teamId === team);
+    const players = teamRoster(session, team);
     const html = app.render(
       <JoinPage
         {...app.view}

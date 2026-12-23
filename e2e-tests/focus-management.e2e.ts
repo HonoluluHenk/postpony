@@ -3,14 +3,14 @@ import { EditPage, OpponentPage } from './pages';
 import { setToday } from './test-clock';
 
 test.describe('Focus management after HTMX swaps', () => {
-  test('should move focus to the section heading after adding a player', async ({ page }) => {
+  test('should keep focus on "Add player" after adding a player', async ({ page }) => {
     // Players are listed once a Proposed Date exists.
     const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await editPage.addPlayer('Alice');
 
-    // The whole edit grid swaps and the roster sidebar disclosure collapses the
-    // added player's row; focus falls back to the rail section heading.
-    await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
+    // The whole edit grid swaps; focus returns to the button by its id.
+    await expect(editPage.playerItem('Alice')).toBeVisible();
+    await expect(editPage.addPlayerButton()).toBeFocused();
   });
 
   test('should keep focus on the add-date form after adding a proposed date', async ({ page }) => {

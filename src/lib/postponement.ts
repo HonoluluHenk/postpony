@@ -2,7 +2,7 @@ import type { Temporal } from '@js-temporal/polyfill';
 import thenby from 'thenby';
 import { type AppLocale, getTranslation } from '../locales';
 import { generateId } from './crypto-utils';
-import { ConfirmedLockError } from './errors';
+import { ConfirmedLockError, InternalError } from './errors';
 import {
   type ClickTtTeamIdentity,
   DEFAULT_CLUB_ID,
@@ -127,6 +127,63 @@ export function teamName(
   return storedTeamName(session, team) ?? t(team === 'home' ? 'home_team' : 'away_team');
 }
 
+/**
+ * The one definition of "same name" within a team: letter case and surrounding spaces do not count.
+ * ponytail: no Unicode normalization; upgrade to NFKC plus locale-aware folding if a
+ * look-alike duplicate ever shows up.
+ */
+export function playerNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+// One collator for all locales, so every viewer sees the same order (ADR-0033).
+const ROSTER_COLLATOR = new Intl.Collator('de-CH', { numeric: true });
+
+/** A team's Players by name: the one order every page and partial lists them in. */
+export function teamRoster(session: Pick<Postponement, 'players'>, team: Team): Player[] {
+  return session.players
+    .filter((p) => p.teamId === team)
+    .sort((a, b) => ROSTER_COLLATOR.compare(a.name, b.name));
+}
+
+/** Whether a Player of the team already carries the name (see `playerNameKey`). */
+export function isPlayerNameTaken(
+  session: Pick<Postponement, 'players'>,
+  team: Team,
+  name: string,
+): boolean {
+  const key = playerNameKey(name);
+  return teamRoster(session, team).some((p) => playerNameKey(p.name) === key);
+}
+
+/**
+ * Makes names unique per team without dropping a Player: the first one keeps the name, a
+ * later one gets the next free "<name> (n)". All arriving names are reserved up front, so a
+ * suffix never collides with a Player further down the list.
+ */
+export function withUniquePlayerNames(players: readonly Player[]): Player[] {
+  const keyOf = (team: Team, name: string): string => `${team}:${playerNameKey(name)}`;
+  const reserved = new Set(players.map((p) => keyOf(p.teamId, p.name)));
+  const seen = new Set<string>();
+  const unique: Player[] = [];
+  for (const player of players) {
+    const key = keyOf(player.teamId, player.name);
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(player);
+      continue;
+    }
+    const suffixed = (n: number): string => `${player.name.trim()} (${n})`;
+    let n = 2;
+    while (reserved.has(keyOf(player.teamId, suffixed(n)))) {
+      n++;
+    }
+    reserved.add(keyOf(player.teamId, suffixed(n)));
+    unique.push({ ...player, name: suffixed(n) });
+  }
+  return unique;
+}
+
 /** Proposed Dates can be created only while a Postponement is Draft or Voting. */
 export function canCreateProposedDates(status: Postponement['status']): boolean {
   return status === 'Draft' || status === 'Voting';
@@ -216,7 +273,7 @@ export class PostponementRules {
         : { guestTeamIdentity: input.guestTeamIdentity }),
       reopenCount: 0,
       checkTimes: {},
-      players: [...input.players],
+      players: withUniquePlayerNames(input.players),
       venues: [...input.venues],
       proposedDates: [],
       votes: [],
@@ -228,7 +285,7 @@ export class PostponementRules {
   }
 
   /**
-   * Registers a participant on a team: matches an existing player by name (case-insensitive)
+   * Registers a participant on a team: matches an existing player by name (`playerNameKey`)
    * or by id, or creates a new one. Returns the (possibly unchanged) session and the resolved
    * player, or `undefined` when neither a name nor a valid selection was given.
    */
@@ -243,11 +300,11 @@ export class PostponementRules {
     session: Postponement;
     player: Player | undefined;
   } {
-    const teamPlayers = session.players.filter((p) => p.teamId === team);
+    const teamPlayers = teamRoster(session, team);
 
     const name = (input.name ?? '').trim();
     if (name) {
-      const existing = teamPlayers.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      const existing = teamPlayers.find((p) => playerNameKey(p.name) === playerNameKey(name));
       if (existing) {
         return { session, player: existing };
       }
@@ -264,7 +321,8 @@ export class PostponementRules {
   }
 
   /**
-   * Adds a new home-team player from the edit view.
+   * Adds a new player, to the home team by default. Handlers refuse a taken name first, so
+   * reaching the throw is a bug.
    */
   addPlayer(
     session: Postponement,
@@ -275,6 +333,11 @@ export class PostponementRules {
     player: Player;
   } {
     requireChangesOpen(session);
+    if (isPlayerNameTaken(session, teamId, name)) {
+      throw new InternalError(
+        `Postponement ${session.id}: cannot add Player "${name}" to team ${teamId}, the name is already on that team`,
+      );
+    }
     const player: Player = { id: this.newId(), name, teamId };
     return { session: { ...session, players: [...session.players, player] }, player };
   }
@@ -399,9 +462,7 @@ export class PostponementRules {
    * participants on that team.
    */
   tallyFor(session: Postponement, proposedDate: ProposedDate, team?: Team): VoteTally {
-    const teamPlayerIds = team
-      ? new Set(session.players.filter((p) => p.teamId === team).map((p) => p.id))
-      : null;
+    const teamPlayerIds = team ? new Set(teamRoster(session, team).map((p) => p.id)) : null;
     const dateVotes = session.votes.filter(
       (v) =>
         v.proposedDateId === proposedDate.id
@@ -619,7 +680,7 @@ export class PostponementRules {
    * date; `joined` marks whether the player ever cast a Vote anywhere in the session.
    */
   teamCompletion(session: Postponement, team: Team): Record<string, DateCompletion> {
-    const teamPlayers = session.players.filter((p) => p.teamId === team);
+    const teamPlayers = teamRoster(session, team);
     const playerIds = new Set(teamPlayers.map((p) => p.id));
 
     const joinedIds = joinedPlayerIds(session, playerIds);
@@ -649,7 +710,7 @@ export class PostponementRules {
    * `teamCompletion` for the count and the non-voter list.
    */
   ownTeamResults(session: Postponement, team: Team): OwnTeamDateResults[] {
-    const teamPlayers = session.players.filter((p) => p.teamId === team);
+    const teamPlayers = teamRoster(session, team);
     const teamPlayerIds = new Set(teamPlayers.map((p) => p.id));
     const joinedIds = joinedPlayerIds(session, teamPlayerIds);
     const completion = this.teamCompletion(session, team);

@@ -1,19 +1,31 @@
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
+import { isPlayerNameTaken, requireChangesOpen } from '../../../lib/postponement';
 import { organizerPasswordFromRequest } from './edit-auth';
 import { renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
 
 export const handleEditPlayersPost = (app: App): Promise<Response> => {
   const id = app.requireParam('id');
-  const playerSchema = v.object({
-    playerName: v.pipe(v.string(), v.trim(), v.minLength(1, app.t('player_name_required'))),
-    teamId: v.optional(v.picklist(['home', 'away']), 'home'),
-  });
 
   return runEditCommand(app, {
     apply: async (rules, session) => {
+      // Before validation: Confirmed renders no roster form to show a field error in.
+      requireChangesOpen(session);
+      const playerSchema = v.pipe(
+        v.object({
+          playerName: v.pipe(v.string(), v.trim(), v.minLength(1, app.t('player_name_required'))),
+          teamId: v.optional(v.picklist(['home', 'away']), 'home'),
+        }),
+        v.forward(
+          v.check(
+            ({ playerName, teamId }) => !isPlayerNameTaken(session, teamId, playerName),
+            app.t('player_name_taken'),
+          ),
+          ['playerName'],
+        ),
+      );
       const values = await app.body({ all: true });
       const validation = v.safeParse(playerSchema, values);
 

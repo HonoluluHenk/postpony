@@ -134,4 +134,26 @@ test.describe('Organizer page: votes and players', () => {
 
     await expect(page).toBeAccessible();
   });
+
+  test('a name already on the team is refused at the field, and focus stays on "Add player"', async ({
+    page,
+  }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-23T18:00']);
+    await editPage.addPlayer('Anna Meier');
+    await expect(editPage.playerItem('Anna Meier')).toHaveCount(1);
+
+    await editPage.addPlayer('anna meier');
+
+    const players = editPage.playersDisclosure;
+    await expect(players.getByRole('alert')).toHaveText('Player name is already on this team');
+    await expect(players).toHaveAttribute('open');
+    const nameInput = editPage.playerNameInput();
+    await expect(nameInput).toHaveValue('anna meier');
+    await expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(nameInput).toHaveAccessibleDescription('Player name is already on this team');
+    await expect(editPage.addPlayerButton()).toBeFocused();
+    // The three scraped players and Anna Meier.
+    await expect(editPage.playerList('Ostermundigen').getByRole('listitem')).toHaveCount(4);
+    await expect(page).toBeAccessible();
+  });
 });

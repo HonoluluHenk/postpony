@@ -66,9 +66,13 @@ export class OpponentPage {
     return this.page.getByLabel('New player name');
   }
 
+  get addPlayerButton(): Locator {
+    return this.page.getByRole('button', { name: 'Add player' });
+  }
+
   async addPlayer(name: string): Promise<void> {
     await this.playerNameInput.fill(name);
-    await this.page.getByRole('button', { name: 'Add player' }).click();
+    await this.addPlayerButton.click();
   }
 
   async removePlayer(name: string): Promise<void> {

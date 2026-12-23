@@ -173,6 +173,30 @@ describe('join handlers', () => {
       expect(body).toContain('aria-invalid="true"');
     });
 
+    test('lists the names alphabetically on the page and again with the error', async () => {
+      const session = await seedSession({
+        players: [
+          aPlayer({ id: 'p1', name: 'Zoe', teamId: 'home' }),
+          aPlayer({ id: 'p2', name: 'Ägidius', teamId: 'home' }),
+          aPlayer({ id: 'p3', name: 'bea', teamId: 'home' }),
+        ],
+      });
+      const app = createApp({
+        params: { id: session.id, team: 'home' },
+        queries: { token: TOKEN },
+        body: {},
+      });
+      await app.store.create(session);
+
+      for (const handler of [handleJoinGet, handleJoinRegisterPost]) {
+        const html = await (await handler(app)).text();
+        const names = [...html.matchAll(/type="radio"[^>]*\/?>\s*<span>([^<]+)<\/span>/g)].map(
+          (m) => m[1],
+        );
+        expect(names).toEqual(['Ägidius', 'bea', 'Zoe']);
+      }
+    });
+
     test('says what to fix in German, informal and without "bitte"', async () => {
       const session = await seedSession();
       const app = createApp({

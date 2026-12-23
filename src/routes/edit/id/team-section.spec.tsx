@@ -81,6 +81,13 @@ describe('TeamSection component', () => {
     expect(html).toMatch(/id="playerNameAway"[^>]*autocomplete="off"/);
   });
 
+  it("gives each form's submit button its own id, so htmx restores the focus after the swap", () => {
+    const html = renderToString(TeamSection(baseProps()));
+
+    expect(html).toMatch(/<button [^>]*id="playerName-submit"/);
+    expect(html).toMatch(/<button [^>]*id="playerNameAway-submit"/);
+  });
+
   it('keeps the invalid input and error text on the home field when the home form failed', () => {
     const html = renderToString(
       TeamSection(

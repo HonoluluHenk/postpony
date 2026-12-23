@@ -48,7 +48,8 @@ export function AddPlayerForm(props: AddPlayerFormProps): JSX.Element {
           </span>
         ) : null}
       </div>
-      <button type="submit" class="button border">
+      {/* The id lets htmx return the focus to the button after the swap. */}
+      <button type="submit" id={`${props.inputId}-submit`} class="button border">
         {props.t('add_player')}
       </button>
     </form>

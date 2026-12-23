@@ -410,6 +410,94 @@ describe('opponent handlers', () => {
       expect(body).toContain('aria-invalid="true"');
     });
 
+    test('refuses a name already on the team in another letter case, at the field', async () => {
+      const session = seedSession({ players: [aPlayer({ name: 'Luca Rossi', teamId: 'away' })] });
+      const app = opponentApp({
+        params: { id: session.id },
+        body: { playerName: 'LUCA ROSSI' },
+        headers: { 'HX-Request': 'true' },
+      });
+      await app.store.create(session);
+
+      const response = await handleOpponentPlayersPost(app);
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expect((await app.store.get(session.id))?.session.players).toEqual(session.players);
+      expect(html).toMatch(
+        /<input [^>]*id="playerName"[^>]* value="LUCA ROSSI"[^>]* aria-invalid="true" aria-describedby="playerName-error"/,
+      );
+      expect(html).toContain(
+        '<span id="playerName-error" class="error" role="alert">Player name is already on this team</span>',
+      );
+    });
+
+    test("adds a name that only the Organizer's team holds", async () => {
+      const session = seedSession({ players: [aPlayer({ name: 'Anna Meier', teamId: 'home' })] });
+      const app = opponentApp({ params: { id: session.id }, body: { playerName: 'Anna Meier' } });
+      await app.store.create(session);
+
+      await handleOpponentPlayersPost(app);
+
+      expect((await app.store.get(session.id))?.session.players).toMatchObject([
+        { name: 'Anna Meier', teamId: 'home' },
+        { name: 'Anna Meier', teamId: 'away' },
+      ]);
+    });
+
+    test('a new Player takes their place in the alphabet, in the update and after a reload', async () => {
+      const session = seedSession({
+        players: [
+          aPlayer({ id: 'p1', name: 'Carla', teamId: 'away' }),
+          aPlayer({ id: 'p2', name: 'Anna', teamId: 'away' }),
+        ],
+      });
+      const app = opponentApp({
+        params: { id: session.id },
+        body: { playerName: 'Bruno' },
+        headers: { 'HX-Request': 'true' },
+      });
+      await app.store.create(session);
+
+      const partial = await (await handleOpponentPlayersPost(app)).text();
+      const reload = opponentApp({ params: { id: session.id }, store: app.store });
+      const fullPage = await (await handleOpponentGet(reload)).text();
+
+      for (const html of [partial, fullPage]) {
+        const names = [...html.matchAll(/<div class="max">([^<]+)<\/div>/g)].map((m) => m[1]);
+        expect(names).toEqual(['Anna', 'Bruno', 'Carla']);
+      }
+    });
+
+    // The roster form is not rendered in Confirmed, so a 400 would show no message in a stale tab.
+    test.each([
+      ['en-US', OPPONENT_CONFIRMED_MESSAGE],
+      [
+        'de-CH',
+        'Die Verschiebung ist bestätigt: Du kannst Termine oder Spieler nicht mehr ändern.',
+      ],
+    ] as const)(
+      'names the lock, not the taken name, while Confirmed (%s)',
+      async (locale, message) => {
+        const session = seedSession({
+          status: 'Confirmed',
+          players: [aPlayer({ name: 'Luca Rossi', teamId: 'away' })],
+        });
+        const app = opponentApp({
+          params: { id: session.id },
+          body: { playerName: 'Luca Rossi' },
+          headers: { 'HX-Request': 'true' },
+          locale,
+        });
+        await app.store.create(session);
+
+        await expect(handleOpponentPlayersPost(app)).rejects.toMatchObject({
+          status: 409,
+          message,
+        });
+      },
+    );
+
     // Shares the Organizer's `addPlayer`, so it is locked the same way (ticket 15).
     test('rejects adding a player while Confirmed', async () => {
       const session = seedSession({ status: 'Confirmed' });

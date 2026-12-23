@@ -67,6 +67,44 @@ test.describe('Opponent Captain', () => {
     await expect(page).toBeAccessible();
   });
 
+  test('lists an added player in alphabetical position, also after a reload', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+    await opponentPage.addPlayer('Abel');
+    await expect(opponentPage.playerItem('Abel')).toBeVisible();
+
+    await opponentPage.addPlayer('Aaron');
+
+    // Added last, listed first; the scraped players follow.
+    await expect(opponentPage.playerItems.nth(0)).toContainText('Aaron');
+    await expect(opponentPage.playerItems.nth(1)).toContainText('Abel');
+    await page.reload();
+    await expect(opponentPage.playerItems.nth(0)).toContainText('Aaron');
+    await expect(opponentPage.playerItems.nth(1)).toContainText('Abel');
+  });
+
+  test('refuses a name already on the team at the field, and focus stays on "Add player"', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+    await opponentPage.addPlayer('Luca Rossi');
+    await expect(opponentPage.playerItem('Luca Rossi')).toBeVisible();
+    const rosterSize = await opponentPage.playerItems.count();
+
+    await opponentPage.addPlayer('LUCA ROSSI');
+
+    await expect(page.getByRole('alert')).toHaveText('Player name is already on this team');
+    await expect(opponentPage.playerNameInput).toHaveValue('LUCA ROSSI');
+    await expect(opponentPage.playerNameInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(opponentPage.playerNameInput).toHaveAccessibleDescription(
+      'Player name is already on this team',
+    );
+    await expect(opponentPage.addPlayerButton).toBeFocused();
+    await expect(opponentPage.playerItems).toHaveCount(rosterSize);
+    await expect(page).toBeAccessible();
+  });
+
   // User decision (ticket 30): the confirmed head names the team's votes, so the roster section goes; its link stays.
   test("drops the roster and keeps the team's invite link once the postponement is confirmed", async ({
     page,

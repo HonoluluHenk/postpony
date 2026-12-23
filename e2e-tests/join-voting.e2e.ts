@@ -67,6 +67,20 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.playerNameInput).toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('typing a name already on the roster joins as that player', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Anna Meier');
+    const playerId = await joinPage.storedPlayerId(session.id, 'home');
+    await joinPage.switchPlayerLink.click();
+
+    await joinPage.join('anna meier');
+
+    expect(await joinPage.storedPlayerId(session.id, 'home')).toBe(playerId);
+    await joinPage.switchPlayerLink.click();
+    await expect(page.getByRole('radio', { name: 'Anna Meier' })).toHaveCount(1);
+  });
+
   test('lets a new player join, cast and change a vote', async ({ page }) => {
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 

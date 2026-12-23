@@ -7,6 +7,7 @@ import {
   opponentTeam,
   PostponementRules,
   storedTeamName,
+  teamRoster,
 } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
@@ -61,7 +62,7 @@ export function buildOpponentViewData(
 
   return {
     opponentTeamName,
-    players: session.players.filter((p) => p.teamId === team),
+    players: teamRoster(session, team),
     dates,
     confirmedDateVotes: confirmed
       ? rules.ownTeamResults(session, team).find((result) => result.dateId === confirmed.id)

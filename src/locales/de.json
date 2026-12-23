@@ -118,6 +118,7 @@
   "planning_window_ended_half_year": "Die <%= it.round %> lief bis <%= it.date %>, du kannst keine Termine mehr hinzufügen.",
   "player_added": "Spieler hinzugefügt",
   "player_name_required": "Spielername fehlt",
+  "player_name_taken": "Spielername ist schon in der Mannschaft",
   "player_count_plural": "<%= it.count %> Spieler",
   "player_count_singular": "<%= it.count %> Spieler",
   "player_removed": "Spieler entfernt",

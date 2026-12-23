@@ -1,6 +1,6 @@
 import type { App } from '../../app';
 import { planningWindowOf } from '../../lib/league-rules';
-import { PostponementRules } from '../../lib/postponement';
+import { PostponementRules, teamRoster } from '../../lib/postponement';
 import { JoinPage } from './join';
 import { readPendingVotes, requireSessionAndToken, requireTeam } from './join-utils';
 import { renderConfirmedInfo } from './vote-view';
@@ -13,7 +13,7 @@ export const handleJoinGet = async (app: App): Promise<Response> => {
     return renderConfirmedInfo(app, session, { team, token });
   }
 
-  const players = session.players.filter((p) => p.teamId === team);
+  const players = teamRoster(session, team);
   const pendingVotes = readPendingVotes(app.query.bind(app), session, team);
 
   const html = app.render(

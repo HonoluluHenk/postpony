@@ -11,7 +11,7 @@ import {
 import { fetchClubMeetings, fetchMatches } from '../../../lib/click-tt-scraper';
 import { hashPassword } from '../../../lib/crypto-utils';
 import { AppError, ClickTTError, ClickTTTimeoutError } from '../../../lib/errors';
-import type { Postponement } from '../../../lib/models';
+import type { Player, Postponement } from '../../../lib/models';
 import { generateProposedDates } from '../../../lib/proposed-dates-generator';
 import { handleConfirmDatePost } from './confirm-date-post';
 import { handleEditGet } from './edit-id-get';
@@ -101,13 +101,18 @@ const VENUE_OCCUPANCY_SHOWN = /Venue occupancy not checked|Venue limit reached/;
 // A stale tab or a hand-made request must not change a Confirmed Postponement.
 async function expectConfirmedChangeRejected(
   handler: (app: App) => Promise<Response>,
-  options: Pick<MockOptions, 'body' | 'queries'>,
+  options: Pick<MockOptions, 'body' | 'queries' | 'locale'>,
+  {
+    players = [],
+    message = 'Reopen the postponement to change proposed dates or players.',
+  }: { players?: Player[]; message?: string } = {},
 ): Promise<void> {
   const confirmedDate = aProposedDate({ id: 'confirmed-date', votable: true, accepted: true });
   const session = seedSession({
     status: 'Confirmed',
     confirmedProposedDateId: confirmedDate.id,
     proposedDates: [confirmedDate, aProposedDate({ id: 'other-date' })],
+    players,
   });
   const app = editApp({
     params: { id: session.id },
@@ -119,7 +124,7 @@ async function expectConfirmedChangeRejected(
 
   await expect(handler(app)).rejects.toMatchObject({
     status: 409,
-    message: 'Reopen the postponement to change proposed dates or players.',
+    message,
   });
 
   expect(saveSpy).not.toHaveBeenCalled();
@@ -185,6 +190,48 @@ describe('edit handlers', () => {
       await expectConfirmedChangeRejected(handleEditPlayersPost, {
         body: { playerName: 'Alice', teamId: 'away' },
       });
+    });
+
+    // The roster form is not rendered in Confirmed, so a 400 would show no message in a stale tab.
+    test.each([
+      ['en-US', 'Reopen the postponement to change proposed dates or players.'],
+      ['de-CH', 'Öffne die Verschiebung wieder, bevor du Termine oder Spieler änderst.'],
+    ] as const)(
+      'names the lock, not the taken name, while Confirmed (%s)',
+      async (locale, message) => {
+        await expectConfirmedChangeRejected(
+          handleEditPlayersPost,
+          { body: { playerName: 'anna meier' }, locale },
+          { players: [aPlayer({ name: 'Anna Meier' })], message },
+        );
+      },
+    );
+
+    test("adds a name that only the other team's roster holds", async () => {
+      const session = seedSession({ players: [aPlayer({ name: 'Anna Meier', teamId: 'home' })] });
+      const app = editApp({
+        params: { id: session.id },
+        body: { playerName: 'Anna Meier', teamId: 'away' },
+      });
+      await app.store.create(session);
+
+      await handleEditPlayersPost(app);
+
+      expect((await app.store.get(session.id))?.session.players).toMatchObject([
+        { name: 'Anna Meier', teamId: 'home' },
+        { name: 'Anna Meier', teamId: 'away' },
+      ]);
+    });
+
+    test('redirects without adding a player when the name is taken', async () => {
+      const session = seedSession({ players: [aPlayer({ name: 'Anna Meier' })] });
+      const app = editApp({ params: { id: session.id }, body: { playerName: 'Anna Meier' } });
+      await app.store.create(session);
+
+      const response = await handleEditPlayersPost(app);
+
+      expect(response.status).toBe(302);
+      expect((await app.store.get(session.id))?.session.players).toEqual(session.players);
     });
   });
 
@@ -1915,6 +1962,72 @@ describe('edit handlers', () => {
       expect((await app.store.get(session.id))?.session.players).toEqual(session.players);
     });
 
+    test('players: refuses a name already on the team in another letter case, at the field', async () => {
+      const session = seedSession({
+        status: 'Voting',
+        players: [aPlayer({ name: 'Anna Meier', teamId: 'home' })],
+      });
+      const app = editApp({
+        params: { id: session.id },
+        headers: partialHeaders,
+        body: { playerName: 'anna meier', teamId: 'home' },
+      });
+      await app.store.create(session);
+
+      const response = await handleEditPlayersPost(app);
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expect((await app.store.get(session.id))?.session.players).toEqual(session.players);
+      expect(html).toContain('<details id="players" class="edit-section" open="">');
+      expect(html).toMatch(
+        /<input [^>]*id="playerName"[^>]* value="anna meier"[^>]* aria-invalid="true" aria-describedby="playerName-error"/,
+      );
+      expect(html).toContain(
+        '<span id="playerName-error" class="error" role="alert">Player name is already on this team</span>',
+      );
+      expect(html).not.toContain('id="playerNameAway-error"');
+    });
+
+    test('players: words the taken-name error in German', async () => {
+      const session = seedSession({ status: 'Voting', players: [aPlayer({ name: 'Anna Meier' })] });
+      const app = editApp({
+        params: { id: session.id },
+        headers: partialHeaders,
+        body: { playerName: 'Anna Meier' },
+        locale: 'de-CH',
+      });
+      await app.store.create(session);
+
+      expect(await (await handleEditPlayersPost(app)).text()).toContain(
+        '>Spielername ist schon in der Mannschaft</span>',
+      );
+    });
+
+    test('players: a new Player takes their place in the alphabet, in the update and after a reload', async () => {
+      const session = seedSession({
+        players: [aPlayer({ id: 'p1', name: 'Carla' }), aPlayer({ id: 'p2', name: 'Anna' })],
+        proposedDates: [aProposedDate()],
+      });
+      const app = editApp({
+        params: { id: session.id },
+        headers: partialHeaders,
+        body: { playerName: 'Bruno' },
+      });
+      await app.store.create(session);
+
+      const partial = await (await handleEditPlayersPost(app)).text();
+      const reload = editApp({ params: { id: session.id }, store: app.store });
+      const fullPage = await (await handleEditGet(reload)).text();
+
+      for (const html of [partial, fullPage]) {
+        expect(html).toContain('<li>Anna</li><li>Bruno</li><li>Carla</li>');
+        // The vote dots follow the roster.
+        const dots = /<ul class="vote-dots-list".*?<\/ul>/s.exec(html)?.[0] ?? '';
+        expect(dots).toMatch(/Anna.*Bruno.*Carla/s);
+      }
+    });
+
     // Spec review 8 (story 69): the message follows the UI language.
     test('players: words the missing-name error in the UI language', async () => {
       const session = seedSession({ status: 'Voting' });
@@ -2986,8 +3099,8 @@ describe('edit handlers', () => {
         voted: 1,
         total: 2,
         votes: [
-          { playerId: 'p1', playerName: 'Voter', vote: 'Yes' },
           { playerId: 'p2', playerName: 'SitsOut', vote: null },
+          { playerId: 'p1', playerName: 'Voter', vote: 'Yes' },
         ],
         nonVoters: [{ playerId: 'p2', playerName: 'SitsOut', joined: false }],
       });

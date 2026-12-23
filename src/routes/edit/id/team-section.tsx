@@ -1,6 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { Player, Team } from '../../../lib/models';
-import { opponentTeam, teamName } from '../../../lib/postponement';
+import { opponentTeam, teamName, teamRoster } from '../../../lib/postponement';
 import type { TranslateFn } from '../../../locales';
 import { AddPlayerForm } from '../../partials/add-player-form';
 import { withOrganizerPassword } from './edit-auth';
@@ -35,11 +35,9 @@ function TeamPlayers(
     <>
       <h3 id={headingId}>{title}</h3>
       <ul id={`${team}-player-list`} class="player-list" aria-label={title}>
-        {props.players
-          .filter((player) => player.teamId === team)
-          .map((player) => (
-            <li key={player.id}>{player.name}</li>
-          ))}
+        {teamRoster(props, team).map((player) => (
+          <li key={player.id}>{player.name}</li>
+        ))}
       </ul>
       <AddPlayerForm
         action={withOrganizerPassword(`/edit/${props.sessionId}/players`, props.organizerPassword)}

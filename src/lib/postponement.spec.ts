@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { Temporal } from '@js-temporal/polyfill';
 import { aPlayer, aProposedDate, aSession, aVote } from './__test-utils__/builders';
-import { ConfirmedLockError } from './errors';
+import { ConfirmedLockError, InternalError } from './errors';
 import {
   DEFAULT_CLUB_ID,
   DEFAULT_MATCH_FORMAT,
@@ -17,11 +17,15 @@ import {
   canCreateProposedDates,
   confirmedDate,
   derivePostponementName,
+  isPlayerNameTaken,
   joinPageUrl,
   opponentTeam,
+  playerNameKey,
   PostponementRules,
   sortedProposedDates,
   teamName,
+  teamRoster,
+  withUniquePlayerNames,
 } from './postponement';
 
 /**
@@ -168,6 +172,93 @@ describe('postponement', () => {
     });
   });
 
+  describe('playerNameKey', () => {
+    test('ignores letter case and surrounding spaces', () => {
+      expect(playerNameKey('  ÄGIDIUS Meier ')).toBe(playerNameKey('ägidius meier'));
+    });
+  });
+
+  describe('isPlayerNameTaken', () => {
+    const session = aSession({ players: [aPlayer({ name: 'Anna Meier', teamId: 'home' })] });
+
+    test.each(['Anna Meier', 'anna meier', ' ANNA MEIER '])('finds "%s" on the team', (name) => {
+      expect(isPlayerNameTaken(session, 'home', name)).toBe(true);
+    });
+
+    test('leaves another name free', () => {
+      expect(isPlayerNameTaken(session, 'home', 'Anna')).toBe(false);
+    });
+
+    test('leaves the name free on the other team', () => {
+      expect(isPlayerNameTaken(session, 'away', 'Anna Meier')).toBe(false);
+    });
+  });
+
+  describe('withUniquePlayerNames', () => {
+    test('keeps every Player and suffixes a repeated name', () => {
+      const players = ['Anna', 'Anna', 'anna '].map((name, index) =>
+        aPlayer({ id: `p-${index}`, name }),
+      );
+
+      expect(withUniquePlayerNames(players)).toEqual([
+        aPlayer({ id: 'p-0', name: 'Anna' }),
+        aPlayer({ id: 'p-1', name: 'Anna (2)' }),
+        aPlayer({ id: 'p-2', name: 'anna (3)' }),
+      ]);
+    });
+
+    test('skips a suffix that a later Player already carries', () => {
+      const players = ['Anna', 'anna', 'Anna (2)'].map((name) => aPlayer({ name }));
+
+      expect(withUniquePlayerNames(players)).toMatchObject([
+        { name: 'Anna' },
+        { name: 'anna (3)' },
+        { name: 'Anna (2)' },
+      ]);
+    });
+
+    test('lets both teams hold the same name', () => {
+      const players = [
+        aPlayer({ name: 'Luca', teamId: 'home' }),
+        aPlayer({ name: 'Luca', teamId: 'away' }),
+      ];
+
+      expect(withUniquePlayerNames(players)).toEqual(players);
+    });
+  });
+
+  describe('teamRoster', () => {
+    function rosterNames(names: readonly string[]): string[] {
+      const session = aSession({ players: names.map((name) => aPlayer({ name })) });
+      return teamRoster(session, 'home').map((p) => p.name);
+    }
+
+    test('ignores letter case and sorts an umlaut with its base letter', () => {
+      expect(rosterNames(['Zoe', 'Ägidius', 'bea'])).toEqual(['Ägidius', 'bea', 'Zoe']);
+    });
+
+    test('sorts digits by value', () => {
+      expect(rosterNames(['Anna (10)', 'Anna (2)', 'Anna'])).toEqual([
+        'Anna',
+        'Anna (2)',
+        'Anna (10)',
+      ]);
+    });
+
+    test("lists only the team's Players and leaves the stored order untouched", () => {
+      const session = aSession({
+        players: [
+          aPlayer({ id: 'h2', name: 'Carla', teamId: 'home' }),
+          aPlayer({ id: 'a1', name: 'Bruno', teamId: 'away' }),
+          aPlayer({ id: 'h1', name: 'Anna', teamId: 'home' }),
+        ],
+      });
+
+      expect(teamRoster(session, 'home')).toMatchObject([{ id: 'h1' }, { id: 'h2' }]);
+      expect(session.players.map((p) => p.id)).toEqual(['h2', 'a1', 'h1']);
+    });
+  });
+
   describe('canCreateProposedDates', () => {
     test.each([
       ['Draft', true],
@@ -234,6 +325,28 @@ describe('postponement', () => {
 
       expect(player).toEqual({ id: 'id-1', name: 'Bob', teamId: 'away' });
       expect(session.players).toEqual([player]);
+    });
+
+    test('throws when the team already holds the name, naming the Postponement, team and name', () => {
+      const before = aSession({
+        id: 'abc123',
+        players: [aPlayer({ name: 'Alice', teamId: 'away' })],
+      });
+      const add = (): unknown => new FakePostponementRules().addPlayer(before, 'alice', 'away');
+
+      expect(add).toThrow(InternalError);
+      expect(add).toThrow('Postponement abc123: cannot add Player "alice" to team away');
+    });
+
+    test('adds a name that only the other team holds', () => {
+      const before = aSession({ players: [aPlayer({ name: 'Luca', teamId: 'home' })] });
+
+      const { session } = new FakePostponementRules().addPlayer(before, 'Luca', 'away');
+
+      expect(session.players).toMatchObject([
+        { name: 'Luca', teamId: 'home' },
+        { name: 'Luca', teamId: 'away' },
+      ]);
     });
 
     test('does not mutate the input session', () => {
@@ -307,6 +420,18 @@ describe('postponement', () => {
 
       expect(player).toBe(before.players[0]);
       expect(session.players).toMatchObject([{ id: 'away-1', name: 'Bob', teamId: 'away' }]);
+    });
+
+    test('matches a stored name that carries surrounding spaces', () => {
+      const before = aSession({
+        players: [aPlayer({ id: 'away-1', name: 'Bob ', teamId: 'away' })],
+      });
+
+      const { player } = new FakePostponementRules().registerParticipant(before, 'away', {
+        name: ' bob',
+      });
+
+      expect(player).toBe(before.players[0]);
     });
 
     test('matches an existing player by id', () => {
@@ -1142,8 +1267,8 @@ describe('postponement', () => {
         voted: 1,
         total: 3,
         nonVoters: [
-          { playerId: 'p1', playerName: 'Voter', joined: true },
           { playerId: 'p3', playerName: 'RosterOnly', joined: false },
+          { playerId: 'p1', playerName: 'Voter', joined: true },
         ],
       });
     });
@@ -1179,8 +1304,8 @@ describe('postponement', () => {
         {
           dateId: 'pd-1',
           votes: [
-            { playerId: 'p1', playerName: 'Voter', vote: 'Yes' },
             { playerId: 'p2', playerName: 'SitsOut', vote: null },
+            { playerId: 'p1', playerName: 'Voter', vote: 'Yes' },
           ],
           voted: 1,
           total: 2,
@@ -1189,8 +1314,8 @@ describe('postponement', () => {
         {
           dateId: 'pd-2',
           votes: [
-            { playerId: 'p1', playerName: 'Voter', vote: 'IfNecessary' },
             { playerId: 'p2', playerName: 'SitsOut', vote: null },
+            { playerId: 'p1', playerName: 'Voter', vote: 'IfNecessary' },
           ],
           voted: 1,
           total: 2,
@@ -1213,12 +1338,12 @@ describe('postponement', () => {
         results.map((result) => result.votes.map((cell) => [cell.playerId, cell.joined])),
       ).toEqual([
         [
-          ['p1', true],
           ['p2', false],
+          ['p1', true],
         ],
         [
-          ['p1', true],
           ['p2', false],
+          ['p1', true],
         ],
       ]);
     });
@@ -1235,14 +1360,14 @@ describe('postponement', () => {
         dateId: 'pd-1',
         start: '2025-09-01T20:00:00',
         votes: [
-          { playerId: 'p1', playerName: 'Voter', vote: null, joined: false },
           { playerId: 'p2', playerName: 'SitsOut', vote: null, joined: false },
+          { playerId: 'p1', playerName: 'Voter', vote: null, joined: false },
         ],
         voted: 0,
         total: 2,
         nonVoters: [
-          { playerId: 'p1', playerName: 'Voter', joined: false },
           { playerId: 'p2', playerName: 'SitsOut', joined: false },
+          { playerId: 'p1', playerName: 'Voter', joined: false },
         ],
       });
     });
@@ -1270,6 +1395,17 @@ describe('postponement', () => {
         total: 1,
         nonVoters: [],
       });
+    });
+
+    test('lists the players in roster order', () => {
+      const session = aSession({ players: teamPlayers, proposedDates: [aProposedDate()] });
+
+      const [result] = new FakePostponementRules().ownTeamResults(session, 'home');
+
+      const roster = teamRoster(session, 'home').map((p) => p.name);
+      expect(roster).toEqual(['SitsOut', 'Voter']);
+      expect(result?.votes.map((cell) => cell.playerName)).toEqual(roster);
+      expect(result?.nonVoters.map((nonVoter) => nonVoter.playerName)).toEqual(roster);
     });
 
     test('returns an empty array when the team has no proposed dates', () => {
@@ -1686,6 +1822,35 @@ describe('postponement', () => {
         originalMatchDateTime: '2026-08-29T16:00',
         createdAt: '2025-01-01T00:00:00.000Z',
       });
+    });
+
+    test('keeps every Player of a scraped roster that repeats a name, suffixing the later ones', () => {
+      const session = new FakePostponementRules().create(
+        {
+          homeTeam: 'Thun',
+          guestTeam: 'Ostermundigen',
+          locale: 'de-CH',
+          organizerTeam: 'home',
+          players: [
+            aPlayer({ id: 'h1', name: 'Anna Meier', teamId: 'home' }),
+            aPlayer({ id: 'h2', name: 'Anna Meier', teamId: 'home' }),
+          ],
+          venues: [],
+          organizerCaptainPasswordHash: 'organizer-captain-hash',
+          opponentCaptainPasswordHash: 'opponent-captain-hash',
+          homePlayerPasswordHash: 'home-player-hash',
+          awayPlayerPasswordHash: 'away-player-hash',
+          opponentCaptainPassword: 'opponent-captain-pw',
+          homePlayerPassword: 'home-player-pw',
+          awayPlayerPassword: 'away-player-pw',
+        },
+        CREATED_AT,
+      );
+
+      expect(session.players).toEqual([
+        aPlayer({ id: 'h1', name: 'Anna Meier', teamId: 'home' }),
+        aPlayer({ id: 'h2', name: 'Anna Meier (2)', teamId: 'home' }),
+      ]);
     });
 
     test('stamps the default match format and the creation input exposes no format field', () => {
