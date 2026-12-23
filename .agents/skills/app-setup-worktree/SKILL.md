@@ -36,13 +36,16 @@ Create worktress in the `./worktrees` directory.
 
 ## Teardown
 
-Before `git worktree remove`, stop the worktree's dev server from its root:
+Before `git worktree remove`, stop the worktree's dev server and its CodeGraph daemon from its root:
 
 ```bash
 [ -f .dev-server.pid ] && kill "$(cat .dev-server.pid)"
+[ -f .codegraph/daemon.pid ] && kill "$(jq .pid .codegraph/daemon.pid)"
 ```
 
-`npm run dev` / `dev:live` write the `tsx watch` PID there and delete the file when the server exits, so teardown is done when `.dev-server.pid` is gone.
+`npm run dev` / `dev:live` write the `tsx watch` PID to `.dev-server.pid` and delete the file when the server exits. CodeGraph starts one daemon per worktree on the first query there and deletes `.codegraph/daemon.pid` when it exits. Teardown is done when both files are gone.
+
+Run this in the worktree only: the main checkout's `.codegraph/daemon.pid` belongs to the daemon every other session uses. Worktree already removed? The PID file went with it; the daemon exits by itself after 5 idle minutes.
 
 ## Conventions and Gotchas
 
