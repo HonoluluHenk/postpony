@@ -23,6 +23,7 @@ In "Your team roster", adding a name that a Player of the Opponent Captain's tea
 
 - **WHEN** the Postponement is Confirmed and a stale tab adds a name already on the team
 - **THEN** the page shows the alert "The postponement is confirmed: you can no longer change proposed dates or players." ("Die Verschiebung ist bestätigt: Du kannst Termine oder Spieler nicht mehr ändern.")
+- **AND** the alert is in view without scrolling, next to the control used
 - **AND** the rest of the page is unchanged
 
 #### Scenario: A name of the other team

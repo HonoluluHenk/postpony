@@ -259,6 +259,14 @@
     margin: var(--space-2) 0 0;
   }
 
+  /* A refused update far down the page keeps its place and focus, so the error
+     follows into view instead of waiting above the fold. */
+  #error-container:not(:empty) {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-header);
+  }
+
   /* The page error sits under the header title, not on it. */
   #error-container > [role='alert'] {
     margin-block-start: var(--space-3);

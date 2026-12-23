@@ -28,6 +28,7 @@ In "Players", adding a name that a Player of that team already carries, ignoring
 
 - **WHEN** the Postponement is Confirmed and a stale tab adds a name already on that team
 - **THEN** the page shows the alert "Reopen the postponement to change proposed dates or players." ("Öffne die Verschiebung wieder, bevor du Termine oder Spieler änderst.")
+- **AND** the alert is in view without scrolling, next to the control used
 - **AND** the rest of the page is unchanged
 
 #### Scenario: In German

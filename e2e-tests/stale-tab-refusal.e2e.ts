@@ -96,6 +96,50 @@ test.describe('Refused partial updates in a stale tab', () => {
     ).toBeVisible();
   });
 
+  test('Organizer: on a phone, the refusal is in view next to "Add player"', async ({
+    page,
+    context,
+  }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const staleTab = await context.newPage();
+    await staleTab.setViewportSize({ width: 390, height: 844 });
+    const stalePage = await new EditPage(staleTab).goto(session.editUrl);
+    await stalePage.addPlayer('Anna Meier');
+    await expect(stalePage.playerItem('Anna Meier')).toBeVisible();
+    await confirmFirstDate(editPage, 'Status: Confirmed');
+
+    await stalePage.addPlayer('anna meier');
+
+    const alert = staleTab.getByRole('alert');
+    await expect(alert).toHaveText('Reopen the postponement to change proposed dates or players.');
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(stalePage.addPlayerButton()).toBeInViewport({ ratio: 1 });
+    await expect(stalePage.addPlayerButton()).toBeFocused();
+    await expect(staleTab).toBeAccessible();
+  });
+
+  test('Opponent Captain: on a phone, the refusal is in view next to "Add player"', async ({
+    page,
+    context,
+  }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const staleTab = await context.newPage();
+    await staleTab.setViewportSize({ width: 390, height: 844 });
+    const stalePage = await new OpponentPage(staleTab).goto(session.opponentCaptainHref);
+    await confirmFirstDate(editPage, 'Status: Confirmed');
+
+    await stalePage.addPlayer('Luca Rossi');
+
+    const alert = staleTab.getByRole('alert');
+    await expect(alert).toHaveText(
+      'The postponement is confirmed: you can no longer change proposed dates or players.',
+    );
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(stalePage.addPlayerButton).toBeInViewport({ ratio: 1 });
+    await expect(stalePage.addPlayerButton).toBeFocused();
+    await expect(staleTab).toBeAccessible();
+  });
+
   test('Organizer: the refusal is in the page language (German)', async ({ page, context }) => {
     const { session, editPage } = await sessionWithAcceptedDate(page);
     const germanUrl = new URL(session.editUrl);
