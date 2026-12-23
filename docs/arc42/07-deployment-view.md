@@ -122,7 +122,8 @@ The store reads and writes the tables of ADR-0033. `get()` reads by `id` only (n
 **Tables.** `postponement` (one row per Postponement, with the counters `version` and `revision`), and its children `player`, `venue`, `proposed_date` and `vote`, keyed by `(id, postponement_id)` (`venue`: `(venue_number, postponement_id)`) so that no row can point into another Postponement. The database refuses unknown members of the closed sets, a second Vote of one Participant on one date, a second Player with the same name key in a team, and dangling references; deleting a Postponement, Player or Proposed Date cascades. Inserting into the view `conflict_guard` aborts the batch when `expected` and `actual` differ: that is how a write batch checks a version.
 
 **Schema steps.** `SCHEMA_STEPS` in `session-store-schema.ts` lists the schema changes as numbered SQL steps: step 1 is `sessions`, step 2 the other tables. `schema_migration (step INTEGER PRIMARY KEY)` records which steps a database has. `migrate()` applies each missing step in one batch that starts with its marker row, so step and marker commit together, and of two cold starts racing one step the loser fails on the marker, takes the step as applied and goes on. Step 1 also adds `version` and `schema_version` to a `sessions` table that predates them (existing rows get `schema_version` 0, so their blob still migrates). Applied steps never change: every schema change is a new step. The store migrates on first use; `npm run db:migrate` does it explicitly
-(`scripts/run-migration.ts`).
+(`scripts/run-migration.ts`). `npm run db:import-dry-run` (`scripts/import-dry-run.ts`) tells before a
+release which blobs of a database the import would repair or fail on; it only reads from that database.
 
 ## 7.5 CI
 
