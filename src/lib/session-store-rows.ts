@@ -1,4 +1,4 @@
-import type { Client, InStatement, Row, Value } from '@libsql/client/web';
+import type { Client, InStatement, InValue, Row, Value } from '@libsql/client/web';
 import type {
   CheckSource,
   ClickTtTeamIdentity,
@@ -279,8 +279,8 @@ interface ChildRow {
 interface ChildTable {
   readonly name: 'player' | 'venue' | 'proposed_date' | 'vote';
   readonly key: 'id' | 'venue_number';
-  /** Whether each row carries its own `version`. */
-  readonly versioned: boolean;
+  /** The loaded `version` of each row, for a table whose rows carry one. */
+  readonly versionsOf?: (versions: RowVersions) => ReadonlyMap<Value, number>;
   readonly rowsOf: (session: Postponement) => ChildRow[];
 }
 
@@ -289,28 +289,26 @@ const CHILD_TABLES: readonly ChildTable[] = [
   {
     name: 'player',
     key: 'id',
-    versioned: false,
     rowsOf: (session) =>
       session.players.map((player) => ({ key: player.id, columns: playerColumns(player) })),
   },
   {
     name: 'venue',
     key: 'venue_number',
-    versioned: false,
     rowsOf: (session) =>
       session.venues.map((venue) => ({ key: venue.venueNumber, columns: venueColumns(venue) })),
   },
   {
     name: 'proposed_date',
     key: 'id',
-    versioned: true,
+    versionsOf: (versions) => versions.proposedDates,
     rowsOf: (session) =>
       session.proposedDates.map((date) => ({ key: date.id, columns: proposedDateColumns(date) })),
   },
   {
     name: 'vote',
     key: 'id',
-    versioned: true,
+    versionsOf: (versions) => versions.votes,
     rowsOf: (session) =>
       session.votes.map((vote) => ({ key: vote.id, columns: voteColumns(vote) })),
   },
@@ -348,46 +346,71 @@ export function insertStatements(session: Postponement): InStatement[] {
 }
 
 interface ChildChanges {
+  readonly guards: InStatement[];
   readonly deletes: InStatement[];
   readonly inserts: InStatement[];
   readonly updates: InStatement[];
 }
 
-function childChanges(table: ChildTable, before: Postponement, after: Postponement): ChildChanges {
+/**
+ * Aborts the batch unless the counter that `current` selects still has its loaded value; a
+ * row that is gone reads as `NULL` and aborts too.
+ */
+function guard(loaded: number, current: { sql: string; args: InValue[] }): InStatement {
+  return {
+    sql: `INSERT INTO conflict_guard (expected, actual) VALUES (?, (${current.sql}))`,
+    args: [loaded, ...current.args],
+  };
+}
+
+function childChanges(
+  table: ChildTable,
+  loaded: LoadedPostponement,
+  after: Postponement,
+): ChildChanges {
   const id = after.id;
-  const oldRows = new Map(table.rowsOf(before).map((row) => [row.key, row.columns]));
+  const oldRows = new Map(table.rowsOf(loaded.session).map((row) => [row.key, row.columns]));
   const newRows = table.rowsOf(after);
   const kept = new Set(newRows.map((row) => row.key));
   const own = `postponement_id = ? AND ${table.key} = ?`;
+  const updated = newRows.filter((row) => {
+    const old = oldRows.get(row.key);
+    return old !== undefined && !sameRow(old, row.columns);
+  });
+  const updatedKeys = new Set<Value>(updated.map((row) => row.key));
   return {
+    guards: [...(table.versionsOf?.(loaded.versions) ?? [])]
+      .filter(([key]) => updatedKeys.has(key))
+      .map(([key, version]) =>
+        guard(version, { sql: `SELECT version FROM ${table.name} WHERE ${own}`, args: [id, key] }),
+      ),
+    // Without a guard: two deletes of one row agree.
     deletes: [...oldRows.keys()]
       .filter((key) => !kept.has(key))
       .map((key) => ({ sql: `DELETE FROM ${table.name} WHERE ${own}`, args: [id, key] })),
     inserts: newRows
       .filter((row) => !oldRows.has(row.key))
       .map((row) => insertChild(table, id, row)),
-    updates: newRows
-      .filter((row) => {
-        const old = oldRows.get(row.key);
-        return old !== undefined && !sameRow(old, row.columns);
-      })
-      .map((row) => ({
-        sql: `UPDATE ${table.name} SET ${[
-          ...assignments(row.columns),
-          ...(table.versioned ? ['version = version + 1'] : []),
-        ].join(', ')} WHERE ${own}`,
-        args: [...Object.values(row.columns), id, row.key],
-      })),
+    updates: updated.map((row) => ({
+      sql: `UPDATE ${table.name} SET ${[
+        ...assignments(row.columns),
+        ...(table.versionsOf ? ['version = version + 1'] : []),
+      ].join(', ')} WHERE ${own}`,
+      args: [...Object.values(row.columns), id, row.key],
+    })),
   };
 }
 
-/** Aborts the batch unless the Postponement is stored and nothing was saved since `revision`. */
-function revisionGuard(id: string, revision: number): InStatement {
-  return {
-    sql: `INSERT INTO conflict_guard (expected, actual)
-      VALUES (?, (SELECT revision FROM postponement WHERE id = ?))`,
-    args: [revision, id],
-  };
+/**
+ * A change of the `postponement` row tolerates no other save since the load, so it checks
+ * `revision`; a change of child rows only tolerates every save that left that row alone.
+ */
+function rootGuard(id: string, versions: RowVersions, changesRoot: boolean): InStatement {
+  const counter = changesRoot ? 'revision' : 'version';
+  return guard(versions[counter], {
+    sql: `SELECT ${counter} FROM postponement WHERE id = ?`,
+    args: [id],
+  });
 }
 
 function rootUpdate(before: Postponement, after: Postponement): InStatement | undefined {
@@ -403,11 +426,11 @@ function rootUpdate(before: Postponement, after: Postponement): InStatement | un
 
 /**
  * The batch that turns the loaded rows into `session`, writing only what differs and guarded
- * against a rival save; empty when nothing differs. Deletes come before inserts, so a removed
- * Player's name is free again for a new one.
+ * against a rival save of the same parts (ADR-0033); empty when nothing differs. Deletes come
+ * before inserts, so a removed Player's name is free again for a new one.
  */
 export function changeStatements(loaded: LoadedPostponement, session: Postponement): InStatement[] {
-  const children = CHILD_TABLES.map((table) => childChanges(table, loaded.session, session));
+  const children = CHILD_TABLES.map((table) => childChanges(table, loaded, session));
   const rows = [
     ...children.toReversed().flatMap((changes) => changes.deletes),
     ...children.flatMap((changes) => changes.inserts),
@@ -418,7 +441,8 @@ export function changeStatements(loaded: LoadedPostponement, session: Postponeme
     return [];
   }
   return [
-    revisionGuard(session.id, loaded.versions.revision),
+    rootGuard(session.id, loaded.versions, root !== undefined),
+    ...children.flatMap((changes) => changes.guards),
     ...rows,
     root ?? {
       sql: 'UPDATE postponement SET revision = revision + 1 WHERE id = ?',

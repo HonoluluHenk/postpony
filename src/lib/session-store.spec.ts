@@ -5,7 +5,13 @@ import path from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVenue, aVote } from './__test-utils__/builders';
 import { logger } from './logger';
-import { DEFAULT_MATCH_FORMAT, type Postponement, type ProposedDate } from './models';
+import {
+  DEFAULT_MATCH_FORMAT,
+  type Postponement,
+  type ProposedDate,
+  type VoteType,
+} from './models';
+import { PostponementRules, teamRoster } from './postponement';
 import { type SessionStore, SqliteSessionStore, type StoredSession } from './session-store';
 import { CURRENT_SCHEMA_VERSION, normalize } from './session-store-legacy';
 
@@ -1263,6 +1269,287 @@ describe('SqliteSessionStore save()', () => {
 
       await expect(store.save({ ...session, name: 'x' }, loaded)).rejects.toBe(busy);
     });
+  });
+});
+
+// The scenarios of the capability concurrent-changes, one test each and named after it.
+describe('Simultaneous changes', () => {
+  const rules = new PostponementRules();
+
+  type Change = (session: Postponement) => Postponement;
+
+  /** Voting: Anna for the Organizer's team, Beat for the opponent's, three dates, the first one Accepted. */
+  function votingSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
+    return aSession({
+      status: 'Voting',
+      players: [
+        aPlayer({ id: 'anna', name: 'Anna', teamId: 'home' }),
+        aPlayer({ id: 'beat', name: 'Beat', teamId: 'away' }),
+      ],
+      proposedDates: [
+        aProposedDate({ id: 'pd-1', accepted: true }),
+        aProposedDate({ id: 'pd-2' }),
+        aProposedDate({ id: 'pd-3' }),
+      ],
+      ...overrides,
+    });
+  }
+
+  const annaVotes =
+    (votes: Readonly<Record<string, VoteType>>): Change =>
+    (session) =>
+      rules.applyVotes(
+        session,
+        'anna',
+        Object.entries(votes).map(([dateId, value]) => ({ dateId, value })),
+        'home',
+      ).session;
+
+  const beatVotes: Change = (session) =>
+    rules.applyVotes(session, 'beat', [{ dateId: 'pd-1', value: 'No' }], 'away').session;
+
+  const joins =
+    (name: string): Change =>
+    (session) =>
+      rules.registerParticipant(session, 'home', { name }).session;
+
+  const confirms: Change = (session) => rules.confirmDate(session, 'pd-1');
+
+  const hides =
+    (dateId: string): Change =>
+    (session) =>
+      rules.setVotable(session, dateId, false);
+
+  const accepts =
+    (dateId: string): Change =>
+    (session) =>
+      rules.setAccepted(session, dateId, true);
+
+  const deletes =
+    (dateId: string): Change =>
+    (session) =>
+      rules.deleteProposedDate(session, dateId);
+
+  interface Outcome {
+    store: SessionStore;
+    /** What the later save threw. */
+    refused: unknown;
+    afterFirst: Postponement;
+    stored: Postponement;
+  }
+
+  /** Both changes start from the same stored state; `first` is saved first. */
+  async function race(given: Postponement, first: Change, second: Change): Promise<Outcome> {
+    const { store } = memoryStore();
+    await store.create(given);
+    const one = await load(store, given.id);
+    const other = await load(store, given.id);
+
+    await store.save(first(one.session), one.loaded);
+    const afterFirst = (await load(store, given.id)).session;
+    const refused = await store.save(second(other.session), other.loaded).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    return { store, refused, afterFirst, stored: (await load(store, given.id)).session };
+  }
+
+  /** The later change is a conflict, and the Postponement is as the first one left it. */
+  function expectRefused({ refused, afterFirst, stored }: Outcome): void {
+    expect(refused).toMatchObject({ name: 'ConflictError', status: 409 });
+    expect(stored).toEqual(afterFirst);
+  }
+
+  describe('to different parts are both kept', () => {
+    test('Two Participants vote at the same moment', async () => {
+      const { refused, stored } = await race(
+        votingSession(),
+        annaVotes({ 'pd-1': 'Yes' }),
+        beatVotes,
+      );
+
+      expect(refused).toBeUndefined();
+      expect(stored.votes).toMatchObject([
+        { participantId: 'anna', proposedDateId: 'pd-1', type: 'Yes' },
+        { participantId: 'beat', proposedDateId: 'pd-1', type: 'No' },
+      ]);
+    });
+
+    test('A Participant votes while a captain changes the roster', async () => {
+      const { refused, stored } = await race(
+        votingSession(),
+        (session) => rules.addPlayer(session, 'Bruno').session,
+        annaVotes({ 'pd-1': 'Yes' }),
+      );
+
+      expect(refused).toBeUndefined();
+      expect(stored.players.map((p) => p.name)).toEqual(['Anna', 'Beat', 'Bruno']);
+      expect(stored.votes).toMatchObject([{ participantId: 'anna', type: 'Yes' }]);
+    });
+
+    test('Two visitors join at the same moment', async () => {
+      const { refused, stored } = await race(votingSession(), joins('Bruno'), joins('Carla'));
+
+      expect(refused).toBeUndefined();
+      expect(stored.players.map((p) => p.name)).toEqual(['Anna', 'Beat', 'Bruno', 'Carla']);
+    });
+
+    test('Both captains work on different Proposed Dates', async () => {
+      const { refused, stored } = await race(votingSession(), hides('pd-1'), accepts('pd-2'));
+
+      expect(refused).toBeUndefined();
+      expect(stored.proposedDates).toMatchObject([
+        { id: 'pd-1', votable: false, accepted: true },
+        { id: 'pd-2', votable: true, accepted: true },
+        { id: 'pd-3', votable: true, accepted: false },
+      ]);
+    });
+  });
+
+  describe('to the same part refuse the later one', () => {
+    test('Hide and Accepted on the same Proposed Date', async () => {
+      const outcome = await race(votingSession(), hides('pd-2'), accepts('pd-2'));
+
+      expectRefused(outcome);
+      expect(outcome.stored.proposedDates[1]).toMatchObject({ votable: false, accepted: false });
+    });
+
+    test.each<[string, Postponement['votes']]>([
+      ['a changed Vote', [aVote({ participantId: 'anna', proposedDateId: 'pd-1', type: 'No' })]],
+      ['a first Vote', []],
+    ])('One Participant votes from two tabs: %s', async (_what, votes) => {
+      const outcome = await race(
+        votingSession({ votes }),
+        annaVotes({ 'pd-1': 'Yes' }),
+        annaVotes({ 'pd-1': 'IfNecessary' }),
+      );
+
+      expectRefused(outcome);
+      expect(outcome.stored.votes).toMatchObject([{ participantId: 'anna', type: 'Yes' }]);
+    });
+
+    test('Both captains add the same name', async () => {
+      const outcome = await race(
+        votingSession(),
+        (session) => rules.addPlayer(session, 'Bruno', 'away').session,
+        (session) => rules.addPlayer(session, 'bruno', 'away').session,
+      );
+
+      expectRefused(outcome);
+      expect(teamRoster(outcome.stored, 'away').map((p) => p.name)).toEqual(['Beat', 'Bruno']);
+    });
+  });
+
+  describe('to the Postponement itself tolerate no other', () => {
+    test('Confirm while a Vote is saved', async () => {
+      const outcome = await race(votingSession(), annaVotes({ 'pd-1': 'Yes' }), confirms);
+
+      expectRefused(outcome);
+      expect(outcome.stored).toMatchObject({ status: 'Voting', votes: [{ type: 'Yes' }] });
+
+      const reloaded = await load(outcome.store, outcome.stored.id);
+      await outcome.store.save(confirms(reloaded.session), reloaded.loaded);
+      expect((await load(outcome.store, outcome.stored.id)).session).toMatchObject({
+        status: 'Confirmed',
+        votes: [{ type: 'Yes' }],
+      });
+    });
+
+    test('A Vote while the Organizer confirms', async () => {
+      const outcome = await race(votingSession(), confirms, annaVotes({ 'pd-1': 'Yes' }));
+
+      expectRefused(outcome);
+      expect(outcome.stored).toMatchObject({ status: 'Confirmed', votes: [] });
+    });
+
+    test('Confirm while the same date is hidden', async () => {
+      const outcome = await race(votingSession(), hides('pd-1'), confirms);
+
+      expectRefused(outcome);
+      expect(outcome.stored.status).toBe('Voting');
+      expect(outcome.stored.proposedDates[0]).toMatchObject({ id: 'pd-1', votable: false });
+    });
+
+    test('The first Proposed Date while a visitor joins', async () => {
+      const outcome = await race(
+        votingSession({ status: 'Draft', proposedDates: [] }),
+        joins('Bruno'),
+        (session) =>
+          rules.proposeDate(session, '2026-09-10T20:00:00', 'organizer')?.session ?? session,
+      );
+
+      expectRefused(outcome);
+      expect(outcome.stored).toMatchObject({ status: 'Draft', proposedDates: [] });
+      expect(outcome.stored.players.map((p) => p.name)).toEqual(['Anna', 'Beat', 'Bruno']);
+    });
+  });
+
+  describe('that depend on something just removed are refused', () => {
+    test('Voting on a date that is being deleted', async () => {
+      const outcome = await race(votingSession(), deletes('pd-2'), annaVotes({ 'pd-2': 'Yes' }));
+
+      expectRefused(outcome);
+      expect(outcome.stored.proposedDates.map((pd) => pd.id)).toEqual(['pd-1', 'pd-3']);
+      expect(outcome.stored.votes).toEqual([]);
+    });
+
+    test('Voting as a Player who is being removed', async () => {
+      const outcome = await race(
+        votingSession(),
+        (session) => rules.removePlayer(session, 'anna'),
+        annaVotes({ 'pd-1': 'Yes', 'pd-2': 'No' }),
+      );
+
+      expectRefused(outcome);
+      expect(outcome.stored.players.map((p) => p.id)).toEqual(['beat']);
+      expect(outcome.stored.votes).toEqual([]);
+    });
+
+    test.each<[string, Change]>([
+      ['the Proposed Date', accepts('pd-2')],
+      ['a Vote on it', annaVotes({ 'pd-2': 'Yes' })],
+    ])('changing %s while the date is deleted', async (_what, change) => {
+      const given = votingSession({
+        votes: [aVote({ participantId: 'anna', proposedDateId: 'pd-2', type: 'No' })],
+      });
+
+      const outcome = await race(given, deletes('pd-2'), change);
+
+      expectRefused(outcome);
+      expect(outcome.stored.votes).toEqual([]);
+    });
+  });
+
+  test('One of several Votes cannot be saved', async () => {
+    const outcome = await race(
+      votingSession(),
+      deletes('pd-2'),
+      annaVotes({ 'pd-1': 'Yes', 'pd-2': 'Yes', 'pd-3': 'Yes' }),
+    );
+
+    expectRefused(outcome);
+    expect(outcome.stored.votes).toEqual([]);
+  });
+
+  test('two tabs deleting the same Proposed Date agree', async () => {
+    const { refused, afterFirst, stored } = await race(
+      votingSession({ votes: [aVote({ participantId: 'anna', proposedDateId: 'pd-2' })] }),
+      deletes('pd-2'),
+      deletes('pd-2'),
+    );
+
+    expect(refused).toBeUndefined();
+    expect(stored).toEqual(afterFirst);
+  });
+
+  test.each<[string, Change, Change]>([
+    ['the confirm is saved first', confirms, joins('anna')],
+    ['the pick is saved first', joins('anna'), confirms],
+  ])('Picking an existing name while the Organizer confirms: %s', async (_order, first, second) => {
+    const { refused, stored } = await race(votingSession(), first, second);
+
+    expect(refused).toBeUndefined();
+    expect(stored).toEqual(confirms(votingSession()));
   });
 });
 

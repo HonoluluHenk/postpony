@@ -72,10 +72,10 @@ Blocked by: 5
 
 Blocked by: 5
 
-- [ ] 7.1 Replace the coarse guard with the table of design D5: root `version` for child-only saves, root `revision` for saves that change the `postponement` row, row `version` for an updated `proposed_date` or `vote`. — verify: `session-store.spec.ts` has one case per scenario of specs/concurrent-changes, named after it, each as an interleaved `get`, `get`, `save`, `save`
-- [ ] 7.2 Handler level: a refused change answers HTTP 409 with the notice and saves nothing. — verify: route specs cover "One of several Votes cannot be saved", "Two visitors enter the same new name" (specs/join-page) and "Picking an existing name while the Organizer confirms"
-- [ ] 7.3 arc42 §8 (concepts): the three tiers and the single error for a lost race. — verify: the section states which saves check `version`, which `revision`, and which a row version
-- [ ] 7.4 Group gate. — verify: `npm run lint`, then `npx vitest run`
+- [x] 7.1 Replace the coarse guard with the table of design D5: root `version` for child-only saves, root `revision` for saves that change the `postponement` row, row `version` for an updated `proposed_date` or `vote`. — verify: `session-store.spec.ts` has one case per scenario of specs/concurrent-changes, named after it, each as an interleaved `get`, `get`, `save`, `save`
+- [x] 7.2 Handler level: a refused change answers HTTP 409 with the notice and saves nothing. — verify: route specs cover "One of several Votes cannot be saved", "Two visitors enter the same new name" (specs/join-page) and "Picking an existing name while the Organizer confirms"
+- [x] 7.3 arc42 §8 (concepts): the three tiers and the single error for a lost race. — verify: the section states which saves check `version`, which `revision`, and which a row version
+- [x] 7.4 Group gate. — verify: `npm run lint`, then `npx vitest run`
 
 ## 8. "Game" becomes "match" in the code
 

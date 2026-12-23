@@ -19,7 +19,17 @@ The availability sort interpolates the localized reduced-strength player range (
 
 `SessionStore` interface (`migrate`/`get`/`create`/`save`) with one implementation, `SqliteSessionStore`: a file or Turso in dev and production, in-memory SQLite (`:memory:`) in specs, so every spec runs the real SQL. It migrates its schema on first use and shares that one run between simultaneous requests; a failed run is forgotten, so the next request tries again. Injected once into Hono context in `buildApp`. `create(session)` inserts a Postponement with all its parts and throws `ConflictError` for an id already stored; `get(id)` returns `{session, loaded}`, `loaded` being opaque to callers: the Postponement as read and the counters of its rows. `save(session, loaded)` compares the two and writes the added, changed and removed rows in one batch, all or nothing; without a difference it issues no statement. Comparing values, not object identity, means a rule may rebuild an equal object. Lists come back in insertion order (`ORDER BY rowid`): the venue choice shows its options in that order.
 
-**Lost races.** Each save starts with a guard: an insert into the view `conflict_guard` that aborts the batch when the stored `revision` is not the loaded one. Every save moves `revision`; a change of the `postponement` row also moves its `version`, and a changed `proposed_date` or `vote` row its own. An aborted guard, like any other constraint the database refuses (a second Player with one name, a Vote on a deleted date), becomes one `ConflictError` (409) with the libSQL error as `cause`, and a `warn` log with the operation, the Postponement id and the message naming the constraint, never the values. The two concurrent-writer case (organizer edits vs opponent captain accepts) is so a visible, retryable conflict instead of a silent last-write-wins (ADR-0028).
+**Lost races.** Each save starts with guards: an insert into the view `conflict_guard` aborts the whole batch when a stored counter is not the loaded one, or its row is gone. Which counter depends on what the save changes, so two people working on different parts both succeed (ADR-0033):
+
+| The save changes | It checks | It moves |
+|---|---|---|
+| only child rows (`player`, `venue`, `proposed_date`, `vote`) | `version` of the `postponement` row | `revision` |
+| any column of the `postponement` row (Status, confirmed date, reopen count, Check Times) | `revision` of the `postponement` row, so any save since the load refuses it | `version` and `revision` |
+| in either case, an existing `proposed_date` or `vote` row | also the `version` of that row | also the `version` of that row |
+
+A deleted row is not checked: two deletes of one row agree, and an update of a deleted row fails on its own check. Cross-row rules that only child rows decide are not checked either.
+
+Every lost race is one error. An aborted guard, like any other constraint the database refuses (a second Player with one name, a Vote on a deleted date), becomes a `ConflictError` (409, the "reload and try again" notice) with the libSQL error as `cause`, and a `warn` log with the operation, the Postponement id and the message naming the constraint, never the values. A refused save writes nothing.
 
 **Old blobs.** Older releases stored a Postponement as JSON in `sessions`; `get` moves it into the tables on its first read and leaves the blob untouched (§7.4). `normalize()` brings a blob with an older `schema_version` to the current shape and repairs values older releases stored (a `Maybe` vote becomes `IfNecessary`, the old `'home-team'` player team becomes `home`, unknown vote types and teams are dropped, missing fields get defaults, `checkTimes` the creation time for every source the row holds data from, ADR-0035).
 
