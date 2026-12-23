@@ -39,7 +39,7 @@ smoke() {
   # Each server runs in its own process group so the whole tree stops.
   trap 'for pid in "${pids[@]}"; do kill -- "-${pid}" 2>/dev/null || true; done; rm -rf "${logs}"' EXIT
 
-  node_modules/.bin/cf build --mode development >"${logs}/build.log" 2>&1 || {
+  cf build --mode development >"${logs}/build.log" 2>&1 || {
     cat "${logs}/build.log" >&2
     exit 1
   }

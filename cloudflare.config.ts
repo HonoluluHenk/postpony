@@ -1,6 +1,6 @@
 // Outside tsconfig.json: reference the Node types for the node:process import below.
 /// <reference types="node" />
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig } from '@cloudflare/config/public';
 import { env } from 'node:process';
 
 // Static assets: Vite copies `publicDir` (src/public, see vite.config.ts) into the

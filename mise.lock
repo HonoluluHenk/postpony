@@ -30,6 +30,15 @@ checksum = "sha256:5d46557214ed184381dafe835b7c94a474a1c3b307a08a250b1ea4779b44f
 url = "https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h45f7bd0_2.conda"
 checksum = "sha256:ccbf9d768e84148486f7145aafb4c2ded28c8ce507530b48df17a52a9167a9fb"
 
+[[tools.cloudflare-cf]]
+version = "1.2.0"
+aube = { path = ".mise/locks/cloudflare-cf/1.2.0", digest = "sha256:6f80d9985e20f8b04590bf50b31382cfb9474d8207a04804e1829b74a0b2cff8" }
+backend = "npm:cf"
+specifiers = ["1"]
+
+[tools.cloudflare-cf.provenance]
+repository = "github.com/cloudflare/cf"
+
 [[tools.jq]]
 version = "1.8.2"
 backend = "aqua:jqlang/jq"

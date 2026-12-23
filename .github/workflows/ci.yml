@@ -48,7 +48,7 @@ jobs:
       - name: Validate Worker bundle
         run: |
           npm run worker:build
-          npx cf deploy --prebuilt --dry-run
+          cf deploy --prebuilt --dry-run
 
   e2e:
     runs-on: ubuntu-latest
@@ -101,13 +101,13 @@ jobs:
       # Build once in the staging mode; both steps below reuse this Build
       # Output (`--prebuilt` picks up the recorded mode).
       - name: Build staging Worker
-        run: npx cf build --mode staging
+        run: cf build --mode staging
 
       # Cheap fast-fail before anything touches the account: the staging config
       # and bundle are validated here (no credentials needed), so a bad config
       # or bundle breaks the pipeline before it reaches the deploy.
       - name: Validate staging Worker bundle (dry-run)
-        run: npx cf deploy --prebuilt --dry-run
+        run: cf deploy --prebuilt --dry-run
 
       # The worker reads TURSO_DB_AUTH_TOKEN as its Turso auth. It stays a
       # Worker secret of postpony-staging only, uploaded together with the new
@@ -117,6 +117,8 @@ jobs:
       # with a missing secret the pipe would otherwise mint a worker with dead
       # DB auth and still report a successful deploy. Lazy migration lives in
       # the worker (first request migrates the store), so no migration step.
+      # `worker:deploy` tags the version with the commit hash. No --mode: the
+      # staging mode is recorded in the Build Output.
       - name: Deploy staging Worker
         env:
           TURSO_DB_AUTH_TOKEN: ${{ secrets.TURSO_DB_AUTH_TOKEN_STAGING }}
@@ -127,7 +129,7 @@ jobs:
           fi
           umask 077
           node -e 'process.stdout.write(JSON.stringify({TURSO_DB_AUTH_TOKEN: process.env.TURSO_DB_AUTH_TOKEN}))' > "$RUNNER_TEMP/worker-secrets.json"
-          npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+          npm run worker:deploy -- --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
 
   deploy-prod:
     runs-on: ubuntu-latest
@@ -192,4 +194,4 @@ jobs:
           fi
           umask 077
           node -e 'process.stdout.write(JSON.stringify({TURSO_DB_AUTH_TOKEN: process.env.TURSO_DB_AUTH_TOKEN}))' > "$RUNNER_TEMP/worker-secrets.json"
-          npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+          npm run worker:deploy -- --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"

@@ -97,12 +97,12 @@ The canonical list lives in `mise.toml`. As of this writing:
 | `turso`  | `latest`          | `1.0.32`               | Turso CLI (manage the production SQLite database).      |
 | `jq`     | `1`               | `1.8.2`                | Reads the hook JSON in the Claude formatting hook (`.claude/hooks/format-edited-file.sh`). |
 | `design-slop-cop` | commit `e2fab6c` | same | Anti-slop page check (see `app-ux-guidelines`). Installed from GitHub via `npm:github:…`; not on npm. |
+| `cloudflare-cf` | `1` | `1.2.0` | Cloudflare CLI `cf` (`worker:*` scripts, CI deploys; ADR-0032). The registry's plain `cf` is Cloud Foundry. |
 | `openspec` | `2`               | `2.4.1`                | OpenSpec CLI (spec-driven changes; workflows as `openspec-*` skills, tool targets `claude` and `agents`). Not in the mise registry; installed via `npm:@fission-ai/openspec`. |
 
-Note: `cf` (Cloudflare CLI: `worker:build`, `worker:deploy`, secrets,
-types; ADR-0032) is a `devDependency` in `package.json`, resolved from
-`node_modules/.bin` — the default choice for project-local JS CLIs. Run
-it as `npx cf …`. Wrangler is no longer used.
+Note: never add `cf` to `package.json` or run it as `npx cf …`: `cf` hands
+over to a project-local copy when it finds one. `cloudflare.config.ts`
+imports its helpers from the devDependency `@cloudflare/config`.
 
 Note: `node` is currently pinned to the `26.x` line (a non-LTS release).
 If a task requires LTS guarantees, propose moving to `24` or `22` via an
@@ -135,7 +135,7 @@ mise upgrade                 # upgrade tools within the pinned constraints
 - Do **not** add language runtimes globally on the host; pin them via
   `mise` so CI and local environments agree.
 - Prefer `package.json` for project-local JS dependencies (Vitest,
-  Playwright, TypeScript, Vite, cf, etc.); use `mise` for
+  Playwright, TypeScript, Vite, etc.); use `mise` for
   system-level CLIs and language runtimes. `mise`'s `npm:` backend is
   reserved for CLIs that need to be available outside an `npm install`
   (e.g. in a bare shell or CI step that has not run `npm ci`).

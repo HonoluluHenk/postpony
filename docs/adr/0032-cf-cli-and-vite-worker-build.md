@@ -9,10 +9,11 @@ The Worker was built and deployed with Wrangler (`wrangler.jsonc`, esbuild). Clo
 A review of the Worker against Cloudflare's Workers best practices also found: production also answered on workers.dev, traces were off, and the Worker ran at the edge while every request makes 1–3 sequential calls to Turso in AWS eu-west-1.
 
 ## Decision
-- **CLI**: `cf` replaces Wrangler (`cf build`, `cf deploy`, `--mode staging` instead of `--env staging`). `cloudflare.config.ts` replaces `wrangler.jsonc`; one `defineConfig((ctx) => …)` branches on `ctx.mode` for staging.
+- **CLI**: `cf` replaces Wrangler (`cf build`, `cf deploy`, `--mode staging` instead of `--env staging`). `cloudflare.config.ts` replaces `wrangler.jsonc`; one `defineConfig((ctx) => …)` branches on `ctx.mode` for staging. mise installs `cf` like every other CLI; the npm package `cf` stays out of `package.json`, because `cf` hands over to a project-local copy. The config helpers come from `@cloudflare/config`, which `cf/config` only re-exports.
 - **Bundler**: Vite. `vite.config.ts` builds the Worker; the Node server build moved to `vite.node.config.ts`. `src/public` stays the assets directory as Vite's `publicDir`; `src/public/.assetsignore` keeps specs out.
 - **Secrets**: `TURSO_DB_AUTH_TOKEN` is a declared secret binding, uploaded together with each version via `cf deploy --prebuilt --secrets-file` (replacing a separate `wrangler secret put`, which went live before the new code).
 - **CI**: build once, dry-run the Build Output without credentials, deploy it `--prebuilt`.
+- **Traceability**: `npm run worker:deploy` tags each Worker Version with the commit hash, in CI and locally, so a deployment maps to its source.
 - **Placement**: `region: aws:eu-west-1` next to both Turso DBs. **Observability**: traces on at 10 % sampling. **Production**: `workersDev: false`.
 
 ## Rationale

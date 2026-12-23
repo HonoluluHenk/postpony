@@ -10,7 +10,7 @@
 | SQLite via `@libsql/client` (Turso in prod)          | one JSON-blob document per session                                             | ADR-0007/0014, ADR-0018                                                         |
 | Cloudflare Workers + Workers Assets                  | production compute + static assets                                             | ADR-0018                                                                        |
 | Node ≥ 26 (native `Temporal`)                        | date/time handling without a polyfill at runtime                               | `mise.toml`, `package.json` (`engines.node`), README                            |
-| Single toolchain via mise (Node 26, mkcert, turso)   | same runtime for local dev and the CI `unit` job                               | `mise.toml`, `.github/workflows/ci.yml` (ADR-0028)                              |
+| Single toolchain via mise (Node 26, mkcert, turso, cf)   | same runtime for local dev and the CI `unit` job                               | `mise.toml`, `.github/workflows/ci.yml` (ADR-0028)                              |
 | Canonical E2E runs in local `node:26-bookworm` image | same Node, Chromium, TLS, locale, timezone, and fixtures for local runs and CI | `Dockerfile.e2e`, `scripts/docker-e2e.sh`                                       |
 | Web Crypto only (PBKDF2-SHA256)                      | password hashing portable to Workers                                           | `src/lib/crypto-utils.ts`                                                       |
 | No traditional accounts / login                      | players join via token link                                                    | ADR-0002, ADR-0013                                                              |
