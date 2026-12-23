@@ -91,7 +91,7 @@ Blocked by: none
 
 Blocked by: 6, 7, 8
 
-- [ ] 9.1 ADR-0033: status Accepted with the date; the status lines of ADR-0028 and ADR-0014 cite it. — verify: `grep -n "0033" docs/adr/0014-sqlite-session-store.md docs/adr/0028-session-store-versioning-and-optimistic-locking.md` finds both
+- [x] 9.1 ADR-0033: status Accepted with the date; the status lines of ADR-0028 and ADR-0014 cite it. — verify: `grep -n "0033" docs/adr/0014-sqlite-session-store.md docs/adr/0028-session-store-versioning-and-optimistic-locking.md` finds both
 - [ ] 9.2 Regenerate screenshot baselines with `npm run e2e-baseline`, review the image diffs and keep only those whose change is the roster order. Then run the full gate once. — verify: `npm run verify`
 - [ ] 9.3 Have the `ux-reviewer` agent review the taken-name message on both captain pages, in German and English, and the roster order. — verify: the reviewer reports no blocking finding
 - [ ] 9.4 arc42: bump the "last verified" line per the `app-arc42-docs` skill. — verify: the line names the integration commit

@@ -1,7 +1,7 @@
 # ADR 0014: SQLite/Turso Session Store
 
 ## Status
-Accepted. Amended by ADR-0028 (version column + optimistic lock + migrate-once `schema_version` column).
+Accepted. Amended by ADR-0028 (version column + optimistic lock + migrate-once `schema_version` column) and by ADR-0033 (one table per entity instead of the JSON column; `MemorySessionStore` removed).
 
 ## Context
 The application stores and retrieves `RescheduleSession` objects in request-response cycles. Initially, sessions were held in an in-memory `Map` (`MemorySessionStore`), which does not survive server restarts. A durable, simple storage backend was needed for development and production.

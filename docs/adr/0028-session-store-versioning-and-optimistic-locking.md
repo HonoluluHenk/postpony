@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Amends ADR-0014.
+Accepted. Amends ADR-0014. The "keep the blob" decision is superseded by ADR-0033 (normalized tables, row-level writes); the conflict notice stands.
 
 ## Context
 

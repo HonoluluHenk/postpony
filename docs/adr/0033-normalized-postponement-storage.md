@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-22). Supersedes the "keep the blob" decision of [ADR 0028](0028-session-store-versioning-and-optimistic-locking.md) and amends [ADR 0014](0014-sqlite-session-store.md). The conflict notice of ADR-0028 stands. Planned by the OpenSpec change `normalized-postponement-storage`.
+Accepted (2026-12-23). Supersedes the "keep the blob" decision of [ADR 0028](0028-session-store-versioning-and-optimistic-locking.md) and amends [ADR 0014](0014-sqlite-session-store.md). The conflict notice of ADR-0028 stands. Planned by the OpenSpec change `normalized-postponement-storage`.
 
 ## Context
 
