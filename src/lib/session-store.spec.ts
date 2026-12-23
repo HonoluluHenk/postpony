@@ -5,13 +5,8 @@ import path from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { aProposedDate, aSession } from './__test-utils__/builders';
 import { DEFAULT_MATCH_FORMAT, type Postponement } from './models';
-import {
-  CURRENT_SCHEMA_VERSION,
-  normalize,
-  type SessionStore,
-  SqliteSessionStore,
-  type StoredSession,
-} from './session-store';
+import { type SessionStore, SqliteSessionStore, type StoredSession } from './session-store';
+import { CURRENT_SCHEMA_VERSION, normalize } from './session-store-legacy';
 
 /** An in-memory store and the client under it, for raw SQL on the same database. */
 function memoryStore(): { store: SqliteSessionStore; client: Client } {

@@ -1,0 +1,202 @@
+/**
+ * Version of the JSON blob schema (schema_version column), used for migrate-once
+ * on read. Bump it whenever the stored Postponement shape breaks; add one
+ * forward-migration step in `migrateStoredData` per new version.
+ */
+export const CURRENT_SCHEMA_VERSION = 3;
+// History: v0 → v1 introduced migrate-once (`normalize()`); v1 → v2 re-runs the
+// extended `normalize()`, because v1 rows can still hold values it once let
+// through (`Maybe` votes, free-string teams, missing fields); v2 → v3 adds `checkTimes`.
+
+import * as v from 'valibot';
+import {
+  type CheckTimes,
+  DEFAULT_MATCH_FORMAT,
+  type Postponement,
+  type Team,
+  type VoteType,
+} from './models';
+import {
+  CheckTimeSchema,
+  parseStoredPostponement,
+  StatusSchema,
+  TeamSchema,
+  VenueOccupancyLimitSchema,
+  VoteTypeSchema,
+} from './session-store-parse';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringField(data: Record<string, unknown>, key: string): string | undefined {
+  const value = data[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function booleanField(data: Record<string, unknown>, key: string): boolean | undefined {
+  const value = data[key];
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+// Values older releases stored before a closed set was renamed (b1adfde: `Maybe`) or
+// typed (a915c4a: the free-string team 'home-team').
+const LEGACY_VOTE_TYPES = new Map<unknown, VoteType>([['Maybe', 'IfNecessary']]);
+const LEGACY_TEAMS = new Map<unknown, Team>([['home-team', 'home']]);
+
+/**
+ * Repairs each record entry of a stored list; `repair` returns `undefined` to drop an
+ * entry the old read path ignored. A missing list reads as empty; a non-list and
+ * non-record entries pass through untouched so the parse rejects them.
+ */
+function repairList(
+  value: unknown,
+  repair: (entry: Record<string, unknown>) => Record<string, unknown> | undefined,
+): unknown {
+  if (value === undefined) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  return value.flatMap((entry: unknown) => {
+    if (!isRecord(entry)) {
+      return [entry];
+    }
+    const repaired = repair(entry);
+    return repaired ? [repaired] : [];
+  });
+}
+
+/** A legacy vote type is renamed; any other unknown type is dropped, as `tally()` never counted it. */
+function repairVote(vote: Record<string, unknown>): Record<string, unknown> | undefined {
+  const type = v.is(VoteTypeSchema, vote['type'])
+    ? vote['type']
+    : LEGACY_VOTE_TYPES.get(vote['type']);
+  return type === undefined ? undefined : { ...vote, type };
+}
+
+/** A legacy team is renamed; a player on any other team is dropped, as no team list showed them. */
+function repairPlayer(player: Record<string, unknown>): Record<string, unknown> | undefined {
+  const teamId = v.is(TeamSchema, player['teamId'])
+    ? player['teamId']
+    : LEGACY_TEAMS.get(player['teamId']);
+  return teamId === undefined ? undefined : { ...player, teamId };
+}
+
+/**
+ * Upgrades a session read from the store to the current shape. Old rows predate
+ * `votable`, `organizerTeam`, `reopenCount`, `confirmedProposedDateId`, `venues` and
+ * the team names, used removed statuses, vote types and teams, carried the retired
+ * `vetoed`/`acceptable` date flags, and may lack fields the old read path left
+ * `undefined`. Rows before v3 have no Check Times. It is idempotent on a current-shape row. This is the forward migration
+ * to `CURRENT_SCHEMA_VERSION`: applied exactly once per stale row, then persisted.
+ */
+export function normalize(id: string, data: Record<string, unknown>): Postponement {
+  // Retired dual-password fields (ADR-0025): the old shared invitation secret maps
+  // onto the opponent-captain + both player secrets so pre-migration rows keep a
+  // working credential instead of normalizing to `undefined`.
+  const legacyOrganizerHash = stringField(data, 'organizerPasswordHash');
+  const legacyInvitationHash = stringField(data, 'invitationPasswordHash');
+  const legacyInvitationPlain = stringField(data, 'invitationPassword');
+
+  return parseStoredPostponement(id, {
+    ...data,
+    name: data['name'] ?? '',
+    createdAt: data['createdAt'] ?? '',
+    homeTeam: data['homeTeam'] ?? '',
+    guestTeam: data['guestTeam'] ?? '',
+    organizerTeam: data['organizerTeam'] === 'away' ? 'away' : 'home',
+    reopenCount: typeof data['reopenCount'] === 'number' ? data['reopenCount'] : 0,
+    organizerCaptainPasswordHash:
+      stringField(data, 'organizerCaptainPasswordHash') ?? legacyOrganizerHash ?? '',
+    opponentCaptainPasswordHash:
+      stringField(data, 'opponentCaptainPasswordHash') ?? legacyInvitationHash ?? '',
+    homePlayerPasswordHash:
+      stringField(data, 'homePlayerPasswordHash') ?? legacyInvitationHash ?? '',
+    awayPlayerPasswordHash:
+      stringField(data, 'awayPlayerPasswordHash') ?? legacyInvitationHash ?? '',
+    opponentCaptainPassword:
+      stringField(data, 'opponentCaptainPassword') ?? legacyInvitationPlain ?? '',
+    homePlayerPassword: stringField(data, 'homePlayerPassword') ?? legacyInvitationPlain ?? '',
+    awayPlayerPassword: stringField(data, 'awayPlayerPassword') ?? legacyInvitationPlain ?? '',
+    status: v.is(StatusSchema, data['status']) ? data['status'] : 'Voting',
+    players: repairList(data['players'], repairPlayer),
+    votes: repairList(data['votes'], repairVote),
+    proposedDates: repairList(data['proposedDates'], normalizeProposedDate),
+    venues: data['venues'] ?? [],
+    matchFormat: data['matchFormat'] ?? DEFAULT_MATCH_FORMAT,
+    checkTimes: data['checkTimes'] ?? defaultCheckTimes(data),
+  });
+}
+
+/**
+ * Check Times of a row stored before they existed: its creation time for every source it
+ * holds data from, so the shown age is never newer than the truth (ADR-0035). An empty or
+ * unreadable creation time gives none rather than failing the parse.
+ */
+function defaultCheckTimes(data: Record<string, unknown>): CheckTimes {
+  const createdAt = data['createdAt'];
+  if (!v.is(CheckTimeSchema, createdAt)) {
+    return {};
+  }
+  const dates: unknown[] = Array.isArray(data['proposedDates']) ? data['proposedDates'] : [];
+  function has(key: string): boolean {
+    return dates.some((date) => isRecord(date) && date[key] !== undefined);
+  }
+  return {
+    ...(has('clashes') ? { home: createdAt, away: createdAt } : {}),
+    ...(has('venueOccupancy') ? { venueOccupancy: createdAt } : {}),
+  };
+}
+
+function normalizeProposedDate(pd: Record<string, unknown>): Record<string, unknown> {
+  // Retired opponent flags: derive the current flags from legacy rows.
+  // `vetoed` was the negation of `opponentVotable`; `acceptable` became `accepted`.
+  // Absent flags read as fully votable and not accepted.
+  const { venueOccupancyLimit, dateTimeRange, ...rest } = pd;
+  const legacyVetoed = booleanField(pd, 'vetoed') ?? false;
+  const legacyAcceptable = booleanField(pd, 'acceptable') ?? false;
+  return {
+    ...rest,
+    // A range stored without an end reads as a zero-length slot at its start.
+    dateTimeRange:
+      isRecord(dateTimeRange) && dateTimeRange['end'] === undefined
+        ? { ...dateTimeRange, end: dateTimeRange['start'] }
+        : dateTimeRange,
+    // An unknown limit reads as unlimited, like a date stored before limits existed.
+    ...(v.is(VenueOccupancyLimitSchema, venueOccupancyLimit) ? { venueOccupancyLimit } : {}),
+    votable:
+      booleanField(pd, 'votable')
+      ?? booleanField(pd, 'votableByOpponent')
+      ?? booleanField(pd, 'awayTeamVotable')
+      ?? false,
+    opponentVotable: booleanField(pd, 'opponentVotable') ?? !legacyVetoed,
+    accepted: booleanField(pd, 'accepted') ?? legacyAcceptable,
+  };
+}
+
+/**
+ * Migrate-once step: a blob whose stored `schema_version` is older than current
+ * passes through `normalize()` exactly once. Current-shape blobs skip it; every
+ * blob still parses through `PostponementSchema`. A row without a usable
+ * id/clubId is treated as absent rather than a 500.
+ */
+export function migrateStoredData(
+  id: string,
+  data: unknown,
+  storedSchema: number,
+):
+  | {
+      session: Postponement;
+      schemaVersion: number;
+    }
+  | undefined {
+  if (!isRecord(data) || !data['id'] || !data['clubId']) {
+    return undefined;
+  }
+  if (storedSchema >= CURRENT_SCHEMA_VERSION) {
+    return { session: parseStoredPostponement(id, data), schemaVersion: storedSchema };
+  }
+  return { session: normalize(id, data), schemaVersion: CURRENT_SCHEMA_VERSION };
+}

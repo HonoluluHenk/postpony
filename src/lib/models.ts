@@ -20,7 +20,7 @@ export const DEFAULT_MATCH_FORMAT: MatchFormat = {
 };
 
 // Closed sets: each array is the single source of its union and of the stored-row
-// schema's picklist (`session-store.ts`), so a new member reaches both.
+// schema's picklist (`session-store-parse.ts`), so a new member reaches both.
 export const TEAMS = ['home', 'away'] as const;
 export type Team = (typeof TEAMS)[number];
 
