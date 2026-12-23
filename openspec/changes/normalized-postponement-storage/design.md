@@ -165,7 +165,7 @@ export interface SessionStore {
 
 ### D3. Reading
 
-`get` runs one read `batch()` of five `SELECT`s, maps rows to one plain object and parses it with the existing `PostponementSchema`. The parse stays the anti-corruption step for the two JSON columns and keeps `_schemaMatchesModel` as the compile-time guard against a model field the mapper forgot. Row order is not relied on anywhere (D8).
+`get` runs one read `batch()` of five `SELECT`s, maps rows to one plain object and parses it with the existing `PostponementSchema`. The parse stays the anti-corruption step for the two JSON columns and keeps `_schemaMatchesModel` as the compile-time guard against a model field the mapper forgot. Child rows are read in insertion order (`ORDER BY rowid`): the venue choice shows its options in list order and preselects the first one. Nothing else relies on row order (D8).
 
 ### D4. Writing: diff and one batch
 
@@ -228,7 +228,7 @@ Assumptions:
 
 1. Read the row from `sessions`; none means `undefined`.
 2. Run the existing `migrateStoredData` (`normalize()` for old shapes).
-3. Repair what the new constraints would refuse, logging each repair at `warn` with the Postponement id: `withUniquePlayerNames`; drop a Vote whose Player or Proposed Date is missing; of several Votes by one Participant on one date keep the last.
+3. Repair what the new constraints would refuse, logging each repair at `warn` with the Postponement id: `withUniquePlayerNames`; drop a Vote whose Player or Proposed Date is missing; of several Votes by one Participant on one date keep the last; drop a `confirmedProposedDateId` whose Proposed Date is missing (every page already treats it as no confirmed date); of several Venues with one number keep the first (the one every lookup by number finds). `fetchVenues` applies the same Venue rule to a scraped page, so `create` cannot fail on a duplicate.
 4. Insert through the same path as `create`.
 5. A primary-key violation on `postponement` means another request imported it meanwhile: read the tables again.
 
