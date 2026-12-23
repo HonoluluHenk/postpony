@@ -4,10 +4,10 @@ import {
   type InStatement,
   LibsqlError,
 } from '@libsql/client/web';
-import { ConflictError } from './errors';
+import { ConflictError, InternalError } from './errors';
 import { logger } from './logger';
 import type { Postponement } from './models';
-import { readBlob } from './session-store-legacy';
+import { type ImportRepair, readBlob, repairForTables } from './session-store-legacy';
 import {
   changeStatements,
   insertStatements,
@@ -74,43 +74,100 @@ async function openClient(url: string, authToken: string | undefined): Promise<C
   return createWebClient(clientConfig);
 }
 
+function isRefusal(error: unknown): error is LibsqlError {
+  return error instanceof LibsqlError && error.code.startsWith('SQLITE_CONSTRAINT');
+}
+
+/**
+ * Logs a refused constraint and makes it the `ConflictError` to throw. The log names the
+ * constraint; a libSQL constraint message holds table and column names, never the values.
+ */
+function conflictOf(
+  operation: 'create' | 'save' | 'import',
+  sessionId: string,
+  refusal: LibsqlError,
+): ConflictError {
+  // `extendedCode` is missing over HTTP (Turso); there only the message names the constraint.
+  logger.warn(
+    { operation, sessionId, error: refusal.message, extendedCode: refusal.extendedCode },
+    'Postponement write refused by the database',
+  );
+  return new ConflictError(undefined, { cause: refusal });
+}
+
 /**
  * Runs the statements all or none. A refused constraint, the conflict guard's included, is the
- * trace of a lost race and becomes a `ConflictError` (ADR-0033). The log names the constraint;
- * a libSQL constraint message holds table and column names, never the values.
+ * trace of a lost race and becomes a `ConflictError` (ADR-0033).
  */
 async function writeBatch(
   client: Client,
-  operation: 'create' | 'save' | 'import',
+  operation: 'create' | 'save',
   sessionId: string,
   statements: InStatement[],
 ): Promise<void> {
   try {
     await client.batch(statements, 'write');
   } catch (error) {
-    if (!(error instanceof LibsqlError) || !error.code.startsWith('SQLITE_CONSTRAINT')) {
-      throw error;
-    }
-    // `extendedCode` is missing over HTTP (Turso); there only the message names the constraint.
-    logger.warn(
-      { operation, sessionId, error: error.message, extendedCode: error.extendedCode },
-      'Postponement write refused by the database',
-    );
-    throw new ConflictError(undefined, { cause: error });
+    throw isRefusal(error) ? conflictOf(operation, sessionId, error) : error;
   }
 }
 
+/** A Postponement moved from its blob into the tables, as they hold it now. */
+export interface ImportedPostponement {
+  readonly found: LoadedPostponement;
+  readonly repairs: readonly ImportRepair[];
+}
+
 /**
- * Copies a Postponement stored as a blob by an older release into the tables; the blob stays as
- * it is. Returns whether there was one.
+ * Copies a Postponement stored as a blob by an older release into the tables, repaired where
+ * they would refuse it; the blob stays as it is. `undefined` when there is none. Exported for
+ * the dry run (`import-dry-run.ts`) only.
  */
-async function importBlob(client: Client, id: string): Promise<boolean> {
-  const session = await readBlob(client, id);
-  if (!session) {
-    return false;
+export async function importBlob(
+  client: Client,
+  id: string,
+): Promise<ImportedPostponement | undefined> {
+  const stored = await readBlob(client, id);
+  if (!stored) {
+    return undefined;
   }
-  await writeBatch(client, 'import', id, insertStatements(session));
-  return true;
+  const { session, repairs } = repairForTables(stored);
+  try {
+    await client.batch(insertStatements(session), 'write');
+  } catch (error) {
+    if (!isRefusal(error)) {
+      throw error;
+    }
+    // Refused because a simultaneous first read imported it meanwhile? Then the tables hold it.
+    const rival = await readPostponement(client, id);
+    if (!rival) {
+      throw conflictOf('import', id, error);
+    }
+    logger.info(
+      { operation: 'import', sessionId: id, error: error.message },
+      'Postponement already imported by a simultaneous read',
+    );
+    return { found: rival, repairs: [] };
+  }
+  const found = await readPostponement(client, id);
+  if (!found) {
+    throw new InternalError(
+      `Postponement ${id}: not in the tables after its import; its blob holds the id ${session.id}`,
+    );
+  }
+  return { found, repairs };
+}
+
+/** Imports a Postponement on its first read and logs what had to be repaired. */
+async function firstRead(client: Client, id: string): Promise<LoadedPostponement | undefined> {
+  const imported = await importBlob(client, id);
+  for (const repair of imported?.repairs ?? []) {
+    logger.warn(
+      { operation: 'import', sessionId: id, ...repair },
+      'Stored Postponement repaired on import',
+    );
+  }
+  return imported?.found;
 }
 
 export class SqliteSessionStore implements SessionStore {
@@ -147,10 +204,7 @@ export class SqliteSessionStore implements SessionStore {
 
   async get(id: string): Promise<StoredSession | undefined> {
     const client = await this.migratedClient();
-    let found = await readPostponement(client, id);
-    if (!found && (await importBlob(client, id))) {
-      found = await readPostponement(client, id);
-    }
+    const found = (await readPostponement(client, id)) ?? (await firstRead(client, id));
     return found && { session: found.session, loaded: new LoadedState(found) };
   }
 

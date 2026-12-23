@@ -18,6 +18,13 @@ export function resolveVenue(
   return venues.find((v) => v.venueNumber === defaultVenueNumber(venueNumber));
 }
 
+/** Keeps the first of several venues with one number: the one `resolveVenue` finds. */
+export function withUniqueVenueNumbers(venues: readonly Venue[]): Venue[] {
+  return venues.filter(
+    (venue, index) => venues.findIndex((v) => v.venueNumber === venue.venueNumber) === index,
+  );
+}
+
 /** A venue in one line (full name, address, postal code, city): the calendar export's LOCATION and the confirmed head's venue line. */
 export function venueLine(venue: Venue): string {
   return `${venue.name}, ${venue.address}, ${venue.postalCode} ${venue.city}`;

@@ -430,6 +430,26 @@ describe('click-tt-scraper', () => {
         ]),
       );
     });
+
+    test('keeps the first of several venues with one number', async () => {
+      const page = ['2', '1', '1']
+        .map(
+          (number, index) =>
+            `<h2>Spiellokal ${number}</h2><p>Halle ${String(index)}\nWeg 1, 3000 Bern</p>`,
+        )
+        .join('');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response(page))),
+      );
+
+      const venues = await fetchVenues('33282');
+
+      expect(venues.map((v) => [v.venueNumber, v.name])).toEqual([
+        [1, 'Halle 1'],
+        [2, 'Halle 0'],
+      ]);
+    });
   });
 
   describe('fetchClubMeetings', () => {

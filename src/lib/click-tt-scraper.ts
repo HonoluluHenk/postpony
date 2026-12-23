@@ -3,6 +3,7 @@ import config from '../config';
 import { ClickTTError, ClickTTTimeoutError, InternalError } from './errors';
 import { fetchText, HttpStatusError, HttpTimeoutError } from './http-client';
 import type { Venue } from './models';
+import { withUniqueVenueNumbers } from './venues';
 
 // ponytail: fixture loading is dev/E2E-only and uses `node:fs`. The import is
 // dynamic with a non-literal specifier so the Cloudflare Worker bundle never
@@ -510,7 +511,8 @@ function parseVenueAddress(line: string): {
 
 /**
  * Scrapes the venue list of a club from its club info page (`clubInfoDisplay`).
- * Venue numbers are 1-based and follow the order on the page. Returns an empty
+ * Venue numbers are 1-based and follow the order on the page; of several venues with
+ * one number the first is kept. Returns an empty
  * array when the page lists no venues.
  */
 export async function fetchVenues(clubId: string): Promise<Venue[]> {
@@ -540,8 +542,7 @@ export async function fetchVenues(clubId: string): Promise<Venue[]> {
       ...parsed,
     });
   }
-  venues.sort((a, b) => a.venueNumber - b.venueNumber);
-  return venues;
+  return withUniqueVenueNumbers(venues).sort((a, b) => a.venueNumber - b.venueNumber);
 }
 
 /**

@@ -2,7 +2,7 @@ import { type Client, createClient, LibsqlBatchError, LibsqlError } from '@libsq
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { describe, expect, type MockInstance, onTestFinished, test, vi } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVenue, aVote } from './__test-utils__/builders';
 import { logger } from './logger';
 import {
@@ -1644,6 +1644,182 @@ describe('Rows stored before schema version 3', () => {
 
     await expect(store.get('test-session')).rejects.toThrow(
       'Session test-session: stored data does not match the Postponement shape at checkTimes.venueOccupancy',
+    );
+  });
+});
+
+describe('Import of a stored blob', () => {
+  function spyOnLog(level: 'info' | 'warn'): MockInstance {
+    const spy = vi.spyOn(logger, level).mockReturnValue();
+    onTestFinished(() => {
+      spy.mockRestore();
+    });
+    return spy;
+  }
+
+  /** A store whose only Postponement is a blob in the current shape. */
+  async function storeWithBlob(
+    session: Postponement,
+  ): Promise<{ store: SqliteSessionStore; client: Client }> {
+    const memory = memoryStore();
+    await seedStaleRow(memory, session.id, { ...session }, CURRENT_SCHEMA_VERSION);
+    return memory;
+  }
+
+  const anna = aPlayer({ id: 'pl-1', name: 'Anna' });
+  const secondAnna = aPlayer({ id: 'pl-2', name: 'anna' });
+  const date = aProposedDate({ id: 'pd-1' });
+  const vote = aVote({ id: 'v-1', proposedDateId: 'pd-1', participantId: 'pl-1', type: 'Yes' });
+
+  const REPAIRS: {
+    name: string;
+    stored: Partial<Postponement>;
+    expected: Partial<Postponement>;
+    logged: { repair: string; partId: string | number }[];
+  }[] = [
+    {
+      name: 'An existing Postponement holds two Players with one name',
+      stored: {
+        players: [anna, secondAnna],
+        proposedDates: [date],
+        votes: [vote, { ...vote, id: 'v-2', participantId: 'pl-2', type: 'No' }],
+      },
+      expected: {
+        players: [anna, { ...secondAnna, name: 'anna (2)' }],
+        votes: [vote, { ...vote, id: 'v-2', participantId: 'pl-2', type: 'No' }],
+      },
+      logged: [{ repair: 'player-renamed', partId: 'pl-2' }],
+    },
+    {
+      name: 'a Vote without its Player or its Proposed Date is dropped',
+      stored: {
+        players: [anna],
+        proposedDates: [date],
+        votes: [
+          { ...vote, id: 'v-8', participantId: 'gone' },
+          vote,
+          { ...vote, id: 'v-9', proposedDateId: 'gone' },
+        ],
+      },
+      expected: { votes: [vote] },
+      logged: [
+        { repair: 'orphan-vote-dropped', partId: 'v-8' },
+        { repair: 'orphan-vote-dropped', partId: 'v-9' },
+      ],
+    },
+    {
+      name: 'of several Votes by one Participant on one date the last is kept',
+      stored: {
+        players: [anna],
+        proposedDates: [date],
+        votes: [vote, { ...vote, id: 'v-2', type: 'No' }],
+      },
+      expected: { votes: [{ ...vote, id: 'v-2', type: 'No' }] },
+      logged: [{ repair: 'duplicate-vote-dropped', partId: 'v-1' }],
+    },
+    {
+      name: 'of several Venues with one number the first is kept',
+      stored: { venues: [aVenue({ venueNumber: 1, name: 'A' }), aVenue({ venueNumber: 1 })] },
+      expected: { venues: [aVenue({ venueNumber: 1, name: 'A' })] },
+      logged: [{ repair: 'duplicate-venue-dropped', partId: 1 }],
+    },
+  ];
+
+  for (const { name, stored, expected, logged } of REPAIRS) {
+    test(name, async () => {
+      const { store } = await storeWithBlob(aSession(stored));
+      const warn = spyOnLog('warn');
+
+      const { session } = await load(store, 'test-session');
+
+      expect(session).toEqual({ ...aSession(stored), ...expected });
+      expect(warn.mock.calls.map(([fields]) => fields as unknown)).toEqual(
+        logged.map((repair) => ({ operation: 'import', sessionId: 'test-session', ...repair })),
+      );
+
+      // The next read comes from the tables: same content, nothing left to repair.
+      expect((await load(store, 'test-session')).session).toEqual(session);
+      expect(warn).toHaveBeenCalledTimes(logged.length);
+    });
+  }
+
+  test('a confirmed date without its Proposed Date is dropped', async () => {
+    const { store } = await storeWithBlob(aSession({ confirmedProposedDateId: 'gone' }));
+    const warn = spyOnLog('warn');
+
+    const { session } = await load(store, 'test-session');
+
+    expect(session).not.toHaveProperty('confirmedProposedDateId');
+    expect(warn.mock.calls.map(([fields]) => fields as unknown)).toEqual([
+      {
+        operation: 'import',
+        sessionId: 'test-session',
+        repair: 'confirmed-date-dropped',
+        partId: 'gone',
+      },
+    ]);
+  });
+
+  test('a blob the tables take as it is needs no repair', async () => {
+    const { store } = await storeWithBlob(fullSession());
+    const warn = spyOnLog('warn');
+
+    expect((await load(store, 'full-1')).session).toEqual(fullSession());
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('two simultaneous first reads resolve to one Postponement', async () => {
+    const { store, client } = await storeWithBlob(fullSession());
+    const info = spyOnLog('info');
+    const warn = spyOnLog('warn');
+
+    const reads = await Promise.all([load(store, 'full-1'), load(store, 'full-1')]);
+
+    expect(reads.map(({ session }) => session)).toEqual([fullSession(), fullSession()]);
+    const { rows } = await client.execute(
+      `SELECT (SELECT count(*) FROM postponement) AS postponements,
+        (SELECT count(*) FROM player) AS players, (SELECT count(*) FROM vote) AS votes`,
+    );
+    expect(rows).toMatchObject([{ postponements: 1, players: 2, votes: 2 }]);
+    // One of them lost the race, which is no problem worth a warning.
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ operation: 'import', sessionId: 'full-1' }),
+      expect.any(String),
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('a refused import that no rival explains is an error, not a missing Postponement', async () => {
+    const { store } = await storeWithBlob(aSession({ players: [anna, { ...anna, name: 'Ben' }] }));
+    const warn = spyOnLog('warn');
+
+    await expect(store.get('test-session')).rejects.toMatchObject({
+      name: 'ConflictError',
+      cause: { message: expect.stringContaining('player.id, player.postponement_id') },
+    });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ operation: 'import', sessionId: 'test-session' }),
+      expect.any(String),
+    );
+  });
+
+  test('another database error during the import surfaces as it is', async () => {
+    const { store, client } = await storeWithBlob(aSession());
+    const busy = new LibsqlError('database is locked', 'SQLITE_BUSY');
+    const batch = client.batch.bind(client);
+    vi.spyOn(client, 'batch').mockImplementationOnce(batch).mockRejectedValueOnce(busy);
+
+    await expect(store.get('test-session')).rejects.toBe(busy);
+  });
+
+  test('a blob filed under another id than its own is an error', async () => {
+    const memory = memoryStore();
+    await seedStaleRow(memory, 'row-id', { ...aSession() }, CURRENT_SCHEMA_VERSION);
+
+    await expect(memory.store.get('row-id')).rejects.toThrow(
+      'Postponement row-id: not in the tables after its import; its blob holds the id test-session',
     );
   });
 });

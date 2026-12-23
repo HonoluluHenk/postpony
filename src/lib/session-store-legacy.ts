@@ -14,8 +14,10 @@ import {
   DEFAULT_MATCH_FORMAT,
   type Postponement,
   type Team,
+  type Vote,
   type VoteType,
 } from './models';
+import { withUniquePlayerNames } from './postponement';
 import {
   CheckTimeSchema,
   parseStoredPostponement,
@@ -24,6 +26,7 @@ import {
   VenueOccupancyLimitSchema,
   VoteTypeSchema,
 } from './session-store-parse';
+import { withUniqueVenueNumbers } from './venues';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -207,4 +210,76 @@ export async function readBlob(client: Client, id: string): Promise<Postponement
   const blob = row['data'];
   const data: unknown = typeof blob === 'string' ? JSON.parse(blob) : undefined;
   return migrateStoredData(id, data, Number(row['schema_version']));
+}
+
+/** One change made to a stored Postponement so that the tables accept it. */
+export interface ImportRepair {
+  readonly repair:
+    | 'player-renamed'
+    | 'orphan-vote-dropped'
+    | 'duplicate-vote-dropped'
+    | 'confirmed-date-dropped'
+    | 'duplicate-venue-dropped';
+  /** The id of the Player, Vote or Proposed Date, or the number of the Venue. */
+  readonly partId: string | number;
+}
+
+export interface RepairedPostponement {
+  readonly session: Postponement;
+  readonly repairs: readonly ImportRepair[];
+}
+
+/**
+ * Repairs what a blob could hold but the constraints of the tables refuse: a second Player of
+ * one name gets a suffix, a Vote without its Player or Proposed Date goes, of several Votes by
+ * one Participant on one date the last stays, a confirmed date without its Proposed Date goes
+ * (every page read it as none), of several Venues with one number the first stays.
+ */
+export function repairForTables(session: Postponement): RepairedPostponement {
+  const { confirmedProposedDateId: confirmedId, ...rest } = session;
+  const players = withUniquePlayerNames(session.players);
+  const venues = withUniqueVenueNumbers(session.venues);
+  const playerIds = new Set(players.map((player) => player.id));
+  const dateIds = new Set(session.proposedDates.map((date) => date.id));
+  const cast = session.votes.filter(
+    (vote) => playerIds.has(vote.participantId) && dateIds.has(vote.proposedDateId),
+  );
+  const slotOf = (vote: Vote): string => JSON.stringify([vote.proposedDateId, vote.participantId]);
+  const lastVotes = new Set(new Map(cast.map((vote) => [slotOf(vote), vote])).values());
+  const confirmedExists = confirmedId !== undefined && dateIds.has(confirmedId);
+  return {
+    session: {
+      ...rest,
+      ...(confirmedExists ? { confirmedProposedDateId: confirmedId } : {}),
+      players,
+      venues,
+      votes: cast.filter((vote) => lastVotes.has(vote)),
+    },
+    repairs: [
+      ...missingFrom(players, session.players).map(({ id }): ImportRepair => ({
+        repair: 'player-renamed',
+        partId: id,
+      })),
+      ...missingFrom(cast, session.votes).map(({ id }): ImportRepair => ({
+        repair: 'orphan-vote-dropped',
+        partId: id,
+      })),
+      ...cast
+        .filter((vote) => !lastVotes.has(vote))
+        .map(({ id }): ImportRepair => ({ repair: 'duplicate-vote-dropped', partId: id })),
+      ...(confirmedId === undefined || confirmedExists
+        ? []
+        : [{ repair: 'confirmed-date-dropped', partId: confirmedId } satisfies ImportRepair]),
+      ...missingFrom(venues, session.venues).map(({ venueNumber }): ImportRepair => ({
+        repair: 'duplicate-venue-dropped',
+        partId: venueNumber,
+      })),
+    ],
+  };
+}
+
+/** The entries of `before` that a repair took out or replaced. */
+function missingFrom<T>(after: readonly T[], before: readonly T[]): T[] {
+  const kept = new Set(after);
+  return before.filter((entry) => !kept.has(entry));
 }
