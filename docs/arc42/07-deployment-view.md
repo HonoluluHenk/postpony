@@ -92,6 +92,7 @@ failures.
 - Rolldown resolves even non-literal `import()` specifiers, so the Node-only `pino` is marked `external` in `vite.config.ts`; `logger.ts` swallows the failed import on Workers and keeps the console logger.
 - Observability: logs at `headSamplingRate 1`, traces enabled at `0.1` (stored traces are billed).
 - **Local runs**: mode `development` (`npm run worker:dev`, `npm run worker:smoke`) binds `TURSO_DB_URL` to a local `turso dev` on `WORKER_DEV_DB_PORT` (`npm run db:dev`), never a real DB. Ports come from env, then `.env` (branch-derived per worktree), then 8787 / 8080; `vite.config.ts` loads `.env` so `cloudflare.config.ts` sees them. `scripts/worker-local.sh` holds both commands.
+- **DB backup and restore**: `npm run db-backup:backup-<prod|staging>` and `db-backup:restore-<prod|staging> -- <dump.sql>` (`scripts/db-backup.sh`) work on the deployed Turso DBs through the operator's `turso` CLI login. Dumps are plain SQL with personal data, git-ignored under `developer-local-settings/db-backup/`. A restore replaces the whole DB in one transaction, after a typed confirmation and a backup of the current state.
 
 ## 7.3 Configuration surface (convict)
 
