@@ -209,7 +209,7 @@ In `src/lib/postponement.ts`:
 - `withUniquePlayerNames(players)`: keeps every first occurrence of a key per team, then renames later ones to the next free `"<name> (n)"`. First occurrences are reserved before any suffix is given, so a suffix never collides with a later original. Used by `create` (scraped rosters) and by the import (D9).
 - `addPlayer` throws `InternalError` naming Postponement, team and name when the name is taken: handlers check first, so reaching it is an impossible state.
 
-Handlers (`edit/id/players-post.ts`, `opponent/players-post.ts`) add the check to their Valibot schema inside `apply`, where the session is known, with the new key `player_name_taken`. It flows through `mapValidationToErrors` into the existing `playerError` slot, so the message, the invalid marking and the HTTP 400 match the blank-name case.
+Handlers (`edit/id/players-post.ts`, `opponent/players-post.ts`) add the check to their Valibot schema inside `apply`, where the session is known, with the new key `player_name_taken`. The add path calls `requireChangesOpen(session)` before it validates: the roster form is not rendered in Confirmed, so a 400 from a stale tab would show no message, while the lock's 409 reaches the error area (UX plan review, 2026-12-23). It flows through `mapValidationToErrors` into the existing `playerError` slot, so the message, the invalid marking and the HTTP 400 match the blank-name case. The submit button in `add-player-form.tsx` gets the id `<inputId>-submit`, so htmx restores focus to it after the swap.
 
 Why a `name_key` column instead of `COLLATE NOCASE`: SQLite folds ASCII only, so "Ägidius" and "ägidius" would pass the index but not the domain rule. Writing the domain's own key makes the two rules the same rule.
 

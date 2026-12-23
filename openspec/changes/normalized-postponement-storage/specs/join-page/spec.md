@@ -25,5 +25,11 @@ When two visitors of one team enter the same new name at the same moment, the te
 
 #### Scenario: After the refusal
 
-- **WHEN** the refused visitor reloads the join page
-- **THEN** "Bruno" is in the roster's name list and they can pick it
+- **WHEN** the refused visitor reloads the page and lets the browser send the form again
+- **THEN** they reach the vote view as "Bruno"
+- **AND** the team still holds one "Bruno"
+
+#### Scenario: Opening the invitation link after the refusal
+
+- **WHEN** the refused visitor opens their invitation link again instead
+- **THEN** "Bruno" is in the name list and they can pick it

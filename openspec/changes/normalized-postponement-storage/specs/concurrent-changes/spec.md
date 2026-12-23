@@ -33,7 +33,7 @@ Two changes are simultaneous when each was started before the other was saved. W
 
 ### Requirement: The later of two simultaneous changes to the same part is refused
 
-When two simultaneous changes touch the same Proposed Date or the same Vote, the system SHALL keep the one saved first and SHALL refuse the other with HTTP status 409 and the message "Another change was saved in the meantime. Reload the page and try your change again." in the page's language.
+When two simultaneous changes touch the same Proposed Date or the same Vote, the system SHALL keep the one saved first and SHALL refuse the other with HTTP status 409 and the message "Another change was saved in the meantime. Reload the page and try your change again." in the page's language. Two simultaneous additions of the same name to one team, ignoring letter case, count as changes to the same part, whoever makes them.
 
 #### Scenario: Hide and Accepted on the same Proposed Date
 
@@ -47,6 +47,12 @@ When two simultaneous changes touch the same Proposed Date or the same Vote, the
 - **WHEN** a Participant changes their Vote on one Proposed Date in two tabs at the same moment
 - **THEN** the Vote holds the value saved first
 - **AND** the other tab's change is refused with HTTP status 409 and the message
+
+#### Scenario: Both captains add the same name
+
+- **WHEN** the Organizer and the Opponent Captain add "Bruno" to the same team at the same moment
+- **THEN** the team holds one "Bruno"
+- **AND** the later request is refused with HTTP status 409 and the message
 
 ### Requirement: A change to the Postponement itself tolerates no simultaneous change
 
