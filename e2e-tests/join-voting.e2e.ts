@@ -749,6 +749,7 @@ test.describe('Click-to-vote from the calendar export', () => {
     expect(yesLink).not.toContain('playerId=');
 
     // A browser without a stored identity on this team has to identify first.
+    await joinPage.storedPlayerId(session.id, 'home');
     await page.evaluate((sid) => {
       localStorage.removeItem(`postpony-player-${sid}-home`);
     }, session.id);
