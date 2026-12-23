@@ -1,10 +1,11 @@
-import { type Client, createClient, LibsqlBatchError } from '@libsql/client';
+import { type Client, createClient, LibsqlBatchError, LibsqlError } from '@libsql/client';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { aProposedDate, aSession } from './__test-utils__/builders';
-import { DEFAULT_MATCH_FORMAT, type Postponement } from './models';
+import { aPlayer, aProposedDate, aSession, aVenue, aVote } from './__test-utils__/builders';
+import { logger } from './logger';
+import { DEFAULT_MATCH_FORMAT, type Postponement, type ProposedDate } from './models';
 import { type SessionStore, SqliteSessionStore, type StoredSession } from './session-store';
 import { CURRENT_SCHEMA_VERSION, normalize } from './session-store-legacy';
 
@@ -61,9 +62,92 @@ function currentSession(id = 'current-1'): Postponement {
     checkTimes: {},
     players: [],
     venues: [],
-    proposedDates: [],
+    proposedDates: [aProposedDate({ id: 'pd-1', sessionId: id })],
     votes: [],
     createdAt: '2025-01-01T00:00:00.000Z',
+  };
+}
+
+type DeepRequired<T> = T extends readonly (infer U)[]
+  ? DeepRequired<U>[]
+  : T extends object
+    ? { [K in keyof T]-?: DeepRequired<T[K]> }
+    : T;
+
+/**
+ * A Postponement with every optional field set. The return type is the guard: a field the
+ * model gains, at any depth, stops this compiling until the round trip covers it. The lists
+ * are deliberately not in the order of their ids.
+ */
+function fullSession(): DeepRequired<Postponement> {
+  return {
+    ...currentSession('full-1'),
+    homeTeamIdentity: { championship: 'MTTV 26/27', group: '1', teamtable: '11' },
+    guestTeamIdentity: { championship: 'MTTV 26/27', group: '1', teamtable: '22' },
+    originalMatchDateTime: '2026-09-02T16:00',
+    confirmedProposedDateId: 'pd-2',
+    checkTimes: {
+      home: '2026-12-01T10:00:00.000Z',
+      away: '2026-12-02T10:00:00.000Z',
+      venueOccupancy: '2026-12-03T10:00:00.000Z',
+    },
+    players: [
+      aPlayer({ id: 'pl-2', name: 'Zoe', teamId: 'home' }),
+      aPlayer({ id: 'pl-1', name: 'Ägidius', teamId: 'away' }),
+    ],
+    venues: [aVenue({ venueNumber: 2 }), aVenue({ venueNumber: 1, shortName: 'Halle 1' })],
+    proposedDates: [
+      fullDate('pd-2', { votable: true, opponentVotable: false, accepted: true }),
+      fullDate('pd-1', { votable: false, opponentVotable: true, accepted: false }),
+    ],
+    votes: [
+      aVote({ id: 'v-2', proposedDateId: 'pd-2', participantId: 'pl-1', type: 'IfNecessary' }),
+      aVote({ id: 'v-1', proposedDateId: 'pd-2', participantId: 'pl-2', type: 'No' }),
+    ],
+  };
+}
+
+function fullDate(
+  id: string,
+  flags: Pick<ProposedDate, 'votable' | 'opponentVotable' | 'accepted'>,
+): DeepRequired<ProposedDate> {
+  return {
+    id,
+    sessionId: 'full-1',
+    dateTimeRange: { start: '2026-09-10T20:00:00', end: '2026-09-10T22:00:00' },
+    proposerId: 'organizer',
+    venueNumber: 2,
+    venueOccupancyLimit: 3,
+    ...flags,
+    clashes: { home: [{ opponent: 'Port', start: '2026-09-10T19:00' }], away: [] },
+    venueOccupancy: {
+      count: 1,
+      matches: [{ opponent: 'Port', start: '2026-09-10T19:00', homeTeam: 'Thun II' }],
+    },
+  };
+}
+
+/** The same Postponement with every optional field absent. */
+function bareSession(): Postponement {
+  const {
+    homeTeamIdentity: _home,
+    guestTeamIdentity: _guest,
+    originalMatchDateTime: _original,
+    confirmedProposedDateId: _confirmed,
+    ...rest
+  } = fullSession();
+  return {
+    ...rest,
+    checkTimes: {},
+    proposedDates: rest.proposedDates.map(
+      ({
+        venueNumber: _venueNumber,
+        venueOccupancyLimit: _limit,
+        clashes: _clashes,
+        venueOccupancy: _occupancy,
+        ...date
+      }) => date,
+    ),
   };
 }
 
@@ -105,6 +189,10 @@ async function load(store: SessionStore, id: string): Promise<StoredSession> {
   return stored;
 }
 
+async function blobRow(client: Client): Promise<unknown> {
+  return { ...(await client.execute('SELECT * FROM sessions')).rows[0] };
+}
+
 async function columnsOf(client: Client, table: string): Promise<unknown[]> {
   const info = await client.execute(`PRAGMA table_info(${table})`);
   return info.rows.map((row) => row['name']);
@@ -124,6 +212,8 @@ const LEGACY_ROW_SHAPES: {
     name: 'a Maybe vote reads as IfNecessary',
     raw: (base) => ({
       ...base,
+      players: [{ id: 'p-1', name: 'Ann', teamId: 'home' }],
+      proposedDates: [aProposedDate({ id: 'pd-1', sessionId: 'legacy-1' })],
       votes: [{ id: 'v-1', proposedDateId: 'pd-1', participantId: 'p-1', type: 'Maybe' }],
     }),
     check: (session): void => {
@@ -731,28 +821,11 @@ describe('SqliteSessionStore', () => {
     const { session, loaded } = await load(origin, 'current-1');
     const { store } = memoryStore();
 
-    await expect(store.save(session, loaded)).rejects.toMatchObject({ name: 'ConflictError' });
-
-    await expect(store.get('current-1')).resolves.toBeUndefined();
-  });
-
-  test('migrates a stale row without counting it as a change', async () => {
-    const memory = memoryStore();
-    await seedStaleRow(memory, 'legacy-1', staleSession());
-
-    const first = await load(memory.store, 'legacy-1');
-    expect(first.session.status).toBe('Voting');
-    expect(first.session.proposedDates).toEqual([]);
-
-    // Second read parses the migrated shape straight (idempotent).
-    const second = await load(memory.store, 'legacy-1');
-    expect(second.session).toEqual(first.session);
-
-    // The state loaded by the migrating read still wins; the next save on the same one loses.
-    await memory.store.save(first.session, first.loaded);
-    await expect(memory.store.save(second.session, second.loaded)).rejects.toMatchObject({
+    await expect(store.save({ ...session, name: 'changed' }, loaded)).rejects.toMatchObject({
       name: 'ConflictError',
     });
+
+    await expect(store.get('current-1')).resolves.toBeUndefined();
   });
 
   test('rejects a stored row that does not have the Postponement shape, naming the session and field', async () => {
@@ -780,7 +853,7 @@ describe('SqliteSessionStore', () => {
 
       const stored = await load(memory.store, 'legacy-1');
       shape.check(stored.session);
-      // The repaired row is persisted: the next read gets the same session.
+      // The second read comes from the tables.
       expect((await memory.store.get('legacy-1'))?.session).toEqual(stored.session);
     });
   }
@@ -811,33 +884,42 @@ describe('SqliteSessionStore', () => {
   });
 
   test('builds a remote (non-file) client lazily and surfaces a bad URL at first use', async () => {
-    const store = new SqliteSessionStore('libsql://db.invalid?unknown=1');
+    const store = new SqliteSessionStore('libsql://db.invalid?unknown=1', 'token');
 
     await expect(store.get('any')).rejects.toThrow(/URL_PARAM_NOT_SUPPORTED/);
   });
 
-  test('migrates a stale row once on get and persists it', async () => {
+  test('moves a stale blob into the tables on the first read and leaves it untouched', async () => {
     const { store, client } = memoryStore();
     await seedStaleRow({ store, client }, 'legacy-1', legacySession());
+    const blob = await blobRow(client);
 
-    const stored = await store.get('legacy-1');
+    const first = await load(store, 'legacy-1');
 
-    expect(stored?.session.status).toBe('Voting');
-    expect(stored?.session.organizerTeam).toBe('home');
-    expect(stored?.session.reopenCount).toBe(0);
-    expect(stored?.session.proposedDates[0]?.votable).toBe(true);
+    expect(first.session).toMatchObject({
+      status: 'Voting',
+      organizerTeam: 'home',
+      reopenCount: 0,
+      organizerCaptainPasswordHash: 'h-organizer',
+      proposedDates: [{ id: 'pd-1', votable: true }],
+    });
+    expect(await blobRow(client)).toEqual(blob);
 
-    const row = (
-      await client.execute({
-        sql: 'SELECT schema_version, data FROM sessions WHERE id = ?',
-        args: ['legacy-1'],
-      })
-    ).rows[0] as Record<string, unknown>;
-    expect(Number(row['schema_version'])).toBe(CURRENT_SCHEMA_VERSION);
-    const persisted = JSON.parse(row['data'] as string) as Record<string, unknown>;
-    // the migrated current shape is what got persisted
-    expect(persisted['status']).toBe('Voting');
-    expect(persisted['organizerCaptainPasswordHash']).toBe('h-organizer');
+    // Without the blob, only the tables can answer the second read.
+    await client.execute('DELETE FROM sessions');
+    expect((await load(store, 'legacy-1')).session).toEqual(first.session);
+  });
+
+  test('saves a change to an imported Postponement in the tables only', async () => {
+    const { store, client } = memoryStore();
+    await seedStaleRow({ store, client }, 'legacy-1', legacySession());
+    const blob = await blobRow(client);
+    const { session, loaded } = await load(store, 'legacy-1');
+
+    await store.save({ ...session, name: 'renamed' }, loaded);
+
+    expect((await load(store, 'legacy-1')).session.name).toBe('renamed');
+    expect(await blobRow(client)).toEqual(blob);
   });
 
   test('treats corrupt session data (missing id/clubId) as absent', async () => {
@@ -851,6 +933,7 @@ describe('SqliteSessionStore', () => {
     const { store } = memoryStore();
     const session = {
       ...currentSession('venue-limit'),
+      confirmedProposedDateId: 'pd-limited',
       proposedDates: [
         aProposedDate({
           id: 'pd-limited',
@@ -863,6 +946,323 @@ describe('SqliteSessionStore', () => {
     await store.create(session);
 
     expect((await store.get(session.id))?.session.proposedDates[0]?.venueOccupancyLimit).toBe(2);
+  });
+});
+
+describe('Storage round trip', () => {
+  test('keeps every field, flag and the order of the lists', async () => {
+    const { store } = memoryStore();
+
+    await store.create(fullSession());
+
+    expect((await load(store, 'full-1')).session).toEqual(fullSession());
+  });
+
+  test('keeps optional values absent', async () => {
+    const { store } = memoryStore();
+
+    await store.create(bareSession());
+
+    expect((await load(store, 'full-1')).session).toStrictEqual(bareSession());
+  });
+
+  test('keeps two Postponements with the same child ids apart', async () => {
+    const { store } = memoryStore();
+    const other = {
+      ...currentSession('other-1'),
+      proposedDates: [aProposedDate({ id: 'pd-1', sessionId: 'other-1', venueNumber: 7 })],
+    };
+    await store.create(currentSession());
+    await store.create(other);
+
+    expect((await load(store, 'current-1')).session).toEqual(currentSession());
+    expect((await load(store, 'other-1')).session).toEqual(other);
+  });
+});
+
+describe('SqliteSessionStore save()', () => {
+  /** A stored `fullSession`, loaded. */
+  async function stored(): Promise<{ store: SessionStore; client: Client } & StoredSession> {
+    const memory = memoryStore();
+    await memory.store.create(fullSession());
+    return { ...memory, ...(await load(memory.store, 'full-1')) };
+  }
+
+  async function counters(client: Client): Promise<unknown> {
+    const { rows } = await client.execute('SELECT version, revision FROM postponement');
+    return { ...rows[0] };
+  }
+
+  async function rowVersions(client: Client, table: 'proposed_date' | 'vote'): Promise<unknown> {
+    const { rows } = await client.execute(`SELECT id, version FROM ${table}`);
+    return Object.fromEntries(rows.map((row) => [row['id'], row['version']]));
+  }
+
+  type Change = (session: Postponement) => Postponement;
+
+  const CHILD_CHANGES: [string, Change][] = [
+    [
+      'a new Player',
+      (s): Postponement => ({ ...s, players: [...s.players, aPlayer({ id: 'pl-0' })] }),
+    ],
+    [
+      'a renamed Player',
+      (s): Postponement => ({
+        ...s,
+        players: s.players.map((p) => (p.id === 'pl-1' ? { ...p, name: 'X' } : p)),
+      }),
+    ],
+    [
+      'a removed Player with their Votes',
+      (s): Postponement => ({
+        ...s,
+        players: s.players.filter((p) => p.id !== 'pl-2'),
+        votes: s.votes.filter((v) => v.participantId !== 'pl-2'),
+      }),
+    ],
+    [
+      'a removed Player whose name another one takes',
+      (s): Postponement => ({
+        ...s,
+        players: [
+          ...s.players.filter((p) => p.id !== 'pl-2'),
+          aPlayer({ id: 'pl-3', name: 'zoe' }),
+        ],
+        votes: s.votes.filter((v) => v.participantId !== 'pl-2'),
+      }),
+    ],
+    [
+      'a new venue',
+      (s): Postponement => ({ ...s, venues: [...s.venues, aVenue({ venueNumber: 3 })] }),
+    ],
+    [
+      'a changed venue',
+      (s): Postponement => ({
+        ...s,
+        venues: s.venues.map((v) => (v.venueNumber === 1 ? { ...v, city: 'Bern' } : v)),
+      }),
+    ],
+    ['a removed venue', (s): Postponement => ({ ...s, venues: s.venues.slice(1) })],
+    [
+      'a new Proposed Date with a Vote on it',
+      (s): Postponement => ({
+        ...s,
+        proposedDates: [...s.proposedDates, aProposedDate({ id: 'pd-0', sessionId: s.id })],
+        votes: [...s.votes, aVote({ id: 'v-0', proposedDateId: 'pd-0', participantId: 'pl-2' })],
+      }),
+    ],
+    [
+      'a changed Proposed Date',
+      (s): Postponement => ({
+        ...s,
+        proposedDates: s.proposedDates.map((pd) =>
+          pd.id === 'pd-1' ? { ...pd, votable: true, clashes: { away: [] } } : pd,
+        ),
+      }),
+    ],
+    [
+      'a removed Proposed Date',
+      (s): Postponement => ({
+        ...s,
+        proposedDates: s.proposedDates.filter((pd) => pd.id !== 'pd-1'),
+      }),
+    ],
+    [
+      'a changed Vote',
+      (s): Postponement => ({
+        ...s,
+        votes: s.votes.map((v) => (v.id === 'v-1' ? { ...v, type: 'Yes' } : v)),
+      }),
+    ],
+    ['a removed Vote', (s): Postponement => ({ ...s, votes: s.votes.slice(1) })],
+  ];
+
+  test.each(CHILD_CHANGES)('stores %s and counts one revision', async (_what, change) => {
+    const { store, client, session, loaded } = await stored();
+
+    await store.save(change(session), loaded);
+
+    expect((await load(store, 'full-1')).session).toEqual(change(fullSession()));
+    expect(await counters(client)).toEqual({ version: 0, revision: 1 });
+  });
+
+  const ROOT_CHANGES: [string, Change][] = [
+    ['a changed Status', (s): Postponement => ({ ...s, status: 'Draft' })],
+    [
+      'a new Check Time',
+      (s): Postponement => ({ ...s, checkTimes: { home: '2026-12-09T10:00:00.000Z' } }),
+    ],
+    [
+      'a deleted confirmed date with its Votes',
+      ({ confirmedProposedDateId: _confirmed, ...s }): Postponement => ({
+        ...s,
+        proposedDates: s.proposedDates.filter((pd) => pd.id !== 'pd-2'),
+        votes: [],
+      }),
+    ],
+  ];
+
+  test.each(ROOT_CHANGES)('stores %s and counts a version too', async (_what, change) => {
+    const { store, client, session, loaded } = await stored();
+
+    await store.save(change(session), loaded);
+
+    expect((await load(store, 'full-1')).session).toEqual(change(fullSession()));
+    expect(await counters(client)).toEqual({ version: 1, revision: 1 });
+  });
+
+  test('counts a version on the changed Proposed Date and Vote only', async () => {
+    const { store, client, session, loaded } = await stored();
+
+    await store.save(
+      {
+        ...session,
+        proposedDates: session.proposedDates.map((pd) =>
+          pd.id === 'pd-1' ? { ...pd, accepted: true } : pd,
+        ),
+        votes: session.votes.map((v) => (v.id === 'v-2' ? { ...v, type: 'No' } : v)),
+      },
+      loaded,
+    );
+
+    expect(await rowVersions(client, 'proposed_date')).toEqual({ 'pd-1': 1, 'pd-2': 0 });
+    expect(await rowVersions(client, 'vote')).toEqual({ 'v-1': 0, 'v-2': 1 });
+  });
+
+  test('leaves another Postponement with the same child ids alone', async () => {
+    const { store, session, loaded } = await stored();
+    const twin = {
+      ...fullSession(),
+      id: 'twin-1',
+      proposedDates: fullSession().proposedDates.map((pd) => ({ ...pd, sessionId: 'twin-1' })),
+    };
+    await store.create(twin);
+
+    await store.save(
+      {
+        ...session,
+        name: 'changed',
+        players: session.players.map((p) => ({ ...p, name: `${p.name} B` })),
+        proposedDates: session.proposedDates.map((pd) => ({ ...pd, votable: !pd.votable })),
+        votes: [],
+      },
+      loaded,
+    );
+
+    expect((await load(store, 'twin-1')).session).toEqual(twin);
+  });
+
+  test('issues no statement when nothing changed, even after a rival write', async () => {
+    const { store, client, session, loaded } = await stored();
+    const rival = await load(store, 'full-1');
+    await store.save({ ...rival.session, name: 'rival write' }, rival.loaded);
+    const batch = vi.spyOn(client, 'batch');
+    const execute = vi.spyOn(client, 'execute');
+
+    // Rebuilt equal objects count as unchanged.
+    await store.save(structuredClone(session), loaded);
+
+    expect(batch).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+    expect(await counters(client)).toEqual({ version: 1, revision: 1 });
+  });
+
+  test('saves nothing of a change that lost the race', async () => {
+    const { store, client, session, loaded } = await stored();
+    const rival = await load(store, 'full-1');
+    await store.save({ ...rival.session, votes: [] }, rival.loaded);
+    const afterRival = (await load(store, 'full-1')).session;
+
+    await expect(
+      store.save(
+        {
+          ...session,
+          name: 'stale write',
+          players: [...session.players, aPlayer({ id: 'pl-0' })],
+          proposedDates: session.proposedDates.map((pd) => ({ ...pd, votable: false })),
+        },
+        loaded,
+      ),
+    ).rejects.toMatchObject({ name: 'ConflictError', status: 409 });
+
+    expect((await load(store, 'full-1')).session).toEqual(afterRival);
+    expect(await counters(client)).toEqual({ version: 0, revision: 1 });
+  });
+
+  describe('constraint errors', () => {
+    test.each<[string, Change, RegExp, string | undefined]>([
+      [
+        'a second Player with one name',
+        (s): Postponement => ({
+          ...s,
+          players: [...s.players, aPlayer({ id: 'pl-0', name: 'ZOE' })],
+        }),
+        /UNIQUE constraint failed: player\.postponement_id, player\.team_id, player\.name_key/,
+        'SQLITE_CONSTRAINT_UNIQUE',
+      ],
+      [
+        'a Vote on an unknown Proposed Date',
+        (s): Postponement => ({
+          ...s,
+          votes: [...s.votes, aVote({ id: 'v-0', proposedDateId: 'pd-9' })],
+        }),
+        /FOREIGN KEY constraint failed/,
+        'SQLITE_CONSTRAINT_FOREIGNKEY',
+      ],
+      [
+        // Deferred: refused at the commit, not at a statement.
+        'an unknown confirmed date',
+        (s): Postponement => ({ ...s, confirmedProposedDateId: 'pd-9' }),
+        /FOREIGN KEY constraint failed/,
+        'SQLITE_CONSTRAINT_FOREIGNKEY',
+      ],
+    ])('%s is a conflict and logs its cause', async (_what, change, message, extendedCode) => {
+      const { store, session, loaded } = await stored();
+      const warn = vi.spyOn(logger, 'warn').mockReturnValue();
+      onTestFinished(() => {
+        warn.mockRestore();
+      });
+
+      const refused = await store.save(change(session), loaded).catch((error: unknown) => error);
+
+      expect(refused).toMatchObject({ name: 'ConflictError', status: 409 });
+      expect((refused as Error).cause).toBeInstanceOf(LibsqlError);
+      expect(warn.mock.calls).toEqual([
+        [
+          {
+            operation: 'save',
+            sessionId: 'full-1',
+            error: expect.stringMatching(message),
+            extendedCode,
+          },
+          expect.any(String),
+        ],
+      ]);
+      expect((await load(store, 'full-1')).session).toEqual(fullSession());
+    });
+
+    test('creating over an existing id logs the operation', async () => {
+      const { store } = await stored();
+      const warn = vi.spyOn(logger, 'warn').mockReturnValue();
+      onTestFinished(() => {
+        warn.mockRestore();
+      });
+
+      await expect(store.create(fullSession())).rejects.toMatchObject({ name: 'ConflictError' });
+
+      expect(warn).toHaveBeenCalledWith(
+        expect.objectContaining({ operation: 'create', sessionId: 'full-1' }),
+        expect.any(String),
+      );
+    });
+
+    test('another database error is not a conflict', async () => {
+      const { store, client, session, loaded } = await stored();
+      const busy = new LibsqlError('database is locked', 'SQLITE_BUSY');
+      vi.spyOn(client, 'batch').mockRejectedValueOnce(busy);
+
+      await expect(store.save({ ...session, name: 'x' }, loaded)).rejects.toBe(busy);
+    });
   });
 });
 

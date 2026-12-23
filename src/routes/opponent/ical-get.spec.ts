@@ -24,6 +24,12 @@ function confirmedSession(overrides: Parameters<typeof aConfirmedSession>[0] = {
   });
 }
 
+/** Confirmed without a confirmed date: the store refuses a reference to a date that is gone. */
+function sessionWithoutConfirmedDate(): Postponement {
+  const { confirmedProposedDateId: _confirmed, ...session } = confirmedSession();
+  return session;
+}
+
 async function appFor(
   session: Postponement,
   queries: Record<string, string> = { opponentCaptainPassword: OPPONENT_PASSWORD },
@@ -95,16 +101,16 @@ describe('handleOpponentIcalGet', () => {
   );
 
   // No page links here outside Confirmed; a stale tab or a hand-made request gets the state error.
-  test.each<[string, Parameters<typeof aConfirmedSession>[0]]>([
-    ['while voting', { status: 'Voting' }],
-    ['when the confirmed date is gone', { confirmedProposedDateId: 'deleted' }],
+  test.each<[string, Postponement]>([
+    ['while voting', confirmedSession({ status: 'Voting' })],
+    ['when the confirmed date is gone', sessionWithoutConfirmedDate()],
     // The page offers the link only for a confirmed date that is still offered; the route agrees.
     [
       'when the confirmed date is hidden',
-      { proposedDates: [aProposedDate({ id: 'pd-confirmed', votable: false })] },
+      confirmedSession({ proposedDates: [aProposedDate({ id: 'pd-confirmed', votable: false })] }),
     ],
-  ])('refuses %s', async (_case, overrides) => {
-    const app = await appFor(confirmedSession(overrides));
+  ])('refuses %s', async (_case, session) => {
+    const app = await appFor(session);
 
     const error = await handleOpponentIcalGet(app).catch((e: unknown) => e);
 

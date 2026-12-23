@@ -2448,6 +2448,7 @@ describe('edit handlers', () => {
     test('removes the date and its votes', async () => {
       const session = seedSession({
         status: 'Voting',
+        players: [aPlayer({ id: 'player-1' })],
         proposedDates: [aProposedDate({ id: 'pd-1' }), aProposedDate({ id: 'pd-2' })],
         votes: [aVote({ proposedDateId: 'pd-1', participantId: 'player-1', type: 'Yes' })],
       });
@@ -2674,6 +2675,7 @@ describe('edit handlers', () => {
         status: 'Confirmed',
         reopenCount: 0,
         confirmedProposedDateId: 'pd-1',
+        players: [aPlayer({ id: 'player-1' })],
         proposedDates: [
           aProposedDate({ id: 'pd-1', votable: true }),
           aProposedDate({ id: 'pd-2', votable: false }),

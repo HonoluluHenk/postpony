@@ -7,7 +7,7 @@
 | TypeScript, strict + extra strictness                | type safety for scheduling logic                                               | `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, …) |
 | `jsx: react-jsx`, `jsxImportSource: hono/jsx`        | JSX views are Hono components                                                  | `tsconfig.json`, ADR-0019                                                       |
 | Hono (SSR) + HTMX, no SPA framework                  | hypermedia-driven, minimal client JS                                           | ADR-0003, ADR-0009                                                              |
-| SQLite via `@libsql/client` (Turso in prod)          | one JSON-blob document per session                                             | ADR-0007/0014, ADR-0018                                                         |
+| SQLite via `@libsql/client` (Turso in prod)          | one row per entity (Postponement, Player, venue, Proposed Date, Vote)         | ADR-0007/0014, ADR-0018, ADR-0033                                                         |
 | Cloudflare Workers + Workers Assets                  | production compute + static assets                                             | ADR-0018                                                                        |
 | Node ≥ 26 (native `Temporal`)                        | date/time handling without a polyfill at runtime                               | `mise.toml`, `package.json` (`engines.node`), README                            |
 | Single toolchain via mise (Node 26, mkcert, turso, cf)   | same runtime for local dev and the CI `unit` job                               | `mise.toml`, `.github/workflows/ci.yml` (ADR-0028)                              |

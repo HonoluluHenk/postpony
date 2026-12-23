@@ -1,13 +1,20 @@
-import { type Client, createClient as createWebClient } from '@libsql/client/web';
+import {
+  type Client,
+  createClient as createWebClient,
+  type InStatement,
+  LibsqlError,
+} from '@libsql/client/web';
 import { ConflictError } from './errors';
+import { logger } from './logger';
 import type { Postponement } from './models';
-import { CURRENT_SCHEMA_VERSION, migrateStoredData } from './session-store-legacy';
+import { readBlob } from './session-store-legacy';
+import {
+  changeStatements,
+  insertStatements,
+  type LoadedPostponement,
+  readPostponement,
+} from './session-store-rows';
 import { applyMigrations } from './session-store-schema';
-
-interface LoadedContents {
-  readonly session: Postponement;
-  readonly version: number;
-}
 
 /**
  * What a store remembers of a Postponement it read, handed back to `save` to detect a
@@ -15,13 +22,13 @@ interface LoadedContents {
  * only the type is exported, so only a store constructs one.
  */
 class LoadedState {
-  readonly #contents: LoadedContents;
+  readonly #contents: LoadedPostponement;
 
-  constructor(contents: LoadedContents) {
+  constructor(contents: LoadedPostponement) {
     this.#contents = contents;
   }
 
-  static contentsOf(loaded: LoadedState): LoadedContents {
+  static contentsOf(loaded: LoadedState): LoadedPostponement {
     return loaded.#contents;
   }
 }
@@ -34,10 +41,6 @@ export interface StoredSession {
   readonly loaded: LoadedState;
 }
 
-function storedSession(session: Postponement, version: number): StoredSession {
-  return { session, loaded: new LoadedState({ session, version }) };
-}
-
 export interface SessionStore {
   migrate(): Promise<void>;
 
@@ -47,8 +50,8 @@ export interface SessionStore {
   create(session: Postponement): Promise<void>;
 
   /**
-   * Overwrites the stored Postponement only while it is still as `loaded` found it;
-   * throws `ConflictError` on a lost race or when it is no longer stored.
+   * Writes what differs between `loaded` and `session`, all of it or nothing; no difference,
+   * no write. Throws `ConflictError` on a lost race or when it is no longer stored.
    */
   save(session: Postponement, loaded: LoadedState): Promise<void>;
 }
@@ -69,6 +72,45 @@ async function openClient(url: string, authToken: string | undefined): Promise<C
     return mod.createClient(clientConfig);
   }
   return createWebClient(clientConfig);
+}
+
+/**
+ * Runs the statements all or none. A refused constraint, the conflict guard's included, is the
+ * trace of a lost race and becomes a `ConflictError` (ADR-0033). The log names the constraint;
+ * a libSQL constraint message holds table and column names, never the values.
+ */
+async function writeBatch(
+  client: Client,
+  operation: 'create' | 'save' | 'import',
+  sessionId: string,
+  statements: InStatement[],
+): Promise<void> {
+  try {
+    await client.batch(statements, 'write');
+  } catch (error) {
+    if (!(error instanceof LibsqlError) || !error.code.startsWith('SQLITE_CONSTRAINT')) {
+      throw error;
+    }
+    // `extendedCode` is missing over HTTP (Turso); there only the message names the constraint.
+    logger.warn(
+      { operation, sessionId, error: error.message, extendedCode: error.extendedCode },
+      'Postponement write refused by the database',
+    );
+    throw new ConflictError(undefined, { cause: error });
+  }
+}
+
+/**
+ * Copies a Postponement stored as a blob by an older release into the tables; the blob stays as
+ * it is. Returns whether there was one.
+ */
+async function importBlob(client: Client, id: string): Promise<boolean> {
+  const session = await readBlob(client, id);
+  if (!session) {
+    return false;
+  }
+  await writeBatch(client, 'import', id, insertStatements(session));
+  return true;
 }
 
 export class SqliteSessionStore implements SessionStore {
@@ -105,62 +147,24 @@ export class SqliteSessionStore implements SessionStore {
 
   async get(id: string): Promise<StoredSession | undefined> {
     const client = await this.migratedClient();
-    const result = await client.execute({
-      sql: 'SELECT data, version, schema_version FROM sessions WHERE id = ?',
-      args: [id],
-    });
-    const [row] = result.rows;
-    if (!row) {
-      return undefined;
+    let found = await readPostponement(client, id);
+    if (!found && (await importBlob(client, id))) {
+      found = await readPostponement(client, id);
     }
-    const blob = row['data'];
-    const data: unknown = typeof blob === 'string' ? JSON.parse(blob) : undefined;
-    // Both columns are NOT NULL DEFAULT 0, so libSQL always returns a number.
-    const version = Number(row['version']);
-    const storedSchema = Number(row['schema_version']);
-    const migrated = migrateStoredData(id, data, storedSchema);
-    if (!migrated) {
-      return undefined;
-    }
-    if (migrated.schemaVersion !== storedSchema) {
-      // Guarded on schema_version so a concurrent current-shape write is never
-      // clobbered; a stale row that loses the guard race is re-migrated next
-      // read. This persist is read-path hygiene and never bumps `version`.
-      await client.execute({
-        sql: 'UPDATE sessions SET schema_version = ?, data = ? WHERE id = ? AND schema_version = ?',
-        args: [migrated.schemaVersion, JSON.stringify(migrated.session), id, storedSchema],
-      });
-    }
-    return storedSession(migrated.session, version);
+    return found && { session: found.session, loaded: new LoadedState(found) };
   }
 
   async create(session: Postponement): Promise<void> {
     const client = await this.migratedClient();
-    const result = await client.execute({
-      sql: `INSERT INTO sessions (id, club_id, version, schema_version, data)
-        VALUES (?, ?, 0, ?, ?)
-        ON CONFLICT(id) DO NOTHING`,
-      args: [session.id, session.clubId, CURRENT_SCHEMA_VERSION, JSON.stringify(session)],
-    });
-    if (result.rowsAffected === 0) {
-      throw new ConflictError();
-    }
+    await writeBatch(client, 'create', session.id, insertStatements(session));
   }
 
   async save(session: Postponement, loaded: LoadedState): Promise<void> {
-    const client = await this.migratedClient();
-    const result = await client.execute({
-      sql: `UPDATE sessions SET data = ?, version = version + 1, schema_version = ?
-        WHERE id = ? AND version = ?`,
-      args: [
-        JSON.stringify(session),
-        CURRENT_SCHEMA_VERSION,
-        session.id,
-        LoadedState.contentsOf(loaded).version,
-      ],
-    });
-    if (result.rowsAffected === 0) {
-      throw new ConflictError();
+    const statements = changeStatements(LoadedState.contentsOf(loaded), session);
+    if (statements.length === 0) {
+      return;
     }
+    const client = await this.migratedClient();
+    await writeBatch(client, 'save', session.id, statements);
   }
 }

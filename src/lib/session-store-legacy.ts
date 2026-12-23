@@ -1,13 +1,13 @@
 /**
- * Version of the JSON blob schema (schema_version column), used for migrate-once
- * on read. Bump it whenever the stored Postponement shape breaks; add one
- * forward-migration step in `migrateStoredData` per new version.
+ * The last version of the JSON blob schema (`sessions.schema_version`). Nothing writes blobs
+ * any more, so it stays; a blob with an older one goes through `normalize()` when it is read.
  */
 export const CURRENT_SCHEMA_VERSION = 3;
 // History: v0 → v1 introduced migrate-once (`normalize()`); v1 → v2 re-runs the
 // extended `normalize()`, because v1 rows can still hold values it once let
 // through (`Maybe` votes, free-string teams, missing fields); v2 → v3 adds `checkTimes`.
 
+import type { Client } from '@libsql/client/web';
 import * as v from 'valibot';
 import {
   type CheckTimes,
@@ -90,7 +90,7 @@ function repairPlayer(player: Record<string, unknown>): Record<string, unknown> 
  * the team names, used removed statuses, vote types and teams, carried the retired
  * `vetoed`/`acceptable` date flags, and may lack fields the old read path left
  * `undefined`. Rows before v3 have no Check Times. It is idempotent on a current-shape row. This is the forward migration
- * to `CURRENT_SCHEMA_VERSION`: applied exactly once per stale row, then persisted.
+ * to `CURRENT_SCHEMA_VERSION`: applied once, when a stale blob is copied into the tables.
  */
 export function normalize(id: string, data: Record<string, unknown>): Postponement {
   // Retired dual-password fields (ADR-0025): the old shared invitation secret maps
@@ -177,26 +177,34 @@ function normalizeProposedDate(pd: Record<string, unknown>): Record<string, unkn
 }
 
 /**
- * Migrate-once step: a blob whose stored `schema_version` is older than current
- * passes through `normalize()` exactly once. Current-shape blobs skip it; every
- * blob still parses through `PostponementSchema`. A row without a usable
+ * The Postponement in a stored blob: one with an older `schema_version` passes through
+ * `normalize()`, and every blob parses through `PostponementSchema`. A row without a usable
  * id/clubId is treated as absent rather than a 500.
  */
-export function migrateStoredData(
+function migrateStoredData(
   id: string,
   data: unknown,
   storedSchema: number,
-):
-  | {
-      session: Postponement;
-      schemaVersion: number;
-    }
-  | undefined {
+): Postponement | undefined {
   if (!isRecord(data) || !data['id'] || !data['clubId']) {
     return undefined;
   }
-  if (storedSchema >= CURRENT_SCHEMA_VERSION) {
-    return { session: parseStoredPostponement(id, data), schemaVersion: storedSchema };
+  return storedSchema >= CURRENT_SCHEMA_VERSION
+    ? parseStoredPostponement(id, data)
+    : normalize(id, data);
+}
+
+/** Reads a Postponement an older release stored as a blob; `undefined` when there is none. */
+export async function readBlob(client: Client, id: string): Promise<Postponement | undefined> {
+  const { rows } = await client.execute({
+    sql: 'SELECT data, schema_version FROM sessions WHERE id = ?',
+    args: [id],
+  });
+  const [row] = rows;
+  if (!row) {
+    return undefined;
   }
-  return { session: normalize(id, data), schemaVersion: CURRENT_SCHEMA_VERSION };
+  const blob = row['data'];
+  const data: unknown = typeof blob === 'string' ? JSON.parse(blob) : undefined;
+  return migrateStoredData(id, data, Number(row['schema_version']));
 }

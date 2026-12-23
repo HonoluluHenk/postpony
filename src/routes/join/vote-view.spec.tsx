@@ -467,8 +467,18 @@ describe('renderVoteStep', () => {
         aProposedDate({ id: 'date-earlier', dateTimeRange: { start: '2026-09-05T18:00' } }),
       ],
       votes: [
-        aVote({ proposedDateId: 'date-earlier', participantId: 'player-1', type: 'Yes' }),
-        aVote({ proposedDateId: 'date-later', participantId: 'player-1', type: 'IfNecessary' }),
+        aVote({
+          id: 'vote-1',
+          proposedDateId: 'date-earlier',
+          participantId: 'player-1',
+          type: 'Yes',
+        }),
+        aVote({
+          id: 'vote-2',
+          proposedDateId: 'date-later',
+          participantId: 'player-1',
+          type: 'IfNecessary',
+        }),
       ],
     });
     const app = createApp();

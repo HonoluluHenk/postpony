@@ -57,8 +57,8 @@ const ProposedDateSchema = v.object({
 });
 
 /**
- * The stored JSON blob is untrusted (anti-corruption at the adapter): every read
- * parses it into a `Postponement`. Unknown keys (retired legacy fields) are dropped.
+ * Stored data is untrusted (anti-corruption at the adapter): every read, from the tables or
+ * from an old blob, parses it into a `Postponement`. Unknown keys (retired legacy fields) are dropped.
  */
 const PostponementSchema = v.object({
   id: v.string(),
@@ -117,11 +117,14 @@ type Equals<A, B> =
 /* eslint-enable @typescript-eslint/no-unnecessary-type-parameters */
 const _schemaMatchesModel: Equals<v.InferOutput<typeof PostponementSchema>, Postponement> = true;
 
-export function parseStoredPostponement(id: string, data: unknown): Postponement {
+export function parseStoredPostponement(
+  id: string,
+  data: Readonly<Record<string, unknown>>,
+): Postponement {
   const result = v.safeParse(PostponementSchema, data);
   if (!result.success) {
     // Paths only: the received values may hold secrets.
-    const fields = result.issues.map((issue) => v.getDotPath(issue) ?? '(root)').join(', ');
+    const fields = result.issues.map((issue) => v.getDotPath(issue)).join(', ');
     throw new InternalError(
       `Session ${id}: stored data does not match the Postponement shape at ${fields}`,
     );
