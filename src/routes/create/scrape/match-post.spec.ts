@@ -66,14 +66,14 @@ describe('handleScrapeMatchPost refuses a Match outside the Selection Window', (
   });
 
   async function expectRefused(app: App): Promise<void> {
-    const save = vi.spyOn(app.store, 'save');
+    const create = vi.spyOn(app.store, 'create');
 
     await expect(handleScrapeMatchPost(app)).rejects.toMatchObject({
       message:
         "This match has already been played and can't be postponed. Reload the page to see the matches you can still postpone.",
       status: 409,
     });
-    expect(save).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
     expect(fetchPlayers).not.toHaveBeenCalled();
     expect(fetchClubId).not.toHaveBeenCalled();
     expect(fetchVenues).not.toHaveBeenCalled();
@@ -402,7 +402,7 @@ describe('handleScrapeMatchPost ignores leftover change parameters', () => {
     const app = createApp({
       body: { ...MATCH, teamName: 'Thun', sessionId: session.id, organizerPassword },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleScrapeMatchPost(app);
     const location = response.headers.get('Location') ?? '';
@@ -436,7 +436,7 @@ describe('handleScrapeMatchPost ignores leftover change parameters', () => {
     const app = createApp({
       body: { ...MATCH, teamName: 'Thun', sessionId: session.id, organizerPassword: 'wrong' },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const minted = await storedSession(app);
 

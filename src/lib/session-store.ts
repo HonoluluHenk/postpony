@@ -8,16 +8,6 @@ export const CURRENT_SCHEMA_VERSION = 3;
 // extended `normalize()`, because v1 rows can still hold values it once let
 // through (`Maybe` votes, free-string teams, missing fields); v2 → v3 adds `checkTimes`.
 
-/**
- * A session as read from the store, paired with the storage-level `version` it
- * was loaded at. `save` must be handed this exact version; a rival writer that
- * bumped it in between turns the guarded save into a `ConflictError`.
- */
-export interface StoredSession {
-  session: Postponement;
-  version: number;
-}
-
 import type { Client } from '@libsql/client/web';
 import * as v from 'valibot';
 import { ConflictError, InternalError } from './errors';
@@ -34,17 +24,53 @@ import {
   type VoteType,
 } from './models';
 
+interface LoadedContents {
+  readonly session: Postponement;
+  readonly version: number;
+}
+
+/**
+ * What a store remembers of a Postponement it read, handed back to `save` to detect a
+ * rival write. Opaque: the private field keeps callers from reading or imitating it, and
+ * only the type is exported, so only a store constructs one.
+ */
+class LoadedState {
+  readonly #contents: LoadedContents;
+
+  constructor(contents: LoadedContents) {
+    this.#contents = contents;
+  }
+
+  static contentsOf(loaded: LoadedState): LoadedContents {
+    return loaded.#contents;
+  }
+}
+
+export type { LoadedState };
+
+/** A Postponement as read from the store, with the state `save` needs back. */
+export interface StoredSession {
+  readonly session: Postponement;
+  readonly loaded: LoadedState;
+}
+
+function storedSession(session: Postponement, version: number): StoredSession {
+  return { session, loaded: new LoadedState({ session, version }) };
+}
+
 export interface SessionStore {
   migrate(): Promise<void>;
 
   get(id: string): Promise<StoredSession | undefined>;
 
+  /** Inserts a new Postponement; throws `ConflictError` when its id is already stored. */
+  create(session: Postponement): Promise<void>;
+
   /**
-   * Guarded upsert: only overwrites the row when its stored `version` equals the
-   * one this session was loaded with, then bumps it. 0 affected rows (a lost
-   * race) throws `ConflictError`.
+   * Overwrites the stored Postponement only while it is still as `loaded` found it;
+   * throws `ConflictError` on a lost race or when it is no longer stored.
    */
-  save(session: Postponement, version: number): Promise<void>;
+  save(session: Postponement, loaded: LoadedState): Promise<void>;
 }
 
 const TeamSchema = v.picklist(TEAMS);
@@ -388,26 +414,32 @@ export class MemorySessionStore implements SessionStore {
         schemaVersion: migrated.schemaVersion,
       });
     }
-    return { session: migrated.session, version: entry.version };
+    return storedSession(migrated.session, entry.version);
   }
 
-  save(session: Postponement, version: number): Promise<void> {
-    const existing = this.store.get(session.id);
-    const data = JSON.stringify(session);
-    if (existing) {
-      if (existing.version !== version) {
-        return Promise.reject(new ConflictError());
-      }
-      this.store.set(session.id, {
-        data,
-        version: version + 1,
-        schemaVersion: CURRENT_SCHEMA_VERSION,
-      });
-      return Promise.resolve();
+  create(session: Postponement): Promise<void> {
+    if (this.store.has(session.id)) {
+      return Promise.reject(new ConflictError());
     }
-    // Fresh row mirrors the SQL INSERT path: it stores the literal version 0.
-    this.store.set(session.id, { data, version, schemaVersion: CURRENT_SCHEMA_VERSION });
+    this.write(session, 0);
     return Promise.resolve();
+  }
+
+  save(session: Postponement, loaded: LoadedState): Promise<void> {
+    const { version } = LoadedState.contentsOf(loaded);
+    if (this.store.get(session.id)?.version !== version) {
+      return Promise.reject(new ConflictError());
+    }
+    this.write(session, version + 1);
+    return Promise.resolve();
+  }
+
+  private write(session: Postponement, version: number): void {
+    this.store.set(session.id, {
+      data: JSON.stringify(session),
+      version,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+    });
   }
 }
 
@@ -508,26 +540,32 @@ export class SqliteSessionStore implements SessionStore {
         args: [migrated.schemaVersion, JSON.stringify(migrated.session), id, storedSchema],
       });
     }
-    return { session: migrated.session, version };
+    return storedSession(migrated.session, version);
   }
 
-  async save(session: Postponement, version: number): Promise<void> {
+  async create(session: Postponement): Promise<void> {
     const client = await this.getClient();
     const result = await client.execute({
       sql: `INSERT INTO sessions (id, club_id, version, schema_version, data)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          data = excluded.data,
-          version = sessions.version + 1,
-          schema_version = excluded.schema_version
-        WHERE sessions.version = ?`,
+        VALUES (?, ?, 0, ?, ?)
+        ON CONFLICT(id) DO NOTHING`,
+      args: [session.id, session.clubId, CURRENT_SCHEMA_VERSION, JSON.stringify(session)],
+    });
+    if (result.rowsAffected === 0) {
+      throw new ConflictError();
+    }
+  }
+
+  async save(session: Postponement, loaded: LoadedState): Promise<void> {
+    const client = await this.getClient();
+    const result = await client.execute({
+      sql: `UPDATE sessions SET data = ?, version = version + 1, schema_version = ?
+        WHERE id = ? AND version = ?`,
       args: [
-        session.id,
-        session.clubId,
-        version,
-        CURRENT_SCHEMA_VERSION,
         JSON.stringify(session),
-        version,
+        CURRENT_SCHEMA_VERSION,
+        session.id,
+        LoadedState.contentsOf(loaded).version,
       ],
     });
     if (result.rowsAffected === 0) {

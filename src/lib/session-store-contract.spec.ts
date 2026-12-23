@@ -4,11 +4,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_MATCH_FORMAT, type Postponement } from './models';
-import { type SessionStore, MemorySessionStore, SqliteSessionStore } from './session-store';
+import {
+  type SessionStore,
+  type StoredSession,
+  MemorySessionStore,
+  SqliteSessionStore,
+} from './session-store';
 
 /**
  * Every behavior the two SessionStore implementations must share: the guarded
- * save, the version counter, and migrate-once. ADR-0028 keeps both stores behind
+ * save, `create`, and migrate-once. ADR-0028 keeps both stores behind
  * one seam, so a divergence here is a bug, not a store detail.
  */
 interface Harness {
@@ -156,56 +161,88 @@ function staleSession(id = 'legacy-1'): Record<string, unknown> {
   };
 }
 
+async function load(store: SessionStore, id: string): Promise<StoredSession> {
+  const stored = await store.get(id);
+  if (!stored) {
+    throw new Error(`expected ${id} to be readable`);
+  }
+  return stored;
+}
+
 function runStoreContract(name: string, makeHarness: () => Promise<Harness>): void {
   describe(`SessionStore contract: ${name}`, () => {
-    test('rejects a guarded save that lost a version race', async () => {
+    test('creates a Postponement that reads back unchanged', async () => {
       const { store } = await makeHarness();
-      const session = currentSession();
 
-      await store.save(session, 0);
-      await store.save({ ...session, name: 'second writer' }, 0);
+      await store.create(currentSession());
 
-      await expect(store.save({ ...session, name: 'stale writer' }, 0)).rejects.toMatchObject({
-        name: 'ConflictError',
-        status: 409,
-      });
+      expect((await load(store, 'current-1')).session).toEqual(currentSession());
     });
 
-    test('increments version on real writes only', async () => {
+    test('refuses to create over an existing id and keeps the stored Postponement', async () => {
       const { store } = await makeHarness();
-      const session = currentSession();
+      await store.create(currentSession());
 
-      await store.save(session, 0);
-      expect((await store.get(session.id))?.version).toBe(0);
+      await expect(
+        store.create({ ...currentSession(), name: 'second create' }),
+      ).rejects.toMatchObject({ name: 'ConflictError', status: 409 });
 
-      await store.save({ ...session, name: 'real write 1' }, 0);
-      expect((await store.get(session.id))?.session.name).toBe('real write 1');
-      expect((await store.get(session.id))?.version).toBe(1);
-
-      await store.save({ ...session, name: 'real write 2' }, 1);
-      expect((await store.get(session.id))?.version).toBe(2);
+      expect((await load(store, 'current-1')).session.name).toBe('Current Session');
     });
 
-    test('migrates a stale row once and never touches its version', async () => {
+    test('rejects a save that lost the race and keeps the rival write', async () => {
+      const { store } = await makeHarness();
+      await store.create(currentSession());
+      const rival = await load(store, 'current-1');
+      const stale = await load(store, 'current-1');
+      await store.save({ ...rival.session, name: 'rival write' }, rival.loaded);
+
+      await expect(
+        store.save({ ...stale.session, name: 'stale write' }, stale.loaded),
+      ).rejects.toMatchObject({ name: 'ConflictError', status: 409 });
+
+      expect((await load(store, 'current-1')).session.name).toBe('rival write');
+    });
+
+    test('saves again after a reload', async () => {
+      const { store } = await makeHarness();
+      await store.create(currentSession());
+
+      for (const name of ['first write', 'second write']) {
+        const { session, loaded } = await load(store, 'current-1');
+        await store.save({ ...session, name }, loaded);
+        expect((await load(store, 'current-1')).session.name).toBe(name);
+      }
+    });
+
+    test('rejects a save of a Postponement the store does not hold, and does not insert it', async () => {
+      const { store: origin } = await makeHarness();
+      await origin.create(currentSession());
+      const { session, loaded } = await load(origin, 'current-1');
+      const { store } = await makeHarness();
+
+      await expect(store.save(session, loaded)).rejects.toMatchObject({ name: 'ConflictError' });
+
+      await expect(store.get('current-1')).resolves.toBeUndefined();
+    });
+
+    test('migrates a stale row without counting it as a change', async () => {
       const harness = await makeHarness();
       await harness.seedStale('legacy-1', staleSession());
 
-      const first = await harness.store.get('legacy-1');
-      expect(first?.session.status).toBe('Voting');
-      expect(first?.session.proposedDates).toEqual([]);
-      expect(first?.version).toBe(0);
+      const first = await load(harness.store, 'legacy-1');
+      expect(first.session.status).toBe('Voting');
+      expect(first.session.proposedDates).toEqual([]);
 
       // Second read parses the migrated shape straight (idempotent).
-      const second = await harness.store.get('legacy-1');
-      expect(second?.session.status).toBe('Voting');
-      expect(second?.version).toBe(0);
-      if (!second) {
-        throw new Error('expected the seeded row to be readable');
-      }
+      const second = await load(harness.store, 'legacy-1');
+      expect(second.session).toEqual(first.session);
 
-      // The migration consumed no version: a save at 0 still wins the race.
-      await harness.store.save(second.session, 0);
-      expect((await harness.store.get('legacy-1'))?.version).toBe(1);
+      // The state loaded by the migrating read still wins; the next save on the same one loses.
+      await harness.store.save(first.session, first.loaded);
+      await expect(harness.store.save(second.session, second.loaded)).rejects.toMatchObject({
+        name: 'ConflictError',
+      });
     });
 
     test('rejects a stored row that does not have the Postponement shape, naming the session and field', async () => {

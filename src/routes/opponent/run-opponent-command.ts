@@ -51,7 +51,7 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const { session, version } = stored;
+  const { session, loaded } = stored;
   await requireOpponentCaptain(app, session);
 
   const updated = await applyCommand(app, command, session);
@@ -59,7 +59,7 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
     return updated;
   }
   if (updated !== session) {
-    await app.store.save(updated, version);
+    await app.store.save(updated, loaded);
   }
 
   if (app.isPartial || command.alwaysRender === true) {

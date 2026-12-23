@@ -32,7 +32,7 @@ describe('handleJoinIcalGet', () => {
   test('throws 403 when the invitation token is wrong', async () => {
     const session = await seedSession();
     const app = createApp({ params: { id: session.id, team: 'home' }, queries: { token: 'nope' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     await expect(handleJoinIcalGet(app)).rejects.toThrow('Invalid or missing invitation token.');
   });
@@ -43,7 +43,7 @@ describe('handleJoinIcalGet', () => {
       params: { id: session.id, team: 'spectators' },
       queries: { token: TOKEN },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     await expect(handleJoinIcalGet(app)).rejects.toThrow(
       "Invalid team. Expected 'home' or 'away'.",
@@ -56,7 +56,7 @@ describe('handleJoinIcalGet', () => {
       proposedDates: [aProposedDate()],
     });
     const app = createApp({ params: { id: session.id, team: 'home' }, queries: { token: TOKEN } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleJoinIcalGet(app);
 
@@ -82,7 +82,7 @@ describe('handleJoinIcalGet', () => {
       params: { id: session.id, team: 'home' },
       queries: { token: TOKEN, playerId: 'player-1' },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleJoinIcalGet(app);
     const raw = await response.text();
@@ -111,7 +111,7 @@ describe('handleJoinIcalGet', () => {
       params: { id: session.id, team: 'home' },
       queries: { token: TOKEN },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleJoinIcalGet(app);
     const body = await unfoldedIcal(response);
@@ -130,7 +130,7 @@ describe('handleJoinIcalGet', () => {
       params: { id: session.id, team: 'home' },
       queries: { token: TOKEN, playerId: 'ghost' },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleJoinIcalGet(app);
     const body = await unfoldedIcal(response);
@@ -146,7 +146,7 @@ describe('handleJoinIcalGet', () => {
       proposedDates: [aProposedDate({ id: 'date-a' })],
     });
     const app = createApp({ params: { id: session.id, team: 'away' }, queries: { token: TOKEN } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const body = await unfoldedIcal(await handleJoinIcalGet(app));
 
@@ -171,7 +171,7 @@ describe('handleJoinIcalGet', () => {
       params: { id: session.id, team: 'away' },
       queries: { token: TOKEN, playerId: 'player-1' },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const body = await unfoldedIcal(await handleJoinIcalGet(app));
 
@@ -195,7 +195,7 @@ describe('handleJoinIcalGet', () => {
       params: { id: session.id, team: 'home' },
       queries: { token: TOKEN, playerId: 'away-1' },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleJoinIcalGet(app);
     const body = await unfoldedIcal(response);

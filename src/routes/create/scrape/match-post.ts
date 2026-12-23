@@ -153,7 +153,7 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
     app.clock().now(),
   );
 
-  await app.store.save(session, 0);
+  await app.store.create(session);
 
   const redirectUrl = `/edit/${session.id}?organizerPassword=${organizerCaptainPassword}`;
   if (app.isPartial) {

@@ -11,7 +11,7 @@ import {
 
 export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
-  const { id, session, version, token } = await requireSessionAndToken(app, team);
+  const { id, session, loaded, token } = await requireSessionAndToken(app, team);
 
   if (session.status === 'Confirmed') {
     return app.redirect(`/join/${id}/${team}?token=${encodeURIComponent(token)}`);
@@ -43,7 +43,7 @@ export const handleJoinRegisterPost = async (app: App): Promise<Response> => {
     return app.html(html);
   }
 
-  await app.store.save(updated, version);
+  await app.store.save(updated, loaded);
 
   const pendingQuery = pendingVoteQuery(readPendingVotes(app.query.bind(app), session, team));
   return app.redirect(

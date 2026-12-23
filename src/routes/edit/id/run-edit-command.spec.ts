@@ -71,7 +71,7 @@ describe('runEditCommand', () => {
   test('throws a 403 when the organizer password is missing', async () => {
     const session = seedSession();
     const app = createApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     await expectForbidden(
       runEditCommand(app, { apply: (rules, current) => rules.reopen(current) }),
@@ -81,7 +81,7 @@ describe('runEditCommand', () => {
   test('saves a changed session once and renders the partial with the message', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 
     const html = await (
@@ -100,7 +100,7 @@ describe('runEditCommand', () => {
   test('does not save when the operation returns the unchanged session', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 
     await runEditCommand(app, { apply: (_rules, current) => current });
@@ -111,7 +111,7 @@ describe('runEditCommand', () => {
   test('redirects to the edit page with the organizer password when not partial', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await runEditCommand(app, {
       apply: (rules, current) => rules.reopen(current),
@@ -126,7 +126,7 @@ describe('runEditCommand', () => {
   test('honours an explicit redirect target', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await runEditCommand(app, {
       apply: (rules, current) => rules.reopen(current),
@@ -139,7 +139,7 @@ describe('runEditCommand', () => {
   test('derives the message from the updated session', async () => {
     const session = seedSession({ reopenCount: 0 });
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const html = await (
       await runEditCommand(app, {
@@ -154,7 +154,7 @@ describe('runEditCommand', () => {
   test('merges render extras into the re-render', async () => {
     const session = seedSession({ proposedDates: [aProposedDate()] });
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const html = await (
       await runEditCommand(app, {
@@ -171,7 +171,7 @@ describe('runEditCommand', () => {
   test('returns an escape-hatch response verbatim without saving', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
     const escape = new Response('custom', { status: 400 });
 
@@ -184,7 +184,7 @@ describe('runEditCommand', () => {
   test('renders instead of redirecting when alwaysRender is set', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await runEditCommand(app, {
       apply: (rules, current) => rules.reopen(current),
@@ -199,7 +199,7 @@ describe('runEditCommand', () => {
   test('passes the rules object the operation mutates', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const apply = vi.fn((_rules, current: Postponement) => current);
 
     await runEditCommand(app, { apply });
@@ -213,7 +213,7 @@ describe('runEditCommand', () => {
   test('does not save when a message function is the only derived field', async () => {
     const session = seedSession();
     const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 
     await runEditCommand(app, {
@@ -235,7 +235,7 @@ describe('runEditCommand', () => {
       params: { id: session.id },
       queries: { proposedDateId: 'pd-1', votable: 'true' },
     });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await handleProposedDateVisibilityPost(app);
 
@@ -325,7 +325,7 @@ describe('edit POST handlers through the command seam', () => {
       test('rejects a bare request without the organizer password with a 403', async () => {
         const session = makeSession();
         const app = createApp({ params: { id: session.id }, queries, body });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         await expectForbidden(handler(app));
       });
@@ -338,7 +338,7 @@ describe('edit POST handlers through the command seam', () => {
           body,
           headers: { 'HX-Request': 'true' },
         });
-        await app.store.save(session, 0);
+        await app.store.create(session);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         const html = await (await handler(app)).text();
@@ -351,7 +351,7 @@ describe('edit POST handlers through the command seam', () => {
       test('redirects when not partial', async () => {
         const session = makeSession();
         const app = editApp({ params: { id: session.id }, queries, body });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         const response = await handler(app);
 

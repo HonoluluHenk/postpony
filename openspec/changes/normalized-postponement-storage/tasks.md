@@ -21,9 +21,9 @@ Blocked by: none
 
 Blocked by: none
 
-- [ ] 2.1 Change `SessionStore` (design D2): `get` returns `{ session, loaded }`, `save(session, loaded)`, new `create(session)`; add the `LoadedState` class. Both existing stores implement it on the blob, with unchanged behavior. — verify: `npx tsc --noEmit`; `npx vitest run src/lib/session-store.spec.ts src/lib/session-store-contract.spec.ts`
-- [ ] 2.2 Thread `loaded` through `run-edit-command.ts`, `run-opponent-command.ts`, `join-utils.ts` (`JoinContext`), `join-vote-post.ts`, `join-vote-get.ts`, `join-register-post.tsx`; `match-post.ts` calls `create`. — verify: `npx vitest run src/routes`
-- [ ] 2.3 Sweep the spec call sites of `store.save` and `store.get`. — verify: `npm run lint`, then `npx vitest run`
+- [x] 2.1 Change `SessionStore` (design D2): `get` returns `{ session, loaded }`, `save(session, loaded)`, new `create(session)`; add the `LoadedState` class. Both existing stores implement it on the blob, with unchanged behavior. — verify: `npx tsc --noEmit`; `npx vitest run src/lib/session-store.spec.ts src/lib/session-store-contract.spec.ts`
+- [x] 2.2 Thread `loaded` through `run-edit-command.ts`, `run-opponent-command.ts`, `join-utils.ts` (`JoinContext`), `join-vote-post.ts`, `join-vote-get.ts`, `join-register-post.tsx`; `match-post.ts` calls `create`. — verify: `npx vitest run src/routes`
+- [x] 2.3 Sweep the spec call sites of `store.save` and `store.get`. — verify: `npm run lint`, then `npx vitest run`
 
 ## 3. Specs on the real store
 

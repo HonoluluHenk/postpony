@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
 import { ConflictError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
-import { MemorySessionStore, type SessionStore, type StoredSession } from '../../lib/session-store';
+import { MemorySessionStore } from '../../lib/session-store';
 import { getTranslation, languageOptions } from '../../locales';
 import { JoinPage, type JoinPageProps } from './join';
 import { handleJoinGet } from './join-get';
@@ -36,7 +36,7 @@ describe('join handlers', () => {
     test('throws when the token is missing', async () => {
       const session = await seedSession();
       const app = createApp({ params: { id: session.id, team: 'home' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinGet(app)).rejects.toThrow('Invalid or missing invitation token.');
     });
@@ -47,7 +47,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: 'nope' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinGet(app)).rejects.toThrow('Invalid or missing invitation token.');
     });
@@ -58,7 +58,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'spectators' },
         queries: { token: TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinGet(app)).rejects.toThrow("Invalid team. Expected 'home' or 'away'.");
     });
@@ -69,7 +69,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinGet(app);
       const body = await response.text();
@@ -88,7 +88,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, 'vote-proposed-date-1': 'Yes' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinGet(app);
       const body = await response.text();
@@ -109,7 +109,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: { newPlayerName: 'Alice' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
 
@@ -129,7 +129,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: { newPlayerName: 'bob' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
 
@@ -146,7 +146,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: { playerId: 'home-1' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
 
@@ -162,7 +162,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: {},
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
       const body = await response.text();
@@ -181,7 +181,7 @@ describe('join handlers', () => {
         body: {},
         locale: 'de-CH',
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const body = await (await handleJoinRegisterPost(app)).text();
 
@@ -195,7 +195,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: { newPlayerName: 'Alice' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
 
@@ -212,7 +212,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, 'vote-proposed-date-1': 'IfNecessary' },
         body: { newPlayerName: 'Alice' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
 
@@ -229,7 +229,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, 'vote-proposed-date-1': 'No' },
         body: {},
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
       const body = await response.text();
@@ -247,7 +247,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: { newPlayerName: 'Alice' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinRegisterPost(app);
 
@@ -263,7 +263,7 @@ describe('join handlers', () => {
         queries: { token: 'nope' },
         body: { newPlayerName: 'Alice' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinRegisterPost(app)).rejects.toThrow(
         'Invalid or missing invitation token.',
@@ -281,7 +281,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -294,7 +294,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'ghost' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -308,7 +308,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -321,7 +321,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'ghost', 'vote-proposed-date-1': 'Yes' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -337,7 +337,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'ghost', 'vote-proposed-date-1': 'Maybe' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -358,7 +358,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'ghost', 'vote-open': 'Yes', 'vote-closed': 'No' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -377,7 +377,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1', 'vote-proposed-date-1': 'Yes' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
       const body = await response.text();
@@ -402,7 +402,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1', 'vote-proposed-date-1': 'No' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -432,7 +432,7 @@ describe('join handlers', () => {
             'vote-closed': 'No',
           },
         });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         const response = await handleJoinVoteGet(app);
 
@@ -462,7 +462,7 @@ describe('join handlers', () => {
           'vote-opponent-off': 'No',
         },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
       const body = await response.text();
@@ -485,7 +485,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1', 'vote-proposed-date-1': 'Maybe' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
 
@@ -503,7 +503,7 @@ describe('join handlers', () => {
     test('throws when the token is missing', async () => {
       const session = await seedSession();
       const app = createApp({ params: { id: session.id, team: 'home' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinVoteGet(app)).rejects.toThrow('Invalid or missing invitation token.');
     });
@@ -514,7 +514,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: 'nope' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinVoteGet(app)).rejects.toThrow('Invalid or missing invitation token.');
     });
@@ -525,7 +525,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'spectators' },
         queries: { token: TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinVoteGet(app)).rejects.toThrow(
         "Invalid team. Expected 'home' or 'away'.",
@@ -546,7 +546,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1', 'vote-proposed-date-1': 'No' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
       const body = await response.text();
@@ -571,7 +571,7 @@ describe('join handlers', () => {
           params: { id: session.id, team },
           queries: { token: TOKEN, playerId: 'player-1' },
         });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         const response = await handleJoinVoteGet(app);
         const body = await response.text();
@@ -595,7 +595,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVoteGet(app);
       const body = await response.text();
@@ -618,7 +618,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinGet(app);
       const body = await response.text();
@@ -641,7 +641,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'Yes' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
 
@@ -665,7 +665,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'No' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleJoinVotePost(app);
 
@@ -690,7 +690,7 @@ describe('join handlers', () => {
           queries: { token: TOKEN, playerId: 'player-1' },
           body: { 'vote-open': 'Yes', 'vote-closed': 'No' },
         });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         const response = await handleJoinVotePost(app);
 
@@ -716,7 +716,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'No' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
 
@@ -738,7 +738,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'ghost' },
         body: { 'vote-proposed-date-1': 'Yes' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
 
@@ -759,7 +759,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: { 'vote-proposed-date-1': 'Yes' },
       });
-      await missingId.store.save(session, 0);
+      await missingId.store.create(session);
       expect((await handleJoinVotePost(missingId)).headers.get('location')).toBe(
         `/join/${session.id}/home?token=${TOKEN}`,
       );
@@ -769,7 +769,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'Yes' },
       });
-      await otherTeam.store.save(session, 0);
+      await otherTeam.store.create(session);
       const response = await handleJoinVotePost(otherTeam);
       expect(response.status).toBe(302);
       const stored = (await otherTeam.store.get(session.id))?.session;
@@ -787,7 +787,7 @@ describe('join handlers', () => {
         body: { 'vote-proposed-date-1': 'Yes' },
         headers: { 'HX-Request': 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
       const body = await response.text();
@@ -808,7 +808,7 @@ describe('join handlers', () => {
         body: { 'vote-proposed-date-1': 'Yes' },
         headers: { 'HX-Request': 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
 
@@ -827,7 +827,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'Yes' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
       const body = await response.text();
@@ -852,7 +852,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'definitely-not-a-vote' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinVotePost(app);
       const body = await response.text();
@@ -903,7 +903,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         headers,
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       return (await handleJoinGet(app)).text();
     }
 
@@ -931,7 +931,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN },
         body: {},
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const body = await (await handleJoinRegisterPost(app)).text();
 
@@ -962,7 +962,7 @@ describe('join handlers', () => {
           body: {},
           clock: zurichClockAt(now),
         });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         expect(await (await handleJoinGet(app)).text()).toContain(status);
         expect(await (await handleJoinRegisterPost(app)).text()).toContain(status);
@@ -981,7 +981,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         body: {},
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       for (const handler of [handleJoinGet, handleJoinRegisterPost, handleJoinVoteGet]) {
         expect(await (await handler(app)).text()).toContain(
@@ -1018,7 +1018,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, playerId: 'player-1' },
         headers,
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       return (await handleJoinVoteGet(app)).text();
     }
 
@@ -1200,7 +1200,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'ghost', 'vote-proposed-date-1': 'Yes' },
       });
-      await step1.store.save(session, 0);
+      await step1.store.create(session);
 
       const registerRedirect = await handleJoinVoteGet(step1);
       const registerUrl = registerRedirect.headers.get('Location') ?? '';
@@ -1213,7 +1213,7 @@ describe('join handlers', () => {
         queries: { token: TOKEN, 'vote-proposed-date-1': 'Yes' },
         body: { playerId: 'alice' },
       });
-      await step2.store.save(session, 0);
+      await step2.store.create(session);
 
       const voteRedirect = await handleJoinRegisterPost(step2);
       const voteUrl = voteRedirect.headers.get('Location') ?? '';
@@ -1225,7 +1225,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'alice', 'vote-proposed-date-1': 'Yes' },
       });
-      await step3.store.save(session, 0);
+      await step3.store.create(session);
 
       const response = await handleJoinVoteGet(step3);
       const body = await response.text();
@@ -1256,7 +1256,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: HOME_TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinGet(app);
 
@@ -1269,7 +1269,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'away' },
         queries: { token: AWAY_TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleJoinGet(app);
 
@@ -1282,7 +1282,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: AWAY_TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinGet(app)).rejects.toThrow('This link is for the other team.');
     });
@@ -1293,7 +1293,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'away' },
         queries: { token: HOME_TOKEN },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinGet(app)).rejects.toThrow('This link is for the other team.');
     });
@@ -1304,7 +1304,7 @@ describe('join handlers', () => {
         params: { id: session.id, team: 'home' },
         queries: { token: 'bogus' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expect(handleJoinGet(app)).rejects.toThrow('Invalid or missing invitation token.');
     });
@@ -1313,33 +1313,27 @@ describe('join handlers', () => {
   describe('conflict handling', () => {
     test('a concurrent join save surfaces ConflictError instead of overwriting', async () => {
       const session = await seedSession({ players: [aPlayer()], proposedDates: [aProposedDate()] });
-      const inner = new MemorySessionStore();
-      await inner.save(session, 0);
-      // A rival writer landed after the handler's load; hand the handler a stale
-      // version so its guarded save loses the race.
-      await inner.save({ ...session, name: 'rival write' }, 0);
-
-      const racyStore: SessionStore = {
-        migrate: (): Promise<void> => inner.migrate(),
-        get: async (id: string): Promise<StoredSession | undefined> => {
-          const stored = await inner.get(id);
-          return stored ? { session: stored.session, version: 0 } : undefined;
-        },
-        save: (updated: Postponement, version: number): Promise<void> =>
-          inner.save(updated, version),
-      };
+      const store = new MemorySessionStore();
+      await store.create(session);
+      const stale = await store.get(session.id);
+      if (!stale) {
+        throw new Error('expected the seeded session to be readable');
+      }
+      // A rival writer lands after the handler's load, so its save loses the race.
+      await store.save({ ...session, name: 'rival write' }, stale.loaded);
+      vi.spyOn(store, 'get').mockResolvedValueOnce(stale);
 
       const app = createApp({
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1' },
         body: { 'vote-proposed-date-1': 'Yes' },
-        store: racyStore,
+        store,
       });
 
       await expect(handleJoinVotePost(app)).rejects.toBeInstanceOf(ConflictError);
 
       // The rival's write survived — the stale save never clobbered it.
-      expect((await inner.get(session.id))?.session.name).toBe('rival write');
+      expect((await store.get(session.id))?.session.name).toBe('rival write');
     });
   });
 });

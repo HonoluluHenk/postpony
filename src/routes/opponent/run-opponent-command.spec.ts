@@ -40,7 +40,7 @@ describe('runOpponentCommand', () => {
   test('throws a 403 when the opponent-captain password is missing', async () => {
     const session = seedSession();
     const app = createApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     await expectForbidden(
       runOpponentCommand(app, { apply: (rules, current) => rules.reopen(current) }),
@@ -50,7 +50,7 @@ describe('runOpponentCommand', () => {
   test('saves a changed session once and renders the partial with the message', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 
     const html = await (
@@ -69,7 +69,7 @@ describe('runOpponentCommand', () => {
   test('does not save when the operation returns the unchanged session', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 
     await runOpponentCommand(app, { apply: (_rules, current) => current });
@@ -80,7 +80,7 @@ describe('runOpponentCommand', () => {
   test('redirects to the opponent page with the password when not partial', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await runOpponentCommand(app, {
       apply: (rules, current) => rules.reopen(current),
@@ -95,7 +95,7 @@ describe('runOpponentCommand', () => {
   test('honours an explicit redirect target', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await runOpponentCommand(app, {
       apply: (rules, current) => rules.reopen(current),
@@ -108,7 +108,7 @@ describe('runOpponentCommand', () => {
   test('derives the message from the updated session', async () => {
     const session = seedSession({ reopenCount: 0 });
     const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const html = await (
       await runOpponentCommand(app, {
@@ -123,7 +123,7 @@ describe('runOpponentCommand', () => {
   test('merges render extras into the re-render', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const html = await (
       await runOpponentCommand(app, {
@@ -139,7 +139,7 @@ describe('runOpponentCommand', () => {
   test('derives render extras from the updated session', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const html = await (
       await runOpponentCommand(app, {
@@ -154,7 +154,7 @@ describe('runOpponentCommand', () => {
   test('returns an escape-hatch response verbatim without saving', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
     const escape = new Response('custom', { status: 400 });
 
@@ -167,7 +167,7 @@ describe('runOpponentCommand', () => {
   test('renders instead of redirecting when alwaysRender is set', async () => {
     const session = seedSession();
     const app = opponentApp({ params: { id: session.id } });
-    await app.store.save(session, 0);
+    await app.store.create(session);
 
     const response = await runOpponentCommand(app, {
       apply: (rules, current) => rules.reopen(current),

@@ -29,7 +29,7 @@ async function appFor(
   queries: Record<string, string> = { opponentCaptainPassword: OPPONENT_PASSWORD },
 ): Promise<App> {
   const app = createApp({ params: { id: session.id }, queries });
-  await app.store.save(session, 0);
+  await app.store.create(session);
   return app;
 }
 

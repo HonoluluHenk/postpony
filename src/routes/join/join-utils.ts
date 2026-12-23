@@ -2,6 +2,7 @@ import type { App } from '../../app';
 import { comparePassword } from '../../lib/crypto-utils';
 import type { Postponement, Vote } from '../../lib/models';
 import { isVoteType, PostponementRules } from '../../lib/postponement';
+import type { LoadedState } from '../../lib/session-store';
 import type { TranslateFn } from '../../locales';
 
 export type Team = 'home' | 'away';
@@ -66,7 +67,7 @@ export function requireTeam(app: App): Team {
 export interface JoinContext {
   id: string;
   session: Postponement;
-  version: number;
+  loaded: LoadedState;
   token: string;
 }
 
@@ -76,7 +77,7 @@ export async function requireSessionAndToken(app: App, team: Team): Promise<Join
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const { session, version } = stored;
+  const { session, loaded } = stored;
 
   const token = app.query('token') ?? '';
   const ownHash = team === 'home' ? session.homePlayerPasswordHash : session.awayPlayerPasswordHash;
@@ -84,7 +85,7 @@ export async function requireSessionAndToken(app: App, team: Team): Promise<Join
     team === 'home' ? session.awayPlayerPasswordHash : session.homePlayerPasswordHash;
 
   if (token && (await comparePassword(token, ownHash))) {
-    return { id, session, version, token };
+    return { id, session, loaded, token };
   }
   if (token && (await comparePassword(token, otherHash))) {
     app.failure(app.t('join_wrong_team_token'), 403);

@@ -56,9 +56,9 @@ export class ClickTTTimeoutError extends ClickTTError {
 }
 
 /**
- * A guarded `SessionStore.save` that lost its optimistic-lock race: the row was
- * modified by another writer since it was loaded, so the caller must reload and
- * retry. Rendered through the existing error path (`#error-container` by retarget
+ * A `SessionStore.save` that lost its optimistic-lock race (the row was modified by
+ * another writer since it was loaded), or a `create` whose id is already stored: the
+ * caller must reload and retry. Rendered through the existing error path (`#error-container` by retarget
  * on partials, the 409 error page on full requests).
  */
 export class ConflictError extends AppError {

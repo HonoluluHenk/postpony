@@ -10,7 +10,7 @@ import { renderVoteStep } from './vote-view';
 
 export const handleJoinVoteGet = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
-  const { session, version, token } = await requireSessionAndToken(app, team);
+  const { session, loaded, token } = await requireSessionAndToken(app, team);
 
   const playerId = app.query('playerId') ?? '';
   const player = session.players.find((p) => p.id === playerId && p.teamId === team);
@@ -39,7 +39,7 @@ export const handleJoinVoteGet = async (app: App): Promise<Response> => {
     updated = applied.session;
     cast = applied.changed;
     if (cast) {
-      await app.store.save(updated, version);
+      await app.store.save(updated, loaded);
     }
   }
 

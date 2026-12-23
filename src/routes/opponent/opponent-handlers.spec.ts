@@ -61,7 +61,7 @@ async function expectOpponentConfirmedRejected(
     queries,
     headers: { 'HX-Request': 'true' },
   });
-  await app.store.save(session, 0);
+  await app.store.create(session);
   const saveSpy = vi.spyOn(app.store, 'save');
 
   await expect(handler(app)).rejects.toMatchObject({
@@ -89,7 +89,7 @@ describe('opponent handlers', () => {
     test('rejects a bare URL without the opponent-captain password', async () => {
       const session = seedSession();
       const app = createApp({ params: { id: session.id } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expectForbidden(handleOpponentGet(app));
     });
@@ -100,7 +100,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { opponentCaptainPassword: 'wrong' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expectForbidden(handleOpponentGet(app));
     });
@@ -120,7 +120,7 @@ describe('opponent handlers', () => {
         ],
       });
       const app = opponentApp({ params: { id: session.id } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleOpponentGet(app);
       const body = await response.text();
@@ -138,7 +138,7 @@ describe('opponent handlers', () => {
         proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
       const app = opponentApp({ params: { id: session.id } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const body = await (await handleOpponentGet(app)).text();
 
@@ -165,7 +165,7 @@ describe('opponent handlers', () => {
     test('handleOpponentGet defaults to date grouping without a sort query', async () => {
       const session = seedSession({ proposedDates: sortDates });
       const app = opponentApp({ params: { id: session.id } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentGet(app)).text();
 
@@ -176,7 +176,7 @@ describe('opponent handlers', () => {
     test('handleOpponentGet renders availability grouping when ?sort=availability', async () => {
       const session = seedSession({ proposedDates: sortDates });
       const app = opponentApp({ params: { id: session.id }, queries: { sort: 'availability' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentGet(app)).text();
 
@@ -187,7 +187,7 @@ describe('opponent handlers', () => {
     test('handleOpponentGet treats an unknown sort value as date', async () => {
       const session = seedSession({ proposedDates: sortDates });
       const app = opponentApp({ params: { id: session.id }, queries: { sort: 'bogus' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentGet(app)).text();
 
@@ -204,7 +204,7 @@ describe('opponent handlers', () => {
           'HX-Current-URL': `https://game-scheduler.localhost:3000/opponent/${session.id}?opponentCaptainPassword=${OPPONENT_PASSWORD}&sort=availability`,
         },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentVotablePost(app)).text();
 
@@ -232,7 +232,7 @@ describe('opponent handlers', () => {
 
     async function partialHtml(session: Postponement): Promise<string> {
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       return (await handleOpponentGet(app)).text();
     }
 
@@ -275,7 +275,7 @@ describe('opponent handlers', () => {
         proposedDates: [],
       });
       const app = opponentApp({ params: { id: session.id }, clock: zurichClockAt(now) });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       expect(await (await handleOpponentGet(app)).text()).toContain(status);
     });
@@ -304,7 +304,7 @@ describe('opponent handlers', () => {
     test('adds a player to the opponent team, not the organizer team', async () => {
       const session = seedSession();
       const app = opponentApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentPlayersPost(app);
 
@@ -325,7 +325,7 @@ describe('opponent handlers', () => {
         ],
       });
       const app = opponentApp({ params: { id: session.id }, body: { playerId: 'ap' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentPlayersPost(app);
 
@@ -344,7 +344,7 @@ describe('opponent handlers', () => {
         ],
       });
       const app = opponentApp({ params: { id: session.id }, body: { playerId: 'op' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentPlayersPost(app);
 
@@ -357,7 +357,7 @@ describe('opponent handlers', () => {
         players: [aPlayer({ id: 'ap', name: 'Alice', teamId: 'away' })],
       });
       const app = opponentApp({ params: { id: session.id }, body: { playerId: 'ghost' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentPlayersPost(app);
 
@@ -368,7 +368,7 @@ describe('opponent handlers', () => {
     test('redirects without adding when the name is missing', async () => {
       const session = seedSession();
       const app = opponentApp({ params: { id: session.id }, body: {} });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleOpponentPlayersPost(app);
 
@@ -388,7 +388,7 @@ describe('opponent handlers', () => {
         headers: { 'HX-Request': 'true' },
         locale: 'de-CH',
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       expect(await (await handleOpponentPlayersPost(app)).text()).toContain('Spielername fehlt');
     });
@@ -400,7 +400,7 @@ describe('opponent handlers', () => {
         body: {},
         headers: { 'HX-Request': 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleOpponentPlayersPost(app);
       const body = await response.text();
@@ -418,7 +418,7 @@ describe('opponent handlers', () => {
         body: { playerName: 'Alice' },
         headers: { 'HX-Request': 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       await expect(handleOpponentPlayersPost(app)).rejects.toMatchObject({
@@ -439,7 +439,7 @@ describe('opponent handlers', () => {
         body: { playerId: 'ap' },
         headers: { 'HX-Request': 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       await expect(handleOpponentPlayersPost(app)).rejects.toMatchObject({
@@ -452,7 +452,7 @@ describe('opponent handlers', () => {
     test('rejects a wrong opponent-captain password', async () => {
       const session = seedSession();
       const app = createApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expectForbidden(handleOpponentPlayersPost(app));
     });
@@ -474,7 +474,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentVotablePost(app);
 
@@ -496,7 +496,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', opponentVotable: 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentVotablePost(app);
 
@@ -518,7 +518,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentVotablePost(app);
 
@@ -534,7 +534,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { opponentVotable: 'false' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentVotablePost(app);
 
@@ -550,7 +550,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const response = await handleOpponentVotablePost(app);
 
@@ -564,7 +564,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expectForbidden(handleOpponentVotablePost(app));
     });
@@ -586,7 +586,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', accepted: 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentAcceptedPost(app);
 
@@ -602,7 +602,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', accepted: 'false' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentAcceptedPost(app);
 
@@ -615,7 +615,7 @@ describe('opponent handlers', () => {
         proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: false })],
       });
       const app = opponentApp({ params: { id: session.id }, queries: { accepted: 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentAcceptedPost(app);
 
@@ -629,7 +629,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { proposedDateId: 'pd-1', accepted: 'true' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expectForbidden(handleOpponentAcceptedPost(app));
     });
@@ -670,7 +670,7 @@ describe('opponent handlers', () => {
         params: { id: session.id },
         queries: { opponentCaptainPassword: 'wrong' },
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await expectForbidden(handleOpponentRefreshPost(app));
     });
@@ -693,7 +693,7 @@ describe('opponent handlers', () => {
         },
       ]);
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const response = await handleOpponentRefreshPost(app);
@@ -732,7 +732,7 @@ describe('opponent handlers', () => {
       });
       mockFetchMatches.mockResolvedValue([]);
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
@@ -765,7 +765,7 @@ describe('opponent handlers', () => {
         },
       ]);
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentRefreshPost(app);
 
@@ -780,7 +780,7 @@ describe('opponent handlers', () => {
       const session = checkedSession();
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleOpponentRefreshPost(app)).text();
@@ -811,7 +811,7 @@ describe('opponent handlers', () => {
       });
       mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
@@ -827,7 +827,7 @@ describe('opponent handlers', () => {
       const session = checkedSession();
       delete session.guestTeamIdentity;
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 
       const html = await (await handleOpponentRefreshPost(app)).text();
@@ -866,7 +866,7 @@ describe('opponent handlers', () => {
         },
       ]);
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentRefreshPost(app);
 
@@ -910,7 +910,7 @@ describe('opponent handlers', () => {
         headers: { 'HX-Request': 'true' },
         clock: zurichClockAt('2026-12-22T14:05'),
       });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       const html = await (await handleOpponentRefreshPost(app)).text();
 
@@ -953,7 +953,7 @@ describe('opponent handlers', () => {
           headers: { 'HX-Request': 'true' },
           clock: zurichClockAt('2026-12-22T14:05'),
         });
-        await app.store.save(session, 0);
+        await app.store.create(session);
 
         const html = await (await handleOpponentRefreshPost(app)).text();
 
@@ -988,7 +988,7 @@ describe('opponent handlers', () => {
       });
       mockFetchMatches.mockResolvedValue([]);
       const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.save(session, 0);
+      await app.store.create(session);
 
       await handleOpponentRefreshPost(app);
 

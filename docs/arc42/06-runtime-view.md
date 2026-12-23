@@ -18,7 +18,7 @@ sequenceDiagram
     H ->> H: Selection Window check (409 if outside)
     H ->> S: fetchPlayers(opponent) + fetchClubId + fetchVenues
     H ->> H: generate and hash four secrets, then rules.create()
-    H ->> DB: store.save(session)
+    H ->> DB: store.create(session)
     H -->> O: HX-Redirect → /edit/:id?organizerPassword=…
 ```
 
@@ -37,7 +37,7 @@ sequenceDiagram
     participant R as PostponementRules
     participant DB as SessionStore
     B ->> H: POST /edit/:id/…
-    H ->> H: requireParam('id'), store.get(id) → {session, version} + 404 guard, verify organizer-captain password → 403
+    H ->> H: requireParam('id'), store.get(id) → {session, loaded} + 404 guard, verify organizer-captain password → 403
     H ->> R: command.apply(rules, session)
     R -->> H: new session
     H ->> DB: save(updated, version) only if identity changed

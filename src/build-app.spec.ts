@@ -37,7 +37,10 @@ class RecordingStore implements SessionStore {
   async migrate(): Promise<void> {}
 
   // eslint-disable-next-line @typescript-eslint/no-empty-function -- mock impl
-  async save(_session: unknown, _version: number): Promise<void> {}
+  async create(): Promise<void> {}
+
+  // eslint-disable-next-line @typescript-eslint/no-empty-function -- mock impl
+  async save(): Promise<void> {}
 }
 
 describe('buildApp seam', () => {

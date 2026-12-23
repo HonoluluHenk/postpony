@@ -452,7 +452,7 @@ describe('SqliteSessionStore', () => {
     const store = new SqliteSessionStore(tempDbUrl());
     await store.migrate();
     const session = aSession({ proposedDates: [aProposedDate({ clashes })] });
-    await store.save(session, 0);
+    await store.create(session);
 
     const loaded = await store.get(session.id);
 
@@ -502,7 +502,6 @@ describe('SqliteSessionStore', () => {
     const second = await store.get('legacy-1');
 
     expect(second?.session.status).toBe('Voting');
-    expect(second?.version).toBe(0);
   });
 
   test('returns undefined for a missing id', async () => {
@@ -525,18 +524,6 @@ describe('SqliteSessionStore', () => {
     await expect(store.get('x')).resolves.toBeUndefined();
   });
 
-  test('keeps a fresh row version 0 and bumps it on each real write', async () => {
-    const store = new SqliteSessionStore(tempDbUrl());
-    await store.migrate();
-
-    const session = currentSession('v-1');
-    await store.save(session, 0);
-    expect((await store.get('v-1'))?.version).toBe(0);
-    await store.save({ ...session, name: 'second write' }, 0);
-    expect((await store.get('v-1'))?.session.name).toBe('second write');
-    expect((await store.get('v-1'))?.version).toBe(1);
-  });
-
   test('round-trips a Proposed Date venue occupancy limit', async () => {
     const store = new SqliteSessionStore(tempDbUrl());
     await store.migrate();
@@ -551,7 +538,7 @@ describe('SqliteSessionStore', () => {
       ],
     };
 
-    await store.save(session, 0);
+    await store.create(session);
 
     expect((await store.get(session.id))?.session.proposedDates[0]?.venueOccupancyLimit).toBe(2);
   });
@@ -644,7 +631,7 @@ describe('Rows stored before schema version 3', () => {
 
   test('refuses a malformed stored time, naming the field', async () => {
     const store = new MemorySessionStore();
-    await store.save(aSession({ checkTimes: { venueOccupancy: 'yesterday' } }), 0);
+    await store.create(aSession({ checkTimes: { venueOccupancy: 'yesterday' } }));
 
     await expect(store.get('test-session')).rejects.toThrow(
       'Session test-session: stored data does not match the Postponement shape at checkTimes.venueOccupancy',
@@ -655,7 +642,7 @@ describe('Rows stored before schema version 3', () => {
 describe('MemorySessionStore.migrate', () => {
   test('needs no schema setup and leaves stored sessions readable', async () => {
     const store = new MemorySessionStore();
-    await store.save(currentSession(), 0);
+    await store.create(currentSession());
 
     await store.migrate();
 
@@ -666,15 +653,14 @@ describe('MemorySessionStore.migrate', () => {
 describe('MemorySessionStore.get', () => {
   test('returns a current-shaped session unchanged on read', async () => {
     const store = new MemorySessionStore();
-    await store.save(currentSession(), 0);
+    await store.create(currentSession());
 
     const stored = await store.get('current-1');
 
     expect(stored?.session).toEqual(currentSession());
-    expect(stored?.version).toBe(0);
   });
 
-  test('migrates a seeded stale row on get without bumping version', async () => {
+  test('migrates a seeded stale row on get', async () => {
     const store = new MemorySessionStore();
     store.seedStaleRow('legacy-1', legacySession());
 
@@ -682,6 +668,5 @@ describe('MemorySessionStore.get', () => {
 
     expect(stored?.session.status).toBe('Voting');
     expect(stored?.session.proposedDates[0]?.votable).toBe(true);
-    expect(stored?.version).toBe(0);
   });
 });

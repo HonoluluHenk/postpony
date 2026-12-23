@@ -120,10 +120,10 @@ Handlers take an `App` (see the `app-route-handlers` skill), so unit tests build
 ```ts
 const session = aSession();
 const app = createApp({params: {id: session.id}, body: {playerName: 'Alice'}});
-await app.store.save(session);             // inject into the MemorySessionStore
+await app.store.create(session);           // inject into the MemorySessionStore
 
 await handleEditPlayersPost(app);
-expect((await app.store.get(session.id))?.players[0]?.name)
+expect((await app.store.get(session.id))?.session.players[0]?.name)
     .toBe('Alice');
 ```
 

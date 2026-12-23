@@ -56,7 +56,7 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   if (!stored) {
     app.notFound(app.t('session_not_found'));
   }
-  const { session, version } = stored;
+  const { session, loaded } = stored;
   await requireOrganizerCaptain(app, session);
 
   const updated = await applyCommand(app, command, session);
@@ -64,7 +64,7 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
     return updated;
   }
   if (updated !== session) {
-    await app.store.save(updated, version);
+    await app.store.save(updated, loaded);
   }
 
   if (app.isPartial || command.alwaysRender === true) {
