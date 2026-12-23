@@ -5,7 +5,8 @@ set -euo pipefail
 # (per worktree, see scripts/setup-worktree.sh), then the defaults below.
 #   db     run an ephemeral `turso dev` on WORKER_DEV_DB_PORT (npm run db:dev)
 #   smoke  build the Worker in development mode, run it with `vite preview`
-#          against an ephemeral `turso dev`, and check what visitors get
+#          against an ephemeral `turso dev`, and check what visitors get and
+#          what the database refuses
 #          (npm run worker:smoke; CI runs it before every deploy)
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -85,6 +86,10 @@ smoke() {
   # The e2e test clock is Node-only (ADR-0034): the Worker ignores its cookie. With the
   # test clock wired, this malformed value would answer 400.
   check / 200 text/html 'postpony-test-now=not-an-instant'
+
+  # What the store relies on the database to refuse, over HTTP as on Turso. The page
+  # requests above made the Worker migrate this database.
+  node_modules/.bin/tsx scripts/smoke-db.ts "http://127.0.0.1:${WORKER_DEV_DB_PORT}" || failures=$((failures + 1))
 
   # pino is Node-only and must stay external (vite.config.ts).
   if compgen -G '.cloudflare/output/v1/workers/default/bundle/assets/pino-*' >/dev/null; then

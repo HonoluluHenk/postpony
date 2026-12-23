@@ -39,11 +39,11 @@ Blocked by: 2
 
 Blocked by: 3
 
-- [ ] 4.1 `SCHEMA_STEPS` and the `schema_migration` runner in `migrate()`; step 1 is today's `sessions` DDL (design D10). — verify: `npx vitest run src/lib/session-store.spec.ts` covers a fresh database, a database with the pre-version `sessions` shape, a second `migrate()` that changes nothing, and a step whose marker already exists
-- [ ] 4.2 Step 2: the DDL of design D1, with the `CHECK` lists generated from the closed sets in `models.ts`. — verify: a schema spec shows each constraint refusing a violating row (both vote foreign keys, one Vote per Participant per date, one name key per team, every `CHECK`, the confirmed-date reference), cascades from `player`, `proposed_date` and `postponement`, and `conflict_guard` aborting a batch that then leaves no trace
-- [ ] 4.3 `scripts/worker-local.sh smoke`: assert against `turso dev` that a foreign-key violation is refused, a failed guard rolls the batch back, and the error `code` starts with `SQLITE_CONSTRAINT`. — verify: `npm run worker:smoke`
-- [ ] 4.4 arc42 §7 (deployment view): the tables and the step runner replace the single-table description. — verify: the section names all six tables and `schema_migration`'s role
-- [ ] 4.5 Group gate. — verify: `npm run lint`, then `npx vitest run`
+- [x] 4.1 `SCHEMA_STEPS` and the `schema_migration` runner in `migrate()`; step 1 is today's `sessions` DDL (design D10). — verify: `npx vitest run src/lib/session-store.spec.ts` covers a fresh database, a database with the pre-version `sessions` shape, a second `migrate()` that changes nothing, and a step whose marker already exists
+- [x] 4.2 Step 2: the DDL of design D1, with the `CHECK` lists generated from the closed sets in `models.ts`. — verify: a schema spec shows each constraint refusing a violating row (both vote foreign keys, one Vote per Participant per date, one name key per team, every `CHECK`, the confirmed-date reference), cascades from `player`, `proposed_date` and `postponement`, and `conflict_guard` aborting a batch that then leaves no trace
+- [x] 4.3 `scripts/worker-local.sh smoke`: assert against `turso dev` that a foreign-key violation is refused, a failed guard rolls the batch back, and the error `code` starts with `SQLITE_CONSTRAINT`. — verify: `npm run worker:smoke`
+- [x] 4.4 arc42 §7 (deployment view): the tables and the step runner replace the single-table description. — verify: the section names all six tables and `schema_migration`'s role
+- [x] 4.5 Group gate. — verify: `npm run lint`, then `npx vitest run`
 
 ## 5. New Postponements live in tables
 

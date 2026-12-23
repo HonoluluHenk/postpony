@@ -1,4 +1,4 @@
-import { type Client, createClient } from '@libsql/client';
+import { type Client, createClient, LibsqlBatchError } from '@libsql/client';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -203,6 +203,11 @@ const LEGACY_ROW_SHAPES: {
     },
   },
 ];
+
+async function appliedSteps(client: Client): Promise<unknown[]> {
+  const { rows } = await client.execute('SELECT step FROM schema_migration ORDER BY step');
+  return rows.map((row) => row['step']);
+}
 
 describe('normalize', () => {
   test('upgrades a legacy row: flag rename, defaults, and status remap', () => {
@@ -537,6 +542,91 @@ describe('SqliteSessionStore migrate()', () => {
       'schema_version',
       'data',
     ]);
+    expect(await appliedSteps(client)).toEqual([1, 2]);
+  });
+
+  test('keeps the rows of a database from before the schema steps', async () => {
+    const { store, client } = memoryStore();
+    await client.execute(
+      `CREATE TABLE sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 0, schema_version INTEGER NOT NULL DEFAULT 3, data TEXT NOT NULL)`,
+    );
+    await client.execute({
+      sql: 'INSERT INTO sessions (id, club_id, version, data) VALUES (?, ?, 7, ?)',
+      args: ['current-1', 'test-club', JSON.stringify(currentSession())],
+    });
+
+    await store.migrate();
+
+    const { rows } = await client.execute('SELECT version, schema_version FROM sessions');
+    expect(rows).toMatchObject([{ version: 7, schema_version: 3 }]);
+    expect((await load(store, 'current-1')).session).toEqual(currentSession());
+    expect(await appliedSteps(client)).toEqual([1, 2]);
+  });
+
+  test('changes nothing on a database that is already current', async () => {
+    const { store, client } = memoryStore();
+    await store.create(currentSession());
+    const migrate = vi.spyOn(client, 'migrate');
+
+    const nextProcess = new SqliteSessionStore(client);
+    await nextProcess.migrate();
+
+    expect(migrate).not.toHaveBeenCalled();
+    expect(await appliedSteps(client)).toEqual([1, 2]);
+    expect((await load(nextProcess, 'current-1')).session).toEqual(currentSession());
+  });
+
+  test('takes a step a rival just applied as done and goes on with the next', async () => {
+    const { store, client } = memoryStore();
+    const migrate = client.migrate.bind(client);
+    // Between reading the applied steps and applying step 1, a rival cold start applies it.
+    const spy = vi.spyOn(client, 'migrate').mockImplementationOnce(async (statements) => {
+      await migrate(statements);
+      return migrate(statements);
+    });
+
+    await store.migrate();
+
+    await expect(spy.mock.results[0]?.value).rejects.toMatchObject({ statementIndex: 0 });
+    expect(await appliedSteps(client)).toEqual([1, 2]);
+  });
+
+  test('takes the last step as done when a rival just applied it', async () => {
+    const { store, client } = memoryStore();
+    const migrate = client.migrate.bind(client);
+    vi.spyOn(client, 'migrate')
+      .mockImplementationOnce(migrate)
+      .mockImplementationOnce(async (statements) => {
+        await migrate(statements);
+        return migrate(statements);
+      });
+
+    await store.create(currentSession());
+
+    expect(await appliedSteps(client)).toEqual([1, 2]);
+  });
+
+  test('fails on a step that cannot be applied and leaves it unmarked', async () => {
+    const { store, client } = memoryStore();
+    await client.execute('CREATE TABLE vote (id TEXT)');
+
+    await expect(store.migrate()).rejects.toThrow('table vote already exists');
+
+    expect(await appliedSteps(client)).toEqual([1]);
+    expect(await columnsOf(client, 'postponement')).toEqual([]);
+  });
+
+  test.each([
+    ['a constraint error of a statement after the marker', 1, 'SQLITE_CONSTRAINT'],
+    ['another error of the marker', 0, 'SQLITE_BUSY'],
+  ])('does not take %s for a lost race', async (_what, statementIndex, code) => {
+    const { store, client } = memoryStore();
+    vi.spyOn(client, 'migrate').mockRejectedValueOnce(
+      new LibsqlBatchError('refused', statementIndex, code),
+    );
+
+    await expect(store.migrate()).rejects.toThrow('refused');
   });
 
   test('upgrades a pre-version table, whose rows then still migrate', async () => {
