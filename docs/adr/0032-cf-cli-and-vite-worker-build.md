@@ -13,7 +13,7 @@ A review of the Worker against Cloudflare's Workers best practices also found: p
 - **Bundler**: Vite. `vite.config.ts` builds the Worker; the Node server build moved to `vite.node.config.ts`. `src/public` stays the assets directory as Vite's `publicDir`; `src/public/.assetsignore` keeps specs out.
 - **Secrets**: `TURSO_DB_AUTH_TOKEN` is a declared secret binding, uploaded together with each version via `cf deploy --prebuilt --secrets-file` (replacing a separate `wrangler secret put`, which went live before the new code).
 - **CI**: build once, dry-run the Build Output without credentials, deploy it `--prebuilt`.
-- **Traceability**: `npm run worker:deploy` tags each Worker Version with the commit hash, in CI and locally, so a deployment maps to its source.
+- **Traceability**: `npm run worker:deploy-prod` / `worker:deploy-staging` tag each Worker Version with the commit hash, in CI and locally, so a deployment maps to its source.
 - **Placement**: `region: aws:eu-west-1` next to both Turso DBs. **Observability**: traces on at 10 % sampling. **Production**: `workersDev: false`.
 
 ## Rationale

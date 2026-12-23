@@ -117,8 +117,7 @@ jobs:
       # with a missing secret the pipe would otherwise mint a worker with dead
       # DB auth and still report a successful deploy. Lazy migration lives in
       # the worker (first request migrates the store), so no migration step.
-      # `worker:deploy` tags the version with the commit hash. No --mode: the
-      # staging mode is recorded in the Build Output.
+      # `worker:deploy-staging` tags the version with the commit hash.
       - name: Deploy staging Worker
         env:
           TURSO_DB_AUTH_TOKEN: ${{ secrets.TURSO_DB_AUTH_TOKEN_STAGING }}
@@ -129,7 +128,7 @@ jobs:
           fi
           umask 077
           node -e 'process.stdout.write(JSON.stringify({TURSO_DB_AUTH_TOKEN: process.env.TURSO_DB_AUTH_TOKEN}))' > "$RUNNER_TEMP/worker-secrets.json"
-          npm run worker:deploy -- --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+          npm run worker:deploy-staging -- --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
 
   deploy-prod:
     runs-on: ubuntu-latest
@@ -194,4 +193,4 @@ jobs:
           fi
           umask 077
           node -e 'process.stdout.write(JSON.stringify({TURSO_DB_AUTH_TOKEN: process.env.TURSO_DB_AUTH_TOKEN}))' > "$RUNNER_TEMP/worker-secrets.json"
-          npm run worker:deploy -- --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+          npm run worker:deploy-prod -- --prebuilt --secrets-file "$RUNNER_TEMP/worker-secrets.json"
