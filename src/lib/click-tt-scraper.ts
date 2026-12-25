@@ -170,9 +170,11 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
 }
 
 /** click-tt answered with status 200, but not with the expected page (bot protection, unknown team, changed markup). */
-function unreadablePage(url: string): ClickTTError {
+function unreadablePage(url: string, page: HTMLElement): ClickTTError {
+  // The title tells a bot-protection page from a click-tt page in the log.
+  const content = normalizeWhitespace(page.querySelector('title')?.text ?? page.text).slice(0, 200);
   return new ClickTTError(
-    `click-tt.ch returned a page without a recognisable schedule on url ${url}`,
+    `click-tt.ch returned a page without a recognisable schedule (status ok, page "${content}") on url ${url}`,
   );
 }
 
@@ -335,7 +337,7 @@ export async function fetchMatches(
   // still yields an empty list (the club-info table remains); upgrade path: recognise the
   // schedule tables themselves.
   if (tables.length === 0) {
-    throw unreadablePage(url);
+    throw unreadablePage(url, root);
   }
   const matches: Match[] = [];
   const seen = new Set<string>();
@@ -681,7 +683,7 @@ export async function fetchClubMeetings(
   }
   // No row carried a date: not the schedule page, or its columns changed.
   if (!lastDate) {
-    throw unreadablePage(url);
+    throw unreadablePage(url, root);
   }
   return matches;
 }

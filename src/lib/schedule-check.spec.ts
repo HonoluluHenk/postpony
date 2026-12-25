@@ -134,6 +134,9 @@ function fixture(name: string): string {
   return readFileSync(join(__dirname, '__fixtures__', name), 'utf-8');
 }
 
+/** A page with status 200 that is not click-tt's (bot protection). */
+const ACCESS_DENIED = '<html><body>Access denied</body></html>';
+
 /** click-tt answers every request with status 200 and the page `pageFor` returns. */
 function stubClickTtPages(pageFor: (url: string) => string): void {
   vi.stubGlobal(
@@ -381,7 +384,7 @@ describe('runScheduleCheck', () => {
       const { warn } = silenceLogger();
       stubClickTtPages((url) =>
         url.includes(`teamtable=${HOME_IDENTITY.teamtable}`)
-          ? '<html><body>Access denied</body></html>'
+          ? ACCESS_DENIED
           : fixture(url.includes('clubMeetings') ? 'club-meetings.html' : 'team.html'),
       );
       const session = checkable({
@@ -404,9 +407,7 @@ describe('runScheduleCheck', () => {
     it('an unreadable club page with status 200 keeps the Venue Occupancy and its Check Time', async () => {
       silenceLogger();
       stubClickTtPages((url) =>
-        url.includes('clubMeetings')
-          ? '<html><body>Access denied</body></html>'
-          : fixture('team.html'),
+        url.includes('clubMeetings') ? ACCESS_DENIED : fixture('team.html'),
       );
       const session = checkable({
         proposedDates: [

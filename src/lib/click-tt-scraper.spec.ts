@@ -301,17 +301,20 @@ describe('click-tt-scraper', () => {
     });
 
     test.each([
-      ['an unrelated page', (): string => ACCESS_DENIED],
-      ['the page of an unknown teamtable', (): string => fixture('team-unknown.html')],
-    ])('throws a ClickTTError naming the URL for %s', async (_case, html) => {
+      ['an unrelated page', 'Access denied', (): string => ACCESS_DENIED],
+      [
+        'the page of an unknown teamtable',
+        'click-TT – Mannschaftsportrait',
+        (): string => fixture('team-unknown.html'),
+      ],
+    ])('throws a ClickTTError naming the page and URL for %s', async (_case, page, html) => {
       stubHtml(html());
 
       const err: unknown = await fetchMatches('A', '1', '99').catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(ClickTTError);
       expect(err).toMatchObject({
-        message:
-          'click-tt.ch returned a page without a recognisable schedule on url https://www.click-tt.ch/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/teamPortrait?teamtable=99&championship=A&group=1&preferredLanguage=German',
+        message: `click-tt.ch returned a page without a recognisable schedule (status ok, page "${page}") on url https://www.click-tt.ch/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/teamPortrait?teamtable=99&championship=A&group=1&preferredLanguage=German`,
       });
     });
   });
@@ -642,16 +645,17 @@ describe('click-tt-scraper', () => {
     });
 
     test.each([
-      ['an unrelated page', (): string => ACCESS_DENIED],
+      ['an unrelated page', 'Access denied', (): string => ACCESS_DENIED],
       [
         'a result table without a date row, even beside the search form',
+        'click-TT – Begegnungen',
         (): string =>
           fixture('club-meetings-empty.html').replace(
             '</form>',
             '</form><table class="result-set"><tr><th>Datum</th></tr><tr><td>2026-08-25</td></tr></table>',
           ),
       ],
-    ])('throws a ClickTTError naming the URL for %s', async (_case, html) => {
+    ])('throws a ClickTTError naming the page and URL for %s', async (_case, page, html) => {
       stubHtml(html());
 
       const err: unknown = await fetchClubMeetings('1', '01.07.2026', '30.06.2027').catch(
@@ -660,8 +664,7 @@ describe('click-tt-scraper', () => {
 
       expect(err).toBeInstanceOf(ClickTTError);
       expect(err).toMatchObject({
-        message:
-          'click-tt.ch returned a page without a recognisable schedule on url https://www.click-tt.ch/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/clubMeetings?club=1&searchType=1&searchTimeRangeFrom=01.07.2026&searchTimeRangeTo=30.06.2027&onlyHomeMeetings=true',
+        message: `click-tt.ch returned a page without a recognisable schedule (status ok, page "${page}") on url https://www.click-tt.ch/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/clubMeetings?club=1&searchType=1&searchTimeRangeFrom=01.07.2026&searchTimeRangeTo=30.06.2027&onlyHomeMeetings=true`,
       });
     });
   });
