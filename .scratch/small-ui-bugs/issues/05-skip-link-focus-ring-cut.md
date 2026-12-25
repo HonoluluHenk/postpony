@@ -10,7 +10,7 @@ Status: needs-triage
 
 **Idea, not tested:** A small inset from the corner, at least as wide as the ring.
 
-**Blocked by:** None.
+**Blocked by:** None of its own. It is fixed on the branch of 06 (`06-layout-check-on-every-page.md`), which waits for htmx 4.
 
 - [ ] The ring is visible on all four sides at 390 and 1280 px.
 - [ ] Without focus, the link stays hidden.

@@ -10,7 +10,7 @@ Status: needs-triage
 
 **Ideas, not tested:** Less cell padding on narrow screens, or a scroll area around the table.
 
-**Blocked by:** None.
+**Blocked by:** None of its own. It is fixed on the branch of 06 (`06-layout-check-on-every-page.md`), which waits for htmx 4.
 
 - [ ] At 320 px in German, "Ja", "Notfalls" and "Nein" with their counts are readable inside the card.
 - [ ] The page does not scroll horizontally.

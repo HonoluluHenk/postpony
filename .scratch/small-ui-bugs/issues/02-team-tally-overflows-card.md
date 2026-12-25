@@ -8,7 +8,7 @@ Status: needs-triage
 
 **Cause:** The line does not wrap. Before the focus ring fix it was cut at the card's edge. Since that fix it runs over the card's border into the gutter, and at 320 px it is cut at the edge of the screen.
 
-**Blocked by:** None.
+**Blocked by:** None of its own. It is fixed on the branch of 06 (`06-layout-check-on-every-page.md`), which waits for htmx 4.
 
 - [ ] At 320, 360 and 390 px in German, the whole line is visible inside the card, also with a long team name.
 - [ ] The counts `0 (0/0/0)` do not break in the middle.

@@ -33,7 +33,7 @@ English stays at 320 px because German is not always the worst case: ticket 04 s
 
 **Order:** Build the matcher first and see it fail on tickets 02, 03, 04 and 05, and the bar test fail on ticket 01. Fix those tickets on the same branch, because the new spec stays red until then.
 
-**Blocked by:** None. `.scratch/htmx-4/issues/02-set-all-as-its-own-form.md` changes the "Set all" bar: check which one goes first.
+**Blocked by:** htmx 4 on `main` (`.scratch/htmx-4/`, decided with the user, 2026-12-26). Its ticket 02 changes the "Set all" bar.
 
 - [ ] The matcher fails on the state before each of the fixes for tickets 02, 03, 04 and 05, and with the clip moved back to `main` (the focus ring bug).
 - [ ] The spec covers every page and status listed above and passes.
