@@ -417,7 +417,9 @@ describe('edit handlers', () => {
         expect(response.status).toBe(400);
         const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates).toHaveLength(0);
-        expect(html).toContain('id="error-container" hx-swap-oob="true"');
+        expect(html).toContain(
+          '<hx-partial hx-target="#error-container"><div id="error-container">',
+        );
         expect(html).toContain('Choose a venue from the list');
         // the datetime round-trips so the organizer only fixes the venue
         expect(html).toContain('value="09/01/2026 08:00 pm"');
@@ -788,7 +790,7 @@ describe('edit handlers', () => {
       expect(stored?.status).toBe('Voting');
       expect(html).toContain('id="proposed-dates-management"');
       expect(html).toContain(`>${expected.added.length} dates added<`);
-      // The generator outcome is announced via the shared OOB status element too.
+      // The generator outcome is announced via the shared status element too.
       expectAnnounced(html, `${expected.added.length} dates added`);
       // US 14: the submitted time survives the success re-render.
       expect(html).toContain('value="8:00 pm"');
@@ -1497,12 +1499,12 @@ describe('edit handlers', () => {
       // The closed "Players" disclosure stays open on the response, so the new name is in view.
       expect(html).toContain('<details id="players" class="edit-section" open="">');
       expect(html).toContain('Alice');
-      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('<hx-partial hx-target="#error-container"><div id="error-container">');
       // No proposed dates → no vote-dots rail is rendered.
       expect(html).not.toContain('class="vote-dots"');
       expect(html).not.toContain('error padding white-text');
       expect(html).not.toContain('Your team votes');
-      // The success outcome is announced once via the shared OOB status element.
+      // The success outcome is announced once via the shared status element.
       expectAnnounced(html, 'Player added');
     });
 
@@ -1518,7 +1520,7 @@ describe('edit handlers', () => {
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
       expect(response.status).toBe(400);
-      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('<hx-partial hx-target="#error-container"><div id="error-container">');
       expect(html).toContain('Player name is required');
       expect(html).toContain('invalid');
       expect(html).toContain('<details id="players" class="edit-section" open="">');
@@ -1644,7 +1646,7 @@ describe('edit handlers', () => {
       const response = await handleEditPlayersPost(app);
       const html = await response.text();
       expect(response.status).toBe(400);
-      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('<hx-partial hx-target="#error-container"><div id="error-container">');
       expect(html).toContain('id="playerName-error"');
       expect(html).toContain('id="playerName" name="playerName" value=""');
     });
@@ -1663,7 +1665,7 @@ describe('edit handlers', () => {
       expect(html).toContain('<div id="proposed-dates-management"');
       expect(html).toContain('<p class="mt-2">Proposed date added</p>');
       expect(html).toContain('<article class="date-row');
-      // The success outcome is announced once via the shared OOB status element.
+      // The success outcome is announced once via the shared status element.
       expectAnnounced(html, 'Proposed date added');
       // The re-rendered generator keeps a populated (never empty) From/To
       // range formatted as locale tokens — today and today+4w for an anchorless
@@ -1684,7 +1686,7 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
       expect(response.status).toBe(400);
-      expect(html).toContain('id="error-container" hx-swap-oob="true"');
+      expect(html).toContain('<hx-partial hx-target="#error-container"><div id="error-container">');
       expect(html).toContain('invalid');
       expect(html).toContain('id="fromDate" type="text" name="fromDate" value="08/25/2026"');
       expect(html).toContain('id="toDate" type="text" name="toDate" value="09/22/2026"');
@@ -1900,11 +1902,11 @@ describe('edit handlers', () => {
       expect(html.match(/id="status-chip"/g)).toHaveLength(1);
       // The confirmed date leads as the h1; with no other date there is no date list.
       expect(html).not.toContain('<article class="date-row');
-      // The confirmed outcome is announced via the shared OOB status element.
+      // The confirmed outcome is announced via the shared status element.
       expectAnnounced(html, 'Date confirmed');
     });
 
-    test('re-renders the page head out of band because the status changed', async () => {
+    test('re-renders the page head as a partial because the status changed', async () => {
       const session = seedSession({
         status: 'Voting',
         homeTeam: 'Home Team',
@@ -1922,7 +1924,7 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html).toMatch(
-        /<header id="edit-head" class="edit-head" hx-swap-oob="true">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<button type="button" id="status-chip" class="chip" [^>]*><span>Status: Confirmed<\/span>/,
+        /<hx-partial hx-target="#edit-head"><header id="edit-head" class="edit-head">\s*<h1>Mo September 1 8:00 PM 2025<\/h1>\s*<p class="edit-head-matchup">Home Team vs Guest Team<\/p>\s*<div class="edit-head-meta">\s*<span>Originally We September 2 4:00 PM 2026<\/span>\s*<button type="button" id="status-chip" class="chip" [^>]*><span>Status: Confirmed<\/span>/,
       );
       expect(html).not.toContain('class="bookmark-line"');
     });
@@ -2069,7 +2071,7 @@ describe('edit handlers', () => {
       expect(html).toContain('<div id="proposed-dates-management"');
       expect(html).not.toContain('proposedDateId=pd-1');
       expect(html).toContain('proposedDateId=pd-2');
-      // The deleted outcome is announced via the shared OOB status element.
+      // The deleted outcome is announced via the shared status element.
       expectAnnounced(html, 'Proposed date deleted');
     });
 
@@ -2089,7 +2091,9 @@ describe('edit handlers', () => {
 
       expect((await app.store.get(session.id))?.session.status).toBe('Draft');
       expect(html).toContain('<span>Status: Draft</span>');
-      expect(html).toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
+      expect(html).toContain(
+        '<hx-partial hx-target="#edit-head"><header id="edit-head" class="edit-head">',
+      );
       expect(html).toContain('<h2>Generate proposed dates</h2>');
       expect(html).not.toContain('Sharing links');
     });
@@ -2196,7 +2200,9 @@ describe('edit handlers', () => {
 
       const html = await (await handleProposedDateVisibilityPost(app)).text();
 
-      expect(html).toContain('<header id="edit-head" class="edit-head" hx-swap-oob="true">');
+      expect(html).toContain(
+        '<hx-partial hx-target="#edit-head"><header id="edit-head" class="edit-head">',
+      );
       expect(html.includes('<li>Show a date.</li>')).toBe(stepShown);
       // A collapsed "How it works" stays as it is.
       expect(html).not.toContain('id="organizer-workflow"');
@@ -2506,7 +2512,7 @@ describe('edit handlers', () => {
       expect(html).toContain('<span>Not playable (2)</span>');
     });
 
-    test('renderEditPartials re-sends "How it works" out of band with the new status default', () => {
+    test('renderEditPartials re-sends "How it works" as a partial with the new status default', () => {
       const app = editApp({ headers: { 'HX-Request': 'true' } });
 
       const voting = renderEditPartials(app, seedSession({ proposedDates: [aProposedDate()] }), {
@@ -2514,8 +2520,12 @@ describe('edit handlers', () => {
       });
       const draft = renderEditPartials(app, seedSession(), { statusChanged: true });
 
-      expect(voting).toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true">/);
-      expect(draft).toMatch(/<details id="organizer-workflow"[^>]*hx-swap-oob="true" open="">/);
+      expect(voting).toMatch(
+        /<hx-partial hx-target="#organizer-workflow"><details id="organizer-workflow"[^>]*(?<! open="")>/,
+      );
+      expect(draft).toMatch(
+        /<hx-partial hx-target="#organizer-workflow"><details id="organizer-workflow"[^>]* open="">/,
+      );
     });
 
     test('renderEditPartials leaves the page head alone when the status did not change', () => {

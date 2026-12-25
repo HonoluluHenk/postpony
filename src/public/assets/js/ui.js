@@ -624,7 +624,7 @@ export function initSortRadios() {
  */
 export function initFocusManagement() {
   // Not `htmx:after:settle`: it can fire for the main content before the
-  // out-of-band parts are in, and focus set on the old page title is lost with it.
+  // partials are in, and focus set on the old page title is lost with it.
   document.addEventListener('htmx:after:swap', function (evt) {
     initProposedDateTimePicker();
     initGeneratorTimePickers();
@@ -696,7 +696,7 @@ export function initPersistedDetails() {
     );
   });
 
-  // An OOB swap on a status change ships the new status default; re-apply the choice.
+  // A partial on a status change ships the new status default; re-apply the choice.
   document.addEventListener('htmx:after:swap', apply);
 }
 

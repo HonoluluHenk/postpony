@@ -253,13 +253,15 @@ describe('opponent handlers', () => {
         headSession({ status: 'Confirmed', confirmedProposedDateId: 'pd-1' }),
       );
 
-      expect(html).toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
       expect(html).toContain(
-        '<header id="opponent-head" class="edit-head opponent-head" hx-swap-oob="true"><h1>Tu September 1 8:00 PM 2026</h1>',
+        '<hx-partial hx-target="#site-title"><span id="site-title" hidden=""></span></hx-partial>',
+      );
+      expect(html).toContain(
+        '<hx-partial hx-target="#opponent-head"><header id="opponent-head" class="edit-head opponent-head"><h1>Tu September 1 8:00 PM 2026</h1>',
       );
       // Ticket 30: the status travels with the head's meta line; the stale tab's status card goes with the view.
       expect(html).toMatch(
-        /<span>Status: Confirmed<\/span>[\s\S]*<p>Export the date to your calendar\.<\/p><\/div><\/div><\/header>/,
+        /<span>Status: Confirmed<\/span>[\s\S]*<p>Export the date to your calendar\.<\/p><\/div><\/div><\/header><\/hx-partial>/,
       );
       expect(html.match(/id="status-chip"/g)).toHaveLength(1);
     });
@@ -268,9 +270,11 @@ describe('opponent handlers', () => {
       const html = await partialHtml(headSession({ status: 'Voting' }));
 
       expect(html).toContain(
-        '<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Guest Team</h1>',
+        '<hx-partial hx-target="#site-title"><h1 id="site-title" class="site-header__title">Guest Team</h1></hx-partial>',
       );
-      expect(html).toContain('<span id="opponent-head" hidden="" hx-swap-oob="true"></span>');
+      expect(html).toContain(
+        '<hx-partial hx-target="#opponent-head"><span id="opponent-head" hidden=""></span></hx-partial>',
+      );
       expect(html).toContain(
         '<li>Switch off &#39;Votable&#39; for dates that don&#39;t work.</li>',
       );
@@ -299,7 +303,7 @@ describe('opponent handlers', () => {
       );
 
       expect(html).toMatch(
-        /<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><p class="mt-2">The organizer has confirmed a date\./,
+        /<hx-partial hx-target="#opponent-workflow"><details id="opponent-workflow"[^>]*><summary>How it works<\/summary><p class="mt-2">The organizer has confirmed a date\./,
       );
     });
 
@@ -307,7 +311,7 @@ describe('opponent handlers', () => {
       const html = await partialHtml(headSession({ status: 'Voting' }));
 
       expect(html).toMatch(
-        /<details id="opponent-workflow"[^>]*hx-swap-oob="true"[^>]*><summary>How it works<\/summary><ol/,
+        /<hx-partial hx-target="#opponent-workflow"><details id="opponent-workflow"[^>]*><summary>How it works<\/summary><ol/,
       );
     });
   });

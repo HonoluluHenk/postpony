@@ -4,6 +4,7 @@ import { raw } from 'hono/utils/html';
 import type { HtmxConfig } from 'htmx.org';
 import type { ViewContext } from '../../app';
 import { ErrorContainer } from '../partials/error-container';
+import { HxPartial } from '../partials/hx-partial';
 
 /** Passed as `headingTitle` by a page that renders its own `h1` in the content (the edit page). */
 export const HEADING_IN_CONTENT = Symbol('heading-in-content');
@@ -119,20 +120,16 @@ export function Layout(props: LayoutProps): JSX.Element {
 
 /**
  * The header's page title. A page that renders its own `h1` in the content
- * leaves an empty slot with the same id, so an out-of-band swap can replace
- * the title in either direction.
+ * leaves an empty slot with the same id, so a partial can replace the
+ * title in either direction.
  */
-export function SiteTitle(props: {
-  headingTitle: Child | typeof HEADING_IN_CONTENT;
-  isOob?: boolean;
-}): JSX.Element {
-  const oob = props.isOob ? 'true' : undefined;
+export function SiteTitle(props: { headingTitle: Child | typeof HEADING_IN_CONTENT }): JSX.Element {
   // The accessible name is the visible text itself (no aria-label override):
   // the heading may render Intl reading-format dates.
   return props.headingTitle === HEADING_IN_CONTENT ? (
-    <span id="site-title" hidden hx-swap-oob={oob} />
+    <span id="site-title" hidden />
   ) : (
-    <h1 id="site-title" class="site-header__title" hx-swap-oob={oob}>
+    <h1 id="site-title" class="site-header__title">
       {props.headingTitle}
     </h1>
   );
@@ -154,8 +151,12 @@ export function PartialLayout(props: PartialLayoutProps): JSX.Element {
   return (
     <>
       <title>{props.title}</title>
-      <SiteTitle headingTitle={props.headingTitle} isOob={true} />
-      <ErrorContainer globalError={props.globalError} isOob={true} />
+      <HxPartial target="site-title">
+        <SiteTitle headingTitle={props.headingTitle} />
+      </HxPartial>
+      <HxPartial target="error-container">
+        <ErrorContainer globalError={props.globalError} />
+      </HxPartial>
       <main id="main-content" class="responsive">
         <article>{props.children}</article>
       </main>

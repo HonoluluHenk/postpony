@@ -278,7 +278,7 @@ describe('buildApp error handling', () => {
       'hx-reswap': 'outerHTML',
       'hx-push-url': 'false',
     });
-    // Plain content, no hx-swap-oob: ui.js swaps it, an out-of-band-only body it would drop.
+    // Plain content, no partial: the response headers alone aim it at the error area.
     expect(await res.text()).toBe(
       `<div id="error-container"><div class="error padding white-text" role="alert"><p>${alert}</p></div></div>`,
     );

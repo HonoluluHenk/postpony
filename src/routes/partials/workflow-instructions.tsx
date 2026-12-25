@@ -16,9 +16,7 @@ export interface WorkflowInstructionsProps {
   tip?: string;
   /** Replaces the steps (the caller passes it once a date is confirmed). */
   confirmedNote?: string | undefined;
-  /** Out-of-band re-render for status-changing swaps (confirm/reopen). */
-  isOob?: boolean | undefined;
-  /** Rendered but hidden, so an OOB swap can still replace it. */
+  /** Rendered but hidden, so a partial can still replace it. */
   hidden?: boolean;
 }
 
@@ -33,7 +31,6 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
       id={props.id}
       class="side-block workflow-instructions"
       data-persist-details={props.storageKey}
-      hx-swap-oob={props.isOob ? 'true' : undefined}
       open={props.open}
       hidden={props.hidden}
     >
@@ -58,13 +55,12 @@ export function WorkflowInstructions(props: WorkflowInstructionsProps): JSX.Elem
 
 /**
  * The organizer page's "How it works". One definition of the step list is
- * shared by the initial edit page and the OOB re-render that status-changing
- * swaps ship, so the default follows the status: open in Draft, closed after.
+ * shared by the initial edit page and the partial that status-changing
+ * answers send, so the default follows the status: open in Draft, closed after.
  */
 export function OrganizerWorkflowInstructions(props: {
   t: TranslateFn;
   status: PostponementStatus;
-  isOob?: boolean;
   /** Draft after the Planning Window has ended: none of the steps can be done. */
   planningWindowEnded?: boolean;
 }): JSX.Element {
@@ -83,7 +79,6 @@ export function OrganizerWorkflowInstructions(props: {
         props.t('workflow_organizer_step5'),
       ]}
       open={props.status === 'Draft'}
-      isOob={props.isOob}
       hidden={props.status === 'Draft' && props.planningWindowEnded === true}
     />
   );

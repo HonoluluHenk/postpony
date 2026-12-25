@@ -1739,7 +1739,7 @@ describe('additional branch coverage', () => {
     it('re-applies the stored choice when an htmx swap ships the status default again', () => {
       localStorage.setItem('test-key', 'false');
       initPersistedDetails();
-      // A status change re-sends the block out of band, open again.
+      // A status change re-sends the block as a partial, open again.
       const swapped = renderDetails(true);
 
       fireAfterSwap(swapped);

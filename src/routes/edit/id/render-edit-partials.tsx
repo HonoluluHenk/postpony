@@ -17,8 +17,9 @@ import type { AppLocale } from '../../../locales';
 import { captainPassword } from '../../captain/open-as-captain';
 import type { CaptainRole } from '../../captain/run-captain-command';
 import { ErrorContainer } from '../../partials/error-container';
+import { HxPartial } from '../../partials/hx-partial';
 import { currentSortParam, type DateSort } from '../../partials/sort-control';
-import { StatusAnnouncement } from '../../partials/status-announcement';
+import { StatusAnnouncementPartial } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
@@ -153,7 +154,7 @@ type EditPartialExtras = Pick<
   Exclude<keyof EditGridProps, keyof ViewContext | keyof EditPartialsData>
 >
   & Pick<EditPageProps, 'globalError'> & {
-    /** Status-changing mutations re-render the OOB page head and workflow instructions. */
+    /** Status-changing mutations re-send the page head and workflow instructions. */
     statusChanged?: boolean;
     /** The first date was shown or the last one hidden: the head's next steps change. */
     dateOfferedChanged?: boolean;
@@ -188,9 +189,10 @@ function offersDate(session: Postponement): boolean {
 
 /**
  * The `#edit-grid` swap target as a standalone HTMX fragment, plus the
- * out-of-band error container and status announcement, the page head when the
- * Status or its next steps change, and on a status change the workflow instructions. The OOB elements live outside the
- * grid, so replacing the grid never destroys their targets.
+ * error container and status announcement as partials, the page head when the
+ * Status or its next steps change, and on a status change the workflow
+ * instructions. The partials' targets live outside the grid, so replacing the
+ * grid never destroys them.
  */
 export function renderEditGridPartial(
   app: App,
@@ -198,18 +200,23 @@ export function renderEditGridPartial(
 ): string {
   return app.render(
     <>
-      <ErrorContainer globalError={props.globalError} isOob={true} />
-      <StatusAnnouncement message={props.statusMessage} isOob={true} />
+      <HxPartial target="error-container">
+        <ErrorContainer globalError={props.globalError} />
+      </HxPartial>
+      <StatusAnnouncementPartial message={props.statusMessage} />
       {props.statusChanged === true || props.dateOfferedChanged === true ? (
-        <EditHead {...props} isOob={true} />
+        <HxPartial target="edit-head">
+          <EditHead {...props} />
+        </HxPartial>
       ) : null}
       {props.statusChanged ? (
-        <OrganizerWorkflowInstructions
-          t={props.t}
-          status={props.session.status}
-          planningWindowEnded={props.planningWindowEnded}
-          isOob={true}
-        />
+        <HxPartial target="organizer-workflow">
+          <OrganizerWorkflowInstructions
+            t={props.t}
+            status={props.session.status}
+            planningWindowEnded={props.planningWindowEnded}
+          />
+        </HxPartial>
       ) : null}
       <EditGrid {...props} />
     </>,

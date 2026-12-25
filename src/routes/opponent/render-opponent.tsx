@@ -16,8 +16,9 @@ import type { CaptainRole } from '../captain/run-captain-command';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
+import { HxPartial } from '../partials/hx-partial';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
-import { StatusAnnouncement } from '../partials/status-announcement';
+import { StatusAnnouncementPartial } from '../partials/status-announcement';
 import {
   OpponentHead,
   opponentHeadingTitle,
@@ -98,10 +99,9 @@ export function buildOpponentViewData(
 }
 
 /**
- * Renders the opponent view as an HTMX partial: the swap target's own element
- * (`#opponent-view`) plus the out-of-band error container and status
- * announcement. The OOB elements live outside the view, so replacing it never
- * destroys their targets.
+ * Renders the opponent view for an HTMX request: the swap target's own element
+ * (`#opponent-view`) plus the regions around it as partials. Their targets live
+ * outside the view, so replacing it never destroys them.
  */
 export function renderOpponent(
   app: App,
@@ -124,11 +124,19 @@ export function renderOpponent(
   }
   return app.render(
     <>
-      <ErrorContainer globalError={extra.globalError} isOob={true} />
-      <SiteTitle headingTitle={opponentHeadingTitle(props)} isOob={true} />
-      <OpponentHead {...props} isOob={true} />
-      <OpponentWorkflowInstructions session={session} t={props.t} isOob={true} />
-      <StatusAnnouncement message={extra.statusMessage} isOob={true} />
+      <HxPartial target="error-container">
+        <ErrorContainer globalError={extra.globalError} />
+      </HxPartial>
+      <HxPartial target="site-title">
+        <SiteTitle headingTitle={opponentHeadingTitle(props)} />
+      </HxPartial>
+      <HxPartial target="opponent-head">
+        <OpponentHead {...props} />
+      </HxPartial>
+      <HxPartial target="opponent-workflow">
+        <OpponentWorkflowInstructions session={session} t={props.t} />
+      </HxPartial>
+      <StatusAnnouncementPartial message={extra.statusMessage} />
       <OpponentView {...props} />
     </>,
   );

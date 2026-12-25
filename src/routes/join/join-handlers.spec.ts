@@ -1015,7 +1015,7 @@ describe('join handlers', () => {
       }
     });
 
-    test('pick/add player view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
+    test('pick/add player view, boosted: the head in main, the tab title and an empty header slot as a partial', async () => {
       const body = await joinGet(
         await seedSession({ ...match, status: 'Voting', proposedDates: [aProposedDate()] }),
         {
@@ -1025,7 +1025,9 @@ describe('join handlers', () => {
 
       expect(body).not.toContain('<!DOCTYPE html>');
       expect(body).toContain(TITLE);
-      expect(body).toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(body).toContain(
+        '<hx-partial hx-target="#site-title"><span id="site-title" hidden=""></span></hx-partial>',
+      );
       expect(body).toContain(CONTENT_H1);
       expect(body).toMatch(META);
       onlyH1(body);
@@ -1081,12 +1083,14 @@ describe('join handlers', () => {
       onlyH1(body);
     });
 
-    test('Confirmed view, boosted: the head in main, the tab title and an empty header slot out of band', async () => {
+    test('Confirmed view, boosted: the head in main, the tab title and an empty header slot as a partial', async () => {
       const body = await joinGet(await seedSession(confirmed), { 'HX-Request': 'true' });
 
       expect(body).not.toContain('<!DOCTYPE html>');
       expect(body).toContain(TITLE);
-      expect(body).toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+      expect(body).toContain(
+        '<hx-partial hx-target="#site-title"><span id="site-title" hidden=""></span></hx-partial>',
+      );
       expect(body).toMatch(CONFIRMED_H1);
       onlyH1(body);
     });

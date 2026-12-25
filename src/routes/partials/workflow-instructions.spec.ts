@@ -28,25 +28,22 @@ describe('WorkflowInstructions', () => {
     expect(html).not.toContain(t('workflow_opponent_confirmed'));
   });
 
-  test('omits an absent tip and swaps in-band without isOob', () => {
+  test('omits an absent tip', () => {
     const html = renderToString(WorkflowInstructions(base));
 
     expect(html).not.toContain('<strong>');
-    expect(html).not.toContain('hx-swap-oob');
   });
 
-  test('condenses to the confirmed note and ships hx-swap-oob when OOB', () => {
+  test('condenses to the confirmed note', () => {
     const html = renderToString(
       WorkflowInstructions({
         ...base,
         confirmedNote: t('workflow_opponent_confirmed'),
-        isOob: true,
       }),
     );
 
     expect(html).not.toContain('<li>');
     expect(html).toContain('Voting and the roster are closed.');
-    expect(html).toContain('hx-swap-oob="true"');
   });
 
   test('renders the closed default', () => {

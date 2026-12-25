@@ -58,18 +58,14 @@ function InviteLinks(props: InviteLinksProps): JSX.Element {
  * The page head: the match-up as the page's only `h1`, the original match date
  * and the status beneath it; in Confirmed the confirmed date, the match-up, the
  * venue and the own team's votes by name. Outside `#edit-grid`, so
- * swaps that change the Status or its next steps re-render it out of band
+ * answers that change the Status or its next steps re-send it as a partial
  * (`statusChanged`, `dateOfferedChanged`).
  */
-export function EditHead(
-  props: EditPageProps & {
-    isOob?: boolean;
-  },
-): JSX.Element {
+export function EditHead(props: EditPageProps): JSX.Element {
   // Confirmed leads with the result: the confirmed date is the h1, the match-up the line beneath.
   const confirmedDate = confirmedRow(props);
   return (
-    <header id="edit-head" class="edit-head" hx-swap-oob={props.isOob ? 'true' : undefined}>
+    <header id="edit-head" class="edit-head">
       <HeadTitle
         session={props.session}
         confirmedStart={confirmedDate?.dateTimeRange.start}
@@ -221,7 +217,7 @@ export function EditPage(props: EditPageProps): JSX.Element {
         </p>
       ) : null}
 
-      <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial} />
+      <StatusAnnouncement message={props.statusMessage} />
 
       <OrganizerWorkflowInstructions
         t={props.t}

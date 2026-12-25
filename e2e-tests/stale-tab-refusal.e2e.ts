@@ -158,3 +158,26 @@ test.describe('Refused partial updates in a stale tab', () => {
     await expect(staleTab).toBeAccessible();
   });
 });
+
+test.describe('Accepted partial updates in a stale tab', () => {
+  test('Opponent Captain: a new sort order after a confirm in another tab brings the Confirmed page', async ({
+    page,
+    context,
+  }) => {
+    const { session, editPage } = await sessionWithAcceptedDate(page);
+    const staleTab = await context.newPage();
+    const stalePage = await new OpponentPage(staleTab).goto(session.opponentCaptainHref);
+    const title = staleTab.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText('Thun');
+    await confirmFirstDate(editPage, 'Status: Confirmed');
+
+    await stalePage.sortBy('Availability');
+
+    // The title moves from the page header into the page head, so there is still exactly one.
+    await expect(title).toHaveText('Sa January 23 6:00 PM 2027');
+    await expect(stalePage.status).toHaveText('Status: Confirmed');
+    await expect(stalePage.workflowInstructions).toContainText(
+      'The organizer has confirmed a date. Voting and the roster are closed.',
+    );
+  });
+});

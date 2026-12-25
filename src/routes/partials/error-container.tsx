@@ -19,12 +19,11 @@ export const ERROR_RETARGET_HEADERS = {
 
 export interface ErrorContainerProps {
   globalError?: string | undefined;
-  isOob?: boolean;
 }
 
 export function ErrorContainer(props: ErrorContainerProps): JSX.Element {
   return (
-    <div id={ERROR_CONTAINER_ID} hx-swap-oob={props.isOob ? 'true' : undefined}>
+    <div id={ERROR_CONTAINER_ID}>
       {props.globalError ? (
         <div class="error padding white-text" role="alert">
           <p>{props.globalError}</p>

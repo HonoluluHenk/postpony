@@ -18,12 +18,17 @@ async function followLogoWithoutPageLoad(page: Page): Promise<StartPage> {
   return startPage;
 }
 
-/** What only a full page has: a fragment brings no header, language choice or footer. */
+/**
+ * What only a full page has: a fragment brings no header, language choice or footer.
+ * Waits until the page has loaded: htmx listens for Back and Forward only from
+ * `DOMContentLoaded` on, so an earlier step changes the URL and not the page.
+ */
 async function expectFullPage(page: Page): Promise<void> {
   const startPage = new StartPage(page);
   await expect(startPage.logoLink).toBeVisible();
   await expect(startPage.languageNav('Language selection')).toBeVisible();
   await expect(startPage.contentinfo).toBeVisible();
+  await page.waitForLoadState('load');
 }
 
 test.describe('Back and forward', () => {

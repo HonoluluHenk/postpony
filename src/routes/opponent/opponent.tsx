@@ -157,8 +157,8 @@ function DateActions(props: {
 
 /**
  * The header's title: the opponent team name, or an empty slot in Confirmed,
- * where the confirmed date is the h1 in `#opponent-view`. Partials re-send it
- * out of band, so a status change by the Organizer never leaves a stale head.
+ * where the confirmed date is the h1 in `#opponent-view`. HTMX answers re-send it
+ * as a partial, so a status change by the Organizer never leaves a stale head.
  */
 export function opponentHeadingTitle(
   props: Pick<OpponentPageProps, 'session' | 'opponentTeamName'>,
@@ -169,22 +169,19 @@ export function opponentHeadingTitle(
 /**
  * Confirmed leads with the result, with the Organizer page's head: the confirmed
  * date is the h1, then the match-up, the venue, the team's votes by name and
- * the meta line with the status. Outside `#opponent-view`, so partials re-send
- * it out of band; otherwise an empty slot with the same id.
+ * the meta line with the status. Outside `#opponent-view`, so HTMX answers
+ * re-send it as a partial; otherwise an empty slot with the same id.
  */
 export function OpponentHead(
   props: Pick<
     OpponentPageProps,
     'session' | 'locale' | 't' | 'opponentTeamName' | 'confirmedDateVotes'
-  > & {
-    isOob?: boolean;
-  },
+  >,
 ): JSX.Element {
   const { session, t } = props;
   const date = confirmedDate(session);
-  const oob = props.isOob ? 'true' : undefined;
   return date ? (
-    <header id="opponent-head" class="edit-head opponent-head" hx-swap-oob={oob}>
+    <header id="opponent-head" class="edit-head opponent-head">
       <HeadTitle
         session={session}
         confirmedStart={date.dateTimeRange.start}
@@ -215,20 +212,19 @@ export function OpponentHead(
       />
     </header>
   ) : (
-    <span id="opponent-head" hidden hx-swap-oob={oob} />
+    <span id="opponent-head" hidden />
   );
 }
 
 /**
  * The Opponent Captain's "How it works": open with the steps while voting,
- * closed on the confirmed note once Confirmed. Partials re-send it out of band
- * (ui.js re-applies a stored open/closed choice), so a confirm by the Organizer
+ * closed on the confirmed note once Confirmed. HTMX answers re-send it as a
+ * partial (ui.js re-applies a stored open/closed choice), so a confirm by the Organizer
  * in another tab never leaves the Voting steps listed.
  */
 export function OpponentWorkflowInstructions(props: {
   session: Postponement;
   t: TranslateFn;
-  isOob?: boolean;
 }): JSX.Element {
   const confirmed = props.session.status === 'Confirmed';
   return (
@@ -247,7 +243,6 @@ export function OpponentWorkflowInstructions(props: {
         playerRange: reducedStrengthPlayerRange(props.session.matchFormat, props.t),
       })}
       confirmedNote={confirmed ? props.t('workflow_opponent_confirmed') : undefined}
-      isOob={props.isOob}
     />
   );
 }
@@ -259,7 +254,7 @@ export function OpponentPage(props: OpponentPageProps): JSX.Element {
     // The Organizer page's surface (condensed tabular date numerals, body size), in every status.
     <div class="organizer-page">
       <OpponentHead {...props} />
-      <StatusAnnouncement message={props.statusMessage} isOob={props.isPartial} />
+      <StatusAnnouncement message={props.statusMessage} />
       <OpponentWorkflowInstructions session={props.session} t={props.t} />
       <OpponentView {...props} />
     </div>

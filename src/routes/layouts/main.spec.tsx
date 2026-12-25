@@ -66,6 +66,7 @@ describe('pageLayout', () => {
 
     expect(html).toContain('<title>PostPony</title>');
     expect(html).toContain('<p>content</p>');
+    expect(html).not.toContain('<hx-partial');
   });
 
   it('renders a bare fragment without the document shell for partial views', () => {
@@ -79,13 +80,13 @@ describe('pageLayout', () => {
 });
 
 describe('pageLayout title on partial renders', () => {
-  it("sends the page title out of band, so a boosted swap replaces the previous page's header h1", () => {
+  it("sends the page title as a partial, so a boosted swap replaces the previous page's header h1", () => {
     const html = renderToString(
       pageLayout({ ...baseProps(), isPartial: true }, <p>content</p>, 'Choose your group'),
     );
 
     expect(html).toContain(
-      '<h1 id="site-title" class="site-header__title" hx-swap-oob="true">Choose your group</h1>',
+      '<hx-partial hx-target="#site-title"><h1 id="site-title" class="site-header__title">Choose your group</h1></hx-partial>',
     );
     expect(html).toContain('<title>Choose your group</title>');
   });
@@ -101,7 +102,9 @@ describe('pageLayout title on partial renders', () => {
       ),
     );
 
-    expect(html).toContain('<span id="site-title" hidden="" hx-swap-oob="true"></span>');
+    expect(html).toContain(
+      '<hx-partial hx-target="#site-title"><span id="site-title" hidden=""></span></hx-partial>',
+    );
     expect(html).not.toContain('site-header__title');
   });
 

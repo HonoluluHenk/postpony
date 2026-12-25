@@ -2,12 +2,15 @@ import { expect } from 'vitest';
 
 /**
  * The page announces exactly this message, once, to screen readers. A partial must
- * carry the status element out-of-band, a full page must not.
+ * wrap the status element in `<hx-partial>`, a full page must not contain any.
  */
 export function expectAnnounced(html: string, message: string): void {
-  const oob = html.includes('<html') ? '' : ' hx-swap-oob="true"';
+  const status = `<p id="clipboard-status" class="visually-hidden" role="status">${message}</p>`;
   expect(html.match(/id="clipboard-status"/g)).toHaveLength(1);
-  expect(html).toContain(
-    `<p id="clipboard-status" class="visually-hidden" role="status"${oob}>${message}</p>`,
-  );
+  if (html.includes('<html')) {
+    expect(html).toContain(status);
+    expect(html).not.toContain('<hx-partial');
+    return;
+  }
+  expect(html).toContain(`<hx-partial hx-target="#clipboard-status">${status}</hx-partial>`);
 }
