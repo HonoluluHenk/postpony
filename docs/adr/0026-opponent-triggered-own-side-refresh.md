@@ -54,6 +54,10 @@ the ADR-0023 guarantee that a refresh cannot pull dates out of anyone's poll.
   stays own-side-only as decided here. A side that was never checked is stored
   as absent, not as an empty list, so one captain's re-check never makes the
   other side look clear.
+- **Names changed (2026-12-25, `captain-command`):** "the opponent command pipeline"
+  above is now the captain command module (`runCaptainCommand` in
+  `src/routes/captain/`), run with the `opponentCaptain` role. The decision is
+  unchanged.
 - No re-check button renders when the opponent side has no team identity
   (hand-entered match), since there is nothing to scrape.
 

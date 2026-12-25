@@ -12,6 +12,7 @@ import {
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
 import { captainPassword } from '../captain/open-as-captain';
+import type { CaptainRole } from '../captain/run-captain-command';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
@@ -26,7 +27,24 @@ import {
   type OpponentViewData,
   OpponentWorkflowInstructions,
 } from './opponent';
-import { opponentCaptain } from './opponent-utils';
+
+/** What a change can add to the Opponent Captain's page: a field error with the typed name, or a notice. */
+type OpponentExtras = Partial<
+  Pick<OpponentPageProps, 'playerName' | 'playerError' | 'checkNotice' | 'globalError'>
+>;
+
+/** The Opponent Captain: the opponentCaptain password, scoped to the opponent team. */
+export const opponentCaptain: CaptainRole<OpponentExtras> = {
+  passwordParam: 'opponentCaptainPassword',
+  passwordHash: (session) => session.opponentCaptainPasswordHash,
+  wrongPassword: 'invalid_opponent_captain_password',
+  confirmedLock: 'opponent_confirmed_changes_closed',
+  render: (app, { saved, message, extras }) =>
+    renderOpponent(app, saved, {
+      ...extras,
+      ...(message === undefined ? {} : { statusMessage: message }),
+    }),
+};
 
 /**
  * Shapes the opponent-captain scope from the session: the opponent team name and roster,
@@ -88,12 +106,7 @@ export function buildOpponentViewData(
 export function renderOpponent(
   app: App,
   session: Postponement,
-  extra: Partial<
-    Pick<
-      OpponentPageProps,
-      'playerName' | 'playerError' | 'statusMessage' | 'checkNotice' | 'globalError'
-    >
-  > = {},
+  extra: OpponentExtras & Pick<OpponentPageProps, 'statusMessage'> = {},
 ): string {
   const props: OpponentPageProps = {
     ...app.view,

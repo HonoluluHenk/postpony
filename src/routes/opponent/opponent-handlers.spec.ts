@@ -78,6 +78,13 @@ async function expectForbidden(promise: Promise<Response>): Promise<void> {
   expect((error as AppError).message).toBe('Invalid opponent captain password.');
 }
 
+async function expectAnnounced(response: Response, message: string): Promise<void> {
+  expect(response.status).toBe(200);
+  expect(await response.text()).toMatch(
+    new RegExp(`<p id="clipboard-status"[^>]* role="status"[^>]*>${message}</p>`),
+  );
+}
+
 describe('opponent handlers', () => {
   describe('handleOpponentGet', () => {
     test('throws when the session does not exist', async () => {
@@ -306,7 +313,7 @@ describe('opponent handlers', () => {
       const app = opponentApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
       await app.store.create(session);
 
-      await handleOpponentPlayersPost(app);
+      await expectAnnounced(await handleOpponentPlayersPost(app), 'Player added');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players).toMatchObject([{ name: 'Alice', teamId: 'away' }]);
@@ -327,7 +334,7 @@ describe('opponent handlers', () => {
       const app = opponentApp({ params: { id: session.id }, body: { playerId: 'ap' } });
       await app.store.create(session);
 
-      await handleOpponentPlayersPost(app);
+      await expectAnnounced(await handleOpponentPlayersPost(app), 'Player removed');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players).toMatchObject([
@@ -345,11 +352,14 @@ describe('opponent handlers', () => {
       });
       const app = opponentApp({ params: { id: session.id }, body: { playerId: 'op' } });
       await app.store.create(session);
+      const saveSpy = vi.spyOn(app.store, 'save');
 
-      await handleOpponentPlayersPost(app);
+      const response = await handleOpponentPlayersPost(app);
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players).toHaveLength(2);
+      expect(response.status).toBe(200);
+      expect(saveSpy).not.toHaveBeenCalled();
     });
 
     test('is a no-op when asked to remove an unknown player', async () => {
@@ -365,19 +375,18 @@ describe('opponent handlers', () => {
       expect(stored?.players).toHaveLength(1);
     });
 
-    test('redirects without adding when the name is missing', async () => {
+    test('answers a plain request without a name with the full page and the error', async () => {
       const session = seedSession();
-      const app = opponentApp({ params: { id: session.id }, body: {} });
+      const app = opponentApp({ params: { id: session.id }, body: { playerName: ' ' } });
       await app.store.create(session);
 
       const response = await handleOpponentPlayersPost(app);
+      const html = await response.text();
 
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players).toHaveLength(0);
-      expect(response.status).toBe(302);
-      expect(response.headers.get('Location') ?? '').toBe(
-        `/opponent/${session.id}?opponentCaptainPassword=${OPPONENT_PASSWORD}`,
-      );
+      expect((await app.store.get(session.id))?.session.players).toHaveLength(0);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toContain('role="alert">Player name is required</span>');
     });
 
     test('words the missing-name error in the UI language', async () => {
@@ -564,7 +573,7 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await handleOpponentVotablePost(app);
+      await expectAnnounced(await handleOpponentVotablePost(app), 'Date removed from your poll');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.opponentVotable).toBe(false);
@@ -586,7 +595,7 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await handleOpponentVotablePost(app);
+      await expectAnnounced(await handleOpponentVotablePost(app), 'Date restored to your poll');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.opponentVotable).toBe(true);
@@ -630,7 +639,7 @@ describe('opponent handlers', () => {
       expect(stored?.proposedDates[0]?.opponentVotable).toBe(true);
     });
 
-    test('renders the page instead of redirecting (alwaysRender)', async () => {
+    test('answers a plain request with the full page', async () => {
       const session = seedSession({
         proposedDates: [aProposedDate({ id: 'pd-1', votable: true })],
       });
@@ -643,18 +652,7 @@ describe('opponent handlers', () => {
       const response = await handleOpponentVotablePost(app);
 
       expect(response.status).toBe(200);
-      expect(response.headers.get('location')).toBeNull();
-    });
-
-    test('rejects a wrong opponent-captain password', async () => {
-      const session = seedSession({ proposedDates: [aProposedDate({ id: 'pd-1' })] });
-      const app = createApp({
-        params: { id: session.id },
-        queries: { proposedDateId: 'pd-1', opponentVotable: 'false' },
-      });
-      await app.store.create(session);
-
-      await expectForbidden(handleOpponentVotablePost(app));
+      expect(await response.text()).toContain('<html');
     });
   });
 
@@ -676,7 +674,7 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await handleOpponentAcceptedPost(app);
+      await expectAnnounced(await handleOpponentAcceptedPost(app), 'Date accepted');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.accepted).toBe(true);
@@ -692,7 +690,7 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await handleOpponentAcceptedPost(app);
+      await expectAnnounced(await handleOpponentAcceptedPost(app), 'Acceptance removed');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.accepted).toBe(false);
@@ -709,17 +707,6 @@ describe('opponent handlers', () => {
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.accepted).toBe(false);
-    });
-
-    test('rejects a wrong opponent-captain password', async () => {
-      const session = seedSession({ proposedDates: [aProposedDate({ id: 'pd-1' })] });
-      const app = createApp({
-        params: { id: session.id },
-        queries: { proposedDateId: 'pd-1', accepted: 'true' },
-      });
-      await app.store.create(session);
-
-      await expectForbidden(handleOpponentAcceptedPost(app));
     });
   });
 
@@ -751,17 +738,6 @@ describe('opponent handlers', () => {
         ],
       });
     }
-
-    test('rejects a wrong opponent-captain password', async () => {
-      const session = checkedSession();
-      const app = createApp({
-        params: { id: session.id },
-        queries: { opponentCaptainPassword: 'wrong' },
-      });
-      await app.store.create(session);
-
-      await expectForbidden(handleOpponentRefreshPost(app));
-    });
 
     // Ticket 27: a stale Voting tab must not re-check (and so change) a Confirmed Postponement.
     test('rejects the re-check while Confirmed without scraping', async () => {

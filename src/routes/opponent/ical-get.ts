@@ -2,7 +2,7 @@ import type { App } from '../../app';
 import { buildIcal, icalFilename, icalResponseHeaders } from '../../lib/ical';
 import { confirmedDate, opponentTeam } from '../../lib/postponement';
 import { openAsCaptain } from '../captain/open-as-captain';
-import { opponentCaptain } from './opponent-utils';
+import { opponentCaptain } from './render-opponent';
 
 /**
  * The Opponent Captain's calendar export of the result: guarded like the page
