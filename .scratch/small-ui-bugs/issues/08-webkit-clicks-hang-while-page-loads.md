@@ -38,5 +38,5 @@ So the element is in the page, and Playwright never gets as far as clicking it.
 
 ## Comments
 
-- Found on 2026-12-25 while running tests in WebKit by hand for `.scratch/htmx-4/issues/01-postpony-runs-on-htmx-4.md`. The fourth failure of that run is a different fault: `06-webkit-page-jumps-when-hiding-a-date.md`.
+- Found on 2026-12-25 while running tests in WebKit by hand for `.scratch/htmx-4/issues/01-postpony-runs-on-htmx-4.md`. The fourth failure of that run is a different fault: `09-webkit-page-jumps-when-hiding-a-date.md`.
 - In the same WebKit run the other two tests of the file passed: "a Vote is saved when the Player leaves right after choosing" and the lost-connection test. They hold back no resource of the page.

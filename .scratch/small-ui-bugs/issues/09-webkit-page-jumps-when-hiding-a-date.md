@@ -1,4 +1,4 @@
-# 06: The page stays in place in WebKit when an Organizer hides a date
+# 09: The page stays in place in WebKit when an Organizer hides a date
 
 Status: needs-triage
 
