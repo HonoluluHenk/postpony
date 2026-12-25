@@ -1118,8 +1118,8 @@
      revealed on :hover and for keyboard focus. Not on :focus-within like the
      other tooltips: the button keeps the focus after a re-check, and after a
      tap the open tooltip would cover the calendar export above it and take its
-     taps. It starts at the wrapper's left edge, because `main` clips what
-     reaches past the content column.
+     taps. It starts at the wrapper's left edge, because `.container` clips
+     what reaches past the gutter.
      ------------------------------------------------------------------ */
   .refresh-check-tooltip {
     position: relative;

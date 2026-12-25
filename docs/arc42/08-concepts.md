@@ -117,7 +117,7 @@ Accessibility is native: `<summary>` is a keyboard-operable disclosure toggle, B
 
 ## 8.13 Sticky vote action bar
 
-On the join vote page the "Set all" fieldset is `position: sticky` (`.vote-set-all`) within the vote region, so a Participant re-bulks without scrolling back up a long date list; on a list too short to scroll it stays in place in-flow. Under `prefers-reduced-motion: reduce` it degrades to `position: static` so nothing repositions while scrolling. This depends on a global fix: BeerCSS gives `main.responsive` `overflow-x: hidden`, which silently makes it a scroll container and breaks `position: sticky` for every sticky descendant; the app overrides it to `overflow-x: clip`, which clamps the same horizontal overflow without creating a scroll container.
+On the join vote page the "Set all" fieldset is `position: sticky` (`.vote-set-all`) within the vote region, so a Participant re-bulks without scrolling back up a long date list; on a list too short to scroll it stays in place in-flow. Under `prefers-reduced-motion: reduce` it degrades to `position: static` so nothing repositions while scrolling. This depends on a global fix: BeerCSS gives `main.responsive` `overflow-x: hidden`, which silently makes it a scroll container and breaks `position: sticky` for every sticky descendant; the app resets it to `visible` and sets `overflow-x: clip` on `.container`, which clamps the same horizontal overflow without creating a scroll container and leaves the gutter free for focus rings at the content edge.
 
 ## 8.14 Implementation workflow (agent tooling)
 

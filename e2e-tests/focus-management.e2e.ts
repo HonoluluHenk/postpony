@@ -1,6 +1,30 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { setToday } from './test-clock';
+import { setViewport } from './viewports';
+
+/** Asserts that keyboard focus paints a ring on the left and the right of the control. */
+async function expectFocusRingOnBothSides(page: Page, control: Locator): Promise<void> {
+  // A key press puts the page in keyboard modality, so :focus-visible applies.
+  await page.keyboard.press('Tab');
+  await control.focus();
+  const box = await control.boundingBox();
+  if (!box) {
+    throw new Error('control has no bounding box');
+  }
+  // The 8 px beside the control, at half its height: where the ring is painted.
+  const strip = (x: number): Promise<unknown> =>
+    page.screenshot({ clip: { x, y: box.y + box.height / 2, width: 8, height: 2 } });
+  const [leftX, rightX] = [box.x - 8, box.x + box.width];
+
+  const focusedLeft = await strip(leftX);
+  const focusedRight = await strip(rightX);
+  await control.blur();
+
+  expect(focusedLeft).not.toEqual(await strip(leftX));
+  expect(focusedRight).not.toEqual(await strip(rightX));
+}
 
 test.describe('Focus management after HTMX swaps', () => {
   test('should keep focus on "Add player" after adding a player', async ({ page }) => {
@@ -104,6 +128,18 @@ test.describe('Focus management after HTMX swaps', () => {
     // section heading (the rail h2) rather than <body>.
     await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
   });
+
+  for (const viewport of ['phone', 'desktop'] as const) {
+    test(`should show the whole focus ring at the content edge (${viewport})`, async ({ page }) => {
+      await setViewport(page, viewport);
+      const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+      const refreshButton = page.getByRole('button', { name: 'Refresh schedule check' });
+      await expectFocusRingOnBothSides(page, refreshButton);
+
+      await new OpponentPage(page).goto(session.opponentCaptainHref);
+      await expectFocusRingOnBothSides(page, refreshButton);
+    });
+  }
 
   test('should not scroll the page when hiding a date', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 600 });

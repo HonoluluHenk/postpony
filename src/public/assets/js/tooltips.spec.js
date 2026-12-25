@@ -222,7 +222,7 @@ describe('The refresh button tooltip', () => {
 
       expect(isShown(tip)).toBe(true);
       const tipBox = tip.getBoundingClientRect();
-      // Not left of its wrapper: `main` clips there.
+      // Not left of its wrapper: `.container` clips what reaches past the gutter.
       expect(tipBox.left).toBeCloseTo(tip.parentElement.getBoundingClientRect().left, 0);
       expect(tipBox.bottom).toBeLessThanOrEqual(button.getBoundingClientRect().top);
     },
