@@ -24,7 +24,7 @@ sequenceDiagram
 
 Four GETs drill league → group → team → match. The matches step lists only Matches in the Selection Window (`isInSelectionWindow`, over `LeagueRules` in `src/lib/league-rules.ts`); a team with Matches but none left in it gets one sentence (`scrape_no_upcoming_matches`) instead of the table. The final POST re-checks it before any scraping: a Match outside it, or with a date that does not parse, gets a 409 (`scrape_match_not_selectable`) and nothing is saved. Otherwise it captures both teams' click-tt identities (ADR-0022), generates and hashes the four per-postponement secrets (organizer-captain, opponent-captain, home-player, away-player; ADR-0025), creates a `Draft` postponement, saves it, and redirects to the edit view (the plaintext organizer-captain password is shown once). The three shareable plaintexts (opponent-captain, home-player, away-player) are persisted so the share links render: the organizer-team player link from the edit view (once the first Proposed Date exists; the Draft view has none), the opponent-team player link from the opponent-captain view.
 
-Transient scrape failure: when any step's scrape throws a click-tt error (`ClickTTError`) or a transport failure (`TypeError`), the handler catches it and re-renders the wizard step as `ScrapeStepError` — inline `role="alert"` with the reason and a "Try again" control — instead of letting it fall through to the generic `onError` (whose out-of-band-only body HTMX would not swap). Non-transient errors are rethrown to the central error path. A failed schedule check during an edit mutation never blocks the save: the dates persist without fresh clash data, and the response to that request says so in an alert (`CheckNotice` from `src/lib/schedule-check.ts`, rendered by `src/routes/partials/check-notice.tsx`). Nothing is stored for it, so a reload shows no notice (ADR-0035).
+Transient scrape failure: when any step's scrape throws a click-tt error (`ClickTTError`) or a transport failure (`TypeError`), the handler catches it and re-renders the wizard step as `ScrapeStepError` — inline `role="alert"` with the reason and a "Try again" control — instead of letting it fall through to the generic `onError` (which would put the message into the error area, without the retry control). Non-transient errors are rethrown to the central error path. A failed schedule check during an edit mutation never blocks the save: the dates persist without fresh clash data, and the response to that request says so in an alert (`CheckNotice` from `src/lib/schedule-check.ts`, rendered by `src/routes/partials/check-notice.tsx`). Nothing is stored for it, so a reload shows no notice (ADR-0035).
 
 ## 6.2 Edit mutations — single pipeline
 
@@ -50,13 +50,13 @@ sequenceDiagram
     O -->> H: CaptainOutcome
     alt changed
         H ->> DB: save(saved, loadedState) only if identity changed
-        H -->> B: 200, organizerCaptain.render (#edit-grid fragment + OOB error/status, full page when not HTMX)
+        H -->> B: 200, organizerCaptain.render (#edit-grid fragment + partials for error/status, full page when not HTMX)
     else refused
         H -->> B: 400, the loaded Postponement with field errors and form echo, nothing saved
     end
 ```
 
-The organizer-captain password is verified on the edit page GET and on every edit POST, but not on the Organizer's calendar export (§6.5, accepted risk R8), by the guard both captains share (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), set up per role (`organizerCaptain`, `render-edit-partials.tsx`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
+The organizer-captain password is verified on the edit page GET and on every edit POST, but not on the Organizer's calendar export (§6.5, accepted risk R8), by the guard both captains share (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), set up per role (`organizerCaptain`, `render-edit-partials.tsx`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" as `<hx-partial>`s (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
 
 The `save(saved, loadedState)` above is guarded: it writes only when no rival saved a change to the same part since this request loaded the Postponement (which counters it checks: §8.4), and moves the counters. Without a difference it writes nothing. After such a rival save, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice into `#error-container` by retarget (§8.1) (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
 
@@ -122,7 +122,7 @@ sequenceDiagram
     O -->> H: CaptainOutcome
     alt changed
         H ->> DB: save(saved, loadedState) only if identity changed
-        H -->> C: 200, renderOpponent with the message (#opponent-view + OOB parts, full page when not HTMX)
+        H -->> C: 200, renderOpponent with the message (#opponent-view + partials, full page when not HTMX)
     else refused (player name missing or taken)
         H -->> C: 400, renderOpponent of the loaded Postponement with the field error
     end

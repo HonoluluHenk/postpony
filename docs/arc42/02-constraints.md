@@ -7,6 +7,7 @@
 | TypeScript, strict + extra strictness                | type safety for scheduling logic                                               | `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, …) |
 | `jsx: react-jsx`, `jsxImportSource: hono/jsx`        | JSX views are Hono components                                                  | `tsconfig.json`, ADR-0019                                                       |
 | Hono (SSR) + HTMX, no SPA framework                  | hypermedia-driven, minimal client JS                                           | ADR-0003, ADR-0009                                                              |
+| htmx pinned to exactly 4.0.2                         | served file is a committed copy of the package's minified build; no compatibility extension | `package.json`, `src/public/assets/vendor/js/htmx.min.js`, ADR-0036 |
 | SQLite via `@libsql/client` (Turso in prod)          | one row per entity (Postponement, Player, venue, Proposed Date, Vote)         | ADR-0007/0014, ADR-0018, ADR-0033                                                         |
 | Cloudflare Workers + Workers Assets                  | production compute + static assets                                             | ADR-0018                                                                        |
 | Node ≥ 26 (native `Temporal`)                        | date/time handling without a polyfill at runtime                               | `mise.toml`, `package.json` (`engines.node`), README                            |

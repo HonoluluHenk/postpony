@@ -4,7 +4,7 @@ The system is a server-rendered, hypermedia-driven web app with a deliberately s
 
 **Core strategy decisions:**
 
-1. **SSR + HTMX, no SPA.** Every interaction is an HTTP request returning HTML; HTMX swaps fragments (`outerHTML` by default). Server owns all state and rendering. Keeps logic on the server and the client to a thin `ui.js`/`spinner-module.js`.
+1. **SSR + HTMX, no SPA.** Every interaction is an HTTP request returning HTML; htmx 4 swaps fragments (`outerHTML` by default, ADR-0036). Server owns all state and rendering. Keeps logic on the server and the client to a thin `ui.js`/`spinner-module.js`.
 
 2. **Pure domain module with an overridable seam.** All postponement rules live in `PostponementRules` (`src/lib/postponement.ts`) as pure `session → session` functions. Ids sit behind `newId()` (tests subclass with a `FakePostponementRules`); the time comes in as a value (`create(input, now)`), read by the handler from the request clock `app.clock()` (ADR-0034). This is the primary testability strategy.
 

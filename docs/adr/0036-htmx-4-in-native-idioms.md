@@ -1,0 +1,135 @@
+# ADR 0036: htmx 4 in Its Native Idioms
+
+## Status
+
+Accepted (2026-12-26)
+
+## Context
+
+PostPony ran on htmx 1.9.12, a hand-copied file. The 1.x line is no longer
+developed. It kept page snapshots, with passwords in their URLs, in
+`localStorage`; it did not swap error answers; and it needed about 130 lines of
+own code to save a Vote.
+
+A prototype on htmx 4.0.2 (2026-12-25) and tests during the migration measured
+the facts below. Where a fact is only read from the htmx source, the text says so.
+
+## Decision
+
+### Version and shape
+
+PostPony runs htmx 4.0.2 in its native idioms: no htmx 2 compatibility extension,
+no implicit inheritance, no setting that brings old behaviour back. The 2.x line
+is skipped, because it would mean migrating the same lines twice.
+
+htmx is a devDependency pinned to exactly 4.0.2. The served file
+(`src/public/assets/vendor/js/htmx.min.js`) is a committed copy of the package's
+minified build. The package pins the version, types the configuration and carries
+the four htmx skills, so guidance and code have the same version.
+
+The configuration is a `htmx-config` meta element in the page head, before the
+htmx script: `defaultSwap: outerHTML` and `history: reload`.
+
+A workaround for something htmx 4 lacks stays only when a test is red without it,
+and carries a `// ponytail:` comment.
+
+### Back button
+
+Back and Forward over an entry that htmx pushed reload the page from the server.
+htmx keeps no snapshots, so no old Votes show and no password stays in the
+browser's storage. htmx's default asks for the page as an htmx request, which the
+server answers with a fragment.
+
+### Error answers
+
+htmx 4 swaps 4xx and 5xx answers by default. The app has two kinds:
+
+- A **refused** change answers 400 with a partial for the request's own target,
+  the message at the field.
+- A **thrown** error answers with the error container and the response headers
+  `HX-Retarget`, `HX-Reswap` and `HX-Push-Url`, set by the central `onError`.
+
+Only the server knows which one it is, so the server decides where it goes.
+
+### Second page regions
+
+Content for a region outside the main swap target travels in `<hx-partial>`. One
+typed component, `HxPartial`, writes the tag; its target is a closed set of ids.
+A full page never contains the tag.
+
+### Vote form
+
+The vote form saves through `hx-trigger="change delay:400ms, submit"`. The options
+stay usable during a save, and each has a stable id, so htmx puts focus back.
+
+The vote form and the "Set all" form share one request queue:
+`hx-sync="#vote-region:replace"` on both. The newest save replaces a running one,
+whichever form sent it.
+
+Two small helpers in `ui.js` cover what no attribute can:
+
+- `initWaitingChoice` does not show the answer to an older save while a newer
+  choice waits in the 400 ms delay; the swap would drop the waiting trigger and
+  lose the choice. It also sends nothing from a form whose options are locked.
+- `initUnsavedChoice` sends a choice that differs from the server's rendering as a
+  beacon when the page goes away, and submits one made before htmx was ready.
+
+### "Set all"
+
+"Set all" is a form of its own. As submit buttons inside the vote form, Enter on a
+vote option presses the first one and overwrites every date (measured in Chromium,
+Firefox and WebKit). As a form it also works without JavaScript.
+
+The server applies it, to the dates the form lists and that are still in the
+team's poll. A date the Participant has not seen gets no Vote. An unknown value is
+dropped, as an unknown single Vote is.
+
+While "Set all" saves, `hx-disable="#vote-form input"` locks the vote options, so
+no choice overtakes it. The vote form does not lock the "Set all" buttons in
+return: that took the focus from a Participant who had moved on to one.
+
+## Consequences
+
+Accepted cases on the vote page:
+
+- A replaced save may already have reached the server. The newer save, a choice or
+  a "Set all", can then lose the optimistic-lock race (ADR-0028) and show the
+  "reload" message. It needs two saves within one network round trip.
+- After a failed save the unsaved choice is still selected. A reload sends it as a
+  beacon, and the server can render the page first: the page then shows the old
+  Vote until the next load.
+- When the answer to an older save arrives while a choice waits, the spinner goes
+  off until the choice is sent.
+- When "Set all" fails, a choice it dropped stays selected but unsaved until the
+  next change, or until the page is left.
+
+Known limits, open in `.scratch/htmx-4-follow-ups/`:
+
+- Back and then Forward while the first page still loads can leave the wrong page
+  on the screen. htmx listens for these steps only from `DOMContentLoaded` (read
+  from the source; ticket 02).
+- A request that gets no answer ends after 60 seconds, htmx's default, and the
+  spinner goes away, but nothing says that the change failed (ticket 04).
+- In WebKit the tap right after a refused Vote can miss, because the options are
+  no longer disabled during a save (ticket 06).
+
+## Alternatives considered
+
+- **Morph swaps**, everywhere or targeted. Rejected: they would only save
+  re-mounting the date pickers. With every swap on `outerMorph` 4 of 220 e2e tests
+  failed (heading focus after a navigation and after Confirm, a popup that must
+  close). An "add" form also kept its typed text after the save, and the screen
+  kept the user's value where the server had answered another one.
+- **`hx-status:4xx` on the layout** for thrown errors. Rejected: it overrides the
+  response headers and cannot tell a thrown error from a refused change; 8 of 220
+  e2e tests failed. Keeping it would move every refusal from 400 to 422.
+- **`hx-swap-oob`** for second regions. It still works in htmx 4. Rejected: the
+  htmx 4 guidance prefers `<hx-partial>`, and the code shall use one form.
+- **`hx-sync` with `queue last` or `drop`** on the vote form. Rejected: `queue
+  last` saves the second choice but shows the first, `drop` loses it.
+- **A queue per form, each form locking the other.** Built first, and dropped: it
+  is the lock that took the focus from the "Set all" buttons.
+- **"Set all" on the whole poll.** Rejected: it would give a Vote on a date the
+  Participant has not seen.
+- **A 400 for an unknown "Set all" value.** Rejected: it needs a new message, and
+  an unknown single Vote is dropped without one.

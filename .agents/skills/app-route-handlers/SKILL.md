@@ -45,7 +45,7 @@ Key members:
 ### Signalling errors
 
 Do **not** build error responses by hand. Throw via these `App` helpers; the
-`onError` handler in `src/index.ts` turns them into the right UI response (an out-of-band `#error-container` for HTMX partials, or the error page):
+`onError` handler in `src/build-app.tsx` turns them into the right UI response (for an HTMX request `#error-container`, routed there by `HX-Retarget`; otherwise the error page):
 
 - `app.failure(message, status = 400)` → `AppError`; **returns `never`**, so code after an `if (!parsed) { app.failure(...) }` guard type-narrows to defined — useful for "unreachable" branches after validation.
 - `app.notFound(message?)` → `StateError` (404)
@@ -75,6 +75,7 @@ export default joinRouter;
 - **Partial vs initial render**: the edit page's initial template (`edit.tsx`)
   must render every UI element that the HTMX partials (`proposed-dates-section.tsx`,
   `team-section.tsx`, etc.) render. Tests load the page fresh — they never run an HTMX request first. If a toggle or control only exists in the partial, it is invisible on page load.
+- **Second page regions**: an answer that also updates an element outside the swap target (page head, status announcement, error container) wraps it in `HxPartial` (`src/routes/partials/hx-partial.tsx`); a new region adds its id to `SecondRegionId`. Render the wrapper only when `app.isPartial`; the full page renders the same component bare.
 
 ## Captain routes
 

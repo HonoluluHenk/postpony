@@ -65,6 +65,10 @@ fit the store unchanged (postponement spec requirement):
   > `HX-Reswap: outerHTML`, `HX-Push-Url: false` (arc42 §8.1). The decision
   > above is unchanged.
 
+  > Note (2026-12-26): htmx 1.9.12 and its dropped out-of-band part are gone,
+  > and so is the client code that decided which error answers to swap. htmx 4
+  > swaps them by default; the retarget headers stay (ADR-0036).
+
 - **`schema_version` — migrate-once on read.** `sessions` gains
   `schema_version INTEGER` defaulting to the current schema version on new
   rows. On `get`, a row whose `schema_version` is older than the current

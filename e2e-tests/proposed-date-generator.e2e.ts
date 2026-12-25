@@ -536,7 +536,7 @@ test.describe('Proposed Date Generator', () => {
     await expect(editPage.generateVenueLimitSelects.nth(0)).toHaveValue('1');
 
     // A votable-toggle HTMX swap re-renders the (empty server-side) generator;
-    // the afterSettle prefill restores the remembered grid.
+    // the prefill after the swap restores the remembered grid.
     await editPage.toggleVotable(0);
     // Wait for the swap, so "Add dates" is opened on the new grid, not the old one.
     await expect(editPage.clipboardStatus).not.toBeEmpty();
