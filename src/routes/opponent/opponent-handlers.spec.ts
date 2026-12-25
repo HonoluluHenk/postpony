@@ -3,6 +3,7 @@ import type { App } from '../../app';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
 import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { createApp, type MockOptions } from '../../lib/__test-utils__/create-app';
+import { expectAnnounced } from '../../lib/__test-utils__/expect-announced';
 import { fetchClubMeetings, fetchMatches } from '../../lib/click-tt-scraper';
 import { hashPassword } from '../../lib/crypto-utils';
 import { AppError, ClickTTError } from '../../lib/errors';
@@ -78,11 +79,9 @@ async function expectForbidden(promise: Promise<Response>): Promise<void> {
   expect((error as AppError).message).toBe('Invalid opponent captain password.');
 }
 
-async function expectAnnounced(response: Response, message: string): Promise<void> {
+async function expectOkAndAnnounced(response: Response, message: string): Promise<void> {
   expect(response.status).toBe(200);
-  expect(await response.text()).toMatch(
-    new RegExp(`<p id="clipboard-status"[^>]* role="status"[^>]*>${message}</p>`),
-  );
+  expectAnnounced(await response.text(), message);
 }
 
 describe('opponent handlers', () => {
@@ -313,7 +312,7 @@ describe('opponent handlers', () => {
       const app = opponentApp({ params: { id: session.id }, body: { playerName: 'Alice' } });
       await app.store.create(session);
 
-      await expectAnnounced(await handleOpponentPlayersPost(app), 'Player added');
+      await expectOkAndAnnounced(await handleOpponentPlayersPost(app), 'Player added');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players).toMatchObject([{ name: 'Alice', teamId: 'away' }]);
@@ -334,7 +333,7 @@ describe('opponent handlers', () => {
       const app = opponentApp({ params: { id: session.id }, body: { playerId: 'ap' } });
       await app.store.create(session);
 
-      await expectAnnounced(await handleOpponentPlayersPost(app), 'Player removed');
+      await expectOkAndAnnounced(await handleOpponentPlayersPost(app), 'Player removed');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.players).toMatchObject([
@@ -573,7 +572,10 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await expectAnnounced(await handleOpponentVotablePost(app), 'Date removed from your poll');
+      await expectOkAndAnnounced(
+        await handleOpponentVotablePost(app),
+        'Date removed from your poll',
+      );
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.opponentVotable).toBe(false);
@@ -595,7 +597,10 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await expectAnnounced(await handleOpponentVotablePost(app), 'Date restored to your poll');
+      await expectOkAndAnnounced(
+        await handleOpponentVotablePost(app),
+        'Date restored to your poll',
+      );
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.opponentVotable).toBe(true);
@@ -674,7 +679,7 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await expectAnnounced(await handleOpponentAcceptedPost(app), 'Date accepted');
+      await expectOkAndAnnounced(await handleOpponentAcceptedPost(app), 'Date accepted');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.accepted).toBe(true);
@@ -690,7 +695,7 @@ describe('opponent handlers', () => {
       });
       await app.store.create(session);
 
-      await expectAnnounced(await handleOpponentAcceptedPost(app), 'Acceptance removed');
+      await expectOkAndAnnounced(await handleOpponentAcceptedPost(app), 'Acceptance removed');
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.accepted).toBe(false);
@@ -781,9 +786,7 @@ describe('opponent handlers', () => {
       expect(html).toContain('7:00 PM vs Home Team');
       expect(html).not.toContain('Old Away Opp');
       expect(html).not.toContain('showing the previous results');
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>',
-      );
+      expectAnnounced(html, 'Schedule check refreshed');
     });
 
     test("a first check leaves the Organizer's team not checked, never clear", async () => {

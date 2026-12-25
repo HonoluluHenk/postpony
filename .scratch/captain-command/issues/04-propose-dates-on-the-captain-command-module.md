@@ -25,4 +25,4 @@ Status: done
 - The validation and the early exits themselves are out of scope (candidate 3 of the review): only what each exit returns changes.
 - Done on 2026-12-25 in `d42c195e`.
 - Code review of the whole branch: fixes in `82b2e4f2`. The full gate passed on the integration branch after `main` was merged in: lint, build, 1933 unit and browser tests (coverage at least 98.77% for every metric) and 220 e2e tests, with the screenshot baselines unchanged.
-- Left open by the review: a few spec helpers are duplicated (the spec-only role's password set-up in the two captain specs, the announcement assertion in the two handler specs). The `app-testing` skill names no place for such helpers.
+- The duplicated spec helpers the review found are shared, as the maintainer decided on 2026-12-25: `src/routes/captain/__test-utils__/spec-captain.ts` and `src/lib/__test-utils__/expect-announced.ts`.

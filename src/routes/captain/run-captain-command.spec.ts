@@ -1,40 +1,26 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { App } from '../../app';
-import { aSession } from '../../lib/__test-utils__/builders';
-import { createApp, type MockOptions } from '../../lib/__test-utils__/create-app';
-import { hashPassword } from '../../lib/crypto-utils';
+import { createApp } from '../../lib/__test-utils__/create-app';
 import { AppError, ConfirmedLockError } from '../../lib/errors';
+import {
+  appAsSpecCaptain,
+  SPEC_PASSWORD,
+  specCaptainAccess,
+  WRONG_PASSWORD,
+} from './__test-utils__/spec-captain';
 import { type CaptainRole, runCaptainCommand } from './run-captain-command';
-
-const PASSWORD = 'spec-captain-pw';
-const passwordHash = await hashPassword(PASSWORD);
 
 interface SpecExtras {
   readonly echo: string;
 }
 
-/** A role only this spec knows. Its page shows what the renderer was given. */
+/** The spec-only role, complete. Its page shows what the renderer was given. */
 const specCaptain: CaptainRole<SpecExtras> = {
-  passwordParam: 'specPassword',
-  passwordHash: (session) => session.organizerCaptainPasswordHash,
-  wrongPassword: 'join_invalid_team',
+  ...specCaptainAccess,
   confirmedLock: 'player_name_taken',
   render: (_app, { loaded, saved, message, extras }) =>
     `${loaded.name} > ${saved.name} | ${message ?? 'no message'} | ${extras?.echo ?? 'no extras'}`,
 };
-
-async function appWithStoredSession(options: MockOptions = {}): Promise<App> {
-  const app = createApp({
-    queries: { specPassword: PASSWORD },
-    headers: { 'HX-Request': 'true' },
-    ...options,
-    params: { id: 'sess-1' },
-  });
-  await app.store.create(
-    aSession({ id: 'sess-1', name: 'Loaded', organizerCaptainPasswordHash: passwordHash }),
-  );
-  return app;
-}
 
 async function storedName(app: App): Promise<string | undefined> {
   return (await app.store.get('sess-1'))?.session.name;
@@ -42,7 +28,7 @@ async function storedName(app: App): Promise<string | undefined> {
 
 describe('runCaptainCommand', () => {
   test('saves a changed Postponement once and renders it with the message and the extras', async () => {
-    const app = await appWithStoredSession();
+    const app = await appAsSpecCaptain();
     const saveSpy = vi.spyOn(app.store, 'save');
 
     const response = await runCaptainCommand(app, specCaptain, (_rules, session) => ({
@@ -59,7 +45,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('saves against the loaded version, so a rival change in between is a 409', async () => {
-    const app = await appWithStoredSession();
+    const app = await appAsSpecCaptain();
 
     await expect(
       runCaptainCommand(app, specCaptain, async (_rules, session) => {
@@ -74,7 +60,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('renders an unchanged Postponement without saving it', async () => {
-    const app = await appWithStoredSession();
+    const app = await appAsSpecCaptain();
     const saveSpy = vi.spyOn(app.store, 'save');
 
     const response = await runCaptainCommand(app, specCaptain, (_rules, session) => ({
@@ -88,7 +74,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('answers a refused outcome with 400 and the loaded Postponement, saving nothing', async () => {
-    const app = await appWithStoredSession();
+    const app = await appAsSpecCaptain();
     const saveSpy = vi.spyOn(app.store, 'save');
 
     const response = await runCaptainCommand(app, specCaptain, () => ({
@@ -102,7 +88,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('rewords the Confirmed lock into the 409 of the role and keeps it as the cause', async () => {
-    const app = await appWithStoredSession();
+    const app = await appAsSpecCaptain();
 
     await expect(
       runCaptainCommand(app, specCaptain, (rules, session) => ({
@@ -117,7 +103,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('passes every other error through unchanged', async () => {
-    const app = await appWithStoredSession();
+    const app = await appAsSpecCaptain();
     const error = new AppError('Date creation closed', 409);
 
     await expect(
@@ -128,7 +114,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('renders the answer to a plain request instead of redirecting', async () => {
-    const app = await appWithStoredSession({ headers: {} });
+    const app = await appAsSpecCaptain({ headers: {} });
 
     const response = await runCaptainCommand(app, specCaptain, (_rules, session) => ({
       kind: 'changed',
@@ -141,7 +127,7 @@ describe('runCaptainCommand', () => {
   });
 
   test('answers 404 for an unknown id without running the operation', async () => {
-    const app = createApp({ params: { id: 'missing' }, queries: { specPassword: PASSWORD } });
+    const app = createApp({ params: { id: 'missing' }, queries: { specPassword: SPEC_PASSWORD } });
     const operation = vi.fn();
 
     await expect(runCaptainCommand(app, specCaptain, operation)).rejects.toMatchObject({
@@ -156,13 +142,12 @@ describe('runCaptainCommand', () => {
     ['missing', {}],
     ['wrong', { specPassword: 'wrong' }],
   ])('refuses a %s password without running the operation', async (_case, queries) => {
-    const app = await appWithStoredSession({ queries });
+    const app = await appAsSpecCaptain({ queries });
     const operation = vi.fn();
 
-    await expect(runCaptainCommand(app, specCaptain, operation)).rejects.toMatchObject({
-      status: 403,
-      message: "Invalid team. Expected 'home' or 'away'.",
-    });
+    await expect(runCaptainCommand(app, specCaptain, operation)).rejects.toMatchObject(
+      WRONG_PASSWORD,
+    );
     expect(operation).not.toHaveBeenCalled();
   });
 });

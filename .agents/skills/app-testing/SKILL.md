@@ -84,12 +84,14 @@ The suite is CPU-bound in Chromium: 12 workers hold every core, so only less bro
 
 ## Fixture locations
 
-| What                              | Where                                                         |
-|-----------------------------------|---------------------------------------------------------------|
-| Model fixture builders            | `src/lib/__test-utils__/builders.ts` (+ `builders.spec.ts`)   |
-| Mock `App`/`Context` for handlers | `src/lib/__test-utils__/create-app.ts`                        |
-| click-tt.ch HTML fixtures         | `src/lib/__fixtures__/` (refresh: `app-update-test-fixtures`) |
-| e2e Page Objects and helpers      | `e2e-tests/pages/`, `e2e-tests/*.ts`                          |
+| What                                 | Where                                                         |
+|--------------------------------------|---------------------------------------------------------------|
+| Model fixture builders               | `src/lib/__test-utils__/builders.ts` (+ `builders.spec.ts`)   |
+| Mock `App`/`Context` for handlers    | `src/lib/__test-utils__/create-app.ts`                        |
+| HTML assertions shared by specs      | `src/lib/__test-utils__/` (`expectAnnounced`)                 |
+| Helpers for one route folder's specs | `__test-utils__/` in that folder (`src/routes/captain/`)      |
+| click-tt.ch HTML fixtures            | `src/lib/__fixtures__/` (refresh: `app-update-test-fixtures`) |
+| e2e Page Objects and helpers         | `e2e-tests/pages/`, `e2e-tests/*.ts`                          |
 
 New fixtures and builders go there; a stray you touch moves there. A fixture that fits none of these: ask the user and record the answer in this table.
 
