@@ -20,7 +20,9 @@ import {
 } from '../../../lib/temporal-utils';
 import { defaultVenueNumber } from '../../../lib/venues';
 import { inputHint, localeConfig } from '../../../locales';
+import { captainPassword } from '../../captain/open-as-captain';
 import type { CheckNotice } from '../../partials/check-notice';
+import { organizerCaptain } from './edit-auth';
 import {
   afterLastDayMessage,
   beforeFirstDayMessage,
@@ -49,12 +51,10 @@ function isVenueOccupancyLimitInput(value: unknown): value is VenueOccupancyLimi
   return typeof value === 'string' && Object.hasOwn(VENUE_OCCUPANCY_LIMIT_BY_INPUT, value);
 }
 
-function organizerQuery(app: App): string {
-  return app.query('organizerPassword') ?? '';
-}
-
 function redirectAfterEdit(app: App, session: Postponement): Response {
-  return app.redirect(`/edit/${session.id}?organizerPassword=${organizerQuery(app)}`);
+  return app.redirect(
+    `/edit/${session.id}?organizerPassword=${captainPassword(app, organizerCaptain)}`,
+  );
 }
 
 function requireDateCreationOpen(app: App, session: Postponement): void {
@@ -544,7 +544,9 @@ function handleSingleSubmit(
             400,
           );
         }
-        return app.redirect(`/edit/${id}?organizerPassword=${organizerQuery(app)}`);
+        return app.redirect(
+          `/edit/${id}?organizerPassword=${captainPassword(app, organizerCaptain)}`,
+        );
       }
 
       const proposedDateTime = validation.output.proposedDateTime;

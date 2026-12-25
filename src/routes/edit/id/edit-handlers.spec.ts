@@ -327,7 +327,9 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
 
       expect((await app.store.get(session.id))?.session.proposedDates).toHaveLength(0);
-      expect(response.headers.get('Location')).toBe(`/edit/${session.id}?organizerPassword=`);
+      expect(response.headers.get('Location')).toBe(
+        `/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`,
+      );
     });
 
     test('rejects a single-date submission while Confirmed without changing the session', async () => {

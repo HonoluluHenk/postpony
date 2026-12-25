@@ -1,6 +1,11 @@
-import type { App } from '../../app';
-import { comparePassword } from '../../lib/crypto-utils';
-import type { Postponement } from '../../lib/models';
+import type { CaptainAccess } from '../captain/open-as-captain';
+
+/** The Opponent Captain's way in: the opponentCaptain password, scoped to the opponent team. */
+export const opponentCaptain: CaptainAccess = {
+  passwordParam: 'opponentCaptainPassword',
+  passwordHash: (session) => session.opponentCaptainPasswordHash,
+  wrongPassword: 'invalid_opponent_captain_password',
+};
 
 /** Appends the opponent-captain password to a request URL, preserving any existing query. */
 export function withOpponentPassword(url: string, password: string | undefined): string {
@@ -8,30 +13,4 @@ export function withOpponentPassword(url: string, password: string | undefined):
     return url;
   }
   return `${url}${url.includes('?') ? '&' : '?'}opponentCaptainPassword=${password}`;
-}
-
-/**
- * The opponent-captain password travels as `?opponentCaptainPassword=`. Partial HTMX
- * requests post to URLs without it, so the password is recovered from the browser URL
- * that HTMX forwards as `HX-Current-URL`.
- */
-export function opponentPasswordFromRequest(app: App): string {
-  const query = app.query('opponentCaptainPassword');
-  if (query !== undefined) {
-    return query;
-  }
-  try {
-    return new URL(app.currentUrl()).searchParams.get('opponentCaptainPassword') ?? '';
-  } catch {
-    return '';
-  }
-}
-
-/** Opponent-captain access requires the opponent-captain password; missing/wrong is a 403. */
-export async function requireOpponentCaptain(app: App, session: Postponement): Promise<void> {
-  if (
-    !(await comparePassword(opponentPasswordFromRequest(app), session.opponentCaptainPasswordHash))
-  ) {
-    app.failure(app.t('invalid_opponent_captain_password'), 403);
-  }
 }

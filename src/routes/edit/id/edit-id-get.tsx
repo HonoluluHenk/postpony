@@ -1,23 +1,18 @@
 import type { App } from '../../../app';
+import { captainPassword, openAsCaptain } from '../../captain/open-as-captain';
+import { currentSortParam } from '../../partials/sort-control';
 import { EditPage, type EditPageProps } from './edit';
-import { organizerPasswordFromRequest, requireOrganizerCaptain } from './edit-auth';
+import { organizerCaptain } from './edit-auth';
 import {
   addFormDefaults,
   buildEditPartialsData,
   renderEditGridPartial,
 } from './render-edit-partials';
-import { currentSortParam } from '../../partials/sort-control';
 
 export const handleEditGet = async (app: App): Promise<Response> => {
-  const id = app.requireParam('id');
-  const stored = await app.store.get(id);
-  if (!stored) {
-    app.notFound(app.t('session_not_found'));
-  }
-  const { session } = stored;
-  await requireOrganizerCaptain(app, session);
+  const { session } = await openAsCaptain(app, organizerCaptain);
 
-  const organizerPassword = organizerPasswordFromRequest(app);
+  const organizerPassword = captainPassword(app, organizerCaptain);
   const locale = app.locale;
 
   const sort = currentSortParam(app);

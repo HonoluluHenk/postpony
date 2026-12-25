@@ -2,8 +2,9 @@ import type { App } from '../../app';
 import { ConfirmedLockError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
 import { PostponementRules } from '../../lib/postponement';
+import { captainPassword, openAsCaptain } from '../captain/open-as-captain';
 import type { OpponentPageProps } from './opponent';
-import { opponentPasswordFromRequest, requireOpponentCaptain } from './opponent-utils';
+import { opponentCaptain } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
 
 /** A value computed up front, or derived from the session the command saved. */
@@ -41,18 +42,13 @@ function isDerivation<T>(value: Derived<T>): value is (updated: Postponement) =>
 }
 
 /**
- * The single opponent-POST pipeline: load the Postponement, guard the missing session,
- * verify the opponent-captain password, run one rule operation, save only when it
- * changed, then render the HTMX partial or redirect to the opponent page.
+ * The single opponent-POST pipeline: open the Postponement as the Opponent Captain,
+ * run one rule operation, save only when it changed, then render the HTMX partial or
+ * redirect to the opponent page.
  */
 export async function runOpponentCommand(app: App, command: OpponentCommand): Promise<Response> {
   const id = app.requireParam('id');
-  const stored = await app.store.get(id);
-  if (!stored) {
-    app.notFound(app.t('session_not_found'));
-  }
-  const { session, loaded } = stored;
-  await requireOpponentCaptain(app, session);
+  const { session, loaded } = await openAsCaptain(app, opponentCaptain);
 
   const updated = await applyCommand(app, command, session);
   if (updated instanceof Response) {
@@ -75,7 +71,7 @@ export async function runOpponentCommand(app: App, command: OpponentCommand): Pr
 
   return app.redirect(
     command.redirectTo
-      ?? `/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`,
+      ?? `/opponent/${id}?opponentCaptainPassword=${captainPassword(app, opponentCaptain)}`,
   );
 }
 

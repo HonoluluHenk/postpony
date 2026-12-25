@@ -37,7 +37,7 @@ sequenceDiagram
     participant R as PostponementRules
     participant DB as SessionStore
     B ->> H: POST /edit/:id/…
-    H ->> H: requireParam('id'), store.get(id) → {session, loaded} + 404 guard, verify organizer-captain password → 403
+    H ->> H: openAsCaptain(app, organizerCaptain) → {session, loaded}, unknown id 404, wrong password 403
     H ->> R: command.apply(rules, session)
     R -->> H: new session
     H ->> DB: save(updated, loaded) only if identity changed
@@ -48,7 +48,7 @@ H -->> B: redirect to /edit/:id?organizerPassword=…
 end
 ```
 
-The organizer-captain password is verified on every edit GET and POST (`edit-auth.ts`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
+The organizer-captain password is verified on every edit GET and POST by the guard both captains share (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), set up per role (`organizerCaptain`, `edit-auth.ts`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
 
 The `save(updated, loaded)` above is guarded: it writes only when no rival saved a change to the same part since this request loaded the Postponement (which counters it checks: §8.4), and moves the counters. Without a difference it writes nothing. After such a rival save, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice into `#error-container` by retarget (§8.1) (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
 
@@ -99,7 +99,7 @@ sequenceDiagram
     participant R as PostponementRules
     participant DB as SessionStore
     C ->> H: GET /opponent/:id?opponentCaptainPassword=…
-    H ->> H: store.get(id) → 404 guard, verify opponent-captain password → 403
+    H ->> H: openAsCaptain(app, opponentCaptain) → unknown id 404, wrong password 403
     H -->> C: OpponentPage (own roster + own tallies + Votable/Accepted controls)
     C ->> H: POST /opponent/:id/players | /votable | /accepted
     H ->> R: removePlayer | setOpponentVotable | setAccepted
@@ -121,7 +121,7 @@ Three routes build an RFC 5545 calendar through `buildIcal` (`src/lib/ical.ts`):
 |------------------------------------|----------------------------------------------------------------------------------------|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `GET /edit/:id/calendar.ics`       | none (unknown id 404)                                                                  | every votable date; once Confirmed only the confirmed date               | `URL`, the plain-text link and the HTML link lead to the Organizer team's join page (`/join/:id/:team?token=…`); no vote links                |
 | `GET /join/:id/:team/calendar.ics` | the team's player password (`?token=`)                                                 | every votable date; once Confirmed only the confirmed date               | outside Confirmed `URL`, the plain-text link and the HTML link lead to the team's poll, with per-date one-click vote links; once Confirmed they lead to the team's join page, no vote links |
-| `GET /opponent/:id/calendar.ics`   | `requireOpponentCaptain`: unknown id 404, missing or wrong opponent-captain password 403 | only the confirmed date; outside Confirmed the route answers 404        | `URL`, the plain-text link and the HTML link lead to the opponent team's join page (`/join/:id/:team?token=…`); no vote links                 |
+| `GET /opponent/:id/calendar.ics`   | `openAsCaptain` (as `opponentCaptain`): unknown id 404, missing or wrong opponent-captain password 403 | only the confirmed date; outside Confirmed the route answers 404        | `URL`, the plain-text link and the HTML link lead to the opponent team's join page (`/join/:id/:team?token=…`); no vote links                 |
 
 Once Confirmed, `buildIcal` itself reduces the Postponement to its confirmed date, so every export holds the result only. The Participants' Confirmed view offers its export only while the confirmed date is votable, like the Organizer page. Calendar entries get forwarded, so every export links to the join page of the team it was exported for (the `link` option: `joinPage` or, for the Participants' export outside Confirmed, `poll`), never to a password-protected page: no file contains `/edit/:id`. The Organizer's export stays without a password although its file carries the Organizer team's player password, so the Postponement id alone yields that token (accepted risk R8, §11.1).
 

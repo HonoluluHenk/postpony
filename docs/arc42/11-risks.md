@@ -4,7 +4,7 @@
 
 ### R1 — Resolved: organizer password now verified
 
-The organizer-captain password is verified on every edit GET and POST (`src/routes/edit/id/edit-auth.ts`), closing the former gap where the session URL alone granted edit access. The old `.scratch/edit-authorization/` ticket is superseded by the two-captain work (ADR-0025). Kept here as history: the risk was that `handleEditGet` only displayed `?organizerPassword=` and never verified it.
+The organizer-captain password is verified on every edit GET and POST (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), closing the former gap where the session URL alone granted edit access. The old `.scratch/edit-authorization/` ticket is superseded by the two-captain work (ADR-0025). Kept here as history: the risk was that `handleEditGet` only displayed `?organizerPassword=` and never verified it.
 
 ### R2 — Single-tenant, but multi-tenancy scaffolding lingers
 

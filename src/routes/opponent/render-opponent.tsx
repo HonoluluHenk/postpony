@@ -11,6 +11,7 @@ import {
 } from '../../lib/postponement';
 import { formatProposedDateDisplay } from '../../lib/temporal-utils';
 import type { AppLocale } from '../../locales';
+import { captainPassword } from '../captain/open-as-captain';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { SiteTitle } from '../layouts/main';
 import { ErrorContainer } from '../partials/error-container';
@@ -25,7 +26,7 @@ import {
   type OpponentViewData,
   OpponentWorkflowInstructions,
 } from './opponent';
-import { opponentPasswordFromRequest } from './opponent-utils';
+import { opponentCaptain } from './opponent-utils';
 
 /**
  * Shapes the opponent-captain scope from the session: the opponent team name and roster,
@@ -101,7 +102,7 @@ export function renderOpponent(
     session,
     planningWindowEnded: planningWindowOf(session, app.clock().today()).ended,
     title: app.t('opponent_title'),
-    opponentCaptainPassword: opponentPasswordFromRequest(app),
+    opponentCaptainPassword: captainPassword(app, opponentCaptain),
   };
   // A plain (non-HTMX) request still gets the full page; only the HTMX partial
   // is scoped to the view so the swap target matches the response root.

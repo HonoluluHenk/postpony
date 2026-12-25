@@ -2,7 +2,8 @@ import * as v from 'valibot';
 import type { App } from '../../../app';
 import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
 import { isPlayerNameTaken, requireChangesOpen } from '../../../lib/postponement';
-import { organizerPasswordFromRequest } from './edit-auth';
+import { captainPassword } from '../../captain/open-as-captain';
+import { organizerCaptain } from './edit-auth';
 import { renderEditPartials } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';
 
@@ -45,7 +46,9 @@ export const handleEditPlayersPost = (app: App): Promise<Response> => {
           );
         }
 
-        return app.redirect(`/edit/${id}?organizerPassword=${organizerPasswordFromRequest(app)}`);
+        return app.redirect(
+          `/edit/${id}?organizerPassword=${captainPassword(app, organizerCaptain)}`,
+        );
       }
 
       const { playerName, teamId } = validation.output;

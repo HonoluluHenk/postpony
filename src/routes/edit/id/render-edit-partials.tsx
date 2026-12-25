@@ -15,12 +15,13 @@ import {
   isoHasTime,
 } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
+import { captainPassword } from '../../captain/open-as-captain';
 import { ErrorContainer } from '../../partials/error-container';
 import { currentSortParam, type DateSort } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
-import { organizerPasswordFromRequest } from './edit-auth';
+import { organizerCaptain } from './edit-auth';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 import { buildTeamVotesView } from './team-votes-view';
 
@@ -212,7 +213,7 @@ export function renderEditPartials(
     ...extra,
     session,
     title: app.t('edit_postponement_title', { name: session.name }),
-    organizerPassword: organizerPasswordFromRequest(app),
+    organizerPassword: captainPassword(app, organizerCaptain),
     currentUrl: app.currentUrl(),
   };
   if (!app.isPartial) {

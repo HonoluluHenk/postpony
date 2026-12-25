@@ -2,7 +2,8 @@ import * as v from 'valibot';
 import type { App } from '../../app';
 import { mapValidationToErrors } from '../../lib/map-validation-to-errors';
 import { isPlayerNameTaken, opponentTeam, requireChangesOpen } from '../../lib/postponement';
-import { opponentPasswordFromRequest } from './opponent-utils';
+import { captainPassword } from '../captain/open-as-captain';
+import { opponentCaptain } from './opponent-utils';
 import { renderOpponent } from './render-opponent';
 import { runOpponentCommand } from './run-opponent-command';
 
@@ -50,7 +51,7 @@ export const handleOpponentPlayersPost = async (app: App): Promise<Response> => 
           );
         }
         return app.redirect(
-          `/opponent/${id}?opponentCaptainPassword=${opponentPasswordFromRequest(app)}`,
+          `/opponent/${id}?opponentCaptainPassword=${captainPassword(app, opponentCaptain)}`,
         );
       }
 

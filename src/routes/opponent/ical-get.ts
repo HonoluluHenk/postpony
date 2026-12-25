@@ -1,7 +1,8 @@
 import type { App } from '../../app';
 import { buildIcal, icalFilename, icalResponseHeaders } from '../../lib/ical';
 import { confirmedDate, opponentTeam } from '../../lib/postponement';
-import { requireOpponentCaptain } from './opponent-utils';
+import { openAsCaptain } from '../captain/open-as-captain';
+import { opponentCaptain } from './opponent-utils';
 
 /**
  * The Opponent Captain's calendar export of the result: guarded like the page
@@ -12,13 +13,7 @@ import { requireOpponentCaptain } from './opponent-utils';
  * Opponent Captain's team's join page, never to this password-protected page.
  */
 export const handleOpponentIcalGet = async (app: App): Promise<Response> => {
-  const id = app.requireParam('id');
-  const stored = await app.store.get(id);
-  if (!stored) {
-    app.notFound(app.t('session_not_found'));
-  }
-  const { session } = stored;
-  await requireOpponentCaptain(app, session);
+  const { session } = await openAsCaptain(app, opponentCaptain);
   // The page's condition for the link: a confirmed date that is still offered.
   if (!confirmedDate(session)?.votable) {
     app.notFound(app.t('calendar_export_needs_confirmed'));

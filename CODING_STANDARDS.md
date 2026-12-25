@@ -74,7 +74,7 @@ A change to a type breaks the build at every place that must react: a forgotten 
 
 ## Architecture
 
-- **Package by feature.** A route feature is a vertical slice under `src/routes/<feature>/` (handlers, views, feature-only helpers together). Code moves to `src/lib/` only when it is domain logic (`postponement.ts`, `models.ts`) or shared by at least two features. No horizontal `services/` or `helpers/` folders.
+- **Package by feature.** A route feature is a vertical slice under `src/routes/<feature>/` (handlers, views, feature-only helpers together). Code moves to `src/lib/` only when it is domain logic (`postponement.ts`, `models.ts`) or shared by at least two features. Route code that two features share and that needs `App` lives in a shared route folder instead (`src/routes/partials/`, `layouts/`, `captain/`), since the lib imports no route code. No horizontal `services/` or `helpers/` folders.
 - **Deep modules, small surfaces.** A module hides a lot behind a small interface. A pass-through wrapper whose interface is as wide as its body is the anti-pattern; a growing export list signals a module getting shallow. Vocabulary: the `codebase-design` skill.
 - **Dependencies point inward.** `src/lib/` imports no route code; the domain (`postponement.ts`) imports no Hono, store or scraper code. Ports (`SessionStore`) are defined by the domain and implemented by infrastructure.
 - **One error contract per boundary.** Domain errors map to HTTP once, in `onError`; handlers throw, they do not render error pages themselves.

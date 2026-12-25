@@ -2,7 +2,8 @@ import type { App } from '../../../app';
 import type { Postponement } from '../../../lib/models';
 import { ConfirmedLockError } from '../../../lib/errors';
 import { PostponementRules } from '../../../lib/postponement';
-import { requireOrganizerCaptain } from './edit-auth';
+import { captainPassword, openAsCaptain } from '../../captain/open-as-captain';
+import { organizerCaptain } from './edit-auth';
 import { type EditPartialExtras, renderEditPartials } from './render-edit-partials';
 
 /** A value computed up front, or derived from the session the command saved. */
@@ -44,20 +45,14 @@ function isDerivation<T>(value: Derived<T>): value is (updated: Postponement) =>
 }
 
 /**
- * The single edit-POST pipeline: load the Postponement, guard the missing
- * session, run one rule operation, save only when it changed, then render the
- * HTMX partial or redirect to the edit page. Handlers declare only what
+ * The single edit-POST pipeline: open the Postponement as the Organizer,
+ * run one rule operation, save only when it changed, then render the HTMX partial or redirect to the edit page. Handlers declare only what
  * differs — their operation, outcome message, render extras, and redirect
  * target — so the seven edit mutations cannot drift apart.
  */
 export async function runEditCommand(app: App, command: EditCommand): Promise<Response> {
   const id = app.requireParam('id');
-  const stored = await app.store.get(id);
-  if (!stored) {
-    app.notFound(app.t('session_not_found'));
-  }
-  const { session, loaded } = stored;
-  await requireOrganizerCaptain(app, session);
+  const { session, loaded } = await openAsCaptain(app, organizerCaptain);
 
   const updated = await applyCommand(app, command, session);
   if (updated instanceof Response) {
@@ -83,7 +78,7 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
   }
 
   return app.redirect(
-    command.redirectTo ?? `/edit/${id}?organizerPassword=${app.query('organizerPassword') ?? ''}`,
+    command.redirectTo ?? `/edit/${id}?organizerPassword=${captainPassword(app, organizerCaptain)}`,
   );
 }
 
