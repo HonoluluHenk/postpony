@@ -1,6 +1,6 @@
 # schedule-check: one operation for the Schedule Check
 
-Status: ready-for-agent
+Status: done
 
 Decisions grilled with the maintainer on 2026-12-25 (architecture review of 2026-12-24, candidate 1). Checked against the code on 2026-12-25: every cell of the behaviour table below is what the three handlers do today.
 
