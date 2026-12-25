@@ -1,6 +1,6 @@
 ---
 name: app-route-handlers
-description: How route handlers, routers, and the App wrapper work in this project (PostPony). Use when adding or changing a Hono route, a JSX view, or a request handler, or when you need the App API (requireParam, failure/notFound, isPartial, render, t) or the invited-participant guard pattern.
+description: How route handlers, routers, and the App wrapper work in this project (PostPony). Use when adding or changing a Hono route, a JSX view, or a request handler, or when you need the App API (requireParam, failure/notFound, isPartial, render, t) or the guard patterns for captain and invited-participant routes.
 ---
 
 # PostPony Route Handlers
@@ -16,6 +16,7 @@ Use this skill whenever you need to:
 - Create or mount a router.
 - Read/validate request params, queries, or bodies.
 - Signal an error to the UI, or branch on full-page vs HTMX fragment rendering.
+- Add or change a captain route (`/edit`, `/opponent`).
 - Add an invited-participant route that reuses the join guards.
 
 ## The `App` wrapper
@@ -74,6 +75,16 @@ export default joinRouter;
 - **Partial vs initial render**: the edit page's initial template (`edit.tsx`)
   must render every UI element that the HTMX partials (`proposed-dates-section.tsx`,
   `team-section.tsx`, etc.) render. Tests load the page fresh — they never run an HTMX request first. If a toggle or control only exists in the partial, it is invisible on page load.
+
+## Captain routes
+
+Both captains' routes (`/edit`, `/opponent`) share the code in `src/routes/captain/`. Each captain is a typed role set-up (`CaptainRole`): the Captain Password, the wording of a wrong one and of the Confirmed lock, and the page renderer. They are `organizerCaptain` (`src/routes/edit/id/render-edit-partials.tsx`) and `opponentCaptain` (`src/routes/opponent/render-opponent.tsx`).
+
+- **GET**: `const { session } = await openAsCaptain(app, role)`. It answers an unknown id with 404 and a missing or wrong Captain Password with 403. The Organizer's calendar export is the one captain route without it (accepted risk R8, arc42 §11.1).
+- **POST**: `runCaptainCommand(app, role, (rules, session) => outcome)`. The module opens the Postponement, saves, renders and rewords the Confirmed lock (409). The handler parses the request, calls one rule and returns the outcome:
+  - `{ kind: 'changed', session, message?, extras? }`: saved unless `session` is the very object that was loaded, answered with 200. An action without effect returns the loaded `session`, so nothing is saved. `message` is the one polite announcement.
+  - `{ kind: 'refused', extras }`: a form to correct. Nothing is saved, answered with 400; `extras` carry the field errors and what was typed.
+- `extras` are typed against the role's own page props. A refusal without a form to correct (409) is thrown with `app.failure`.
 
 ## Invited-participant guard pattern
 

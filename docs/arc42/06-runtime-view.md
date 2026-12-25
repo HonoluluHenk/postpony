@@ -34,23 +34,31 @@ All seven edit POSTs (`players`, `proposed-dates`, `proposed-date-visibility`, `
 sequenceDiagram
     participant B as Browser (HTMX)
     participant H as runCaptainCommand
+    participant O as operation (the POST's handler)
     participant R as PostponementRules
+    participant K as clash-check.ts, clashes.ts
     participant DB as SessionStore
     B ->> H: POST /edit/:id/…
-    H ->> H: openAsCaptain(app, organizerCaptain) → {session, loaded}, unknown id 404, wrong password 403
-    H ->> R: operation(rules, session)
-    R -->> H: CaptainOutcome
+    H ->> H: openAsCaptain(app, organizerCaptain) → {session, loaded: loadedState}, unknown id 404, wrong password 403
+    H ->> O: operation(rules, session)
+    opt every POST but refresh-clashes
+        O ->> R: addPlayer | proposeDate | setVotable | confirmDate | deleteProposedDate | reopen
+    end
+    opt proposed-dates, refresh-clashes
+        O ->> K: computeClashesForSession, applyClashCheckResult
+    end
+    O -->> H: CaptainOutcome
     alt changed
-        H ->> DB: save(updated, loaded) only if identity changed
+        H ->> DB: save(saved, loadedState) only if identity changed
         H -->> B: 200, organizerCaptain.render (#edit-grid fragment + OOB error/status, full page when not HTMX)
     else refused
         H -->> B: 400, the loaded Postponement with field errors and form echo, nothing saved
     end
 ```
 
-The organizer-captain password is verified on every edit GET and POST by the guard both captains share (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), set up per role (`organizerCaptain`, `render-edit-partials.tsx`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
+The organizer-captain password is verified on the edit page GET and on every edit POST, but not on the Organizer's calendar export (§6.5, accepted risk R8), by the guard both captains share (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), set up per role (`organizerCaptain`, `render-edit-partials.tsx`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.
 
-The `save(updated, loaded)` above is guarded: it writes only when no rival saved a change to the same part since this request loaded the Postponement (which counters it checks: §8.4), and moves the counters. Without a difference it writes nothing. After such a rival save, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice into `#error-container` by retarget (§8.1) (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
+The `save(saved, loadedState)` above is guarded: it writes only when no rival saved a change to the same part since this request loaded the Postponement (which counters it checks: §8.4), and moves the counters. Without a difference it writes nothing. After such a rival save, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice into `#error-container` by retarget (§8.1) (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
 
 Proposing dates branches on `generate === 'tuple'` (single date vs generator). The generator copies each weekday/time row's optional Venue Occupancy Limit onto all dates it creates; the single-date path has no limit. Both paths end in `withClashCheck`, which scrapes both teams' schedules and the home club's meetings, computes Clashes + Venue Occupancy, auto-deselects newly-added team-Clashing dates (ADR-0023), and makes any date whose freshly fetched count is at or above its limit non-votable. Organizer refresh runs the same threshold rule across existing dates; a below-limit result never re-enables a date. A refresh that fails, for whatever reason, saves nothing and answers with a notice instead of "Schedule check refreshed": "showing the previous results" when a date has clash data, "Schedule check failed" otherwise. A failed or inapplicable occupancy scrape keeps the counts and the home club's Check Time as they were; a date that had no count stays unchecked. The limit acts only on a count this check fetched, so a kept count changes no `votable`. When a count was kept, the response says so once in an alert, next to the normal status message (ADR-0035).
 
@@ -96,20 +104,28 @@ A documented deliberate **state-changing GET** (`GET /join/:id/:team/vote`) appl
 sequenceDiagram
     participant C as Opponent captain (browser)
     participant H as opponent handlers (runCaptainCommand)
+    participant O as operation (the POST's handler)
     participant R as PostponementRules
+    participant K as clash-check.ts, clashes.ts
     participant DB as SessionStore
     C ->> H: GET /opponent/:id?opponentCaptainPassword=…
     H ->> H: openAsCaptain(app, opponentCaptain) → unknown id 404, wrong password 403
     H -->> C: OpponentPage (own roster + own tallies + Votable/Accepted controls)
     C ->> H: POST /opponent/:id/players | /votable | /accepted | /refresh-clashes
-    H ->> H: openAsCaptain(app, opponentCaptain) → {session, loaded}
-    H ->> R: operation(rules, session): addPlayer | removePlayer | setOpponentVotable | setAccepted | re-check
-alt changed
-    H ->> DB: save(saved, loaded) only if identity changed
-    H -->> C: renderOpponent with the message (#opponent-view + OOB parts; full page when not HTMX)
-else refused (player name missing or taken)
-    H -->> C: 400, renderOpponent of the loaded Postponement with the field error
-end
+    H ->> H: openAsCaptain(app, opponentCaptain) → {session, loaded: loadedState}
+    H ->> O: operation(rules, session)
+    alt players, votable, accepted
+        O ->> R: addPlayer | removePlayer | setOpponentVotable | setAccepted
+    else refresh-clashes
+        O ->> K: computeOwnSideCheck, mergeOwnSideClashes, withVenueOccupancy
+    end
+    O -->> H: CaptainOutcome
+    alt changed
+        H ->> DB: save(saved, loadedState) only if identity changed
+        H -->> C: 200, renderOpponent with the message (#opponent-view + OOB parts, full page when not HTMX)
+    else refused (player name missing or taken)
+        H -->> C: 400, renderOpponent of the loaded Postponement with the field error
+    end
 ```
 
 The opponent captain is the side opposite `organizerTeam`, identified only by holding the opponent-captain password. The surface is scoped to their own team: add/remove players (removal cascade-deletes votes), toggle each date's own-side Votable (`setOpponentVotable` no-ops on non-votable dates; off also hides the date from the opponent team's poll and blocks confirmation), and mark dates accepted. No propose, symmetric `votable`-toggle, or confirm affordance exists here, and the organizer's team tallies are never rendered. Each date row shows both teams' schedule result under a four-part date cell, in the Organizer page's `ScheduleChip`: the click-tt schedules are public (ADR-0026, dated note).

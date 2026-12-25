@@ -150,7 +150,7 @@ export function buildEditPartialsData(
  * plus the page-level `globalError`. Derived by exclusion, so a new form/error
  * field is declared once on `EditGridProps` and lands here automatically.
  */
-export type EditPartialExtras = Pick<
+type EditPartialExtras = Pick<
   EditGridProps,
   Exclude<keyof EditGridProps, keyof ViewContext | keyof EditPartialsData>
 >
@@ -176,7 +176,7 @@ export const organizerCaptain: CaptainRole<OrganizerExtras> = {
   render: (app, { loaded, saved, message, extras }) =>
     renderEditPartials(app, saved, {
       ...extras,
-      ...(message === undefined ? {} : { statusMessage: message }),
+      statusMessage: message,
       // Only status changes alter the workflow instructions;
       // shipping the instructions on every swap would pop a collapsed block open again.
       statusChanged: loaded.status !== saved.status,

@@ -3,7 +3,7 @@ import type { App } from '../../app';
 import { aSession } from '../../lib/__test-utils__/builders';
 import { createApp, type MockOptions } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
-import { AppError } from '../../lib/errors';
+import { AppError, ConfirmedLockError } from '../../lib/errors';
 import { type CaptainRole, runCaptainCommand } from './run-captain-command';
 
 const PASSWORD = 'spec-captain-pw';
@@ -101,7 +101,7 @@ describe('runCaptainCommand', () => {
     expect(saveSpy).not.toHaveBeenCalled();
   });
 
-  test('rewords the Confirmed lock into the 409 of the role', async () => {
+  test('rewords the Confirmed lock into the 409 of the role and keeps it as the cause', async () => {
     const app = await appWithStoredSession();
 
     await expect(
@@ -109,7 +109,11 @@ describe('runCaptainCommand', () => {
         kind: 'changed',
         session: rules.removePlayer({ ...session, status: 'Confirmed' }, 'p-1'),
       })),
-    ).rejects.toMatchObject({ status: 409, message: 'Player name is already on this team' });
+    ).rejects.toMatchObject({
+      status: 409,
+      message: 'Player name is already on this team',
+      cause: expect.any(ConfirmedLockError),
+    });
   });
 
   test('passes every other error through unchanged', async () => {

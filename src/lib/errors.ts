@@ -70,7 +70,7 @@ export class ConflictError extends AppError {
 
 /**
  * A change the Confirmed lock forbids (a stale tab or a hand-made request). The
- * domain throws it; each role's command pipeline rewords it for its page.
+ * domain throws it; `runCaptainCommand` rewords it for the page of the captain's role.
  */
 export class ConfirmedLockError extends AppError {
   constructor(message = 'Postponement is Confirmed; reopen it first') {

@@ -35,7 +35,7 @@ click-tt URL surface (`src/lib/click-tt-scraper.ts`): leagues → groups → tea
 
 | Role                     | Access                                                    | Mechanism                                                                                                        |
 |--------------------------|-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
-| **Organizer**            | creates + manages one postponement (full edit)            | organizer-captain password, verified on edit GET/POST (ADR-0025)                                                 |
+| **Organizer**            | creates + manages one postponement (full edit)            | organizer-captain password, verified on the edit page GET and every edit POST (ADR-0025)                          |
 | **Opponent Captain**     | own team only: roster, own-side Votable, accept dates; calendar export once Confirmed | opponent-captain password, verified on every `/opponent/:id` route                    |
 | **Player / Participant** | joins + votes on their team only                          | per-team player password `?token=<home/awayPlayerPassword>`; identity in `localStorage` per postponement per team |
 

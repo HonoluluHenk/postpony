@@ -42,7 +42,7 @@ export const opponentCaptain: CaptainRole<OpponentExtras> = {
   render: (app, { saved, message, extras }) =>
     renderOpponent(app, saved, {
       ...extras,
-      ...(message === undefined ? {} : { statusMessage: message }),
+      statusMessage: message,
     }),
 };
 

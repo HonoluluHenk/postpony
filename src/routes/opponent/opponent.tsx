@@ -78,7 +78,7 @@ export interface OpponentPageProps extends ViewContext, OpponentViewData {
   opponentCaptainPassword?: string;
   playerName?: string;
   playerError?: string | undefined;
-  statusMessage?: string;
+  statusMessage?: string | undefined;
   /** Shown once, in the response to a re-check that failed. */
   checkNotice?: FailedRecheckNotice | undefined;
   globalError?: string | undefined;

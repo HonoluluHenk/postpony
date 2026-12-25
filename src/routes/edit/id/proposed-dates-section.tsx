@@ -129,7 +129,7 @@ export interface EditGridProps extends EditPartialsData {
   playerName?: string;
   teamId?: 'home' | 'away';
   playerError?: string | undefined;
-  statusMessage?: string;
+  statusMessage?: string | undefined;
   /** Organizer-captain password, appended to every edit-mutation URL so the guard passes. */
   organizerPassword?: string | undefined;
   /** Render "Add dates" open: the response to an add-form submit keeps its result (and HTMX's focus target) visible. */

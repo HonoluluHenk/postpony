@@ -1,5 +1,5 @@
 import type { App } from '../../app';
-import { ConfirmedLockError } from '../../lib/errors';
+import { AppError, ConfirmedLockError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
 import { PostponementRules } from '../../lib/postponement';
 import type { TranslationKeys } from '../../locales';
@@ -51,22 +51,23 @@ export async function runCaptainCommand<Extras>(
   role: CaptainRole<Extras>,
   operation: CaptainOperation<NoInfer<Extras>>,
 ): Promise<Response> {
-  const { session: loaded, loaded: version } = await openAsCaptain(app, role);
-  const outcome = await runOperation(app, role, operation, loaded);
+  const { session, loaded: loadedState } = await openAsCaptain(app, role);
+  const outcome = await runOperation(app, role, operation, session);
 
   switch (outcome.kind) {
     case 'changed': {
       const { session: saved, message, extras } = outcome;
-      if (saved !== loaded) {
-        await app.store.save(saved, version);
+      if (saved !== session) {
+        await app.store.save(saved, loadedState);
       }
-      return app.html(role.render(app, { loaded, saved, message, extras }));
+      return app.html(role.render(app, { loaded: session, saved, message, extras }));
     }
     case 'refused': {
       const { extras } = outcome;
-      return app.html(role.render(app, { loaded, saved: loaded, message: undefined, extras }), {
-        status: 400,
-      });
+      return app.html(
+        role.render(app, { loaded: session, saved: session, message: undefined, extras }),
+        { status: 400 },
+      );
     }
   }
 }
@@ -82,7 +83,7 @@ async function runOperation<Extras>(
     return await operation(new PostponementRules(), session);
   } catch (err) {
     if (err instanceof ConfirmedLockError) {
-      app.failure(app.t(role.confirmedLock), 409);
+      throw new AppError(app.t(role.confirmedLock), 409, { cause: err });
     }
     throw err;
   }
