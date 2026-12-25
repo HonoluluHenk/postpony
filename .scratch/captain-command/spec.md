@@ -125,5 +125,5 @@ Stories 1 to 27 describe behaviour that exists today and must survive. Stories 2
 
 - **Why 400 costs nothing on the client**: the vendored htmx (1.9.12) swaps only 2xx and 3xx answers by itself. The app has one global listener that also swaps an error answer with a body. Every thrown 403, 404 and 409 and today's ten 400 refusals already depend on it. Five more 400 answers need no new client code, and a 200 would not let the listener go.
 - A plain POST is answered with the full page at the POST's own URL, not with a redirect. No page sends one; a reload of such an answer would ask to send the form again. Captain pages without JavaScript would bring the redirect back, as a feature of its own.
-- The work is one ticket: `issues/01-one-captain-command-module.md`.
-- The `schedule-check` ticket waits for this one. Both changes edit ADR-0026, arc42 sections 05 and 06 and `CODING_STANDARDS.md`; this one comes first.
+- The work is four tickets in a chain, each landing green because an old command module stays until its last caller has moved: `issues/01-one-guard-opens-a-postponement-as-a-captain.md` (the prefactor), `issues/02-captain-command-module-for-the-opponent-captain.md` (the module and the smaller role), `issues/03-organizers-six-simple-changes.md`, then `issues/04-propose-dates-on-the-captain-command-module.md` (the old Organizer command goes; the five statuses change here).
+- The first `schedule-check` ticket waits for ticket 04. Both changes edit ADR-0026, arc42 sections 05 and 06 and `CODING_STANDARDS.md`; this one comes first.

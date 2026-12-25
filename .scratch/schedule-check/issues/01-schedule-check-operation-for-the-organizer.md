@@ -4,7 +4,7 @@ Status: ready-for-agent
 
 **What to build:** One operation runs the Schedule Check when the Organizer proposes dates and when the Organizer re-checks. Both handlers make one call and show the notice the operation chose. Nothing a captain sees, nothing stored, no log line and no request to click-tt changes. Read `.scratch/schedule-check/spec.md` first; it holds every decision and the table of behaviour to keep. This ticket covers the table's first two columns.
 
-**Blocked by:** `.scratch/captain-command/issues/01-one-captain-command-module.md`
+**Blocked by:** `.scratch/captain-command/issues/04-propose-dates-on-the-captain-command-module.md`
 
 - [ ] The clash-check lib module and its spec are renamed to schedule-check; the `canCheckVenueOccupancy` cases stay.
 - [ ] The module exports one operation that takes the Postponement, the reason, the clock and a schedule source, and returns the Postponement and a report. The schedule source defaults to the real scraper.
