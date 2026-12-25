@@ -1,23 +1,10 @@
 import type { App } from '../../app';
-import { runScheduleCheck } from '../../lib/schedule-check';
+import { recheckSchedule } from '../captain/recheck-schedule';
 import { runCaptainCommand } from '../captain/run-captain-command';
 import { opponentCaptain } from './render-opponent';
 
-/**
- * The Opponent Captain's Schedule Check on demand, own side only (ADR-0026). One that
- * fetched nothing is reported by the notice instead of the success status.
- */
+/** The Opponent Captain's Schedule Check on demand, own side only (ADR-0026). */
 export const handleOpponentRefreshPost = (app: App): Promise<Response> =>
-  runCaptainCommand(app, opponentCaptain, async (_rules, loaded) => {
-    const { session, report } = await runScheduleCheck(
-      loaded,
-      { kind: 'opponent-recheck' },
-      app.clock(),
-    );
-    return {
-      kind: 'changed',
-      session,
-      ...(report.fetched ? { message: app.t('clash_check_refreshed') } : {}),
-      extras: { checkNotice: report.notice },
-    };
-  });
+  runCaptainCommand(app, opponentCaptain, (_rules, session) =>
+    recheckSchedule(app, session, { kind: 'opponent-recheck' }),
+  );

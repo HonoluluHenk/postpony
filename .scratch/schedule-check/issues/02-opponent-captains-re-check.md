@@ -26,3 +26,4 @@ Status: done
 - Done on 2026-12-25 in `eb62b689`.
 - Code review of the whole branch: fixes in `9069f58e`. The full gate passed on the integration branch after `main` was merged in: lint, build, 1936 unit and browser tests (coverage at least 98.68% for every metric) and 220 e2e tests, with the screenshot baselines unchanged.
 - Left as they are after the review: the two re-check handlers look alike (the coding standards keep similar code of two features apart), and both checks turn the home club's Matches into Venue Occupancy themselves (inside the fetch's `catch`, a calculation error would be logged as a failed scrape).
+- Later on 2026-12-25 the two re-check handlers got a shared helper after all, `recheckSchedule`: when to say "refreshed" is one rule for both captains (user stories 22 and 23).
