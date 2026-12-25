@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Temporal } from '@js-temporal/polyfill';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
@@ -128,7 +130,20 @@ function silenceLogger(): { warn: MockInstance<typeof logger.warn> } {
   return { warn: vi.spyOn(logger, 'warn').mockImplementation(() => undefined) };
 }
 
+function fixture(name: string): string {
+  return readFileSync(join(__dirname, '__fixtures__', name), 'utf-8');
+}
+
+/** click-tt answers every request with status 200 and the page `pageFor` returns. */
+function stubClickTtPages(pageFor: (url: string) => string): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => Promise.resolve(new Response(pageFor(url)))),
+  );
+}
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -361,6 +376,57 @@ describe('runScheduleCheck', () => {
         expect(first.report).toEqual({ fetched: false, notice: 'check-failed' });
       },
     );
+
+    it('an unreadable team page with status 200 fails the check: stored results and Check Times stay', async () => {
+      const { warn } = silenceLogger();
+      stubClickTtPages((url) =>
+        url.includes(`teamtable=${HOME_IDENTITY.teamtable}`)
+          ? '<html><body>Access denied</body></html>'
+          : fixture(url.includes('clubMeetings') ? 'club-meetings.html' : 'team.html'),
+      );
+      const session = checkable({
+        proposedDates: [
+          aDate({
+            clashes: { home: [HOME_CLASH], away: [AWAY_CLASH] },
+            venueOccupancy: { count: 2, matches: [] },
+          }),
+        ],
+        checkTimes: EARLIER_CHECK_TIMES,
+      });
+
+      const checked = await runScheduleCheck(session, RECHECK, clock);
+
+      expect(checked.session).toBe(session);
+      expect(checked.report).toEqual({ fetched: false, notice: 'refresh-failed' });
+      expect(warn).toHaveBeenCalledOnce();
+    });
+
+    it('an unreadable club page with status 200 keeps the Venue Occupancy and its Check Time', async () => {
+      silenceLogger();
+      stubClickTtPages((url) =>
+        url.includes('clubMeetings')
+          ? '<html><body>Access denied</body></html>'
+          : fixture('team.html'),
+      );
+      const session = checkable({
+        proposedDates: [
+          aDate({ clashes: { home: [], away: [] }, venueOccupancy: { count: 2, matches: [] } }),
+        ],
+        checkTimes: EARLIER_CHECK_TIMES,
+      });
+
+      const checked = await runScheduleCheck(session, RECHECK, clock);
+
+      expect(checked.report).toMatchObject({ fetched: true, notice: 'occupancy-kept' });
+      expect(checked.session).toMatchObject({
+        proposedDates: [{ venueOccupancy: { count: 2, matches: [] } }],
+        checkTimes: {
+          home: CHECKED_AT_ISO,
+          away: CHECKED_AT_ISO,
+          venueOccupancy: EARLIER_CHECK_TIMES.venueOccupancy,
+        },
+      });
+    });
 
     it('is logged with what the check was asked for', async () => {
       const { warn } = silenceLogger();

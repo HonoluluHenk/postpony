@@ -1,6 +1,6 @@
 # 01: Report an unreadable click-tt page as a failed check
 
-Status: ready-for-agent
+Status: done
 
 **What to build:** A click-tt answer with status 200 that is not the expected page (a bot-protection page, an unknown team, changed markup) counts as a failed fetch. Today `fetchMatches` and `fetchClubMeetings` (`src/lib/click-tt-scraper.ts`) return an empty list for it.
 
@@ -41,15 +41,16 @@ The empty club page: `clubMeetings?club=33282&searchType=1&searchTimeRangeFrom=1
 ## Acceptance criteria
 
 - [x] Find out what click-tt returns for a team without Matches and for a club without home Matches in the period, so that a real empty schedule does not become a failure. (Table above; no real team without Matches was found.)
-- [ ] `fetchClubMeetings` follows its three states; `fetchMatches` throws for a page without `table.result-set`.
-- [ ] Scraper specs cover, for both functions: an unrelated page with status 200 (`<html><body>Access denied</body></html>`), and a real empty schedule. The empty club page is a real capture in `src/lib/__fixtures__/`. The empty team page is synthetic: the real team page with its schedule tables removed.
-- [ ] Scraper specs cover a club page whose `table.result-set` has no date row (throws), and the page of an unknown `teamtable` (throws).
-- [ ] A schedule-check spec: with an unreadable team page, the check reports a failed fetch and the stored Clashes, Venue Occupancy counts and Check Times stay as they were.
-- [ ] The wizard's Matches step uses `fetchMatches` too: a handler spec shows its retry message instead of "no upcoming Matches" for an unreadable team page.
-- [ ] No new e2e test: the scrape-failure path is covered through `E2E_ERROR_MARKER`.
-- [ ] arc42 §11, R4: the sentence about a page with status 200 describes the new behaviour and the known limit, and no longer links this ticket as open.
+- [x] `fetchClubMeetings` follows its three states; `fetchMatches` throws for a page without `table.result-set`.
+- [x] Scraper specs cover, for both functions: an unrelated page with status 200 (`<html><body>Access denied</body></html>`), and a real empty schedule. The empty club page is a real capture in `src/lib/__fixtures__/`. The empty team page is synthetic: the real team page with its schedule tables removed.
+- [x] Scraper specs cover a club page whose `table.result-set` has no date row (throws), and the page of an unknown `teamtable` (throws).
+- [x] A schedule-check spec: with an unreadable team page, the check reports a failed fetch and the stored Clashes, Venue Occupancy counts and Check Times stay as they were.
+- [x] The wizard's Matches step uses `fetchMatches` too: a handler spec shows its retry message instead of "no upcoming Matches" for an unreadable team page.
+- [x] No new e2e test: the scrape-failure path is covered through `E2E_ERROR_MARKER`.
+- [x] arc42 §11, R4: the sentence about a page with status 200 describes the new behaviour and the known limit, and no longer links this ticket as open.
 
 ## Comments
 
 - The lenient parsing is older than `schedule-check-times`. That change adds the "Last checked" time, which now vouches for the wrong data.
 - Grilled on 2026-12-25; the rules above are the decisions. The maintainer decided against a ticket for the six other scrapers: an unreadable page there shows an empty picker in the wizard, which the captain sees at once, and nothing is stored.
+- 2026-12-26, done as specified. The page of an unknown `teamtable` is a real capture too (`team-unknown.html`).

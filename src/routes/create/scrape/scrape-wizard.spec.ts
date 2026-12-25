@@ -57,8 +57,8 @@ function stubClickTtFetch(): void {
   );
 }
 
-/** Serves an empty page so every scraper returns an empty collection. */
-function stubEmptyClickTt(): void {
+/** Serves one page for every request; the default is empty, so the wizard's lists are too. */
+function stubClickTtPage(page = '<html><body></body></html>'): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(() =>
@@ -66,7 +66,7 @@ function stubEmptyClickTt(): void {
         ok: true,
         status: 200,
         statusText: 'OK',
-        text: () => Promise.resolve('<html><body></body></html>'),
+        text: () => Promise.resolve(page),
       } as Response),
     ),
   );
@@ -109,7 +109,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message when no leagues are loadable', async () => {
-      stubEmptyClickTt();
+      stubClickTtPage();
       const app = createApp();
 
       const response = await handleScrapeLeaguesGet(app);
@@ -143,7 +143,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message and ignores leftover change parameters (mint back link)', async () => {
-      stubEmptyClickTt();
+      stubClickTtPage();
       const app = createApp({
         queries: {
           championship: 'MTTV 26/27',
@@ -198,7 +198,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message and ignores leftover change parameters (mint back link)', async () => {
-      stubEmptyClickTt();
+      stubClickTtPage();
       const app = createApp({
         queries: {
           championship: 'MTTV 26/27',
@@ -408,7 +408,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message when the team has no matches', async () => {
-      stubEmptyClickTt();
+      stubClickTtPage('<table class="result-set"><tr><th>Club info</th></tr></table>');
       const app = createApp({
         queries: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
       });
@@ -544,6 +544,23 @@ describe('scrape wizard GET handlers', () => {
       expect(html).toContain(
         'href="/create/scrape/teams?championship=MTTV%2026%2F27&amp;group=219397&amp;leagueName=MTTV%202026%2F27&amp;groupName=O40%201.%20Liga"',
       );
+    });
+
+    test('matches step: an unreadable team page with status 200 shows the retry message, not an empty list', async () => {
+      stubClickTtPage('<html><body>Access denied</body></html>');
+      const app = createApp({
+        queries: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+        headers: { 'HX-Current-URL': WIZARD_URL },
+      });
+
+      const response = await handleScrapeMatchesGet(app);
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expect(html).toContain('click-tt.ch is currently reporting an error.');
+      expect(html).toContain('Try again');
+      expect(html).not.toContain('No matches found for this team.');
+      expect(html).not.toContain('This team has no upcoming matches to postpone.');
     });
 
     test('rethrows a non-transient failure to the generic error path', async () => {
