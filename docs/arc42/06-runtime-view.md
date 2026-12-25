@@ -28,24 +28,24 @@ Transient scrape failure: when any step's scrape throws a click-tt error (`Click
 
 ## 6.2 Edit mutations — single pipeline
 
-All seven edit POSTs (`players`, `proposed-dates`, `proposed-date-visibility`, `proposed-date-confirm`, `proposed-date-delete`, `refresh-clashes`, `reopen`) flow through `runEditCommand(app, command)`:
+All seven edit POSTs (`players`, `proposed-dates`, `proposed-date-visibility`, `proposed-date-confirm`, `proposed-date-delete`, `refresh-clashes`, `reopen`) flow through the captain command module, `runCaptainCommand(app, organizerCaptain, operation)` (`src/routes/captain/run-captain-command.ts`):
 
 ```mermaid
 sequenceDiagram
     participant B as Browser (HTMX)
-    participant H as runEditCommand
+    participant H as runCaptainCommand
     participant R as PostponementRules
     participant DB as SessionStore
     B ->> H: POST /edit/:id/…
     H ->> H: openAsCaptain(app, organizerCaptain) → {session, loaded}, unknown id 404, wrong password 403
-    H ->> R: command.apply(rules, session)
-    R -->> H: new session
-    H ->> DB: save(updated, loaded) only if identity changed
-alt partial / alwaysRender
-H -->> B: renderEditPartials (#edit-grid fragment + OOB error/status; full page when not HTMX)
-    else
-H -->> B: redirect to /edit/:id?organizerPassword=…
-end
+    H ->> R: operation(rules, session)
+    R -->> H: CaptainOutcome
+    alt changed
+        H ->> DB: save(updated, loaded) only if identity changed
+        H -->> B: 200, organizerCaptain.render (#edit-grid fragment + OOB error/status, full page when not HTMX)
+    else refused
+        H -->> B: 400, the loaded Postponement with field errors and form echo, nothing saved
+    end
 ```
 
 The organizer-captain password is verified on every edit GET and POST by the guard both captains share (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), set up per role (`organizerCaptain`, `render-edit-partials.tsx`); it travels as `?organizerPassword=` and is threaded through every HTMX request URL the edit page renders. `confirmDate` succeeds only for a date that is votable, opponent-votable, and accepted — otherwise it is a no-op and the handler announces a "not accepted / no longer votable" message. Deleting the last Proposed Date of a Voting Postponement moves it back to Draft (`deleteProposedDate`, ADR-0030); like confirm and reopen, that status change re-sends the page head and "How it works" out of band (`statusChanged`), so the page shows the Draft view without a reload. After a confirm, `#edit-grid` carries `data-focus-heading="#edit-head h1"`, so `initFocusManagement` moves focus to the confirmed date, the new page title.

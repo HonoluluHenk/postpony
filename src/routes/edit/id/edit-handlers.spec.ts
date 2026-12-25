@@ -310,19 +310,22 @@ describe('edit handlers', () => {
       expect(stored?.proposedDates[0]?.votable).toBe(true);
     });
 
-    test('redirects without adding when the datetime is invalid', async () => {
+    test('answers a plain request with an invalid datetime with the full page and the error', async () => {
       const session = seedSession();
       const app = editApp({ params: { id: session.id }, body: { proposedDateTime: 'not-a-date' } });
       await app.store.create(session);
 
       const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates).toHaveLength(0);
-      expect(response.status).toBe(302);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     });
 
-    test('redirects without adding when the datetime is missing and the password only travels in HX-Current-URL', async () => {
+    test('answers a missing datetime with the page and its password when that only travels in HX-Current-URL', async () => {
       const session = seedSession();
       const app = createApp({
         params: { id: session.id },
@@ -333,11 +336,13 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
       expect((await app.store.get(session.id))?.session.proposedDates).toHaveLength(0);
-      expect(response.headers.get('Location')).toBe(
-        `/edit/${session.id}?organizerPassword=${ORGANIZER_PASSWORD}`,
-      );
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
+      expect(html).toContain(`organizerPassword=${ORGANIZER_PASSWORD}`);
     });
 
     test('rejects a single-date submission while Confirmed without changing the session', async () => {
@@ -868,11 +873,13 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const before = (await app.store.get(session.id))?.session;
-      const html = await (await handleEditProposedDatesPost(app)).text();
+      const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
       const after = (await app.store.get(session.id))?.session;
 
       expect(before).toEqual(after);
       expect(after?.proposedDates).toHaveLength(0);
+      expect(response.status).toBe(400);
       expect(html).toContain('No dates were added');
       expect(html).not.toContain('dates added<');
       // The single-date form keeps the start value it has in the initial render.
@@ -952,11 +959,13 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const before = (await app.store.get(session.id))?.session;
-      const html = await (await handleEditProposedDatesPost(app)).text();
+      const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
       const after = (await app.store.get(session.id))?.session;
 
       expect(before).toEqual(after);
       expect(after?.proposedDates).toHaveLength(0);
+      expect(response.status).toBe(400);
       expect(html).toContain('No dates were added');
       expect(html).not.toContain('dates added<');
     });
@@ -975,10 +984,12 @@ describe('edit handlers', () => {
       });
       await app.store.create(session);
 
-      const html = await (await handleEditProposedDatesPost(app)).text();
+      const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates).toHaveLength(0);
+      expect(response.status).toBe(400);
       expect(html).toContain('No dates were added');
     });
 
@@ -1042,7 +1053,7 @@ describe('edit handlers', () => {
       expect(html).toContain('>Enter a date</span>');
     });
 
-    test('non-partial tuple submit: redirects to the edit page rather than rendering html', async () => {
+    test('answers a plain tuple submit with the full page and the number added', async () => {
       const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
         params: { id: session.id },
@@ -1056,9 +1067,10 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
-      expect(response.status).toBe(302);
-      expect(response.headers.get('location')).toBe(`/edit/${session.id}`);
+      expect(response.status).toBe(200);
+      expect(html).toContain('<html');
       const expected = generateProposedDates({
         fromIso: '2026-08-25T08:00',
         toIso: '2026-09-30T16:00',
@@ -1067,11 +1079,12 @@ describe('edit handlers', () => {
         existingStarts: [],
       });
       expect(expected.added.length).toBeGreaterThan(0);
+      expect(html).toContain(`>${expected.added.length} dates added<`);
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates.map((d) => d.dateTimeRange.start)).toEqual(expected.added);
     });
 
-    test('non-partial row-level invalid time: redirects rather than rendering html', async () => {
+    test('answers a plain tuple submit with an invalid row with the full page and the error', async () => {
       const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const app = editApp({
         params: { id: session.id },
@@ -1085,13 +1098,16 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
-      expect(response.status).toBe(302);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toMatch(/id="time-0"[^>]*aria-invalid="true"/);
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates).toHaveLength(0);
     });
 
-    test('non-partial over-cap POST: redirects rather than rendering html', async () => {
+    test('answers a plain over-cap POST with the full page and the error', async () => {
       const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
       const times = Array.from({ length: 16 }, (): string => '8:00 pm');
       const app = editApp({
@@ -1106,8 +1122,11 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
-      expect(response.status).toBe(302);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates).toHaveLength(0);
     });
@@ -1520,7 +1539,7 @@ describe('edit handlers', () => {
         expect(html).not.toContain('Schedule check failed');
       });
 
-      test('single add without a partial update: saves, redirects, and the page shows no notice', async () => {
+      test('single add without a partial update: the full page shows the notice, a reload does not', async () => {
         const session = clashSession();
         mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
         const app = editApp({
@@ -1529,9 +1548,10 @@ describe('edit handlers', () => {
         });
         await app.store.create(session);
 
-        const response = await handleEditProposedDatesPost(app);
+        const html = await (await handleEditProposedDatesPost(app)).text();
 
-        expect(response.status).toBe(302);
+        expect(html).toContain('<html');
+        expect(html).toContain(CHECK_FAILED_ALERT);
         const page = await (await handleEditGet(app)).text();
         expect(page).toContain('Schedule not checked');
         expect(page).not.toContain('Schedule check failed');
@@ -1737,7 +1757,7 @@ describe('edit handlers', () => {
     });
   });
 
-  test('non-partial tuple submit with malformed body: redirects rather than rendering html', async () => {
+  test('answers a plain tuple submit with a malformed body with the full page and the error', async () => {
     const session = seedSession({ originalMatchDateTime: '2026-09-02T16:00' });
     const app = editApp({
       params: { id: session.id },
@@ -1749,8 +1769,11 @@ describe('edit handlers', () => {
     await app.store.create(session);
 
     const response = await handleEditProposedDatesPost(app);
+    const html = await response.text();
 
-    expect(response.status).toBe(302);
+    expect(response.status).toBe(400);
+    expect(html).toContain('<html');
+    expect(html).toContain('Enter the date and time as MM/DD/YYYY hh:mm am');
     const stored = (await app.store.get(session.id))?.session;
     expect(stored?.proposedDates).toHaveLength(0);
   });
@@ -1782,6 +1805,7 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
+      expect(response.status).toBe(400);
       expect(html).toContain('Date must be today or later');
       expect(html).toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
       const stored = (await app.store.get(session.id))?.session;
@@ -1805,6 +1829,7 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
+      expect(response.status).toBe(400);
       expect(html).toContain(
         'Date must be after &#39;From&#39; and at most 4 weeks after the original match',
       );
@@ -1828,6 +1853,7 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
+      expect(response.status).toBe(400);
       expect(html).toContain(
         'Date must be after &#39;From&#39; and at most 4 weeks after the original match',
       );
@@ -1850,6 +1876,7 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
+      expect(response.status).toBe(400);
       expect(html).toContain('Date must be after &#39;From&#39; and at most 4 weeks from today');
     });
 
@@ -1870,10 +1897,11 @@ describe('edit handlers', () => {
       const response = await handleEditProposedDatesPost(app);
       const html = await response.text();
 
+      expect(response.status).toBe(400);
       expect(html).toContain('Date must be after &#39;From&#39; and at most 4 weeks from today');
     });
 
-    test('non-partial fromDate-before-today tuple submit: redirects via the render-partial seam', async () => {
+    test('answers a plain tuple submit from before today with the full page and the error', async () => {
       const session = windowSession();
       const app = editApp({
         params: { id: session.id },
@@ -1887,9 +1915,11 @@ describe('edit handlers', () => {
       await app.store.create(session);
 
       const response = await handleEditProposedDatesPost(app);
+      const html = await response.text();
 
-      expect(response.status).toBe(302);
-      expect(response.headers.get('location')).toBe(`/edit/${session.id}`);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toMatch(/id="fromDate"[^>]*aria-invalid="true"/);
     });
   });
 
@@ -3300,6 +3330,13 @@ describe('edit handlers', () => {
     const identity = { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' };
     const eligibleDate = aProposedDate({ id: 'pd-1', votable: true, accepted: true });
     const changes: ChangeCase[] = [
+      {
+        name: 'propose a date',
+        handler: handleEditProposedDatesPost,
+        session: {},
+        request: { body: { proposedDateTime: '09/01/2026 08:00 pm' } },
+        message: 'Proposed date added',
+      },
       {
         name: 'show or hide a date',
         handler: handleProposedDateVisibilityPost,

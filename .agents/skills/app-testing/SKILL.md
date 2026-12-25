@@ -224,7 +224,7 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 - **Raw requests carry no `Accept-Language`.** `page.request.post(...)` (and
   `request.get`) send no `Accept-Language`, so locale resolution falls back to the server default (`de-CH`). A test that asserts English error text on a raw POST must set the header explicitly:
   `headers: {Accept: 'text/html', 'Accept-Language': 'en-US'}`.
-- **A raw request that stands in for a form sends what HTMX sends**: `HX-Request: true` and `HX-Current-URL`. The edit forms have `hx-post` only, so no browser reaches the server's no-script branch; a raw POST without the header does, and gets that branch's redirect instead of the form's result (`e2e-tests/seed-session.ts`).
+- **A raw request that stands in for a form sends what HTMX sends**: `HX-Request: true` and `HX-Current-URL`. The edit forms have `hx-post` only, so no browser sends one without the header; a raw POST that does gets the full page at the POST's own URL instead of the `#edit-grid` fragment (`e2e-tests/seed-session.ts`).
 - Date-input e2e values are locale-dependent: `EditPage.isoToLocaleTokens`
   mirrors the server formatter from `<html lang>`; use `addProposedDate('...')` /
   `createSession` with ISO values and let the page object convert.

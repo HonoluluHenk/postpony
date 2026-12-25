@@ -162,7 +162,7 @@ export type EditPartialExtras = Pick<
   };
 
 /** What a change can add to the Organizer's page; the message and the changed flags come from the role. */
-type OrganizerExtras = Omit<
+export type OrganizerExtras = Omit<
   EditPartialExtras,
   'statusMessage' | 'statusChanged' | 'dateOfferedChanged'
 >;

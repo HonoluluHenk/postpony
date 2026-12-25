@@ -89,7 +89,7 @@ export async function seedSession(
     );
   }
 
-  // What HTMX sends: without it the server takes its no-script branch, which no form reaches.
+  // What HTMX sends: without it the server answers with the full page, which no form asks for.
   const htmx = {
     ...form,
     'HX-Request': 'true',

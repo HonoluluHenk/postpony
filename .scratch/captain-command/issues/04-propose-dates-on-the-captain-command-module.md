@@ -6,16 +6,16 @@ Status: ready-for-agent
 
 **Blocked by:** 03 (The Organizer's six simple changes on the captain command module)
 
-- [ ] Both propose-dates paths run on the module. The thirteen early exits keep their order, their messages and their form echo; each returns a *refused* outcome instead of rendering or redirecting itself.
-- [ ] Every *refused* outcome answers 400. The five generator refusals that answer 200 today answer 400: no time filled in, From before the first day of the Planning Window, To not after From, To after the last day, nothing new generated.
-- [ ] Dates added are a *changed* outcome with the message (the number added for the generator), the form echo and the Schedule Check's notice.
-- [ ] Every propose-dates answer keeps "Add dates" open.
-- [ ] "Date creation closed" and "Planning Window ended" stay thrown 409s with their own wording.
-- [ ] The handler has no `let` variable for its outcome and no helper that builds a response or a redirect.
-- [ ] `runEditCommand` and its spec are deleted. `redirectTo`, `alwaysRender`, the `Derived` helper and the `Response` escape hatch exist nowhere.
-- [ ] The Organizer's handler spec asserts the rendered page where it asserted a redirect, and 400 for the five generator refusals.
-- [ ] Apart from those five statuses, every answer to an HTMX request has the status and the content it had before.
-- [ ] The Organizer's parts of arc42 sections 05 and 06 name the new module, the runtime diagram included.
+- [x] Both propose-dates paths run on the module. The thirteen early exits keep their order, their messages and their form echo; each returns a *refused* outcome instead of rendering or redirecting itself.
+- [x] Every *refused* outcome answers 400. The five generator refusals that answer 200 today answer 400: no time filled in, From before the first day of the Planning Window, To not after From, To after the last day, nothing new generated.
+- [x] Dates added are a *changed* outcome with the message (the number added for the generator), the form echo and the Schedule Check's notice.
+- [x] Every propose-dates answer keeps "Add dates" open.
+- [x] "Date creation closed" and "Planning Window ended" stay thrown 409s with their own wording.
+- [x] The handler has no `let` variable for its outcome and no helper that builds a response or a redirect.
+- [x] `runEditCommand` and its spec are deleted. `redirectTo`, `alwaysRender`, the `Derived` helper and the `Response` escape hatch exist nowhere.
+- [x] The Organizer's handler spec asserts the rendered page where it asserted a redirect, and 400 for the five generator refusals.
+- [x] Apart from those five statuses, every answer to an HTMX request has the status and the content it had before.
+- [x] The Organizer's parts of arc42 sections 05 and 06 name the new module, the runtime diagram included.
 - [ ] `npm run verify` passes: the existing e2e suite and the screenshot baselines pass unchanged; coverage stays at or above 95% for all metrics.
 
 ## Comments
