@@ -174,16 +174,18 @@ describe('edit handlers', () => {
       expect(stored?.players[1]?.name).toBe('Bob');
     });
 
-    test('redirects without adding a player when the name is missing', async () => {
-      const session = seedSession();
-      const app = editApp({ params: { id: session.id }, body: {} });
+    test('answers a plain request without a name with the full page and the error', async () => {
+      const session = seedSession({ status: 'Voting' });
+      const app = editApp({ params: { id: session.id }, body: { playerName: ' ' } });
       await app.store.create(session);
 
       const response = await handleEditPlayersPost(app);
+      const html = await response.text();
 
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.players).toHaveLength(0);
-      expect(response.status).toBe(302);
+      expect((await app.store.get(session.id))?.session.players).toHaveLength(0);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toContain('role="alert">Player name is required</span>');
     });
 
     test('rejects adding a player while Confirmed', async () => {
@@ -223,14 +225,20 @@ describe('edit handlers', () => {
       ]);
     });
 
-    test('redirects without adding a player when the name is taken', async () => {
-      const session = seedSession({ players: [aPlayer({ name: 'Anna Meier' })] });
+    test('answers a plain request with a taken name with the full page and the error', async () => {
+      const session = seedSession({
+        status: 'Voting',
+        players: [aPlayer({ name: 'Anna Meier' })],
+      });
       const app = editApp({ params: { id: session.id }, body: { playerName: 'Anna Meier' } });
       await app.store.create(session);
 
       const response = await handleEditPlayersPost(app);
+      const html = await response.text();
 
-      expect(response.status).toBe(302);
+      expect(response.status).toBe(400);
+      expect(html).toContain('<html');
+      expect(html).toContain('role="alert">Player name is already on this team</span>');
       expect((await app.store.get(session.id))?.session.players).toEqual(session.players);
     });
   });
@@ -3278,6 +3286,103 @@ describe('edit handlers', () => {
       const html = await (await handleEditGet(app)).text();
 
       expect(html).toContain('Tu, Sep 1, 2026, 8:00 PM');
+    });
+  });
+
+  describe('the answer to a change', () => {
+    interface ChangeCase {
+      readonly name: string;
+      readonly handler: (app: App) => Promise<Response>;
+      readonly session: Parameters<typeof aSession>[0];
+      readonly request: Pick<MockOptions, 'queries' | 'body'>;
+      readonly message: string;
+    }
+    const identity = { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' };
+    const eligibleDate = aProposedDate({ id: 'pd-1', votable: true, accepted: true });
+    const changes: ChangeCase[] = [
+      {
+        name: 'show or hide a date',
+        handler: handleProposedDateVisibilityPost,
+        session: { proposedDates: [eligibleDate] },
+        request: { queries: { proposedDateId: 'pd-1', votable: 'false' } },
+        message: 'Date hidden',
+      },
+      {
+        name: 'delete a date',
+        handler: handleProposedDateDeletePost,
+        session: { proposedDates: [eligibleDate] },
+        request: { queries: { proposedDateId: 'pd-1' } },
+        message: 'Proposed date deleted',
+      },
+      {
+        name: 'confirm',
+        handler: handleConfirmDatePost,
+        session: { proposedDates: [eligibleDate] },
+        request: { queries: { proposedDateId: 'pd-1' } },
+        message: 'Date confirmed',
+      },
+      {
+        name: 'reopen',
+        handler: handleReopenPost,
+        session: {
+          status: 'Confirmed',
+          confirmedProposedDateId: 'pd-1',
+          proposedDates: [eligibleDate],
+        },
+        request: {},
+        message: 'Postponement reopened',
+      },
+      {
+        name: 'add a Player',
+        handler: handleEditPlayersPost,
+        session: {},
+        request: { body: { playerName: 'Alice' } },
+        message: 'Player added',
+      },
+      {
+        name: 're-check',
+        handler: handleRefreshClashesPost,
+        session: {
+          homeTeamIdentity: identity,
+          guestTeamIdentity: { ...identity, teamtable: '1732193' },
+          proposedDates: [eligibleDate],
+        },
+        request: {},
+        message: 'Schedule check refreshed',
+      },
+    ];
+
+    describe.each(changes)('$name', ({ handler, session: overrides, request, message }) => {
+      test.each<[string, Record<string, string>, boolean]>([
+        ['an HTMX request with the partial', { 'HX-Request': 'true' }, false],
+        ['a plain request with the full page', {}, true],
+      ])('saves once and answers %s', async (_case, headers, fullPage) => {
+        mockFetchMatches.mockResolvedValue([]);
+        const session = seedSession(overrides);
+        const app = editApp({ params: { id: session.id }, headers, ...request });
+        await app.store.create(session);
+        const saveSpy = vi.spyOn(app.store, 'save');
+
+        const response = await handler(app);
+        const html = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+        expect(html.includes('<html')).toBe(fullPage);
+        expect(html.match(/id="clipboard-status"/g)).toHaveLength(1);
+        expect(html).toMatch(
+          new RegExp(`<p id="clipboard-status"[^>]* role="status"[^>]*>${message}</p>`),
+        );
+      });
+    });
+
+    test('is a 404 for an unknown id', async () => {
+      const app = editApp({ params: { id: 'missing' } });
+
+      await expect(handleReopenPost(app)).rejects.toMatchObject({
+        status: 404,
+        message: 'Session not found',
+      });
     });
   });
 

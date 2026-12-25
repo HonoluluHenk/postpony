@@ -1,8 +1,10 @@
 import type { App } from '../../../app';
-import { runEditCommand } from './run-edit-command';
+import { runCaptainCommand } from '../../captain/run-captain-command';
+import { organizerCaptain } from './render-edit-partials';
 
 export const handleReopenPost = (app: App): Promise<Response> =>
-  runEditCommand(app, {
-    apply: (rules, session) => rules.reopen(session),
+  runCaptainCommand(app, organizerCaptain, (rules, session) => ({
+    kind: 'changed',
+    session: rules.reopen(session),
     message: app.t('postponement_reopened'),
-  });
+  }));

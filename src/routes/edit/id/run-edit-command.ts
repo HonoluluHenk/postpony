@@ -3,8 +3,7 @@ import type { Postponement } from '../../../lib/models';
 import { ConfirmedLockError } from '../../../lib/errors';
 import { PostponementRules } from '../../../lib/postponement';
 import { captainPassword, openAsCaptain } from '../../captain/open-as-captain';
-import { organizerCaptain } from './edit-auth';
-import { type EditPartialExtras, renderEditPartials } from './render-edit-partials';
+import { type EditPartialExtras, organizerCaptain } from './render-edit-partials';
 
 /** A value computed up front, or derived from the session the command saved. */
 type Derived<T> = T | ((updated: Postponement) => T);
@@ -45,10 +44,10 @@ function isDerivation<T>(value: Derived<T>): value is (updated: Postponement) =>
 }
 
 /**
- * The single edit-POST pipeline: open the Postponement as the Organizer,
- * run one rule operation, save only when it changed, then render the HTMX partial or redirect to the edit page. Handlers declare only what
- * differs — their operation, outcome message, render extras, and redirect
- * target — so the seven edit mutations cannot drift apart.
+ * The pipeline proposing dates still runs on; every other captain POST runs on
+ * `runCaptainCommand`. It opens the Postponement as the Organizer, runs one rule
+ * operation, saves only when it changed, then renders the HTMX partial or redirects
+ * to the edit page.
  */
 export async function runEditCommand(app: App, command: EditCommand): Promise<Response> {
   const id = app.requireParam('id');
@@ -66,24 +65,13 @@ export async function runEditCommand(app: App, command: EditCommand): Promise<Re
     const message = resolveDerived(command.message, updated);
     const extras = resolveDerived(command.extras, updated) ?? {};
     return app.html(
-      renderEditPartials(app, updated, {
-        ...extras,
-        ...(message === undefined ? {} : { statusMessage: message }),
-        // Only status changes alter the workflow instructions;
-        // shipping the instructions on every swap would pop a collapsed block open again.
-        statusChanged: session.status !== updated.status,
-        dateOfferedChanged: offersDate(session) !== offersDate(updated),
-      }),
+      organizerCaptain.render(app, { loaded: session, saved: updated, message, extras }),
     );
   }
 
   return app.redirect(
     command.redirectTo ?? `/edit/${id}?organizerPassword=${captainPassword(app, organizerCaptain)}`,
   );
-}
-
-function offersDate(session: Postponement): boolean {
-  return new PostponementRules().votableDates(session).length > 0;
 }
 
 /** Runs the command's rule operation, rewording the domain's Confirmed lock for the Organizer page. */

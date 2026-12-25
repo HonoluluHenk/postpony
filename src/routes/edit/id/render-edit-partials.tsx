@@ -16,12 +16,12 @@ import {
 } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
 import { captainPassword } from '../../captain/open-as-captain';
+import type { CaptainRole } from '../../captain/run-captain-command';
 import { ErrorContainer } from '../../partials/error-container';
 import { currentSortParam, type DateSort } from '../../partials/sort-control';
 import { StatusAnnouncement } from '../../partials/status-announcement';
 import { OrganizerWorkflowInstructions } from '../../partials/workflow-instructions';
 import { EditGrid, EditHead, EditPage, type EditPageProps } from './edit';
-import { organizerCaptain } from './edit-auth';
 import { datePartsLine, type EditGridProps, type EditPartialsData } from './proposed-dates-section';
 import { buildTeamVotesView } from './team-votes-view';
 
@@ -160,6 +160,33 @@ export type EditPartialExtras = Pick<
     /** The first date was shown or the last one hidden: the head's next steps change. */
     dateOfferedChanged?: boolean;
   };
+
+/** What a change can add to the Organizer's page; the message and the changed flags come from the role. */
+type OrganizerExtras = Omit<
+  EditPartialExtras,
+  'statusMessage' | 'statusChanged' | 'dateOfferedChanged'
+>;
+
+/** The Organizer: the organizerCaptain password, which gives full edit access. */
+export const organizerCaptain: CaptainRole<OrganizerExtras> = {
+  passwordParam: 'organizerPassword',
+  passwordHash: (session) => session.organizerCaptainPasswordHash,
+  wrongPassword: 'invalid_organizer_password',
+  confirmedLock: 'confirmed_changes_closed',
+  render: (app, { loaded, saved, message, extras }) =>
+    renderEditPartials(app, saved, {
+      ...extras,
+      ...(message === undefined ? {} : { statusMessage: message }),
+      // Only status changes alter the workflow instructions;
+      // shipping the instructions on every swap would pop a collapsed block open again.
+      statusChanged: loaded.status !== saved.status,
+      dateOfferedChanged: offersDate(loaded) !== offersDate(saved),
+    }),
+};
+
+function offersDate(session: Postponement): boolean {
+  return new PostponementRules().votableDates(session).length > 0;
+}
 
 /**
  * The `#edit-grid` swap target as a standalone HTMX fragment, plus the

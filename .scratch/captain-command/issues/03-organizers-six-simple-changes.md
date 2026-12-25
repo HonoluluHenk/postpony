@@ -6,16 +6,16 @@ Status: ready-for-agent
 
 **Blocked by:** 02 (Captain command module, with the Opponent Captain's four changes on it)
 
-- [ ] The `organizerCaptain` role set-up is complete: the wording of the Confirmed lock and the page renderer join the password part of ticket 01.
-- [ ] The Organizer's renderer decides `statusChanged` and `dateOfferedChanged` from the Postponement as loaded and as saved. The workflow instructions are sent again only then, as today.
-- [ ] The six handlers run on the module. None returns a `Response` from its operation, redirects, or passes its outcome through a `let` variable.
-- [ ] Confirm of a date that is not eligible is a *changed* outcome with the unchanged Postponement and the "not accepted" message; nothing is saved. Confirm of a date with a Clash keeps its warning. The handler's own branch for a plain request is deleted.
-- [ ] Add Player with a missing or taken name is a *refused* outcome: the message at the field of the right team, the typed name kept, "Players" open, status 400. A Player added keeps "Players" open.
-- [ ] A failed re-check is a *changed* outcome with the unchanged Postponement and its notice; "Schedule check refreshed" shows only after a re-check that fetched something.
-- [ ] `runEditCommand` still serves proposing dates and is otherwise unchanged. The cases of its spec that run one of the six handlers are removed; the rest stays until ticket 04.
-- [ ] The Organizer's handler spec asserts the rendered page where it asserted a redirect for these six, and keeps one unknown-id and one wrong-password case for the role.
-- [ ] Every answer to an HTMX request has the status and the content it had before.
-- [ ] `npm run lint` and `npx vitest run` pass; coverage stays at or above 95% for all metrics. The e2e suite runs in ticket 04.
+- [x] The `organizerCaptain` role set-up is complete: the wording of the Confirmed lock and the page renderer join the password part of ticket 01.
+- [x] The Organizer's renderer decides `statusChanged` and `dateOfferedChanged` from the Postponement as loaded and as saved. The workflow instructions are sent again only then, as today.
+- [x] The six handlers run on the module. None returns a `Response` from its operation, redirects, or passes its outcome through a `let` variable.
+- [x] Confirm of a date that is not eligible is a *changed* outcome with the unchanged Postponement and the "not accepted" message; nothing is saved. Confirm of a date with a Clash keeps its warning. The handler's own branch for a plain request is deleted.
+- [x] Add Player with a missing or taken name is a *refused* outcome: the message at the field of the right team, the typed name kept, "Players" open, status 400. A Player added keeps "Players" open.
+- [x] A failed re-check is a *changed* outcome with the unchanged Postponement and its notice; "Schedule check refreshed" shows only after a re-check that fetched something.
+- [x] `runEditCommand` still serves proposing dates and is otherwise unchanged. The cases of its spec that run one of the six handlers are removed; the rest stays until ticket 04.
+- [x] The Organizer's handler spec asserts the rendered page where it asserted a redirect for these six, and keeps one unknown-id and one wrong-password case for the role.
+- [x] Every answer to an HTMX request has the status and the content it had before.
+- [x] `npm run lint` and `npx vitest run` pass; coverage stays at or above 95% for all metrics. The e2e suite runs in ticket 04.
 
 ## Comments
 

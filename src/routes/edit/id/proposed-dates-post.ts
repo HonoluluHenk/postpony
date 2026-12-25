@@ -22,7 +22,6 @@ import { defaultVenueNumber } from '../../../lib/venues';
 import { inputHint, localeConfig } from '../../../locales';
 import { captainPassword } from '../../captain/open-as-captain';
 import type { CheckNotice } from '../../partials/check-notice';
-import { organizerCaptain } from './edit-auth';
 import {
   afterLastDayMessage,
   beforeFirstDayMessage,
@@ -32,6 +31,7 @@ import { FALLBACK_VENUE_COUNT, planningWindowEndedMessage } from './proposed-dat
 import {
   addFormDefaults,
   type EditPartialExtras,
+  organizerCaptain,
   renderEditPartials,
 } from './render-edit-partials';
 import { runEditCommand } from './run-edit-command';

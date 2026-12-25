@@ -2,10 +2,10 @@ import type { App } from '../../../app';
 import { captainPassword, openAsCaptain } from '../../captain/open-as-captain';
 import { currentSortParam } from '../../partials/sort-control';
 import { EditPage, type EditPageProps } from './edit';
-import { organizerCaptain } from './edit-auth';
 import {
   addFormDefaults,
   buildEditPartialsData,
+  organizerCaptain,
   renderEditGridPartial,
 } from './render-edit-partials';
 

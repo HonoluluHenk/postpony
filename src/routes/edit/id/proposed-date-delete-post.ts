@@ -1,8 +1,10 @@
 import type { App } from '../../../app';
-import { runEditCommand } from './run-edit-command';
+import { runCaptainCommand } from '../../captain/run-captain-command';
+import { organizerCaptain } from './render-edit-partials';
 
 export const handleProposedDateDeletePost = (app: App): Promise<Response> =>
-  runEditCommand(app, {
-    apply: (rules, session) => rules.deleteProposedDate(session, app.query('proposedDateId') ?? ''),
+  runCaptainCommand(app, organizerCaptain, (rules, session) => ({
+    kind: 'changed',
+    session: rules.deleteProposedDate(session, app.query('proposedDateId') ?? ''),
     message: app.t('proposed_date_deleted'),
-  });
+  }));

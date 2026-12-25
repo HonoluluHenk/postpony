@@ -9,21 +9,8 @@ import {
 } from '../../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../../lib/crypto-utils';
 import { AppError } from '../../../lib/errors';
-import { handleConfirmDatePost } from './confirm-date-post';
-import { handleEditPlayersPost } from './players-post';
-import { handleProposedDateDeletePost } from './proposed-date-delete-post';
-import { handleProposedDateVisibilityPost } from './proposed-date-visibility-post';
 import { handleEditProposedDatesPost } from './proposed-dates-post';
-import { handleRefreshClashesPost } from './refresh-clashes-post';
-import { handleReopenPost } from './reopen-post';
 import { runEditCommand } from './run-edit-command';
-
-// The re-check's success path without click-tt: both schedules arrive empty.
-vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/click-tt-scraper')>()),
-  fetchMatches: vi.fn().mockResolvedValue([]),
-  fetchClubMeetings: vi.fn().mockResolvedValue([]),
-}));
 
 const FIXED_TODAY_ISO = '2026-08-25T08:00';
 
@@ -76,6 +63,21 @@ describe('runEditCommand', () => {
     await expectForbidden(
       runEditCommand(app, { apply: (rules, current) => rules.reopen(current) }),
     );
+  });
+
+  test('rewords the Confirmed lock for the Organizer page as a 409', async () => {
+    const session = seedSession({ status: 'Confirmed' });
+    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+    await app.store.create(session);
+
+    await expect(
+      runEditCommand(app, {
+        apply: (rules, current) => rules.deleteProposedDate(current, 'pd-1'),
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: 'Reopen the postponement to change proposed dates or players.',
+    });
   });
 
   test('saves a changed session once and renders the partial with the message', async () => {
@@ -223,25 +225,6 @@ describe('runEditCommand', () => {
 
     expect(saveSpy).not.toHaveBeenCalled();
   });
-
-  // The visibility toggle is the one edit POST that answers a plain request
-  // with the full page rather than a redirect (the seam's `alwaysRender`).
-  test('renders the full page for the visibility toggle without an HTMX request', async () => {
-    const session = seedSession({
-      status: 'Voting',
-      proposedDates: [aProposedDate({ id: 'pd-1', votable: false })],
-    });
-    const app = editApp({
-      params: { id: session.id },
-      queries: { proposedDateId: 'pd-1', votable: 'true' },
-    });
-    await app.store.create(session);
-
-    const response = await handleProposedDateVisibilityPost(app);
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get('location')).toBeNull();
-  });
 });
 
 interface PipelineCase {
@@ -256,59 +239,12 @@ interface PipelineCase {
 
 const pipelineCases: PipelineCase[] = [
   {
-    name: 'reopen',
-    handler: handleReopenPost,
-    session: () => seedSession({ status: 'Confirmed' }),
-    message: 'Postponement reopened',
-    redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
-  },
-  {
-    name: 'delete',
-    handler: handleProposedDateDeletePost,
-    session: () => seedSession({ proposedDates: [aProposedDate({ id: 'pd-1' })] }),
-    queries: { proposedDateId: 'pd-1' },
-    message: 'Proposed date deleted',
-    redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
-  },
-  {
-    name: 'confirm',
-    handler: handleConfirmDatePost,
-    session: () =>
-      seedSession({
-        status: 'Voting',
-        proposedDates: [aProposedDate({ id: 'pd-1', votable: true, accepted: true })],
-      }),
-    queries: { proposedDateId: 'pd-1' },
-    message: 'Date confirmed',
-    redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
-  },
-  {
-    name: 'players',
-    handler: handleEditPlayersPost,
-    session: () => seedSession(),
-    body: { playerName: 'Alice' },
-    message: 'Player added',
-    redirectLocation: (id) => `/edit/${id}`,
-  },
-  {
     name: 'add-dates (single)',
     handler: handleEditProposedDatesPost,
     session: () => seedSession(),
     body: { proposedDateTime: '09/01/2026 08:00 pm' },
     message: 'Proposed date added',
     redirectLocation: (id) => `/edit/${id}`,
-  },
-  {
-    name: 'refresh-clashes',
-    handler: handleRefreshClashesPost,
-    session: () =>
-      seedSession({
-        homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
-        guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
-        proposedDates: [aProposedDate()],
-      }),
-    message: 'Schedule check refreshed',
-    redirectLocation: (id) => `/edit/${id}?organizerPassword=${ORGANIZER_PASSWORD}`,
   },
 ];
 
