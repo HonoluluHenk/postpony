@@ -206,6 +206,9 @@
     max-width: var(--page-width);
     margin-inline: auto;
     padding-inline: var(--space-4-5);
+    /* Overflow never scrolls the page sideways. Clipped here, not on main, so
+       a focus ring at the content edge has the gutter to paint in. */
+    overflow-x: clip;
   }
 
   main {
@@ -214,11 +217,11 @@
 
   /* BeerCSS gives `main.responsive` `overflow-x: hidden`, which turns it into
      a scroll container and silently breaks `position: sticky` for every
-     sticky descendant (such as the vote "Set all" bar). `clip`
-     clamps the same horizontal overflow without creating a scroll container,
-     so sticky elements pin to the viewport again. */
+     sticky descendant (such as the vote "Set all" bar). `visible` undoes
+     that, so sticky elements pin to the viewport again; `.container` clamps
+     the horizontal overflow. */
   main.responsive {
-    overflow-x: clip;
+    overflow-x: visible;
     /* The column's gutter lives on .container, not on main. */
     padding-inline: 0;
   }

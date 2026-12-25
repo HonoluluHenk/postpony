@@ -75,7 +75,7 @@ The contrast, focus and target-size rules are in `docs/ux-guidelines.md`; this i
 
 ## Gotchas
 
-- BeerCSS gives `main.responsive` `overflow-x: hidden`, which makes it a scroll container and breaks `position: sticky`; `style.css` overrides it with `overflow-x: clip`.
+- BeerCSS gives `main.responsive` `overflow-x: hidden`, which makes it a scroll container and breaks `position: sticky`; `style.css` resets it to `visible` and puts `overflow-x: clip` on `.container` instead, whose gutter leaves room for a focus ring at the content edge.
 - BeerCSS `all: unset`s a field's `input`/`select`, which drops the native select arrow (the field draws a chevron in `style.css`) and any UA focus ring.
 - BeerCSS's floating-label notch (`label::after`) is drawn over the input's border; narrow fields with long labels show the border running through the label. Narrow fields take an `aria-label` instead of a floating label (the generator rows).
 - `.mt-2` / `.mt-4` are app utilities (`--space-3` / `--space-5`), not BeerCSS ones.
