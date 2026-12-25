@@ -119,4 +119,4 @@ Stories 1 to 29 describe behaviour that exists today and must survive. Stories 3
 
 - Blocked by the `captain-command` ticket, which gives the three callers a way to return an outcome. That module does not exist yet.
 - Both changes edit ADR-0026, arc42 sections 05 and 06 and `CODING_STANDARDS.md`. This one comes second and builds on the first one's wording.
-- The work is one ticket: `issues/01-one-schedule-check-operation.md`.
+- The work is two tickets, one per code path: `issues/01-schedule-check-operation-for-the-organizer.md` (the full check), then `issues/02-opponent-captains-re-check.md` (the own-side check).

@@ -20,4 +20,4 @@ Status: ready-for-agent
 
 ## Comments
 
-- From the architecture review of 2026-12-24 (candidate 2). The Schedule Check ticket (`.scratch/schedule-check/issues/01-one-schedule-check-operation.md`) waits for this one.
+- From the architecture review of 2026-12-24 (candidate 2). The first Schedule Check ticket (`.scratch/schedule-check/issues/01-schedule-check-operation-for-the-organizer.md`) waits for this one.
