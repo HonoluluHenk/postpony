@@ -21,7 +21,7 @@ Status: ready-for-agent
 - [ ] After a lost connection and after a timeout, the message shows in the error container and is announced to a screen reader.
 - [ ] After a failed Vote save, the option the Participant picked is still selected, and picking an option again saves it.
 - [ ] "Votes saved" from an earlier save is gone when a later save fails.
-- [ ] The next successful change removes the message.
+- [ ] The next successful change removes the message. The same holds for a message the server sent: today it stays on the vote page after a successful retry (UX review of htmx-4 ticket 03, 2026-12-26).
 - [ ] A save that a newer choice replaced shows no message: htmx aborts it on purpose.
 - [ ] The text comes from the locale files; no text is written in the script.
 - [ ] One e2e test loses the connection during a Vote, one during a change on a captain page. Model: the lost-connection test in `e2e-tests/interaction-timing.e2e.ts`.

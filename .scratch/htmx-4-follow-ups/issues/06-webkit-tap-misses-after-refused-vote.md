@@ -1,0 +1,20 @@
+# 06: In WebKit the next tap hits the right vote option after a refused save
+
+Status: needs-triage
+
+**What to build:** After a Vote was refused and the error message shows, the next tap on a vote option selects that option in WebKit too, as it does in Chromium and Firefox. Today the tap misses.
+
+**Seen on:** Vote page in Playwright's WebKit at 390 px, scrolled down, after a refused save: 10 of 10 runs. 0 of 10 before `.scratch/htmx-4/issues/03-votes-save-through-htmx-attributes.md` (UX review, 2026-12-26). So the htmx 4 migration caused it. Not checked in Safari on an iPhone.
+
+**Cause (from the UX review):** The error message appears above the vote options and pushes them down by 68 px. WebKit moves the page back only at the next press, so the option is no longer under the finger. Before ticket 03 the vote options were disabled during a save.
+
+**Option, not tested:** an error container that takes no space in the page, for example one that lies over it. That changes how errors look on every page, so it needs the maintainer's decision and a UX review.
+
+**Blocked by:** None. `04-failed-save-shows-no-error.md` shows more messages in the same container, so the fault would occur more often: do this one first, or both together. `01-webkit-page-jumps-when-hiding-a-date.md` is another scroll fault in WebKit and may have a related cause.
+
+- [ ] In WebKit at 390 px, on a scrolled vote page, a tap right after a refused save selects the option under the finger, in 10 of 10 runs.
+- [ ] The error message is seen without scrolling and is announced to a screen reader.
+- [ ] If the error container changes: every page that shows errors is reviewed by the `ux-reviewer` agent.
+- [ ] Checked once in Safari on a real iPhone.
+
+## Comments
