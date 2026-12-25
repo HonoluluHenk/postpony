@@ -30,7 +30,7 @@ A user sees the same pages. Four things change for them:
 
 Nothing is left in the browser's storage, and the snapshots of the old version are removed.
 
-The work runs in four tickets: install htmx 4 and let the maintainer update the agents' htmx guidance; the core migration; the vote form on htmx attributes; docs and project-owned guidance.
+The work runs in five tickets and a release step: install htmx 4 and let the maintainer update the agents' htmx guidance; the core migration; "Set all" as its own form; the vote auto-save on htmx attributes; docs and project-owned guidance; then the maintainer's staging pass and release. A grilling ticket for optional extras hangs off the core migration.
 
 ## User Stories
 
@@ -146,7 +146,7 @@ At startup the app removes the old version's snapshot key (`htmx-history-cache`)
 - One new ADR records the version and shape, the back-button choice, the error routing, the vote form with its accepted 409 case, and the rejection of morph swaps with the measured reasons.
 - ADR-0028 gets a dated note where it describes htmx 1.9.12 dropping the out-of-band part of a cancelled swap.
 - The arc42 sections that name htmx behaviour, the htmx lines of the agent guidelines, and the project-owned skills that name htmx events, attributes or config are brought to htmx 4.
-- The last step of the last ticket tells the maintainer which guidance files changed.
+- The last step of the docs ticket tells the maintainer which guidance files changed.
 
 ### Rejected
 
@@ -232,9 +232,9 @@ A good test here checks what a user or a screen reader gets: the visible page, t
 2. **The app's HTTP interface** (handler specs that send a request to the built app and read the answer). The server-side "Set all" rule is tested here: an HTMX and a plain request, the unknown value, the Confirmed lock. The error answers keep their existing cases for status, headers and body. Prior art: the join handler spec and the spec of the app's error handler.
 3. **The client script in a browser** (the Vitest browser project). Used only for what already lives there: the spinner wiring moves to the new event names, the specs of deleted code are deleted with it, and the small unsaved-choice helper gets its cases. Prior art: the existing browser specs of the client script.
 
-**Gates.** Tickets 01, 02 and 03 each end with the full `npm run verify`, e2e included. The usual "e2e once, on the integration branch" rule is lifted for this work: htmx sits under every page. Ticket 00 runs no gate: it leaves the app on htmx 4 with htmx 1.9 code. Coverage stays at or above 95% for all metrics.
+**Gates.** Tickets 01, 02, 03 and 04 each end with the full `npm run verify`, e2e included. The usual "e2e once, on the integration branch" rule is lifted for this work: htmx sits under every page. Ticket 00 runs no gate: it leaves the app on htmx 4 with htmx 1.9 code. Coverage stays at or above 95% for all metrics.
 
-**Review.** The vote view is a UI change and is reviewed by the UX reviewer before ticket 02 counts as done.
+**Review.** The vote view changes in tickets 02 and 03 and is reviewed by the UX reviewer before each counts as done.
 
 ## Out of Scope
 
@@ -247,7 +247,7 @@ A good test here checks what a user or a screen reader gets: the visible page, t
 
 ## Further Notes
 
-- Order: tickets 00, 01, 02, 03 on one integration branch. Ticket 01 starts only when the maintainer has said the guidance is updated.
-- Release: after the merge to `main` deploys staging, the maintainer walks through create, edit, join and opponent on staging with a phone (back button, slow network). Only then `npm run release`.
+- Order: tickets 00, 01, 02, 03, 04 on one integration branch, then 06 by the maintainer. Ticket 01 starts only when the maintainer has said the guidance is updated. Ticket 05 (the grilling ticket) can be taken any time after 01.
+- Release (ticket 06): after the merge to `main` deploys staging, the maintainer walks through create, edit, join and opponent on staging with a phone (back button, slow network). Only then `npm run release`.
 - The skills tooling (version 1.11.0) found no skill in the htmx 4.0.2 package on 2026-12-25, neither through its sync from `node_modules` nor through an add from the package folder or the htmx repository. The package ships flat guidance files, not skill folders.
 - ADRs this work rests on: ADR-0003 (htmx as part of the core stack), ADR-0002 and ADR-0025 (passwords travel in URLs, which is why stored snapshots matter), ADR-0013 (Participant identity in `localStorage`, untouched), ADR-0028 (optimistic locking, the source of the accepted 409 case).
