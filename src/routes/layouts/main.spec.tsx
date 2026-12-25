@@ -41,6 +41,18 @@ describe('Layout page shell', () => {
     expect(html).toContain('height="40" width="155"');
   });
 
+  it('configures htmx before its script runs', () => {
+    const html = renderToString(Layout(baseProps()));
+
+    const [, config, afterConfig] =
+      /<meta name="htmx-config" content="([^"]*)"\/>(.*)/s.exec(html) ?? [];
+    expect(JSON.parse((config ?? '').replaceAll('&quot;', '"'))).toEqual({
+      defaultSwap: 'outerHTML',
+      history: 'reload',
+    });
+    expect(afterConfig).toContain('htmx.min.js');
+  });
+
   it('shows the given year in the footer', () => {
     const html = renderToString(Layout({ ...baseProps(), year: 2031 }));
 

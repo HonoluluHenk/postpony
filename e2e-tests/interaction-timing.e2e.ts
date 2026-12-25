@@ -83,4 +83,20 @@ test.describe('Acting faster than the page', () => {
     await expect(editPage.generateTimeInput(5)).toHaveValue('08:00 pm');
     await expect(editPage.generateVenueSelect).toHaveValue('3');
   });
+
+  test('the spinner goes away when the connection is lost during a change', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const connectionLost = Promise.withResolvers<undefined>();
+    await page.route('**/refresh-clashes?*', async (route) => {
+      await connectionLost.promise;
+      await route.abort('internetdisconnected');
+    });
+
+    await page.getByRole('button', { name: 'Refresh schedule check' }).click();
+    await expect(editPage.spinner).toBeVisible();
+    connectionLost.resolve(undefined);
+
+    await expect(editPage.spinner).toBeHidden();
+    await expect(editPage.proposedDateRows).toHaveCount(1);
+  });
 });

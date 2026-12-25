@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
 
-/** The slice of the page's vendored htmx 1.9 global the tests call inside `page.evaluate`. */
+/** The slice of the page's vendored htmx global the tests call inside `page.evaluate`. */
 declare const htmx: {
   ajax(verb: 'GET' | 'POST', path: string, context: { target: string }): Promise<void>;
 };
@@ -70,7 +70,7 @@ test.describe('Error Handling', () => {
   test('should show HTMX error for invalid updates in edit page', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page);
 
-    // Send the request through the page's own htmx, so htmx and ui.js handle the error answer.
+    // Send the request through the page's own htmx, so htmx handles the error answer.
     await page.evaluate(() => {
       void htmx.ajax('POST', '/edit/invalid-id/players', { target: '#main-content' });
     });

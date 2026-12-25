@@ -19,7 +19,7 @@ export function SharingLinks(props: {
 }): JSX.Element {
   return (
     // Not boosted: the target pages have their own head, which a boosted swap of <main> would not bring along.
-    <div class="invite" hx-boost="false">
+    <div class="invite" hx-boost:inherited="false">
       {props.links.map((link) => (
         <span key={link.href}>
           <a href={link.href}>{link.label}</a>

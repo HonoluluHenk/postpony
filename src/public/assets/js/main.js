@@ -2,7 +2,8 @@ import { Spinner } from './spinner-module.js';
 import {
   initThemeColor,
   initLanguage,
-  initHtmx,
+  initRequestSpinner,
+  removeOldPageSnapshots,
   initClipboard,
   initDeleteDialogs,
   initDisclosureButtons,
@@ -19,9 +20,16 @@ import {
 
 // The Spinner only registers listeners in its constructor and reads
 // #global-spinner lazily, so it is safe to build before the DOM is ready. One
-// instance is shared: initVoteForm shows it for a vote submit, initHtmx for
-// HTMX requests.
+// instance is shared: initVoteForm shows it for a vote submit,
+// initRequestSpinner for htmx requests.
 const spinner = new Spinner();
+
+// Delegated on document. The module runs before htmx wires the page
+// (DOMContentLoaded), so no request starts unseen.
+initRequestSpinner(spinner);
+
+// Same for the swaps: focus and the pickers of new content.
+initFocusManagement();
 
 // Delegated on document, so it needs no ready DOM. Wired here rather than in the
 // load callback so a vote click that races the page's load event is never lost.
@@ -47,11 +55,11 @@ initSortRadios();
 // deferred, so the DOM is parsed by the time this runs.
 initPersistedDetails();
 
+removeOldPageSnapshots();
+
 window.addEventListener('load', () => {
   initThemeColor();
   initLanguage();
-  initHtmx(spinner);
-  initFocusManagement();
   initProposedDateTimePicker();
   initGeneratorTimePickers();
   initGeneratorDatePickers();

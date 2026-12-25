@@ -718,7 +718,7 @@ describe('OpponentPage Confirmed view', () => {
     const href = `${BASE_URL}/join/test-session/away?token=away-player-pw`;
 
     expect(viewOf(confirmedSession())).toContain(
-      '<section class="edit-section"><h2>Sharing links</h2><div class="invite" hx-boost="false">'
+      '<section class="edit-section"><h2>Sharing links</h2><div class="invite" hx-boost:inherited="false">'
         + `<span><a href="${href}">My team invitation link (Thun)</a>`
         + `<button class="copy-btn" data-copy="${href}" data-copied-label="Copied to clipboard" `
         + 'aria-label="Copy to clipboard · My team invitation link (Thun)" type="button">'

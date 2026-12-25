@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { EditPage, OpponentPage } from './pages';
+import { EditPage, OpponentPage, StartPage } from './pages';
 import { setToday } from './test-clock';
 import { setViewport } from './viewports';
 
@@ -53,6 +53,18 @@ test.describe('Focus management after HTMX swaps', () => {
 
     await expect(page.getByRole('heading', { name: 'Choose your group', level: 1 })).toBeFocused();
     await expect(page).toBeAccessible();
+  });
+
+  test('should move focus to the page title when the two pages have no part in common', async ({
+    page,
+  }) => {
+    await EditPage.createSession(page);
+    const startPage = new StartPage(page);
+
+    await startPage.logoLink.click();
+
+    await expect(startPage.scrapeLink).toBeVisible();
+    await expect(startPage.heading).toBeFocused();
   });
 
   test('should keep focus on the Hide/Show button after toggling', async ({ page }) => {

@@ -1,19 +1,4 @@
 /**
- * Pure predicate: decides whether an HTMX error response body carries
- * non-out-of-band content worth swapping into the DOM.
- * @param {string} responseText
- * @returns {boolean}
- */
-export function shouldSwapErrorBody(responseText) {
-  const doc = new DOMParser().parseFromString(responseText, 'text/html');
-  const hasOob = doc.body.querySelector('[hx-swap-oob]') !== null;
-  const nonOobContent = [...doc.body.children]
-    .filter((el) => !el.hasAttribute('hx-swap-oob'))
-    .some((el) => el.textContent.trim().length > 0);
-  return nonOobContent || !hasOob;
-}
-
-/**
  * Pure function: decides whether to redirect for language sync.
  * @param {string} queryString - Full search string from URL
  * @param {string} path - Current pathname
@@ -28,28 +13,31 @@ export function decideLanguageRedirect(queryString, path, currentLang, storedLan
 }
 
 /**
- * Initializes HTMX configuration and event listeners for the spinner.
+ * Shows the spinner while at least one htmx request runs. A plain on/off is not
+ * enough: when a request replaces a running one, htmx reports the end of the
+ * aborted one after the start of the new one. `htmx:finally:request` fires however
+ * a request ends (answer, network failure, abort, timeout).
  * @param {import('./spinner-module.js').Spinner} spinner
  */
-export function initHtmx(spinner) {
-  if (typeof htmx === 'undefined') {
-    return;
-  }
-  htmx.config.defaultSwapStyle = 'outerHTML';
-  document.addEventListener('htmx:beforeRequest', () => spinner.show());
-  document.addEventListener('htmx:afterRequest', () => spinner.hide());
-  document.addEventListener('htmx:responseError', () => spinner.hide());
-  document.addEventListener('htmx:sendError', () => spinner.hide());
-  document.addEventListener('htmx:timeout', () => spinner.hide());
-  document.addEventListener('htmx:historyCacheMiss', () => spinner.show());
-  document.addEventListener('htmx:historyRestore', () => spinner.hide());
-  document.addEventListener('htmx:beforeOnLoad', (evt) => {
-    const status = evt.detail.xhr.status;
-    if (status >= 400 && status < 600) {
-      evt.detail.shouldSwap = shouldSwapErrorBody(evt.detail.xhr.responseText);
-      evt.detail.isError = false;
-    }
+export function initRequestSpinner(spinner) {
+  const running = new Set();
+  document.addEventListener('htmx:before:request', (event) => {
+    running.add(event.detail.ctx);
+    spinner.show();
   });
+  document.addEventListener('htmx:finally:request', (event) => {
+    running.delete(event.detail.ctx);
+    if (running.size === 0) spinner.hide();
+  });
+}
+
+/**
+ * Removes the page snapshots that PostPony's former htmx version left in this
+ * browser: their URLs carry Captain and Player Passwords.
+ */
+export function removeOldPageSnapshots() {
+  // ponytail: cleans up after the old version only; delete this function after 2027-12-31.
+  localStorage.removeItem('htmx-history-cache');
 }
 
 /**
@@ -474,7 +462,7 @@ function restoreVoteFocus() {
  * `#vote-region` instead of a full page load. While a save is in flight the
  * form is `aria-busy`, its controls are disabled and the global spinner shows;
  * further clicks/changes are ignored. The busy state resets on `pageshow`
- * (bfcache restore) and on `htmx:afterRequest` (failed request); focus returns
+ * (bfcache restore) and on `htmx:finally:request` (failed request); focus returns
  * to the changed control once the fresh region is swapped in. Delegated on
  * `document`, so a set-all row injected after initialization still works.
  * @param {import('./spinner-module.js').Spinner} [spinner] global spinner to show while saving
@@ -513,15 +501,13 @@ export function initVoteForm(spinner) {
   // The vote POST swaps a fresh #vote-region through HTMX: focus the control
   // the Participant changed once it lands. A failed request swaps nothing, so
   // reset the busy state instead and leave the form usable.
-  document.addEventListener('htmx:afterSwap', (event) => {
-    const el = event.detail?.elt ?? event.target;
-    if (el?.nodeType === 1 && el.id === 'vote-region') {
-      restoreVoteFocus();
-    }
+  document.addEventListener('htmx:after:swap', (event) => {
+    if (event.target.id === 'vote-region') restoreVoteFocus();
   });
 
-  document.addEventListener('htmx:afterRequest', (event) => {
-    const form = event.target?.closest?.('form');
+  document.addEventListener('htmx:finally:request', (event) => {
+    // The target is `document` when the sending element has left the page.
+    const form = event.target.closest?.('form');
     if (form) resetForm(form);
   });
 
@@ -623,33 +609,31 @@ export function resyncSortRadios(search = window.location.search) {
 
 /**
  * Wires the sort-radio resync: once for the initial load (after Firefox's own
- * reload restore) and once per HTMX swap or history restore.
+ * reload restore, also when Back or Forward reloads the page) and once per htmx swap.
  */
 export function initSortRadios() {
   resyncSortRadios();
   window.addEventListener('load', () => resyncSortRadios());
   window.addEventListener('pageshow', () => resyncSortRadios());
-  document.addEventListener('htmx:load', () => resyncSortRadios());
-  document.addEventListener('htmx:historyRestore', () => resyncSortRadios());
+  document.addEventListener('htmx:after:process', () => resyncSortRadios());
 }
 
 /**
- * Focuses a heading inside the swap target, or the error alert when validation fails.
- * Called from hx-on::after-request on forms that trigger partial swaps.
+ * After every htmx swap: mounts the pickers of the new content and, when the
+ * control the user acted on is gone, focuses a heading of the swapped region.
  */
 export function initFocusManagement() {
-  document.addEventListener('htmx:afterSettle', function (evt) {
-    // ponytail: htmx reports the swapped element as evt.detail.elt; evt.target
-    // is the dispatched-on node. Prefer detail.elt so the section/heading
-    // branches fire even when the swap target is the whole edit grid (the
-    // redesign replaced per-section targets with #edit-grid).
-    var detail = evt.detail || {};
-    var el = detail.elt || evt.target;
-    if (!el || el.nodeType !== 1) return;
-
+  // Not `htmx:after:settle`: it can fire for the main content before the
+  // out-of-band parts are in, and focus set on the old page title is lost with it.
+  document.addEventListener('htmx:after:swap', function (evt) {
     initProposedDateTimePicker();
     initGeneratorTimePickers();
     initGeneratorDatePickers();
+
+    // `ctx.target` is the element the swap replaced; the new one has the same id.
+    // For a retargeted error it is a selector string: no heading takes the focus.
+    var el = document.getElementById(evt.detail.ctx.target.id);
+    if (!el) return;
 
     if (el.matches('#main-content')) {
       // A new page: land on its title (the header h1, else the content's own h1).
@@ -713,7 +697,7 @@ export function initPersistedDetails() {
   });
 
   // An OOB swap on a status change ships the new status default; re-apply the choice.
-  document.body.addEventListener('htmx:afterSwap', apply);
+  document.addEventListener('htmx:after:swap', apply);
 }
 
 /* ------------------------------------------------------------------ */
@@ -920,7 +904,7 @@ export function initGeneratorMemory() {
   });
 
   prefillAll();
-  document.addEventListener('htmx:afterSettle', prefillAll);
+  document.addEventListener('htmx:after:settle', prefillAll);
 }
 
 /**
@@ -956,12 +940,12 @@ export function initTooltipDismiss() {
   // htmx restores focus by id between these two events. A control that did not get
   // it back starts fresh: no focusout would ever clear its mark.
   let dismissedIds = [];
-  document.addEventListener('htmx:beforeSwap', () => {
+  document.addEventListener('htmx:before:swap', () => {
     dismissedIds = [
       ...document.querySelectorAll('[data-tooltip-dismissed] > [role="tooltip"]'),
     ].map((tooltip) => tooltip.id);
   });
-  document.addEventListener('htmx:afterSwap', () => {
+  document.addEventListener('htmx:after:swap', () => {
     for (const id of dismissedIds) {
       const trigger = document.getElementById(id)?.parentElement;
       if (trigger?.matches(':focus-within')) trigger.setAttribute('data-tooltip-dismissed', '');

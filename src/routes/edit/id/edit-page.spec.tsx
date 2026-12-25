@@ -421,7 +421,7 @@ describe('EditPage single column', () => {
     const html = renderToString(EditPage(baseProps()));
 
     // Full page loads: a boosted swap would keep this page's head (no h1 in the site header).
-    expect(html).toContain('<div class="invite" hx-boost="false">');
+    expect(html).toContain('<div class="invite" hx-boost:inherited="false">');
 
     expect(html).toContain(`href="${BASE_URL}/join/test-session/home?token=home-player-pw"`);
     expect(html).toContain(

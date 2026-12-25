@@ -1,11 +1,22 @@
 import type { Child } from 'hono/jsx';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
+import type { HtmxConfig } from 'htmx.org';
 import type { ViewContext } from '../../app';
 import { ErrorContainer } from '../partials/error-container';
 
 /** Passed as `headingTitle` by a page that renders its own `h1` in the content (the edit page). */
 export const HEADING_IN_CONTENT = Symbol('heading-in-content');
+
+/**
+ * Read by htmx when its script runs, so it stands before the script in the head.
+ * `reload`: Back and Forward load the page from the server. htmx's default would
+ * ask for it as an htmx request, which the server answers with a fragment.
+ */
+const HTMX_CONFIG = {
+  defaultSwap: 'outerHTML',
+  history: 'reload',
+} as const satisfies Partial<HtmxConfig>;
 
 export interface LayoutProps extends ViewContext {
   title: string;
@@ -27,6 +38,7 @@ export function Layout(props: LayoutProps): JSX.Element {
           <meta name="theme-color" />
           <title>{props.title}</title>
           <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg" />
+          <meta name="htmx-config" content={JSON.stringify(HTMX_CONFIG)} />
           <script src="/assets/vendor/js/htmx.min.js"></script>
           {raw(`<style>
     @import url('/assets/vendor/css/beer.min.css') layer(vendor);
@@ -45,9 +57,14 @@ export function Layout(props: LayoutProps): JSX.Element {
           <a href="#main-content" class="skip-link">
             {props.t('skip_to_main')}
           </a>
-          {/* Boosted links default to an innerHTML swap, which would nest the
-       partial's <main> inside the old one; swap the whole element instead. */}
-          <div class="container" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML">
+          {/* Boosted links default to replacing the whole <body>; the server answers
+       them with the partial's <main>, which replaces the old one. */}
+          <div
+            class="container"
+            hx-boost:inherited="true"
+            hx-target:inherited="#main-content"
+            hx-swap:inherited="outerHTML"
+          >
             <header class="site-header">
               <div class="site-header__inner">
                 <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>

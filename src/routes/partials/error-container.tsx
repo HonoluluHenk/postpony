@@ -7,9 +7,9 @@ const ERROR_CONTAINER_ID = 'error-container';
  * Response headers that land a thrown error's answer to a partial request in
  * the error area: htmx swaps it there instead of into the element that sent
  * the request, replaces the old area whatever that element's swap spec says,
- * and pushes no history entry for a failed boosted navigation. An
- * out-of-band-only body would not do: ui.js cancels its swap, and htmx 1.9.12
- * then drops the out-of-band part as well.
+ * and pushes no history entry for a failed boosted navigation. Markup
+ * (`hx-status`) could not do it: it cannot tell a thrown error from a refused
+ * change, whose 400 partial belongs in the request's own target.
  */
 export const ERROR_RETARGET_HEADERS = {
   [HxResponseHeader.Retarget]: `#${ERROR_CONTAINER_ID}`,

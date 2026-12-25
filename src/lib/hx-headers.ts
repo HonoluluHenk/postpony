@@ -1,4 +1,4 @@
-/** The htmx request headers the server reads (htmx 1.9). */
+/** The htmx request headers the server reads. */
 export const HxRequestHeader = {
   Request: 'HX-Request',
   CurrentUrl: 'HX-Current-URL',
@@ -6,7 +6,7 @@ export const HxRequestHeader = {
 
 export type HxRequestHeader = (typeof HxRequestHeader)[keyof typeof HxRequestHeader];
 
-/** The htmx response headers the server sends (htmx 1.9). */
+/** The htmx response headers the server sends. */
 export const HxResponseHeader = {
   Redirect: 'HX-Redirect',
   Refresh: 'HX-Refresh',

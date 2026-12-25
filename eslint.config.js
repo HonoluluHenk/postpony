@@ -212,7 +212,6 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         ...globals.browser,
-        htmx: 'readonly',
         ui: 'readonly',
         AirDatepicker: 'readonly',
         AirDatepickerLocale: 'readonly',

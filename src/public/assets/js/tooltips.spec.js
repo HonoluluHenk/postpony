@@ -121,10 +121,10 @@ describe('Escape dismisses a tooltip', () => {
   // What htmx does when the refresh button's response arrives: it swaps the whole
   // section and focuses the new element with the same id, between the two events.
   function swapRefreshCheck() {
-    document.body.dispatchEvent(new CustomEvent('htmx:beforeSwap', { bubbles: true }));
+    document.body.dispatchEvent(new CustomEvent('htmx:before:swap', { bubbles: true }));
     const swapped = renderRefreshCheck();
     swapped.button.focus();
-    document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
+    document.body.dispatchEvent(new CustomEvent('htmx:after:swap', { bubbles: true }));
     return swapped;
   }
 
@@ -152,9 +152,9 @@ describe('Escape dismisses a tooltip', () => {
     renderRefreshCheck();
     await userEvent.keyboard('{Tab}{Escape}');
 
-    document.body.dispatchEvent(new CustomEvent('htmx:beforeSwap', { bubbles: true }));
+    document.body.dispatchEvent(new CustomEvent('htmx:before:swap', { bubbles: true }));
     const { button, tip } = renderRefreshCheck();
-    document.body.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
+    document.body.dispatchEvent(new CustomEvent('htmx:after:swap', { bubbles: true }));
 
     button.focus();
     expect(isShown(tip)).toBe(true);

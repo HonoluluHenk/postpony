@@ -12,54 +12,30 @@ import {
   initGeneratorDatePickers,
   initGeneratorMemory,
   initGeneratorTimePickers,
-  initHtmx,
   initLanguage,
   initPersistedDetails,
   initProposedDateTimePicker,
+  initRequestSpinner,
   initSortRadios,
   initThemeColor,
   initVoteForm,
   parseTimeToken,
   readGeneratorSlate,
+  removeOldPageSnapshots,
   resyncSortRadios,
-  shouldSwapErrorBody,
   toTimeToken,
   writeGeneratorSlate,
 } from './ui.js';
 
-describe('shouldSwapErrorBody', () => {
-  // onError's answer to a thrown error on a partial request: the server retargets it at
-  // the error area, so the alert shows only if the swap runs.
-  it('swaps the retargeted error container, so a refused update shows its alert', () => {
-    const html =
-      '<div id="error-container"><div class="error padding white-text" role="alert">'
-      + '<p>Reopen the postponement to change proposed dates or players.</p></div></div>';
-    expect(shouldSwapErrorBody(html)).toBe(true);
-  });
-
-  // A handler's field validation partial (400): the form with its field error, plus
-  // out-of-band parts such as the cleared error area.
-  it('swaps a field-error body with out-of-band parts, so the error shows at its field', () => {
-    const html =
-      '<form id="add-date-form"><span id="proposedDateTime-error" class="error" role="alert">'
-      + 'The date is after the planning window.</span></form>'
-      + '<div id="error-container" hx-swap-oob="true"></div>';
-    expect(shouldSwapErrorBody(html)).toBe(true);
-  });
-
-  // Nothing sends one any more; the guard keeps a stray one from wiping the swap target
-  // with its empty remainder.
-  it('does not swap an out-of-band-only body, so the swap target is not wiped', () => {
-    const html =
-      '<div id="error-container" hx-swap-oob="true"><div role="alert"><p>Session not found</p></div></div>';
-    expect(shouldSwapErrorBody(html)).toBe(false);
-  });
-
-  it('swaps an empty or whitespace-only body: it has no out-of-band part to protect', () => {
-    expect(shouldSwapErrorBody('')).toBe(true);
-    expect(shouldSwapErrorBody('   ')).toBe(true);
-  });
-});
+/**
+ * Fires `htmx:after:swap` as htmx does, on the swapped-in element (or `document`).
+ * `ctx.target` is the element it replaced, or the selector of an `HX-Retarget` answer.
+ */
+function fireAfterSwap(on, target = on.cloneNode(false)) {
+  on.dispatchEvent(
+    new CustomEvent('htmx:after:swap', { bubbles: true, detail: { ctx: { target } } }),
+  );
+}
 
 describe('decideLanguageRedirect', () => {
   it('returns null when query string already has lang=', () => {
@@ -298,14 +274,12 @@ describe('initFocusManagement', () => {
       main.remove();
     };
 
-    main.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', { bubbles: true, detail: { target: main } }),
-    );
+    fireAfterSwap(main);
 
     expect(document.activeElement).toBe(title);
   });
 
-  it('focuses the first heading in #main-content after settle', () => {
+  it('focuses the first heading in #main-content after a swap', () => {
     const main = document.createElement('div');
     main.id = 'main-content';
     const h2 = document.createElement('h2');
@@ -314,18 +288,13 @@ describe('initFocusManagement', () => {
     document.body.appendChild(main);
     cleanup = () => document.body.removeChild(main);
 
-    main.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { target: main },
-      }),
-    );
+    fireAfterSwap(main);
 
     expect(h2.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h2);
   });
 
-  it('focuses the first heading in #team-management after settle', () => {
+  it('focuses the first heading in #team-management after a swap', () => {
     const el = document.createElement('div');
     el.id = 'team-management';
     const h3 = document.createElement('h3');
@@ -334,18 +303,13 @@ describe('initFocusManagement', () => {
     document.body.appendChild(el);
     cleanup = () => document.body.removeChild(el);
 
-    el.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { target: el },
-      }),
-    );
+    fireAfterSwap(el);
 
     expect(h3.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h3);
   });
 
-  it('focuses the first heading in #venue-management after settle', () => {
+  it('focuses the first heading in #venue-management after a swap', () => {
     const el = document.createElement('div');
     el.id = 'venue-management';
     const h4 = document.createElement('h4');
@@ -354,18 +318,13 @@ describe('initFocusManagement', () => {
     document.body.appendChild(el);
     cleanup = () => document.body.removeChild(el);
 
-    el.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { target: el },
-      }),
-    );
+    fireAfterSwap(el);
 
     expect(h4.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h4);
   });
 
-  it('focuses the first heading in #proposed-dates-management after settle', () => {
+  it('focuses the first heading in #proposed-dates-management after a swap', () => {
     const el = document.createElement('div');
     el.id = 'proposed-dates-management';
     const h2 = document.createElement('h2');
@@ -374,12 +333,7 @@ describe('initFocusManagement', () => {
     document.body.appendChild(el);
     cleanup = () => document.body.removeChild(el);
 
-    el.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { target: el },
-      }),
-    );
+    fireAfterSwap(el);
 
     expect(h2.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h2);
@@ -395,12 +349,7 @@ describe('initFocusManagement', () => {
     document.body.appendChild(grid);
     cleanup = () => document.body.removeChild(grid);
 
-    grid.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { elt: grid },
-      }),
-    );
+    fireAfterSwap(grid);
 
     expect(document.activeElement?.textContent).toBe('Proposed dates');
   });
@@ -421,12 +370,7 @@ describe('initFocusManagement', () => {
       grid.remove();
     };
 
-    grid.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { elt: grid },
-      }),
-    );
+    fireAfterSwap(grid);
 
     expect(document.activeElement?.textContent).toBe('Tu September 1 8:00 PM 2026');
   });
@@ -446,23 +390,24 @@ describe('initFocusManagement', () => {
 
     checkbox.focus();
 
-    el.dispatchEvent(
-      new CustomEvent('htmx:afterSettle', {
-        bubbles: true,
-        detail: { target: el },
-      }),
-    );
+    fireAfterSwap(el);
 
     expect(document.activeElement).toBe(checkbox);
     expect(h3.getAttribute('tabindex')).toBe(null);
   });
 
-  it('ignores non-element event targets without throwing', () => {
-    const event = new CustomEvent('htmx:afterSettle', {
-      bubbles: true,
-      detail: { target: document.createTextNode('text') },
-    });
-    expect(() => document.dispatchEvent(event)).not.toThrow();
+  it('leaves focus alone for an error retargeted into the error container', () => {
+    const main = document.createElement('div');
+    main.id = 'main-content';
+    main.innerHTML = '<h2>Title</h2><button>Retry</button>';
+    document.body.appendChild(main);
+    cleanup = () => main.remove();
+    main.querySelector('button').focus();
+
+    // For HX-Retarget htmx puts the header's selector into the context.
+    fireAfterSwap(document, '#error-container');
+
+    expect(document.activeElement).toBe(main.querySelector('button'));
   });
 });
 
@@ -514,6 +459,63 @@ describe('resyncSortRadios', () => {
   });
 });
 
+describe('initRequestSpinner', () => {
+  const spinner = { show: vi.fn(), hide: vi.fn() };
+
+  /** Fires a request event as htmx does: on the document, with the request's context. */
+  function fire(name, ctx) {
+    document.dispatchEvent(new CustomEvent(name, { detail: { ctx } }));
+  }
+
+  // Delegated on `document`: wired once, or every test would stack listeners.
+  beforeAll(() => {
+    initRequestSpinner(spinner);
+  });
+
+  beforeEach(() => {
+    spinner.show.mockClear();
+    spinner.hide.mockClear();
+  });
+
+  it('shows the spinner when a request starts and hides it when the request ends', () => {
+    const request = {};
+
+    fire('htmx:before:request', request);
+    expect(spinner.show).toHaveBeenCalledTimes(1);
+    expect(spinner.hide).not.toHaveBeenCalled();
+
+    fire('htmx:finally:request', request);
+    expect(spinner.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the spinner until the last of two overlapping requests ends', () => {
+    const replaced = {};
+    const replacing = {};
+    fire('htmx:before:request', replaced);
+    fire('htmx:before:request', replacing);
+
+    // The aborted request ends after the one that replaced it has started.
+    fire('htmx:finally:request', replaced);
+    expect(spinner.hide).not.toHaveBeenCalled();
+
+    fire('htmx:finally:request', replacing);
+    expect(spinner.hide).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('removeOldPageSnapshots', () => {
+  it('removes the snapshots of the former htmx version and nothing else', () => {
+    localStorage.setItem('htmx-history-cache', '[{"url":"/edit/x?organizerPassword=y"}]');
+    localStorage.setItem('lang', 'de-CH');
+
+    removeOldPageSnapshots();
+
+    expect(localStorage.getItem('htmx-history-cache')).toBeNull();
+    expect(localStorage.getItem('lang')).toBe('de-CH');
+    localStorage.clear();
+  });
+});
+
 describe('initSortRadios', () => {
   afterEach(() => {
     document.body.innerHTML = '';
@@ -537,7 +539,7 @@ describe('initSortRadios', () => {
 
   it.each([
     ['window load', () => window.dispatchEvent(new Event('load'))],
-    ['htmx:load', () => document.dispatchEvent(new Event('htmx:load'))],
+    ['htmx:after:process', () => document.dispatchEvent(new Event('htmx:after:process'))],
   ])('re-syncs the radios on %s', (_name, fire) => {
     document.body.innerHTML =
       '<div class="sort-control">'
@@ -619,17 +621,18 @@ describe('initVoteForm', () => {
 
   // Simulates the HTMX swap that replaces #vote-region after a save.
   function swap() {
-    document.dispatchEvent(
-      new CustomEvent('htmx:afterSwap', {
-        bubbles: true,
-        detail: { elt: { nodeType: 1, id: 'vote-region' } },
-      }),
-    );
+    const region = document.createElement('div');
+    region.id = 'vote-region';
+    document.body.append(region);
+    fireAfterSwap(region);
+    region.remove();
   }
 
-  // Simulates a failed save request: HTMX fires afterRequest without a swap.
+  // Simulates a failed save request: htmx ends the request without a swap.
   function failRequest() {
-    form.dispatchEvent(new CustomEvent('htmx:afterRequest', { bubbles: true }));
+    form.dispatchEvent(
+      new CustomEvent('htmx:finally:request', { bubbles: true, detail: { ctx: {} } }),
+    );
   }
 
   // Delegated on `document`, so wire it once; wiring per test would stack
@@ -1028,18 +1031,6 @@ describe('initVoteForm', () => {
     expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
   });
 
-  it('restores focus when the swap event names the region as its target', () => {
-    sessionStorage.setItem('postpony-vote-focus', JSON.stringify({ value: 'No' }));
-    const region = document.createElement('div');
-    region.id = 'vote-region';
-    document.body.appendChild(region);
-
-    region.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
-
-    expect(document.activeElement).toBe(noButton);
-    region.remove();
-  });
-
   it('ignores a swap outside the vote region', () => {
     sessionStorage.setItem(
       'postpony-vote-focus',
@@ -1048,12 +1039,11 @@ describe('initVoteForm', () => {
     const radio = valueByName('date-1', 'No');
     const focusSpy = vi.spyOn(radio, 'focus');
 
-    document.dispatchEvent(
-      new CustomEvent('htmx:afterSwap', {
-        bubbles: true,
-        detail: { elt: { nodeType: 1, id: 'edit-grid' } },
-      }),
-    );
+    const grid = document.createElement('div');
+    grid.id = 'edit-grid';
+    document.body.append(grid);
+    fireAfterSwap(grid);
+    grid.remove();
 
     expect(focusSpy).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('postpony-vote-focus')).not.toBe(null);
@@ -1091,14 +1081,6 @@ describe('vendor init no-ops', () => {
     const input = document.createElement('input');
     const button = document.createElement('button');
     expect(() => initDatePicker(input, button)).not.toThrow();
-  });
-
-  it('initHtmx is a no-op when htmx is absent', () => {
-    const mockSpinner = {
-      show() {},
-      hide() {},
-    };
-    expect(() => initHtmx(mockSpinner)).not.toThrow();
   });
 });
 
@@ -1626,45 +1608,6 @@ describe('initGeneratorDatePickers with a recording AirDatepicker fake', () => {
 });
 
 describe('additional branch coverage', () => {
-  describe('initHtmx with htmx present', () => {
-    it('configures htmx and drives the spinner from the request lifecycle', () => {
-      const spinner = { show: vi.fn(), hide: vi.fn() };
-      vi.stubGlobal('htmx', { config: { defaultSwapStyle: '' } });
-
-      initHtmx(spinner);
-
-      expect(htmx.config.defaultSwapStyle).toBe('outerHTML');
-      document.dispatchEvent(new Event('htmx:beforeRequest'));
-      document.dispatchEvent(new Event('htmx:afterRequest'));
-      document.dispatchEvent(new Event('htmx:responseError'));
-      document.dispatchEvent(new Event('htmx:sendError'));
-      document.dispatchEvent(new Event('htmx:timeout'));
-      document.dispatchEvent(new Event('htmx:historyCacheMiss'));
-      document.dispatchEvent(new Event('htmx:historyRestore'));
-      expect(spinner.show).toHaveBeenCalledTimes(2);
-      expect(spinner.hide).toHaveBeenCalledTimes(5);
-
-      const err = new CustomEvent('htmx:beforeOnLoad', {
-        detail: {
-          xhr: { status: 400, responseText: '<div>base</div>' },
-          shouldSwap: true,
-          isError: true,
-        },
-      });
-      document.dispatchEvent(err);
-      expect(err.detail.shouldSwap).toBe(true);
-      expect(err.detail.isError).toBe(false);
-
-      const ok = new CustomEvent('htmx:beforeOnLoad', {
-        detail: { xhr: { status: 200, responseText: '' }, shouldSwap: true, isError: false },
-      });
-      document.dispatchEvent(ok);
-      expect(ok.detail.shouldSwap).toBe(true);
-
-      vi.unstubAllGlobals();
-    });
-  });
-
   describe('initThemeColor', () => {
     afterEach(() => {
       document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
@@ -1724,29 +1667,17 @@ describe('additional branch coverage', () => {
     });
   });
 
-  describe('initFocusManagement fallbacks', () => {
-    beforeAll(() => {
+  describe('initFocusManagement without a heading', () => {
+    it.each(['main-content', 'team-management'])('leaves focus alone in #%s', (id) => {
       initFocusManagement();
-    });
+      const region = document.createElement('div');
+      region.id = id;
+      document.body.append(region);
 
-    it('handles missing detail, headingless targets, and non-section elements', () => {
-      document.dispatchEvent(new Event('htmx:afterSettle'));
+      fireAfterSwap(region);
 
-      const main = document.createElement('div');
-      main.id = 'main-content';
-      document.body.append(main);
-      document.dispatchEvent(new CustomEvent('htmx:afterSettle', { detail: { elt: main } }));
-
-      const plain = document.createElement('div');
-      document.body.append(plain);
-      document.dispatchEvent(new CustomEvent('htmx:afterSettle', { detail: { elt: plain } }));
-
-      const section = document.createElement('div');
-      section.id = 'team-management';
-      document.body.append(section);
-      document.dispatchEvent(new CustomEvent('htmx:afterSettle', { detail: { elt: section } }));
-
-      expect(main.querySelector('h2, h3, h4')).toBe(null);
+      expect(document.activeElement).toBe(document.body);
+      region.remove();
     });
   });
 
@@ -1811,7 +1742,7 @@ describe('additional branch coverage', () => {
       // A status change re-sends the block out of band, open again.
       const swapped = renderDetails(true);
 
-      document.body.dispatchEvent(new Event('htmx:afterSwap'));
+      fireAfterSwap(swapped);
 
       expect(swapped.open).toBe(false);
     });
@@ -2332,7 +2263,7 @@ describe('initGeneratorMemory', () => {
       JSON.stringify({ times: { 0: { h: 18, m: 0 }, 3: { h: 20, m: 0 } }, venue: 2 }),
     );
     const form = installGeneratorForm();
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     const inputs = form.querySelectorAll('input[name="time[]"]');
     expect(inputs[0].value).toBe('06:00 pm');
@@ -2350,7 +2281,7 @@ describe('initGeneratorMemory', () => {
     const venue = form.querySelector('#generateVenueNumber');
     if (rendered !== undefined) venue.options[rendered - 1].defaultSelected = true;
     venue.value = '3';
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(venue.value).toBe('3');
   });
@@ -2362,7 +2293,7 @@ describe('initGeneratorMemory', () => {
     );
     const form = installGeneratorForm();
     form.querySelectorAll('input[name="time[]"]')[0].value = '07:00 pm';
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('07:00 pm');
   });
@@ -2373,7 +2304,7 @@ describe('initGeneratorMemory', () => {
       JSON.stringify({ times: { 5: { h: 20, m: 0 } }, limits: { 2: 3, 5: 2 } }),
     );
     const form = installGeneratorForm();
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(Array.from(limitSelects(form), (select) => select.value)).toEqual([
       '',
@@ -2393,7 +2324,7 @@ describe('initGeneratorMemory', () => {
     );
     const form = installGeneratorForm();
     limitSelects(form)[5].value = '4';
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(limitSelects(form)[5].value).toBe('4');
   });
@@ -2410,7 +2341,7 @@ describe('initGeneratorMemory', () => {
       JSON.stringify({ times: { 0: { h: 18, m: 0 } }, limits }),
     );
     const form = installGeneratorForm();
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     // The index, not the value: a select without a selection also has the value ''.
     expect(Array.from(limitSelects(form), (select) => select.selectedIndex)).toEqual(
@@ -2425,7 +2356,7 @@ describe('initGeneratorMemory', () => {
       JSON.stringify({ times: { 0: { h: 18, m: 0 } }, venue: 99 }),
     );
     const form = installGeneratorForm();
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(form.querySelector('#generateVenueNumber').value).toBe('1');
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('06:00 pm');
@@ -2447,7 +2378,7 @@ describe('initGeneratorMemory', () => {
     const form = installGeneratorForm('');
     form.querySelectorAll('input[name="time[]"]')[1].value = '07:00 pm';
     form.dispatchEvent(new Event('submit', { bubbles: true }));
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(localStorage.length).toBe(1);
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('');
@@ -2456,7 +2387,7 @@ describe('initGeneratorMemory', () => {
   it('leaves the form untouched when no slate is stored', () => {
     const form = installGeneratorForm();
     form.querySelector('#generateVenueNumber').value = '3';
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('');
     expect(form.querySelector('#generateVenueNumber').value).toBe('3');
@@ -2465,7 +2396,7 @@ describe('initGeneratorMemory', () => {
   it('prefills only the venue from a slate without times', () => {
     localStorage.setItem('postpony-generator-test', JSON.stringify({ venue: 3 }));
     const form = installGeneratorForm();
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('');
     expect(form.querySelector('#generateVenueNumber').value).toBe('3');
@@ -2478,7 +2409,7 @@ describe('initGeneratorMemory', () => {
     );
     const form = installGeneratorForm();
     form.querySelector('#generateVenueNumber').remove();
-    document.dispatchEvent(new Event('htmx:afterSettle'));
+    document.dispatchEvent(new Event('htmx:after:settle'));
 
     expect(form.querySelectorAll('input[name="time[]"]')[0].value).toBe('06:00 pm');
   });
