@@ -6,7 +6,7 @@ description: How route handlers, routers, and the App wrapper work in this proje
 # PostPony Route Handlers
 
 This skill documents the project-specific conventions layered on top of Hono. For HTMX behaviour use the
-`htmx` skill.
+`htmx-guidance` skill.
 
 ## When to Use This Skill
 

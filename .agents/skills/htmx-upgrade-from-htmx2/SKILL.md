@@ -1,0 +1,1 @@
+../../../node_modules/htmx.org/dist/skills/htmx-upgrade-from-htmx2.md
