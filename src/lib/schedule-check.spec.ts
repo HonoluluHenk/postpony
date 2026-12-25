@@ -1,6 +1,11 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { aConfirmedSession, aProposedDate, aSession } from './__test-utils__/builders';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import {
+  aCheckableSession,
+  aConfirmedSession,
+  aProposedDate,
+  aSession,
+} from './__test-utils__/builders';
 import type { Match } from './click-tt-scraper';
 import { type AppClock, fixedClock } from './clock';
 import { ClickTTError, ClickTTTimeoutError, ConfirmedLockError } from './errors';
@@ -84,16 +89,12 @@ function aDate(
   });
 }
 
-/** A Postponement whose three sources can all be checked. */
+/** A checkable Postponement in Voting, between the teams of the Matches below. */
 function checkable(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
-  return aSession({
+  return aCheckableSession({
     status: 'Voting',
-    clubId: '33282',
     homeTeam: 'Thun',
     guestTeam: 'Ostermundigen',
-    originalMatchDateTime: '2026-08-29T16:00',
-    homeTeamIdentity: HOME_IDENTITY,
-    guestTeamIdentity: AWAY_IDENTITY,
     proposedDates: [aDate()],
     ...overrides,
   });
@@ -105,13 +106,21 @@ const AWAY_MATCH = match('05.09.2026', '19:00', 'Solothurn', 'Ostermundigen');
 const AWAY_CLASH = { opponent: 'Solothurn', start: '2026-09-05T19:00' };
 
 /** Why the home club's schedule is missing while both teams' schedules arrive. */
-const MISSING: [string, Parameters<typeof aSession>[0], Answers][] = [
-  ['failed fetch', {}, { homeClub: new ClickTTError('click-tt is down') }],
-  ['unknown home club', { clubId: DEFAULT_CLUB_ID }, {}],
-  ['unknown season', { homeTeamIdentity: { ...HOME_IDENTITY, championship: 'Sommerliga' } }, {}],
+const MISSING: [string, Parameters<typeof aSession>[0], () => Answers][] = [
+  ['failed fetch', {}, (): Answers => ({ homeClub: new ClickTTError('click-tt is down') })],
+  ['unknown home club', { clubId: DEFAULT_CLUB_ID }, (): Answers => ({})],
+  [
+    'unknown season',
+    { homeTeamIdentity: { ...HOME_IDENTITY, championship: 'Sommerliga' } },
+    (): Answers => ({}),
+  ],
 ];
 
-const clock = fixedClock(CHECKED_AT);
+let clock: AppClock;
+
+beforeEach(() => {
+  clock = fixedClock(CHECKED_AT);
+});
 
 /** Catches the lines a failed fetch logs, so they do not clutter the test output. */
 function silenceLogger(): { warn: MockInstance<typeof logger.warn> } {
@@ -145,20 +154,16 @@ describe('runScheduleCheck', () => {
       const checked = await runScheduleCheck(session, reason, clock, source);
 
       expect(checked.report).toEqual({ fetched: true, notice: undefined });
-      expect(
-        checked.session.proposedDates.map(({ clashes, venueOccupancy }) => ({
-          clashes,
-          venueOccupancy,
-        })),
-      ).toEqual([
+      expect(checked.session.proposedDates).toMatchObject([
         {
+          id: 'pd-1',
           clashes: { home: [HOME_CLASH], away: [AWAY_CLASH] },
           venueOccupancy: {
             count: 1,
             matches: [{ homeTeam: 'Thun II', opponent: 'Bern', start: '2026-09-05T19:30' }],
           },
         },
-        { clashes: { home: [], away: [] }, venueOccupancy: { count: 0, matches: [] } },
+        { id: 'pd-2', clashes: { home: [], away: [] }, venueOccupancy: { count: 0, matches: [] } },
       ]);
     });
 
@@ -208,10 +213,10 @@ describe('runScheduleCheck', () => {
     });
 
     it('leaves the postponed Match itself out of Clashes and Venue Occupancy', async () => {
-      const original = { ...match('29.08.2026', '16:00', 'Thun', 'Ostermundigen'), venueNumber: 1 };
+      const original = { ...match('02.09.2026', '16:00', 'Thun', 'Ostermundigen'), venueNumber: 1 };
       const session = checkable({
         proposedDates: [
-          aDate({ dateTimeRange: { start: '2026-08-29T18:00', end: '2026-08-29T18:00' } }),
+          aDate({ dateTimeRange: { start: '2026-09-02T18:00', end: '2026-09-02T18:00' } }),
         ],
       });
       const { source } = fakeSource({ home: [original], away: [original], homeClub: [original] });
@@ -260,15 +265,19 @@ describe('runScheduleCheck', () => {
   });
 
   describe('a Clash', () => {
-    const session = checkable({
-      proposedDates: [
-        aDate({ id: 'pd-earlier' }),
-        aDate({ id: 'pd-new' }),
-        aDate({
-          id: 'pd-new-clear',
-          dateTimeRange: { start: '2026-09-12T18:00', end: '2026-09-12T18:00' },
-        }),
-      ],
+    let session: Postponement;
+
+    beforeEach(() => {
+      session = checkable({
+        proposedDates: [
+          aDate({ id: 'pd-earlier' }),
+          aDate({ id: 'pd-new' }),
+          aDate({
+            id: 'pd-new-clear',
+            dateTimeRange: { start: '2026-09-12T18:00', end: '2026-09-12T18:00' },
+          }),
+        ],
+      });
     });
 
     it.each([
@@ -300,16 +309,26 @@ describe('runScheduleCheck', () => {
   });
 
   describe('a team schedule that cannot be fetched', () => {
-    const FAILURES: [string, Answers][] = [
-      ['the home team, click-tt error', { home: new ClickTTError('click-tt is down') }],
-      ['the away team, timeout', { away: new ClickTTTimeoutError('https://www.click-tt.ch/x', 1) }],
-      ['not a Scrape Failure', { home: new Error('unexpected markup') }],
+    const FAILURES: [string, () => Answers][] = [
+      [
+        'the home team, click-tt error',
+        (): Answers => ({ home: new ClickTTError('click-tt is down') }),
+      ],
+      [
+        'the away team, timeout',
+        (): Answers => ({ away: new ClickTTTimeoutError('https://www.click-tt.ch/x', 1) }),
+      ],
+      ['not a Scrape Failure', (): Answers => ({ home: new Error('unexpected markup') })],
     ];
-    const withClashes = [aDate({ id: 'pd-0', clashes: { home: [], away: [] } }), aDate()];
+    let withClashes: Postponement['proposedDates'];
+
+    beforeEach(() => {
+      withClashes = [aDate({ id: 'pd-0', clashes: { home: [], away: [] } }), aDate()];
+    });
 
     it.each(FAILURES)(
       'proposed dates: unchanged, "check-failed" even over earlier results (%s)',
-      async (_case, answers) => {
+      async (_case, answersOf) => {
         silenceLogger();
         const session = checkable({ proposedDates: withClashes });
 
@@ -317,7 +336,7 @@ describe('runScheduleCheck', () => {
           session,
           proposed('pd-1'),
           clock,
-          fakeSource(answers).source,
+          fakeSource(answersOf()).source,
         );
 
         expect(checked.session).toBe(session);
@@ -327,9 +346,9 @@ describe('runScheduleCheck', () => {
 
     it.each(FAILURES)(
       're-check: unchanged, the notice tells whether there are earlier results (%s)',
-      async (_case, answers) => {
+      async (_case, answersOf) => {
         silenceLogger();
-        const { source } = fakeSource(answers);
+        const { source } = fakeSource(answersOf());
         const checkedBefore = checkable({ proposedDates: withClashes });
         const neverChecked = checkable();
 
@@ -405,8 +424,9 @@ describe('runScheduleCheck', () => {
 
     it.each(MISSING)(
       'keeps the counts and their Check Time, attaches the Clashes and says so (%s)',
-      async (_case, overrides, answers) => {
+      async (_case, overrides, answersOf) => {
         silenceLogger();
+        const answers = answersOf();
         const session = checkable({
           checkTimes: EARLIER_CHECK_TIMES,
           proposedDates: [
@@ -435,8 +455,9 @@ describe('runScheduleCheck', () => {
 
     it.each(MISSING)(
       'has no notice and invents no Check Time without an earlier count (%s)',
-      async (_case, overrides, answers) => {
+      async (_case, overrides, answersOf) => {
         silenceLogger();
+        const answers = answersOf();
         const { source, asked } = fakeSource(answers);
 
         const checked = await runScheduleCheck(checkable(overrides), reason, clock, source);
@@ -569,10 +590,10 @@ describe("runScheduleCheck: the Opponent Captain's re-check", () => {
       });
 
       it('leaves the postponed Match itself out of the Clashes', async () => {
-        const original = match('29.08.2026', '16:00', 'Thun', 'Ostermundigen');
+        const original = match('02.09.2026', '16:00', 'Thun', 'Ostermundigen');
         const session = opponentOn(side, {
           proposedDates: [
-            aDate({ dateTimeRange: { start: '2026-08-29T18:00', end: '2026-08-29T18:00' } }),
+            aDate({ dateTimeRange: { start: '2026-09-02T18:00', end: '2026-09-02T18:00' } }),
           ],
         });
         const { source } = fakeSource({ [side]: [original] });
@@ -583,14 +604,14 @@ describe("runScheduleCheck: the Opponent Captain's re-check", () => {
       });
 
       it.each([
-        ['click-tt error', new ClickTTError('click-tt is down')],
-        ['timeout', new ClickTTTimeoutError('https://www.click-tt.ch/x', 1)],
-        ['not a Scrape Failure', new Error('unexpected markup')],
+        ['click-tt error', (): Error => new ClickTTError('click-tt is down')],
+        ['timeout', (): Error => new ClickTTTimeoutError('https://www.click-tt.ch/x', 1)],
+        ['not a Scrape Failure', (): Error => new Error('unexpected markup')],
       ])(
         'a failed team fetch asks for nothing more, changes nothing and tells whether there are earlier results (%s)',
-        async (_case, error) => {
+        async (_case, errorOf) => {
           silenceLogger();
-          const { source, asked } = fakeSource({ [side]: error });
+          const { source, asked } = fakeSource({ [side]: errorOf() });
           const checkedBefore = opponentOn(side, {
             proposedDates: [aDate({ id: 'pd-0', clashes: { [other]: [] } }), aDate()],
           });
@@ -733,8 +754,9 @@ describe("runScheduleCheck: the Opponent Captain's re-check", () => {
 
     it.each(MISSING)(
       "keeps the counts and their Check Time without a notice when the home club's schedule is missing (%s)",
-      async (_case, overrides, answers) => {
+      async (_case, overrides, answersOf) => {
         silenceLogger();
+        const answers = answersOf();
         const session = opponentOn('home', {
           checkTimes: EARLIER_CHECK_TIMES,
           proposedDates: [
@@ -804,9 +826,7 @@ describe("runScheduleCheck: the Opponent Captain's re-check", () => {
 
 describe('canCheckVenueOccupancy', () => {
   it('holds for a known home club in a championship with a season', () => {
-    expect(
-      canCheckVenueOccupancy(aSession({ clubId: '33282', homeTeamIdentity: HOME_IDENTITY })),
-    ).toBe(true);
+    expect(canCheckVenueOccupancy(aCheckableSession())).toBe(true);
   });
 
   it.each([

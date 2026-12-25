@@ -1,7 +1,18 @@
+import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
+import { fixedClock } from '../clock';
 import { DEFAULT_MATCH_FORMAT } from '../models';
 import { PostponementRules } from '../postponement';
-import { aConfirmedSession, aPlayer, aProposedDate, aSession, aVenue, aVote } from './builders';
+import { runScheduleCheck } from '../schedule-check';
+import {
+  aCheckableSession,
+  aConfirmedSession,
+  aPlayer,
+  aProposedDate,
+  aSession,
+  aVenue,
+  aVote,
+} from './builders';
 
 describe('builders', () => {
   describe('aPlayer', () => {
@@ -138,6 +149,40 @@ describe('builders', () => {
 
     test('applies partial overrides', () => {
       expect(aVenue({ venueNumber: 2 })).toMatchObject({ venueNumber: 2, city: 'Ostermundigen' });
+    });
+  });
+
+  describe('aCheckableSession', () => {
+    test('has what a Schedule Check needs to ask for all three schedules', async () => {
+      const session = aCheckableSession();
+      const asked: unknown[] = [];
+
+      await runScheduleCheck(
+        session,
+        { kind: 'organizer-recheck' },
+        fixedClock(Temporal.Instant.from('2026-08-25T06:00:00Z')),
+        {
+          teamSchedule: (team) => {
+            asked.push(team);
+            return Promise.resolve([]);
+          },
+          homeClubMatches: (clubId) => {
+            asked.push(clubId);
+            return Promise.resolve([]);
+          },
+        },
+      );
+
+      expect(asked).toEqual([session.homeTeamIdentity, session.guestTeamIdentity, session.clubId]);
+      expect(session.originalMatchDateTime).toBe('2026-09-02T16:00');
+    });
+
+    test('takes overrides', () => {
+      expect(aCheckableSession({ clubId: 'other-club', status: 'Voting' })).toMatchObject({
+        clubId: 'other-club',
+        status: 'Voting',
+        originalMatchDateTime: '2026-09-02T16:00',
+      });
     });
   });
 

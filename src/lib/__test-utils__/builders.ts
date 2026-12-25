@@ -121,6 +121,21 @@ export function aVenue(overrides: DeepPartial<Venue> = {}): Venue {
 }
 
 /**
+ * A Postponement whose three schedules can all be checked: a known home club, a click-tt
+ * Team Identity for both teams in a championship that names its season, and the date of
+ * the postponed Match.
+ */
+export function aCheckableSession(overrides: DeepPartial<Postponement> = {}): Postponement {
+  return aSession({
+    clubId: '33282',
+    originalMatchDateTime: '2026-09-02T16:00',
+    homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
+    guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
+    ...overrides,
+  });
+}
+
+/**
  * A Confirmed Postponement: the status together with what `confirmDate` ties to
  * it, a confirmed Proposed Date that is votable by both teams and accepted.
  * Overriding `proposedDates` replaces the list: name the confirmed one in

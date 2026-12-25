@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../app';
-import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import {
+  aCheckableSession,
+  aPlayer,
+  aProposedDate,
+  aSession,
+  aVote,
+} from '../../lib/__test-utils__/builders';
 import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { createApp, type MockOptions } from '../../lib/__test-utils__/create-app';
 import { expectAnnounced } from '../../lib/__test-utils__/expect-announced';
@@ -717,22 +723,14 @@ describe('opponent handlers', () => {
 
   // Every outcome of the check itself: src/lib/schedule-check.spec.ts.
   describe('handleOpponentRefreshPost', () => {
-    const identities = {
-      home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
-      away: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
-    };
-
     beforeEach(() => {
       mockFetchMatches.mockReset();
       mockFetchClubMeetings.mockReset();
     });
 
     function checkedSession(): Postponement {
-      return seedSession({
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
+      return aCheckableSession({
+        opponentCaptainPasswordHash: opponentPasswordHash,
         proposedDates: [
           aProposedDate({
             id: 'pd-1',

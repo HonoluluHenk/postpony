@@ -123,8 +123,8 @@ function isWithinDays(
  */
 export function computeClashes(
   proposedDates: ProposedDate[],
-  homeSchedule: Match[],
-  awaySchedule: Match[],
+  homeSchedule: readonly Match[],
+  awaySchedule: readonly Match[],
   originalMatch: OriginalMatchIdentity = {},
 ): ClashesByProposedDate {
   const homeMatches = homeSchedule.filter((match) => !isOriginalMatch(match, originalMatch));
@@ -142,7 +142,7 @@ export function computeClashes(
 
 function clashesInRange(
   dateTimeRange: ProposedDate['dateTimeRange'],
-  matches: Match[],
+  matches: readonly Match[],
   sideName: string | undefined,
 ): Clash[] {
   return matchesAroundProposedDate(dateTimeRange, matches).map(({ match, start }) => ({

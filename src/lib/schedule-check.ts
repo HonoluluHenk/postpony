@@ -8,7 +8,6 @@ import {
 import { fetchClubMeetings, fetchMatches, seasonWindow, type Match } from './click-tt-scraper';
 import type { AppClock } from './clock';
 import {
-  CHECK_SOURCES,
   type CheckSource,
   type CheckTimes,
   type ClickTtTeamIdentity,
@@ -34,23 +33,26 @@ export type ScheduleCheckReason =
 
 type OrganizerReason = Exclude<ScheduleCheckReason, { readonly kind: 'opponent-recheck' }>;
 
+/** The notices of a check that fetched nothing. */
+type FailureNotice = 'check-failed' | 'refresh-failed';
+
 /**
  * What a captain page says once, in the response to the request whose Schedule Check
  * failed, or kept the Venue Occupancy counts of an earlier one. Nothing is stored for
  * it, so a reload shows no notice (ADR-0035).
  */
-export type CheckNotice = 'check-failed' | 'refresh-failed' | 'occupancy-kept';
+export type CheckNotice = FailureNotice | 'occupancy-kept';
 
 /** Whether a Schedule Check fetched something, and the notice to show for it. */
 export type ScheduleCheckReport =
   | {
       readonly fetched: true;
-      readonly notice: Extract<CheckNotice, 'occupancy-kept'> | undefined;
+      readonly notice: 'occupancy-kept' | undefined;
     }
   | {
       readonly fetched: false;
       /** Absent when dates are proposed for a hand-entered Match: there was nothing to check. */
-      readonly notice: Exclude<CheckNotice, 'occupancy-kept'> | undefined;
+      readonly notice: FailureNotice | undefined;
     };
 
 export interface ScheduleCheck {
@@ -63,9 +65,9 @@ type Season = NonNullable<ReturnType<typeof seasonWindow>>;
 
 /** Where a Schedule Check gets its Matches from; each request may fail. */
 export interface ScheduleSource {
-  teamSchedule(team: ClickTtTeamIdentity): Promise<Match[]>;
+  teamSchedule(team: ClickTtTeamIdentity): Promise<readonly Match[]>;
   /** The home Matches of a club in one season. */
-  homeClubMatches(clubId: string, season: Season): Promise<Match[]>;
+  homeClubMatches(clubId: string, season: Season): Promise<readonly Match[]>;
 }
 
 const clickTtSchedules: ScheduleSource = {
@@ -146,8 +148,7 @@ async function checkOwnSide(
   const checkedAt = clock.now();
   const merged = mergeOwnSideClashes(session, side, schedule, checkedAt);
   return {
-    session:
-      venueOccupancy === undefined ? merged : withVenueOccupancy(merged, venueOccupancy, checkedAt),
+    session: withVenueOccupancy(merged, venueOccupancy, checkedAt),
     // Kept counts go unmentioned: the Opponent Captain's page never shows Venue Occupancy.
     report: { fetched: true, notice: undefined },
   };
@@ -157,7 +158,7 @@ function nothingFetchedNotice(
   session: Postponement,
   reason: OrganizerReason,
   state: 'failed' | 'not-checkable',
-): 'check-failed' | 'refresh-failed' | undefined {
+): FailureNotice | undefined {
   switch (reason.kind) {
     case 'dates-proposed':
       return state === 'failed' ? 'check-failed' : undefined;
@@ -167,7 +168,7 @@ function nothingFetchedNotice(
 }
 
 /** The notice of a failed re-check: "showing the previous results" only when there are some. */
-function failedRecheckNotice(session: Postponement): 'check-failed' | 'refresh-failed' {
+function failedRecheckNotice(session: Postponement): FailureNotice {
   return session.proposedDates.some((pd) => pd.clashes !== undefined)
     ? 'refresh-failed'
     : 'check-failed';
@@ -209,7 +210,7 @@ export function canCheckVenueOccupancy(
 async function fetchHomeClubMatches(
   session: Postponement,
   source: ScheduleSource,
-): Promise<Match[] | undefined> {
+): Promise<readonly Match[] | undefined> {
   try {
     const season = homeClubSeason(session);
     return season === undefined ? undefined : await source.homeClubMatches(session.clubId, season);
@@ -235,8 +236,8 @@ function checkInputs(
 
 /** Every Proposed Date's Clashes, plus the Venue Occupancy when the home club's schedule was fetched. */
 interface ClashCheckResult {
-  clashes: ClashesByProposedDate;
-  venueOccupancy: VenueOccupancyByProposedDate | undefined;
+  readonly clashes: ClashesByProposedDate;
+  readonly venueOccupancy: VenueOccupancyByProposedDate | undefined;
 }
 
 /**
@@ -244,7 +245,9 @@ interface ClashCheckResult {
  * click-tt Team Identity (hand-entered Match), so there is nothing to fetch.
  */
 type ClashCheckOutcome =
-  { state: 'ok'; result: ClashCheckResult } | { state: 'failed' } | { state: 'not-checkable' };
+  | { readonly state: 'ok'; readonly result: ClashCheckResult }
+  | { readonly state: 'failed' }
+  | { readonly state: 'not-checkable' };
 
 async function computeClashesForSession(
   session: Postponement,
@@ -297,23 +300,15 @@ function applyClashCheckResult(
   autoDeselectIds: readonly string[],
 ): Postponement {
   const autoDeselect = new Set(autoDeselectIds);
-  const attached: Postponement = {
+  const withClashes: Postponement = {
     ...session,
-    checkTimes: withCheckTimes(
-      session.checkTimes,
-      result.venueOccupancy === undefined ? TEAMS : CHECK_SOURCES,
-      checkedAt,
-    ),
+    checkTimes: withCheckTimes(session.checkTimes, TEAMS, checkedAt),
     proposedDates: session.proposedDates.map(({ clashes: _oldClashes, ...pd }) => {
       const clashes = result.clashes[pd.id];
-      const venueOccupancy = result.venueOccupancy?.[pd.id];
-      return {
-        ...pd,
-        ...(clashes === undefined ? {} : { clashes }),
-        ...(venueOccupancy === undefined ? {} : { venueOccupancy }),
-      };
+      return clashes === undefined ? pd : { ...pd, clashes };
     }),
   };
+  const attached = withVenueOccupancy(withClashes, result.venueOccupancy, checkedAt);
 
   const rules = new PostponementRules();
   let updated = attached;
@@ -341,8 +336,8 @@ function keepsVenueOccupancy(session: Postponement, result: ClashCheckResult): b
 
 /** One side's fresh schedule, plus the Venue Occupancy when the home club's schedule was fetched. */
 interface OwnSideCheckResult {
-  schedule: Match[];
-  venueOccupancy: VenueOccupancyByProposedDate | undefined;
+  readonly schedule: readonly Match[];
+  readonly venueOccupancy: VenueOccupancyByProposedDate | undefined;
 }
 
 /**
@@ -383,7 +378,7 @@ async function computeOwnSideCheck(
 function mergeOwnSideClashes(
   session: Postponement,
   side: Team,
-  freshSchedule: Match[],
+  freshSchedule: readonly Match[],
   checkedAt: Temporal.Instant,
 ): Postponement {
   const fresh = computeClashes(
@@ -402,12 +397,18 @@ function mergeOwnSideClashes(
   };
 }
 
-/** Replaces each Proposed Date's Venue Occupancy and sets the home club's Check Time. */
+/**
+ * Replaces each Proposed Date's Venue Occupancy and sets the home club's Check Time.
+ * Without a fetched occupancy the counts and that Check Time stay as they are.
+ */
 function withVenueOccupancy(
   session: Postponement,
-  occupancy: VenueOccupancyByProposedDate,
+  occupancy: VenueOccupancyByProposedDate | undefined,
   checkedAt: Temporal.Instant,
 ): Postponement {
+  if (occupancy === undefined) {
+    return session;
+  }
   return {
     ...session,
     checkTimes: withCheckTimes(session.checkTimes, ['venueOccupancy'], checkedAt),

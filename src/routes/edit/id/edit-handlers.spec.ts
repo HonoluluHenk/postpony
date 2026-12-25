@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
-import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
+import {
+  aCheckableSession,
+  aPlayer,
+  aProposedDate,
+  aSession,
+  aVote,
+} from '../../../lib/__test-utils__/builders';
 import { Temporal } from '@js-temporal/polyfill';
 import type { AppClock } from '../../../lib/clock';
 import { zurichClockAt } from '../../../lib/__test-utils__/clock';
@@ -56,9 +62,12 @@ const ORGANIZER_PASSWORD = 'organizer-pw';
 const organizerPasswordHash = await hashPassword(ORGANIZER_PASSWORD);
 
 // A Postponement with Proposed Dates is never a Draft (the first date moves it to Voting).
-function seedSession(overrides: Parameters<typeof aSession>[0] = {}): Postponement {
+function seedSession(
+  overrides: Parameters<typeof aSession>[0] = {},
+  build: typeof aSession = aSession,
+): Postponement {
   const status = (overrides.proposedDates?.length ?? 0) > 0 ? 'Voting' : 'Draft';
-  return aSession({ organizerCaptainPasswordHash: organizerPasswordHash, status, ...overrides });
+  return build({ organizerCaptainPasswordHash: organizerPasswordHash, status, ...overrides });
 }
 
 function editApp(options: MockOptions = {}): App {
@@ -95,14 +104,6 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
 
 const CHECK_FAILED_ALERT =
   'role="alert">Schedule check failed. Try again with &quot;Refresh schedule check&quot;.</p>';
-
-/** What a Postponement needs so that all three schedules can be checked. */
-const CHECKABLE = {
-  clubId: '33282',
-  originalMatchDateTime: '2026-09-02T16:00',
-  homeTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
-  guestTeamIdentity: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
-} as const satisfies Parameters<typeof aSession>[0];
 
 /** The Check Time of a check at FIXED_TODAY_ISO, 08:00 Swiss summer time. */
 const CHECKED_NOW = '2026-08-25T06:00:00.000Z';
@@ -1242,15 +1243,17 @@ describe('edit handlers', () => {
       ])(
         '%s: closes only the added dates that clash and saves once',
         async (_form, body, addedVotable, announcement) => {
-          const session = seedSession({
-            ...CHECKABLE,
-            proposedDates: [
-              aProposedDate({
-                id: 'pd-earlier',
-                dateTimeRange: { start: '2026-09-01T18:00', end: '2026-09-01T18:00' },
-              }),
-            ],
-          });
+          const session = seedSession(
+            {
+              proposedDates: [
+                aProposedDate({
+                  id: 'pd-earlier',
+                  dateTimeRange: { start: '2026-09-01T18:00', end: '2026-09-01T18:00' },
+                }),
+              ],
+            },
+            aCheckableSession,
+          );
           mockFetchMatches.mockResolvedValue([homeMatch('01.09.2026'), homeMatch('08.09.2026')]);
           mockFetchClubMeetings.mockResolvedValue([]);
           const app = editApp({
@@ -1288,7 +1291,7 @@ describe('edit handlers', () => {
       ])(
         '%s: a failed check saves the dates and is reported once',
         async (_form, body, headers, addedCount, announcement) => {
-          const session = seedSession(CHECKABLE);
+          const session = seedSession({}, aCheckableSession);
           mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
           mockFetchClubMeetings.mockResolvedValue([]);
           const app = editApp({ params: { id: session.id }, headers, body });
@@ -2300,16 +2303,18 @@ describe('edit handlers', () => {
     const count = { count: 1, matches: [{ opponent: 'Köniz II', start: '2025-09-01T19:30' }] };
 
     function checkedSession(): Postponement {
-      return seedSession({
-        ...CHECKABLE,
-        proposedDates: [
-          aProposedDate({
-            id: 'pd-1',
-            clashes: { home: [{ opponent: 'Old Opp', start: '2025-09-01T08:00' }], away: [] },
-            venueOccupancy: count,
-          }),
-        ],
-      });
+      return seedSession(
+        {
+          proposedDates: [
+            aProposedDate({
+              id: 'pd-1',
+              clashes: { home: [{ opponent: 'Old Opp', start: '2025-09-01T08:00' }], away: [] },
+              venueOccupancy: count,
+            }),
+          ],
+        },
+        aCheckableSession,
+      );
     }
 
     // Spec review 1: a stale Voting tab must not re-check (and close dates of) a Confirmed Postponement.

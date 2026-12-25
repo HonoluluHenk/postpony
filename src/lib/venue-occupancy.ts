@@ -28,7 +28,7 @@ export type VenueOccupancyByProposedDate = Record<string, VenueOccupancy>;
 
 export function computeVenueOccupancy(
   proposedDates: ProposedDate[],
-  homeMatches: Match[],
+  homeMatches: readonly Match[],
   originalMatch: OriginalMatchIdentity = {},
 ): VenueOccupancyByProposedDate {
   const otherMatches = homeMatches.filter((match) => !isOriginalMatch(match, originalMatch));
