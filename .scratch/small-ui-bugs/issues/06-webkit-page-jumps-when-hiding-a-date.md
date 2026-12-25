@@ -24,5 +24,5 @@ Status: needs-triage
 ## Comments
 
 - Found on 2026-12-25 while running the focus tests in WebKit by hand for `.scratch/htmx-4/issues/01-postpony-runs-on-htmx-4.md`.
-- Three more tests fail in WebKit, on `main` too. They hold back the script or the header image. They are not part of this ticket, and nobody has looked for their cause.
+- Three more tests fail in WebKit, on `main` too. They hold back the script or the header image. They are a separate ticket: `08-webkit-clicks-hang-while-page-loads.md`.
 - Open question for triage: should the suite run this one test in WebKit? Without that, no gate protects the fix.
