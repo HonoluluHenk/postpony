@@ -1,26 +1,15 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, test } from 'vitest';
-import { aProposedDate, aSession } from './__test-utils__/builders';
+import { aProposedDate } from './__test-utils__/builders';
 import type { DateClashes, OriginalMatchIdentity, ScheduleResult } from './clashes';
 import {
   CLASH_BUFFER_HOURS,
   computeClashes,
   isDateClashing,
-  mergeOwnSideClashes,
   oldestCheckTime,
   scheduleResult,
-  withVenueOccupancy,
 } from './clashes';
 import type { Match } from './click-tt-scraper';
-import { type CheckTimes, TEAMS } from './models';
-
-const CHECKED_AT = Temporal.Instant.from('2026-12-22T13:05:00Z');
-const CHECKED_AT_ISO = '2026-12-22T13:05:00.000Z';
-const EARLIER_CHECK_TIMES = {
-  home: '2026-12-01T10:00:00.000Z',
-  away: '2026-12-02T10:00:00.000Z',
-  venueOccupancy: '2026-12-03T10:00:00.000Z',
-} satisfies CheckTimes;
 
 const HOME = 'Thun';
 const AWAY = 'Ostermundigen';
@@ -348,124 +337,5 @@ describe('oldestCheckTime', () => {
 
   test('is absent when no source has a Check Time', () => {
     expect(oldestCheckTime({})).toBeUndefined();
-  });
-});
-
-describe('withVenueOccupancy', () => {
-  const previous = { count: 1, matches: [{ opponent: 'Old Hall Opp', start: '2026-09-05T17:00' }] };
-  const fresh = { count: 0, matches: [] };
-
-  test("replaces a counted date's snapshot and keeps an uncounted date's previous one", () => {
-    const session = aSession({
-      proposedDates: [
-        aProposedDate({ id: 'pd-1', venueOccupancy: previous }),
-        aProposedDate({ id: 'pd-2', venueOccupancy: previous }),
-      ],
-    });
-
-    const updated = withVenueOccupancy(session, { 'pd-1': fresh }, CHECKED_AT);
-
-    expect(updated.proposedDates.map((pd) => pd.venueOccupancy)).toEqual([fresh, previous]);
-  });
-
-  test("sets only the home club's Check Time", () => {
-    const session = aSession({ checkTimes: EARLIER_CHECK_TIMES });
-
-    expect(withVenueOccupancy(session, {}, CHECKED_AT).checkTimes).toEqual({
-      ...EARLIER_CHECK_TIMES,
-      venueOccupancy: CHECKED_AT_ISO,
-    });
-  });
-});
-
-describe('mergeOwnSideClashes', () => {
-  const homeClash = [{ opponent: 'Port', start: '2026-09-05T17:00' }];
-  const awayClash = [{ opponent: 'Solothurn', start: '2026-09-05T16:00' }];
-
-  function storedSession(): ReturnType<typeof aSession> {
-    return aSession({
-      homeTeam: HOME,
-      guestTeam: AWAY,
-      originalMatchDateTime: originalMatch.start,
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-1',
-          dateTimeRange: { start: '2026-09-05T18:00', end: '2026-09-05T18:00' },
-          votable: false,
-          clashes: { home: [{ opponent: 'Stale', start: '2026-09-05T19:00' }], away: awayClash },
-          venueOccupancy: { count: 1, matches: homeClash },
-        }),
-      ],
-    });
-  }
-
-  test('replaces only the named side and preserves the other side plus occupancy', () => {
-    const updated = mergeOwnSideClashes(
-      storedSession(),
-      'home',
-      [match('05.09.2026', '17:00', HOME, 'Port')],
-      CHECKED_AT,
-    );
-
-    expect(updated.proposedDates[0]?.clashes).toEqual({ home: homeClash, away: awayClash });
-    expect(updated.proposedDates[0]?.venueOccupancy).toEqual({ count: 1, matches: homeClash });
-  });
-
-  test('replaces only the away side when named', () => {
-    const updated = mergeOwnSideClashes(
-      storedSession(),
-      'away',
-      [match('05.09.2026', '16:00', AWAY, 'Solothurn')],
-      CHECKED_AT,
-    );
-
-    expect(updated.proposedDates[0]?.clashes).toEqual({
-      home: [{ opponent: 'Stale', start: '2026-09-05T19:00' }],
-      away: awayClash,
-    });
-  });
-
-  test.each(TEAMS)("sets only the %s team's Check Time", (side) => {
-    const session = { ...storedSession(), checkTimes: EARLIER_CHECK_TIMES };
-
-    expect(mergeOwnSideClashes(session, side, [], CHECKED_AT).checkTimes).toEqual({
-      ...EARLIER_CHECK_TIMES,
-      [side]: CHECKED_AT_ISO,
-    });
-  });
-
-  test('never flips votable', () => {
-    const updated = mergeOwnSideClashes(
-      storedSession(),
-      'home',
-      [match('05.09.2026', '17:00', HOME, 'Port')],
-      CHECKED_AT,
-    );
-
-    expect(updated.proposedDates[0]?.votable).toBe(false);
-  });
-
-  test('a first merge onto dates with no snapshot yields own-side lines and an absent other side', () => {
-    const session = aSession({
-      homeTeam: HOME,
-      guestTeam: AWAY,
-      originalMatchDateTime: originalMatch.start,
-      proposedDates: [
-        aProposedDate({
-          id: 'pd-1',
-          dateTimeRange: { start: '2026-09-05T18:00', end: '2026-09-05T18:00' },
-        }),
-      ],
-    });
-
-    const updated = mergeOwnSideClashes(
-      session,
-      'away',
-      [match('05.09.2026', '16:00', AWAY, 'Solothurn')],
-      CHECKED_AT,
-    );
-
-    expect(updated.proposedDates[0]?.clashes).toStrictEqual({ away: awayClash });
-    expect(updated.proposedDates[0]?.venueOccupancy).toBeUndefined();
   });
 });

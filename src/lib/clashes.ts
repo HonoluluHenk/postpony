@@ -1,20 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { Match } from './click-tt-scraper';
-import {
-  CHECK_SOURCES,
-  type CheckSource,
-  type CheckTimes,
-  type Postponement,
-  type ProposedDate,
-  type Team,
-} from './models';
+import { CHECK_SOURCES, type CheckTimes, type ProposedDate } from './models';
 import { isoHasTime, parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
-import type { VenueOccupancyByProposedDate } from './venue-occupancy';
 
 /**
  * The Clash domain module: pure decision logic for schedule clash checks on
- * proposed dates. No I/O — handlers scrape both teams' schedules and pass the
- * rows in.
+ * proposed dates. No I/O — the Schedule Check (`schedule-check.ts`) fetches the
+ * schedules and passes the rows in.
  */
 export const CLASH_BUFFER_HOURS = 2;
 
@@ -182,76 +174,11 @@ export function isDateClashing(clashes: DateClashes | undefined): boolean {
   return scheduleResult(clashes).state === 'clash';
 }
 
-/** The Postponement's Check Times with the named sources set to `checkedAt`, stored like `createdAt`. */
-export function withCheckTimes(
-  checkTimes: CheckTimes,
-  sources: readonly CheckSource[],
-  checkedAt: Temporal.Instant,
-): CheckTimes {
-  const time = checkedAt.toString({ smallestUnit: 'millisecond' });
-  return sources.reduce((times, source) => ({ ...times, [source]: time }), checkTimes);
-}
-
 /** The earliest Check Time; a source without one is skipped. */
 export function oldestCheckTime(checkTimes: CheckTimes): string | undefined {
   return CHECK_SOURCES.flatMap((source) => checkTimes[source] ?? []).toSorted((a, b) =>
     Temporal.Instant.compare(a, b),
   )[0];
-}
-
-/**
- * The pure own-side merge rule for single-team re-checks: recomputes the named
- * side's Clashes from a fresh single-team schedule and replaces only those
- * on every Proposed Date, preserving the other side's stored Clashes and
- * the Venue Occupancy snapshot. An other side that was never checked stays
- * absent. Votable is never touched — a refresh must not
- * pull dates out of anyone's poll. Only that side's Check Time becomes `checkedAt`.
- */
-export function mergeOwnSideClashes(
-  session: Postponement,
-  side: Team,
-  freshSchedule: Match[],
-  checkedAt: Temporal.Instant,
-): Postponement {
-  const originalMatch: OriginalMatchIdentity = {
-    start: session.originalMatchDateTime,
-    homeTeam: session.homeTeam,
-    guestTeam: session.guestTeam,
-  };
-  const fresh = computeClashes(
-    session.proposedDates,
-    side === 'home' ? freshSchedule : [],
-    side === 'away' ? freshSchedule : [],
-    originalMatch,
-  );
-  return {
-    ...session,
-    checkTimes: withCheckTimes(session.checkTimes, [side], checkedAt),
-    proposedDates: session.proposedDates.map((pd) => ({
-      ...pd,
-      clashes: { ...pd.clashes, [side]: fresh[pd.id]?.[side] ?? [] },
-    })),
-  };
-}
-
-/**
- * Replaces each Proposed Date's Venue Occupancy snapshot with its fresh count; a
- * date the fresh count does not name keeps its previous snapshot. The home club's
- * Check Time becomes `checkedAt`.
- */
-export function withVenueOccupancy(
-  session: Postponement,
-  occupancy: VenueOccupancyByProposedDate,
-  checkedAt: Temporal.Instant,
-): Postponement {
-  return {
-    ...session,
-    checkTimes: withCheckTimes(session.checkTimes, ['venueOccupancy'], checkedAt),
-    proposedDates: session.proposedDates.map((pd) => {
-      const fresh = occupancy[pd.id];
-      return fresh === undefined ? pd : { ...pd, venueOccupancy: fresh };
-    }),
-  };
 }
 
 /**

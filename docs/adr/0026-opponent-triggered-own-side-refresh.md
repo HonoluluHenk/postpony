@@ -60,7 +60,10 @@ the ADR-0023 guarantee that a refresh cannot pull dates out of anyone's poll.
   unchanged.
 - **Names changed (2026-12-25, `schedule-check`):** the module
   `src/lib/clash-check.ts` named above is now `src/lib/schedule-check.ts`, after the
-  glossary's **Schedule Check**. The decision is unchanged.
+  glossary's **Schedule Check**. `computeOwnSideCheck` and `mergeOwnSideClashes` are
+  private to it now, the latter moved there from `src/lib/clashes.ts`: the re-check
+  runs through `runScheduleCheck` with the reason `opponent-recheck`. The decision is
+  unchanged.
 - No re-check button renders when the opponent side has no team identity
   (hand-entered match), since there is nothing to scrape.
 

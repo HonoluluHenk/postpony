@@ -5,7 +5,7 @@ import type { Match } from './click-tt-scraper';
 import { type AppClock, fixedClock } from './clock';
 import { ClickTTError, ClickTTTimeoutError, ConfirmedLockError } from './errors';
 import { logger } from './logger';
-import { type CheckTimes, DEFAULT_CLUB_ID, type Postponement } from './models';
+import { type CheckTimes, DEFAULT_CLUB_ID, type Postponement, type Team } from './models';
 import {
   canCheckVenueOccupancy,
   runScheduleCheck,
@@ -25,6 +25,7 @@ const EARLIER_CHECK_TIMES = {
 } satisfies CheckTimes;
 
 const RECHECK = { kind: 'organizer-recheck' } as const satisfies ScheduleCheckReason;
+const OPPONENT_RECHECK = { kind: 'opponent-recheck' } as const satisfies ScheduleCheckReason;
 
 function proposed(...proposedDateIds: string[]): ScheduleCheckReason {
   return { kind: 'dates-proposed', proposedDateIds };
@@ -102,6 +103,13 @@ const HOME_MATCH = match('05.09.2026', '17:00', 'Thun', 'Port');
 const HOME_CLASH = { opponent: 'Port', start: '2026-09-05T17:00' };
 const AWAY_MATCH = match('05.09.2026', '19:00', 'Solothurn', 'Ostermundigen');
 const AWAY_CLASH = { opponent: 'Solothurn', start: '2026-09-05T19:00' };
+
+/** Why the home club's schedule is missing while both teams' schedules arrive. */
+const MISSING: [string, Parameters<typeof aSession>[0], Answers][] = [
+  ['failed fetch', {}, { homeClub: new ClickTTError('click-tt is down') }],
+  ['unknown home club', { clubId: DEFAULT_CLUB_ID }, {}],
+  ['unknown season', { homeTeamIdentity: { ...HOME_IDENTITY, championship: 'Sommerliga' } }, {}],
+];
 
 const clock = fixedClock(CHECKED_AT);
 
@@ -394,15 +402,6 @@ describe('runScheduleCheck', () => {
 
   describe.each(BOTH_REASONS)("%s: only the home club's schedule is missing", (_reason, reason) => {
     const kept = { count: 2, matches: [HOME_CLASH, AWAY_CLASH] };
-    const MISSING: [string, Parameters<typeof aSession>[0], Answers][] = [
-      ['failed fetch', {}, { homeClub: new ClickTTError('click-tt is down') }],
-      ['unknown home club', { clubId: DEFAULT_CLUB_ID }, {}],
-      [
-        'unknown season',
-        { homeTeamIdentity: { ...HOME_IDENTITY, championship: 'Sommerliga' } },
-        {},
-      ],
-    ];
 
     it.each(MISSING)(
       'keeps the counts and their Check Time, attaches the Clashes and says so (%s)',
@@ -487,7 +486,7 @@ describe('runScheduleCheck', () => {
     ]);
   });
 
-  it.each(BOTH_REASONS)(
+  it.each([...BOTH_REASONS, ['opponent re-check', OPPONENT_RECHECK] as const])(
     'refuses a Confirmed Postponement before it asks for anything (%s)',
     async (_reason, reason) => {
       const { source, asked } = fakeSource();
@@ -503,6 +502,304 @@ describe('runScheduleCheck', () => {
       expect(asked).toEqual([]);
     },
   );
+});
+
+describe("runScheduleCheck: the Opponent Captain's re-check", () => {
+  const STALE_CLASH = { opponent: 'Stale', start: '2026-09-05T18:30' };
+  const KEPT_COUNT = { count: 2, matches: [HOME_CLASH, AWAY_CLASH] };
+  const TEAM_REQUEST = {
+    home: 'team MTTV 26/27 219397 1732195',
+    away: 'team MTTV 26/27 219397 1732193',
+  } satisfies Record<Team, string>;
+  const CLUB_REQUEST = 'club 33282 01.07.2026-30.06.2027';
+
+  /** A checkable Postponement whose Opponent Captain is on the given side. */
+  function opponentOn(side: Team, overrides: Parameters<typeof aSession>[0] = {}): Postponement {
+    return checkable({ organizerTeam: side === 'home' ? 'away' : 'home', ...overrides });
+  }
+
+  describe.each([
+    {
+      side: 'home',
+      other: 'away',
+      ownMatch: HOME_MATCH,
+      fresh: HOME_CLASH,
+      identity: HOME_IDENTITY,
+      ownIdentityOnly: { homeTeamIdentity: HOME_IDENTITY },
+      otherIdentityOnly: { guestTeamIdentity: AWAY_IDENTITY },
+    },
+    {
+      side: 'away',
+      other: 'home',
+      ownMatch: AWAY_MATCH,
+      fresh: AWAY_CLASH,
+      identity: AWAY_IDENTITY,
+      ownIdentityOnly: { guestTeamIdentity: AWAY_IDENTITY },
+      otherIdentityOnly: { homeTeamIdentity: HOME_IDENTITY },
+    },
+  ] as const)(
+    'on the $side side',
+    ({ side, other, ownMatch, fresh, identity, ownIdentityOnly, otherIdentityOnly }) => {
+      it("replaces the own team's Clashes, keeps the other team's and changes no votable switch", async () => {
+        const stale = { home: [STALE_CLASH], away: [STALE_CLASH] };
+        const session = opponentOn(side, {
+          proposedDates: [
+            aDate({ id: 'pd-open', clashes: stale }),
+            aDate({ id: 'pd-closed', votable: false, clashes: stale }),
+          ],
+        });
+        const { source } = fakeSource({ [side]: [ownMatch] });
+
+        const checked = await runScheduleCheck(session, OPPONENT_RECHECK, clock, source);
+
+        expect(checked.report).toEqual({ fetched: true, notice: undefined });
+        const clashes = { [side]: [fresh], [other]: [STALE_CLASH] };
+        expect(checked.session.proposedDates).toMatchObject([
+          { id: 'pd-open', votable: true, clashes },
+          { id: 'pd-closed', votable: false, clashes },
+        ]);
+      });
+
+      it('leaves a never checked other team unchecked, not clear', async () => {
+        const { source } = fakeSource({ [side]: [ownMatch] });
+
+        const checked = await runScheduleCheck(opponentOn(side), OPPONENT_RECHECK, clock, source);
+
+        expect(checked.session.proposedDates[0]?.clashes).toStrictEqual({ [side]: [fresh] });
+      });
+
+      it('leaves the postponed Match itself out of the Clashes', async () => {
+        const original = match('29.08.2026', '16:00', 'Thun', 'Ostermundigen');
+        const session = opponentOn(side, {
+          proposedDates: [
+            aDate({ dateTimeRange: { start: '2026-08-29T18:00', end: '2026-08-29T18:00' } }),
+          ],
+        });
+        const { source } = fakeSource({ [side]: [original] });
+
+        const checked = await runScheduleCheck(session, OPPONENT_RECHECK, clock, source);
+
+        expect(checked.session.proposedDates[0]?.clashes).toStrictEqual({ [side]: [] });
+      });
+
+      it.each([
+        ['click-tt error', new ClickTTError('click-tt is down')],
+        ['timeout', new ClickTTTimeoutError('https://www.click-tt.ch/x', 1)],
+        ['not a Scrape Failure', new Error('unexpected markup')],
+      ])(
+        'a failed team fetch asks for nothing more, changes nothing and tells whether there are earlier results (%s)',
+        async (_case, error) => {
+          silenceLogger();
+          const { source, asked } = fakeSource({ [side]: error });
+          const checkedBefore = opponentOn(side, {
+            proposedDates: [aDate({ id: 'pd-0', clashes: { [other]: [] } }), aDate()],
+          });
+          const neverChecked = opponentOn(side);
+
+          const again = await runScheduleCheck(checkedBefore, OPPONENT_RECHECK, clock, source);
+          const first = await runScheduleCheck(neverChecked, OPPONENT_RECHECK, clock, source);
+
+          expect(again.session).toBe(checkedBefore);
+          expect(again.report).toEqual({ fetched: false, notice: 'refresh-failed' });
+          expect(first.session).toBe(neverChecked);
+          expect(first.report).toEqual({ fetched: false, notice: 'check-failed' });
+          expect(asked).toEqual([TEAM_REQUEST[side], TEAM_REQUEST[side]]);
+        },
+      );
+
+      it('logs a failed team fetch with what the check was asked for', async () => {
+        const { warn } = silenceLogger();
+        const { source } = fakeSource({ [side]: new ClickTTError('click-tt is down') });
+
+        await runScheduleCheck(opponentOn(side), OPPONENT_RECHECK, clock, source);
+
+        expect(warn.mock.calls).toEqual([
+          [
+            {
+              sessionId: 'test-session',
+              clubId: '33282',
+              proposedDates: ['2026-09-05T18:00'],
+              side,
+              identity,
+              error: 'click-tt is down',
+              cause: undefined,
+            },
+            'Own-side re-check failed',
+          ],
+        ]);
+      });
+
+      it('without an own team identity asks for nothing and answers like a failed fetch', async () => {
+        const { source, asked } = fakeSource();
+        const organizerTeam = other;
+        const neverChecked = aSession({
+          organizerTeam,
+          proposedDates: [aDate()],
+          ...otherIdentityOnly,
+        });
+        const checkedBefore = aSession({
+          organizerTeam,
+          proposedDates: [aDate({ clashes: { home: [], away: [] } })],
+          ...otherIdentityOnly,
+        });
+
+        const first = await runScheduleCheck(neverChecked, OPPONENT_RECHECK, clock, source);
+        const again = await runScheduleCheck(checkedBefore, OPPONENT_RECHECK, clock, source);
+
+        expect(asked).toEqual([]);
+        expect(first.session).toBe(neverChecked);
+        expect(first.report).toEqual({ fetched: false, notice: 'check-failed' });
+        expect(again.session).toBe(checkedBefore);
+        expect(again.report).toEqual({ fetched: false, notice: 'refresh-failed' });
+      });
+
+      it('needs no identity of the other team', async () => {
+        const session = aSession({
+          organizerTeam: other,
+          homeTeam: 'Thun',
+          guestTeam: 'Ostermundigen',
+          proposedDates: [aDate()],
+          ...ownIdentityOnly,
+        });
+
+        const checked = await runScheduleCheck(
+          session,
+          OPPONENT_RECHECK,
+          clock,
+          fakeSource({ [side]: [ownMatch] }).source,
+        );
+
+        expect(checked.report).toEqual({ fetched: true, notice: undefined });
+        expect(checked.session.proposedDates[0]?.clashes).toStrictEqual({ [side]: [fresh] });
+      });
+    },
+  );
+
+  describe('Venue Occupancy on the home side', () => {
+    it("asks for the home club's schedule only after the team's arrived, and reads the clock last", async () => {
+      const events: string[] = [];
+      function answered(name: string): Promise<Match[]> {
+        events.push(`${name} asked`);
+        return Promise.resolve([]).finally(() => {
+          events.push(`${name} arrived`);
+        });
+      }
+      const recordingClock: AppClock = {
+        ...clock,
+        now: () => {
+          events.push('clock');
+          return CHECKED_AT;
+        },
+      };
+
+      const checked = await runScheduleCheck(
+        opponentOn('home', { checkTimes: EARLIER_CHECK_TIMES }),
+        OPPONENT_RECHECK,
+        recordingClock,
+        { teamSchedule: () => answered('team'), homeClubMatches: () => answered('club') },
+      );
+
+      expect(events).toEqual(['team asked', 'team arrived', 'club asked', 'club arrived', 'clock']);
+      expect(checked.session.checkTimes).toEqual({
+        home: CHECKED_AT_ISO,
+        away: EARLIER_CHECK_TIMES.away,
+        venueOccupancy: CHECKED_AT_ISO,
+      });
+    });
+
+    it('replaces the counts and changes no votable switch, not even at a Venue Occupancy Limit', async () => {
+      const original = { ...match('05.09.2026', '18:00', 'Thun', 'Ostermundigen'), venueNumber: 1 };
+      const session = opponentOn('home', {
+        originalMatchDateTime: '2026-09-05T18:00',
+        proposedDates: [
+          aDate({ id: 'pd-at-limit', venueOccupancyLimit: 1, venueOccupancy: KEPT_COUNT }),
+          aDate({ id: 'pd-closed', votable: false, venueOccupancyLimit: 2 }),
+        ],
+      });
+      const { source, asked } = fakeSource({ homeClub: [original, hallMatch('19:30', 'Bern')] });
+
+      const checked = await runScheduleCheck(session, OPPONENT_RECHECK, clock, source);
+
+      expect(asked).toEqual([TEAM_REQUEST.home, CLUB_REQUEST]);
+      const venueOccupancy = {
+        count: 1,
+        matches: [{ homeTeam: 'Thun II', opponent: 'Bern', start: '2026-09-05T19:30' }],
+      };
+      expect(checked.session.proposedDates).toMatchObject([
+        { id: 'pd-at-limit', votable: true, venueOccupancy },
+        { id: 'pd-closed', votable: false, venueOccupancy },
+      ]);
+    });
+
+    it.each(MISSING)(
+      "keeps the counts and their Check Time without a notice when the home club's schedule is missing (%s)",
+      async (_case, overrides, answers) => {
+        silenceLogger();
+        const session = opponentOn('home', {
+          checkTimes: EARLIER_CHECK_TIMES,
+          proposedDates: [
+            aDate({ id: 'pd-counted', venueOccupancy: KEPT_COUNT }),
+            aDate({ id: 'pd-uncounted' }),
+          ],
+          ...overrides,
+        });
+        const { source, asked } = fakeSource({ home: [HOME_MATCH], ...answers });
+
+        const checked = await runScheduleCheck(session, OPPONENT_RECHECK, clock, source);
+
+        expect(checked.report).toEqual({ fetched: true, notice: undefined });
+        expect(checked.session.checkTimes).toEqual({
+          ...EARLIER_CHECK_TIMES,
+          home: CHECKED_AT_ISO,
+        });
+        expect(checked.session.proposedDates).toMatchObject([
+          { clashes: { home: [HOME_CLASH] }, venueOccupancy: KEPT_COUNT },
+          { clashes: { home: [HOME_CLASH] } },
+        ]);
+        expect(checked.session.proposedDates[1]).not.toHaveProperty('venueOccupancy');
+        expect(asked.filter((request) => request.startsWith('club'))).toHaveLength(
+          answers.homeClub === undefined ? 0 : 1,
+        );
+      },
+    );
+
+    it("logs a failed fetch of the home club's schedule with what the check was asked for", async () => {
+      const { warn } = silenceLogger();
+      const { source } = fakeSource({ homeClub: new ClickTTError('click-tt is down') });
+
+      await runScheduleCheck(opponentOn('home'), OPPONENT_RECHECK, clock, source);
+
+      expect(warn.mock.calls).toEqual([
+        [
+          {
+            sessionId: 'test-session',
+            clubId: '33282',
+            proposedDates: ['2026-09-05T18:00'],
+            home: HOME_IDENTITY,
+            error: 'click-tt is down',
+            cause: undefined,
+          },
+          'Venue occupancy scrape failed',
+        ],
+      ]);
+    });
+  });
+
+  it('on the away side asks only for the team and leaves Venue Occupancy and its Check Time alone', async () => {
+    const session = opponentOn('away', {
+      checkTimes: EARLIER_CHECK_TIMES,
+      proposedDates: [aDate({ venueOccupancyLimit: 2, venueOccupancy: KEPT_COUNT })],
+    });
+    const { source, asked } = fakeSource({ homeClub: [hallMatch('19:30', 'Bern')] });
+
+    const checked = await runScheduleCheck(session, OPPONENT_RECHECK, clock, source);
+
+    expect(asked).toEqual([TEAM_REQUEST.away]);
+    expect(checked.session.checkTimes).toEqual({ ...EARLIER_CHECK_TIMES, away: CHECKED_AT_ISO });
+    expect(checked.session.proposedDates).toMatchObject([
+      { votable: true, venueOccupancy: KEPT_COUNT },
+    ]);
+  });
 });
 
 describe('canCheckVenueOccupancy', () => {

@@ -106,7 +106,7 @@ sequenceDiagram
     participant H as opponent handlers (runCaptainCommand)
     participant O as operation (the POST's handler)
     participant R as PostponementRules
-    participant K as schedule-check.ts, clashes.ts
+    participant K as schedule-check.ts
     participant DB as SessionStore
     C ->> H: GET /opponent/:id?opponentCaptainPassword=…
     H ->> H: openAsCaptain(app, opponentCaptain) → unknown id 404, wrong password 403
@@ -117,7 +117,7 @@ sequenceDiagram
     alt players, votable, accepted
         O ->> R: addPlayer | removePlayer | setOpponentVotable | setAccepted
     else refresh-clashes
-        O ->> K: computeOwnSideCheck, mergeOwnSideClashes, withVenueOccupancy
+        O ->> K: runScheduleCheck
     end
     O -->> H: CaptainOutcome
     alt changed
@@ -132,7 +132,7 @@ The opponent captain is the side opposite `organizerTeam`, identified only by ho
 
 Once Confirmed the same GET renders the result instead of the controls (§5.4): the confirmed head with the venue and the opponent team's votes by name, the calendar export (§6.5), the team's join link under "Sharing links" and the other dates as history. The roster, Votable and Accepted POSTs are then refused with a 409 (`ConfirmedLockError`, reworded by `runCaptainCommand` in the role's words).
 
-The opponent re-check (`POST /opponent/:id/refresh-clashes`) flows through the same `runCaptainCommand` pipeline and, like the Organizer's, is refused with a 409 while Confirmed (`requireChangesOpen`, before any scrape). Otherwise it scrapes only the opponent side's schedule (`computeOwnSideCheck`), merges the fresh lines over the shared snapshot with `mergeOwnSideClashes` (the Organizer's side preserved, or left absent when it was never checked, so the date reads "Schedule not checked" and not "No other matches"; `votable` untouched), and replaces Venue Occupancy only when the home side's re-fetch succeeds (ADR-0026); otherwise the counts and the home club's Check Time stay, without a notice, since this page never shows Venue Occupancy. Even when the refreshed occupancy reaches a limit, this scoped action never changes `votable`. A failed check saves nothing and answers with the same notices as the Organizer's: "showing the previous results" over the previous snapshot, "Schedule check failed" when there is none. The status announcement renders outside `#opponent-view` so the HTMX swap target never destroys it.
+The opponent re-check (`POST /opponent/:id/refresh-clashes`) flows through the same `runCaptainCommand` pipeline and, like the Organizer's, is refused with a 409 while Confirmed (by `runScheduleCheck`, before any scrape). Otherwise the Schedule Check scrapes only the opponent side's schedule, merges the fresh lines over the shared snapshot (the Organizer's side preserved, or left absent when it was never checked, so the date reads "Schedule not checked" and not "No other matches"; `votable` untouched), and replaces Venue Occupancy only when the opponent is on the home side and the home club's meetings, asked for after the team's schedule arrived, could be fetched (ADR-0026); otherwise the counts and the home club's Check Time stay, without a notice, since this page never shows Venue Occupancy. Even when the refreshed occupancy reaches a limit, this scoped action never changes `votable`. A failed check saves nothing and answers with the same notices as the Organizer's: "showing the previous results" over the previous snapshot, "Schedule check failed" when there is none. The status announcement renders outside `#opponent-view` so the HTMX swap target never destroys it.
 
 ## 6.5 iCal export
 

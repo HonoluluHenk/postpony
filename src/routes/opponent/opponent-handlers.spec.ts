@@ -710,6 +710,7 @@ describe('opponent handlers', () => {
     });
   });
 
+  // Every outcome of the check itself: src/lib/schedule-check.spec.ts.
   describe('handleOpponentRefreshPost', () => {
     const identities = {
       home: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' },
@@ -745,7 +746,7 @@ describe('opponent handlers', () => {
       expect(mockFetchMatches).not.toHaveBeenCalled();
     });
 
-    test('scrapes only the opponent side, replaces its lines, and preserves the organizer side byte-identical', async () => {
+    test('a successful re-check fetches only the opponent side, saves once, announces the refresh and names the Check Time', async () => {
       const session = checkedSession();
       mockFetchMatches.mockResolvedValue([
         {
@@ -756,7 +757,11 @@ describe('opponent handlers', () => {
           guestTeam: 'Guest Team',
         },
       ]);
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+      const app = opponentApp({
+        params: { id: session.id },
+        headers: { 'HX-Request': 'true' },
+        clock: zurichClockAt('2026-12-22T14:05'),
+      });
       await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 
@@ -772,6 +777,7 @@ describe('opponent handlers', () => {
       expect(stored?.proposedDates[0]?.clashes?.away).toEqual([
         { opponent: 'Home Team', start: '2025-09-01T19:00' },
       ]);
+      expect(stored?.checkTimes).toEqual({ away: '2026-12-22T13:05:00.000Z' });
       expect(saveSpy).toHaveBeenCalledTimes(1);
       // The opponent partial re-renders with the fresh own-side line, the kept other side and the
       // reused success announcement, without a failure notice.
@@ -780,64 +786,14 @@ describe('opponent handlers', () => {
       expect(html).toContain('8:00 AM vs Old Home Opp');
       expect(html).toContain('7:00 PM vs Home Team');
       expect(html).not.toContain('Old Away Opp');
-      expect(html).not.toContain('showing the previous results');
+      expect(html).not.toContain('role="alert"');
       expect(html).toContain(
         '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>',
       );
-    });
-
-    test("a first check leaves the Organizer's team not checked, never clear", async () => {
-      const session = seedSession({
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
-        proposedDates: [aProposedDate({ id: 'pd-1' })],
-      });
-      mockFetchMatches.mockResolvedValue([]);
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.create(session);
-
-      const html = await (await handleOpponentRefreshPost(app)).text();
-
-      expect((await app.store.get(session.id))?.session.proposedDates[0]?.clashes).toStrictEqual({
-        away: [],
-      });
-      expect(html).toContain('<span>Schedule not checked</span>');
-      expect(html).toContain('<p>Home Team</p><p>Not checked</p>');
-      expect(html).toContain('<p>Guest Team</p><p>No other matches</p>');
-    });
-
-    test('never flips the symmetric votable switch', async () => {
-      const session = seedSession({
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
-        proposedDates: [
-          aProposedDate({ id: 'pd-open', votable: true, clashes: { home: [], away: [] } }),
-          aProposedDate({ id: 'pd-closed', votable: false, clashes: { home: [], away: [] } }),
-        ],
-      });
-      mockFetchMatches.mockResolvedValue([
-        {
-          day: 'Mo',
-          date: '01.09.2025',
-          time: '19:00',
-          homeTeam: 'Home Team',
-          guestTeam: 'Guest Team',
-        },
-      ]);
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.create(session);
-
-      await handleOpponentRefreshPost(app);
-
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates).toMatchObject([
-        { id: 'pd-open', votable: true },
-        { id: 'pd-closed', votable: false },
-      ]);
+      // The partial and a later page load name the own side's new Check Time.
+      const lastChecked = 'Last checked: Tu December 22 2:05 PM 2026.</span>';
+      expect(html).toContain(lastChecked);
+      expect(await (await handleOpponentGet(app)).text()).toContain(lastChecked);
     });
 
     test('a failed refresh keeps the previous snapshot and renders the warning without a write', async () => {
@@ -863,205 +819,6 @@ describe('opponent handlers', () => {
       expect(html).toContain('8:00 AM vs Old Away Opp');
       expect(html).toContain('showing the previous results');
       expect(html).not.toContain('Schedule check refreshed');
-    });
-
-    test('first check fails: no snapshot existed, so an alert says only that the check failed', async () => {
-      const session = seedSession({
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
-        proposedDates: [aProposedDate({ id: 'pd-1' })],
-      });
-      mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.create(session);
-
-      const html = await (await handleOpponentRefreshPost(app)).text();
-
-      expect(html).toContain(
-        'role="alert">Schedule check failed. Try again with &quot;Refresh schedule check&quot;.</p>',
-      );
-      expect(html).not.toContain('showing the previous results');
-      expect(html).not.toContain('Schedule check refreshed');
-      expect(html).toContain('<span>Schedule not checked</span>');
-    });
-
-    test('without an opponent-side identity nothing is fetched and the session is untouched', async () => {
-      const session = checkedSession();
-      delete session.guestTeamIdentity;
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.create(session);
-      const saveSpy = vi.spyOn(app.store, 'save');
-
-      const html = await (await handleOpponentRefreshPost(app)).text();
-
-      expect(mockFetchMatches).not.toHaveBeenCalled();
-      expect(saveSpy).not.toHaveBeenCalled();
-      expect(html).toContain('showing the previous results');
-    });
-
-    test('on the home side the occupancy snapshot is re-fetched alongside the clashes', async () => {
-      const session = seedSession({
-        organizerTeam: 'away',
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        clubId: '33282',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
-        proposedDates: [
-          aProposedDate({
-            id: 'pd-1',
-            clashes: { home: [], away: [] },
-            venueOccupancyLimit: 1,
-            venueOccupancy: { count: 0, matches: [] },
-          }),
-        ],
-      });
-      mockFetchMatches.mockResolvedValue([]);
-      mockFetchClubMeetings.mockResolvedValue([
-        {
-          day: 'Di',
-          date: '01.09.2025',
-          time: '19:30',
-          homeTeam: 'Ostermundigen',
-          guestTeam: 'Köniz II',
-          venueNumber: 1,
-        },
-      ]);
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.create(session);
-
-      await handleOpponentRefreshPost(app);
-
-      expect(mockFetchMatches).toHaveBeenCalledTimes(1);
-      expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
-      expect(mockFetchClubMeetings).toHaveBeenCalledTimes(1);
-      expect(mockFetchClubMeetings).toHaveBeenCalledWith('33282', '01.07.2026', '30.06.2027');
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
-        count: 1,
-        matches: [{ homeTeam: 'Ostermundigen', opponent: 'Köniz II', start: '2025-09-01T19:30' }],
-      });
-      expect(stored?.proposedDates[0]?.votable).toBe(true);
-    });
-
-    test('on the home side a failed occupancy fetch preserves the previous occupancy', async () => {
-      const earlier = '2026-12-01T10:00:00.000Z';
-      const session = seedSession({
-        checkTimes: { home: earlier, away: earlier, venueOccupancy: earlier },
-        organizerTeam: 'away',
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        clubId: '33282',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
-        proposedDates: [
-          aProposedDate({
-            id: 'pd-1',
-            clashes: { home: [], away: [] },
-            venueOccupancy: {
-              count: 2,
-              matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
-            },
-          }),
-        ],
-      });
-      mockFetchMatches.mockResolvedValue([]);
-      mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
-      const app = opponentApp({
-        params: { id: session.id },
-        headers: { 'HX-Request': 'true' },
-        clock: zurichClockAt('2026-12-22T14:05'),
-      });
-      await app.store.create(session);
-
-      const html = await (await handleOpponentRefreshPost(app)).text();
-
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
-        count: 2,
-        matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
-      });
-      expect(stored?.checkTimes).toEqual({
-        home: '2026-12-22T13:05:00.000Z',
-        away: earlier,
-        venueOccupancy: earlier,
-      });
-      // The team scrape succeeded, so the refresh still announces success; this page
-      // never shows Venue Occupancy, so it does not mention the kept count.
-      expect(html).toContain('Schedule check refreshed');
-      expect(html).not.toContain('role="alert"');
-    });
-
-    test.each([
-      ['away', 'home', ['away']],
-      ['home', 'away', ['home', 'venueOccupancy']],
-    ] as const)(
-      "on the %s side a re-check moves only that side's Check Times",
-      async (_side, organizerTeam, moved) => {
-        const earlier = '2026-12-01T10:00:00.000Z';
-        const earlierTimes = { home: earlier, away: earlier, venueOccupancy: earlier };
-        const session = seedSession({
-          organizerTeam,
-          clubId: '33282',
-          homeTeamIdentity: identities.home,
-          guestTeamIdentity: identities.away,
-          checkTimes: earlierTimes,
-          proposedDates: [aProposedDate({ id: 'pd-1' })],
-        });
-        mockFetchMatches.mockResolvedValue([]);
-        mockFetchClubMeetings.mockResolvedValue([]);
-        const app = opponentApp({
-          params: { id: session.id },
-          headers: { 'HX-Request': 'true' },
-          clock: zurichClockAt('2026-12-22T14:05'),
-        });
-        await app.store.create(session);
-
-        const html = await (await handleOpponentRefreshPost(app)).text();
-
-        // The partial and a later page load name the own side's new Check Time.
-        const lastChecked = 'Last checked: Tu December 22 2:05 PM 2026.</span>';
-        expect(html).toContain(lastChecked);
-        expect(await (await handleOpponentGet(app)).text()).toContain(lastChecked);
-        expect((await app.store.get(session.id))?.session.checkTimes).toEqual({
-          ...earlierTimes,
-          ...Object.fromEntries(moved.map((source) => [source, '2026-12-22T13:05:00.000Z'])),
-        });
-      },
-    );
-
-    test('on the away side occupancy is left untouched and never fetched', async () => {
-      const session = seedSession({
-        homeTeam: 'Home Team',
-        guestTeam: 'Guest Team',
-        clubId: '33282',
-        homeTeamIdentity: identities.home,
-        guestTeamIdentity: identities.away,
-        proposedDates: [
-          aProposedDate({
-            id: 'pd-1',
-            clashes: { home: [], away: [] },
-            venueOccupancy: {
-              count: 2,
-              matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
-            },
-          }),
-        ],
-      });
-      mockFetchMatches.mockResolvedValue([]);
-      const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
-      await app.store.create(session);
-
-      await handleOpponentRefreshPost(app);
-
-      expect(mockFetchClubMeetings).not.toHaveBeenCalled();
-      const stored = (await app.store.get(session.id))?.session;
-      expect(stored?.proposedDates[0]?.venueOccupancy).toEqual({
-        count: 2,
-        matches: [{ opponent: 'Old Hall Opp', start: '2025-09-01T19:30' }],
-      });
     });
   });
 });

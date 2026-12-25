@@ -10,7 +10,7 @@ import {
   type OwnTeamDateResults,
   storedTeamName,
 } from '../../lib/postponement';
-import type { FailedRecheckNotice } from '../../lib/schedule-check';
+import type { CheckNotice } from '../../lib/schedule-check';
 import type { TranslateFn, TranslationKeys } from '../../locales';
 import { dateParts, datePartsLine, ExportCalendarLink } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
@@ -81,7 +81,7 @@ export interface OpponentPageProps extends ViewContext, OpponentViewData {
   playerError?: string | undefined;
   statusMessage?: string | undefined;
   /** Shown once, in the response to a re-check that failed. */
-  checkNotice?: FailedRecheckNotice | undefined;
+  checkNotice?: CheckNotice | undefined;
   globalError?: string | undefined;
 }
 
