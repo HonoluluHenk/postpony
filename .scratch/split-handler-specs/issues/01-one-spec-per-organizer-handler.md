@@ -15,3 +15,4 @@ Status: needs-triage
 ## Comments
 
 - From the retrospective of 2026-12-25: implementers of the captain-command tickets read this file in slices, and large reads exceeded the tool output limit and had to be repeated.
+- 2026-12-25: grilled; the result is `../spec.md`. This ticket predates it (edit bundle only, older line count, no blocker on htmx 4) and is cut again from the spec.
