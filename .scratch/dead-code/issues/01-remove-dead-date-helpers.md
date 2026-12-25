@@ -1,6 +1,6 @@
 # 01: Remove the dead date helpers
 
-Status: ready-for-agent
+Status: done
 
 **What to build:** The code base no longer carries date code that nothing uses. Nothing a user sees changes. Two groups go, each with its tests:
 
@@ -9,13 +9,14 @@ Status: ready-for-agent
 
 **Blocked by:** None (can start immediately).
 
-- [ ] None of the seven names occurs anywhere in the repository.
-- [ ] The type check and the unit suite pass without them: the final proof that they were dead.
-- [ ] The helpers that other code still uses (`weekdayLabel`, `formatLocalizedDateTime`, `parseIsoToPlainDateTime`) are untouched.
-- [ ] The e2e suite and the screenshot baselines pass unchanged.
-- [ ] `npm run verify` passes; coverage stays at or above 95% for all metrics.
+- [x] None of the seven names occurs anywhere in the repository.
+- [x] The type check and the unit suite pass without them: the final proof that they were dead.
+- [x] The helpers that other code still uses (`weekdayLabel`, `formatLocalizedDateTime`, `parseIsoToPlainDateTime`) are untouched.
+- [x] The e2e suite and the screenshot baselines pass unchanged.
+- [x] `npm run verify` passes; coverage stays at or above 95% for all metrics.
 
 ## Comments
 
 - Found by the architecture review of 2026-12-24 and checked on 2026-12-25: a whole-word search over all source, test, script and doc files, no namespace import of the date utilities, no row object spread onto an element, and the CodeGraph caller lists agree. Not yet done: deleting the code and running the gate.
 - The `shortDisplay` part edits Organizer page files that the captain command ticket (`.scratch/captain-command/issues/01-one-captain-command-module.md`) may also touch. Neither blocks the other; whoever lands second rebases.
+- Done on 2026-12-25: deletions only. Outside this ticket none of the seven names occurs any more. Lint, build, the unit and browser suites (coverage at least 98.7% for every metric) and the e2e suite pass, with the screenshot baselines unchanged.

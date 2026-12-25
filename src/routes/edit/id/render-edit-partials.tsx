@@ -11,7 +11,6 @@ import {
   formatIsoToDateOnlyLocaleTokens,
   formatIsoToLocaleTokens,
   formatProposedDateDisplay,
-  formatProposedDateDisplayShort,
   isoHasTime,
 } from '../../../lib/temporal-utils';
 import type { AppLocale } from '../../../locales';
@@ -100,7 +99,6 @@ export function buildEditPartialsData(
       id: pd.id,
       dateTimeRange: pd.dateTimeRange,
       display: formatProposedDateDisplay(pd.dateTimeRange.start, locale),
-      shortDisplay: formatProposedDateDisplayShort(pd.dateTimeRange.start, locale),
       votable: pd.votable,
       opponentVotable: pd.opponentVotable,
       accepted: pd.accepted,

@@ -3,15 +3,10 @@ import { afterEach, describe, expect, it, test, vi } from 'vitest';
 import config from '../config';
 import { weekdayLabels } from '../locales';
 import {
-  DateTimeRange,
-  doRangesOverlap,
   formatIsoToDateOnlyLocaleTokens,
   formatIsoToLocaleTokens,
   formatLocalizedDateTime,
   formatProposedDateDisplay,
-  formatProposedDateDisplayShort,
-  intersectDateTimeRanges,
-  intersectRanges,
   nowInstant,
   parseClickTtDateTime,
   parseLocaleDateOnly,
@@ -20,63 +15,6 @@ import {
 } from './temporal-utils';
 
 describe('Temporal Utils', () => {
-  test('DateTimeRange overlap and intersection', () => {
-    const range1: DateTimeRange = {
-      start: Temporal.PlainDateTime.from('2026-05-10T10:00:00'),
-      end: Temporal.PlainDateTime.from('2026-05-10T12:00:00'),
-    };
-    const range2: DateTimeRange = {
-      start: Temporal.PlainDateTime.from('2026-05-10T11:00:00'),
-      end: Temporal.PlainDateTime.from('2026-05-10T13:00:00'),
-    };
-
-    expect(doRangesOverlap(range1, range2)).toBe(true);
-
-    const intersection = intersectDateTimeRanges(range1, range2);
-    expect(intersection).not.toBeNull();
-    expect(intersection?.start.toString()).toBe('2026-05-10T11:00:00');
-    expect(intersection?.end.toString()).toBe('2026-05-10T12:00:00');
-  });
-
-  test('doRangesOverlap should correctly identify overlapping ranges', () => {
-    const range1: DateTimeRange = {
-      start: Temporal.PlainDateTime.from('2026-05-10T10:00:00'),
-      end: Temporal.PlainDateTime.from('2026-05-10T12:00:00'),
-    };
-    const range2: DateTimeRange = {
-      start: Temporal.PlainDateTime.from('2026-05-10T11:00:00'),
-      end: Temporal.PlainDateTime.from('2026-05-10T13:00:00'),
-    };
-
-    expect(doRangesOverlap(range1, range2)).toBe(true);
-  });
-
-  test('doRangesOverlap should correctly identify non-overlapping ranges', () => {
-    const range1: DateTimeRange = {
-      start: Temporal.PlainDateTime.from('2026-05-10T10:00:00'),
-      end: Temporal.PlainDateTime.from('2026-05-10T11:00:00'),
-    };
-    const range2: DateTimeRange = {
-      start: Temporal.PlainDateTime.from('2026-05-10T12:00:00'),
-      end: Temporal.PlainDateTime.from('2026-05-10T13:00:00'),
-    };
-
-    expect(doRangesOverlap(range1, range2)).toBe(false);
-  });
-
-  test('intersectRanges should return the correct intersection', () => {
-    const start1 = Temporal.PlainDateTime.from('2026-05-10T10:00:00');
-    const end1 = Temporal.PlainDateTime.from('2026-05-10T12:00:00');
-
-    const start2 = Temporal.PlainDateTime.from('2026-05-10T11:00:00');
-    const end2 = Temporal.PlainDateTime.from('2026-05-10T13:00:00');
-
-    const intersection = intersectRanges(start1, end1, start2, end2);
-    expect(intersection).not.toBeNull();
-    expect(intersection?.start.toString()).toBe('2026-05-10T11:00:00');
-    expect(intersection?.end.toString()).toBe('2026-05-10T12:00:00');
-  });
-
   describe('pinned clock (APP_FIXED_NOW)', () => {
     afterEach(() => {
       config.set('fixed-now', '');
@@ -100,46 +38,6 @@ describe('Temporal Utils', () => {
     });
   });
 
-  test('intersectRanges intersects ZonedDateTime ranges', () => {
-    const zdt = (iso: string): Temporal.ZonedDateTime =>
-      Temporal.ZonedDateTime.from(`${iso}+02:00[Europe/Zurich]`);
-
-    const intersection = intersectRanges(
-      zdt('2026-05-10T10:00:00'),
-      zdt('2026-05-10T12:00:00'),
-      zdt('2026-05-10T11:00:00'),
-      zdt('2026-05-10T13:00:00'),
-    );
-
-    expect(intersection?.start.toString()).toBe('2026-05-10T11:00:00+02:00[Europe/Zurich]');
-    expect(intersection?.end.toString()).toBe('2026-05-10T12:00:00+02:00[Europe/Zurich]');
-  });
-
-  test('intersectRanges returns null when the ranges do not overlap', () => {
-    const start1 = Temporal.PlainDateTime.from('2026-05-10T10:00:00');
-    const end1 = Temporal.PlainDateTime.from('2026-05-10T11:00:00');
-    const start2 = Temporal.PlainDateTime.from('2026-05-10T12:00:00');
-    const end2 = Temporal.PlainDateTime.from('2026-05-10T13:00:00');
-
-    expect(intersectRanges(start1, end1, start2, end2)).toBeNull();
-  });
-
-  test('intersectRanges throws when mixing plain and zoned Temporal types', () => {
-    const start1 = Temporal.PlainDateTime.from('2026-05-10T10:00:00');
-    const end1 = Temporal.PlainDateTime.from('2026-05-10T12:00:00');
-    // Cast through unknown: the point is to feed mismatched runtime types.
-    const start2 = Temporal.ZonedDateTime.from(
-      '2026-05-10T11:00:00+02:00[Europe/Zurich]',
-    ) as unknown as Temporal.PlainDateTime;
-    const end2 = Temporal.ZonedDateTime.from(
-      '2026-05-10T13:00:00+02:00[Europe/Zurich]',
-    ) as unknown as Temporal.PlainDateTime;
-
-    expect(() => intersectRanges(start1, end1, start2, end2)).toThrow(
-      'Cannot compare different Temporal types or non-Temporal types',
-    );
-  });
-
   test('formatLocalizedDateTime should format correctly for German', () => {
     const dt = Temporal.PlainDateTime.from('2026-05-10T10:30:00');
     const formatted = formatLocalizedDateTime(dt, 'de-CH');
@@ -157,22 +55,6 @@ describe('Temporal Utils', () => {
     );
     expect(formatProposedDateDisplay(iso, 'de-CH')).toBe(
       `${weekdayLabels['de-CH'][dt.dayOfWeek - 1]}, ${formatLocalizedDateTime(dt, 'de-CH')}`,
-    );
-  });
-
-  test('formatProposedDateDisplayShort prefixes the weekday and uses the Intl short date + short time', () => {
-    const iso = '2026-05-10T10:30:00';
-    const dt = Temporal.PlainDateTime.from(iso);
-    const weekday = weekdayLabels['en-US'][dt.dayOfWeek - 1];
-    const short = formatLocalizedDateTime(dt, 'en-US', { dateStyle: 'short', timeStyle: 'short' });
-    expect(formatProposedDateDisplayShort(iso, 'en-US')).toBe(`${weekday}, ${short}`);
-    // de-CH short: 10.05.2026 → Intl short date, clock stays 24h.
-    const deShort = formatLocalizedDateTime(dt, 'de-CH', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    });
-    expect(formatProposedDateDisplayShort(iso, 'de-CH')).toBe(
-      `${weekdayLabels['de-CH'][dt.dayOfWeek - 1]}, ${deShort}`,
     );
   });
 

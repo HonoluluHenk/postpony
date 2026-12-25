@@ -2,30 +2,10 @@ import { Temporal } from '@js-temporal/polyfill';
 import config from '../config';
 import type { AppLocale } from '../locales';
 import { defaultLocale, localeConfig, weekdayLabels } from '../locales';
-import ComparisonResult = Temporal.ComparisonResult;
 
 /**
  * Utility functions for date and time operations using the ECMAScript Temporal API.
  */
-
-/**
- * A range of PlainDateTime with a start and end.
- */
-export interface DateTimeRange {
-  start: Temporal.PlainDateTime;
-  end: Temporal.PlainDateTime;
-}
-
-/**
- * Checks if two DateTimeRanges overlap.
- */
-export function doRangesOverlap(range1: DateTimeRange, range2: DateTimeRange): boolean {
-  const compare = (a: Temporal.PlainDateTime, b: Temporal.PlainDateTime): ComparisonResult => {
-    return Temporal.PlainDateTime.compare(a, b);
-  };
-
-  return compare(range1.start, range2.end) < 0 && compare(range2.start, range1.end) < 0;
-}
 
 /**
  * Formats a Temporal object to a localized string.
@@ -60,21 +40,6 @@ export function formatProposedDateDisplay(
   const dateTime = parseIsoToPlainDateTime(isoStart);
   const weekday = weekdayLabel(dateTime, locale);
   return `${weekday}, ${formatLocalizedDateTime(dateTime, locale)}`;
-}
-
-/**
- * Formats a Proposed Date's ISO start into the compact card display: the short
- * weekday label (from `weekdayLabels`) followed by the locale's Intl short
- * date + short time, e.g. `Tu, 9/1/26, 7:30 PM`. Used in the proposed-date
- * card header where horizontal space is tight.
- */
-export function formatProposedDateDisplayShort(
-  isoStart: string,
-  locale: AppLocale = defaultLocale,
-): string {
-  const dateTime = parseIsoToPlainDateTime(isoStart);
-  const weekday = weekdayLabel(dateTime, locale);
-  return `${weekday}, ${formatLocalizedDateTime(dateTime, locale, { dateStyle: 'short', timeStyle: 'short' })}`;
 }
 
 /**
@@ -308,47 +273,4 @@ export function parseClickTtDateTime(date: string, time: string | undefined): st
 /** False for an ISO date alone (`yyyy-mm-dd`): a click-tt match whose time is not set yet. */
 export function isoHasTime(iso: string): boolean {
   return iso.includes('T');
-}
-
-/**
- * Calculates the intersection of two time ranges.
- * Returns null if they don't overlap.
- */
-export function intersectRanges<T extends Temporal.PlainDateTime | Temporal.ZonedDateTime>(
-  start1: T,
-  end1: T,
-  start2: T,
-  end2: T,
-): {
-  start: T;
-  end: T;
-} | null {
-  const compare = (a: unknown, b: unknown): ComparisonResult => {
-    if (a instanceof Temporal.PlainDateTime && b instanceof Temporal.PlainDateTime) {
-      return Temporal.PlainDateTime.compare(a, b);
-    }
-    if (a instanceof Temporal.ZonedDateTime && b instanceof Temporal.ZonedDateTime) {
-      return Temporal.ZonedDateTime.compare(a, b);
-    }
-    throw new Error('Cannot compare different Temporal types or non-Temporal types');
-  };
-
-  const start = compare(start1, start2) > 0 ? start1 : start2;
-  const end = compare(end1, end2) < 0 ? end1 : end2;
-
-  if (compare(start, end) < 0) {
-    return { start, end };
-  }
-  return null;
-}
-
-/**
- * Calculates the intersection of two DateTimeRanges.
- */
-export function intersectDateTimeRanges(
-  range1: DateTimeRange,
-  range2: DateTimeRange,
-): DateTimeRange | null {
-  const intersection = intersectRanges(range1.start, range1.end, range2.start, range2.end);
-  return intersection;
 }
