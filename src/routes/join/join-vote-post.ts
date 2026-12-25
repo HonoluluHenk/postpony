@@ -1,8 +1,25 @@
 import type { App } from '../../app';
 import { HxResponseHeader } from '../../lib/hx-headers';
-import { PostponementRules } from '../../lib/postponement';
-import { requireSessionAndToken, requireTeam } from './join-utils';
+import type { Postponement } from '../../lib/models';
+import { PostponementRules, type VoteSubmission } from '../../lib/postponement';
+import { requireSessionAndToken, requireTeam, type Team } from './join-utils';
 import { renderVoteStep } from './vote-view';
+
+type FormBody = Readonly<Record<string, string | File | (string | File)[]>>;
+
+/**
+ * The Votes a vote POST asks for. "Set all" gives its value to the dates its form
+ * listed, not to the whole poll: a date the Participant has not seen gets no Vote.
+ */
+function submittedVotes(body: FormBody, session: Postponement, team: Team): VoteSubmission[] {
+  const poll = new PostponementRules().pollDates(session, team);
+  const { setAll, listedDate } = body;
+  if (setAll === undefined) {
+    return poll.map((pd) => ({ dateId: pd.id, value: body[`vote-${pd.id}`] }));
+  }
+  const listed = new Set([listedDate].flat());
+  return poll.filter((pd) => listed.has(pd.id)).map((pd) => ({ dateId: pd.id, value: setAll }));
+}
 
 export const handleJoinVotePost = async (app: App): Promise<Response> => {
   const team = requireTeam(app);
@@ -26,11 +43,7 @@ export const handleJoinVotePost = async (app: App): Promise<Response> => {
   const canVote = session.status !== 'Confirmed';
   let updated = session;
   if (canVote) {
-    const body = await app.body();
-    const submissions = new PostponementRules().pollDates(session, team).map((pd) => ({
-      dateId: pd.id,
-      value: body[`vote-${pd.id}`],
-    }));
+    const submissions = submittedVotes(await app.body({ all: true }), session, team);
     updated = new PostponementRules().applyVotes(session, player.id, submissions, team).session;
     await app.store.save(updated, loaded);
   }

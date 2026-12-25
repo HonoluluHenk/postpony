@@ -400,7 +400,7 @@ export function initDisclosureButtons() {
 
 // Session-scoped record of the vote control to refocus after the HTMX save
 // swap; written by initVoteForm just before the submit and cleared by
-// restoreVoteFocus once the fresh #vote-region lands. JSON `{name?, value,
+// restoreVoteFocus once the fresh #vote-region lands. JSON `{name, value,
 // dismissed?}`: `dismissed` when Escape had hidden that control's tooltip.
 const VOTE_FOCUS_KEY = 'postpony-vote-focus';
 
@@ -408,13 +408,22 @@ const VOTE_FOCUS_KEY = 'postpony-vote-focus';
  * Records the vote control to refocus after the save swap. Storage is
  * best-effort: a browser with sessionStorage disabled just skips the
  * enhancement.
- * @param {{name?: string, value: string, dismissed?: true}} target
+ * @param {{name: string, value: string, dismissed?: true}} target
  */
 function rememberVoteFocus(target) {
   try {
     sessionStorage.setItem(VOTE_FOCUS_KEY, JSON.stringify(target));
   } catch {
     // ponytail: private mode / storage disabled — no focus restore, no error.
+  }
+}
+
+/** Drops the record of an earlier save: htmx keeps focus on the "Set all" button used. */
+function forgetVoteFocus() {
+  try {
+    sessionStorage.removeItem(VOTE_FOCUS_KEY);
+  } catch {
+    // ponytail: storage disabled, so there is no record to drop.
   }
 }
 
@@ -435,13 +444,9 @@ function restoreVoteFocus() {
   }
   const form = document.querySelector('.vote-radio-group')?.closest('form');
   if (!form || !stored) return;
-  const target = stored.name
-    ? [...form.querySelectorAll('.vote-radio-group input[type="radio"]')].find(
-        (radio) => radio.name === stored.name && radio.value === stored.value,
-      )
-    : [...form.querySelectorAll('button[data-set-all]')].find(
-        (button) => button.dataset.setAll === stored.value,
-      );
+  const target = [...form.querySelectorAll('.vote-radio-group input[type="radio"]')].find(
+    (radio) => radio.name === stored.name && radio.value === stored.value,
+  );
   // The fresh control is the one the Participant dismissed the tooltip on (initTooltipDismiss).
   if (stored.dismissed) target?.closest('.vote-option')?.setAttribute('data-tooltip-dismissed', '');
   // A chip opened while the save was under way keeps the focus HTMX gave its new copy.
@@ -450,13 +455,12 @@ function restoreVoteFocus() {
 }
 
 /**
- * Wires the vote form for direct submission. Each "Set all: Yes / No / if
- * necessary" button checks every `vote-<dateId>` radio of its target value and
- * then submits the form immediately; a change to any single vote radio submits
- * the form too, after a short debounce so arrowing through the options saves
- * once. Leaving the page sends a save still waiting, and a choice made before
- * this ran is saved as soon as the DOM is ready. There is no separate submit button — the server casts only the dates
- * present in the request, so votes are saved incrementally per change.
+ * Wires the vote form for direct submission: a change to any vote radio submits
+ * the form, after a short debounce so arrowing through the options saves once.
+ * "Set all" is a form of its own; sending it drops a choice still waiting. Leaving
+ * the page sends a save still waiting, and a choice made before this ran is saved
+ * as soon as the DOM is ready. There is no separate submit button: the server casts
+ * only the dates present in the request, so votes are saved incrementally per change.
  *
  * The form carries `hx-post`, so `requestSubmit()` becomes an HTMX swap of
  * `#vote-region` instead of a full page load. While a save is in flight the
@@ -464,12 +468,11 @@ function restoreVoteFocus() {
  * further clicks/changes are ignored. The busy state resets on `pageshow`
  * (bfcache restore) and on `htmx:finally:request` (failed request); focus returns
  * to the changed control once the fresh region is swapped in. Delegated on
- * `document`, so a set-all row injected after initialization still works.
+ * `document`, so a swapped-in form works too.
  * @param {import('./spinner-module.js').Spinner} [spinner] global spinner to show while saving
  */
 export function initVoteForm(spinner) {
-  const voteTypes = ['Yes', 'No', 'IfNecessary'];
-  const voteControls = 'button[data-set-all], .vote-radio-group input[type="radio"]';
+  const voteControls = '.vote-radio-group input[type="radio"]';
   // ponytail: one in-flight save and one debounce timer for the page's single
   // vote form; keyed by form so a re-rendered form is never born busy.
   let pendingForms = new WeakSet();
@@ -511,8 +514,16 @@ export function initVoteForm(spinner) {
     if (form) resetForm(form);
   });
 
-  // The single submit path both handlers share; it remembers the control the
-  // Participant changed so the swap can put focus back on it.
+  // "Set all" sets every listed date, so it wins over a choice still waiting. Sent
+  // during that save, the choice would bring back the page from before it.
+  document.addEventListener('htmx:before:request', (event) => {
+    if (event.target.id !== 'set-all-form') return;
+    cancelScheduledSave();
+    forgetVoteFocus();
+  });
+
+  // The single submit path of a changed and an early choice; it remembers the
+  // control the Participant changed so the swap can put focus back on it.
   const submit = (form, control, focusTarget) => {
     if (pendingForms.has(form)) return;
     pendingForms.add(form);
@@ -531,25 +542,6 @@ export function initVoteForm(spinner) {
       control.disabled = true;
     });
   };
-
-  document.addEventListener('click', (event) => {
-    const btn = event.target.closest('button[data-set-all]');
-    if (!btn) return;
-    const value = btn.dataset.setAll;
-    if (!voteTypes.includes(value)) return;
-    const form = btn.closest('form');
-    if (!form || pendingForms.has(form)) return;
-    // A set-all click wins over a scheduled radio save.
-    cancelScheduledSave();
-    // ponytail: checking the target radio unchecks its siblings via native
-    // radio semantics; the `.vote-radio-group` class scopes the fill to the
-    // date rows the server renders, so a stray radio with a vote-like name
-    // elsewhere in the form is never stamped.
-    form.querySelectorAll('.vote-radio-group input[type="radio"]').forEach((radio) => {
-      if (radio.value === value) radio.checked = true;
-    });
-    submit(form, btn, { value });
-  });
 
   document.addEventListener('change', (event) => {
     const radio = event.target.closest('.vote-radio-group input[type="radio"]');

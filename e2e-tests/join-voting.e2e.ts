@@ -1,3 +1,4 @@
+import type { Locator, Page, Request } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -291,7 +292,7 @@ test.describe('Join and Voting', () => {
     await expect(voteForm.getByText('(1) Turnhalle orange')).toHaveCount(1);
 
     // The three Set all buttons share one line.
-    const setAll = voteForm.getByRole('group', { name: 'Alle Termine umstellen', exact: true });
+    const setAll = page.getByRole('group', { name: 'Alle Termine umstellen', exact: true });
     const tops = await Promise.all(
       ['Alle: Ja', 'Alle: Notfalls', 'Alle: Nein'].map(
         async (name) => (await setAll.getByRole('button', { name, exact: true }).boundingBox())?.y,
@@ -816,6 +817,27 @@ test.describe('Scriptless vote submission', () => {
     await expect(joinPage.voteGroup(0).getByRole('radio', { name: 'Yes' })).toBeChecked();
   });
 
+  test('"Set all: No" saves every listed date and shows it on the returned page', async ({
+    newContext,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-11T20:00',
+      '2027-01-14T20:00',
+    ]);
+    const context = await newContext({ javaScriptEnabled: false });
+    const noJsPage = await context.newPage();
+    const joinPage = await new JoinPage(noJsPage).goto(session.homeHref);
+    await joinPage.identify('Joy');
+
+    await joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }).click();
+
+    await expect(noJsPage.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    for (const index of [0, 1]) {
+      await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
+    }
+  });
+
   test('likely error path: submitting as an unknown player routes back to identify', async ({
     newContext,
     page,
@@ -836,6 +858,134 @@ test.describe('Scriptless vote submission', () => {
 
     await expect(joinPage.playerNameInput).toBeVisible();
     await expect(joinPage.voteHeading).toHaveCount(0);
+  });
+});
+
+test.describe('"Set all" beside the single choices', () => {
+  const DATES: [string, ...string[]] = ['2027-01-14T20:00', '2027-01-15T20:00'];
+
+  async function openPoll(page: Page): Promise<JoinPage> {
+    const { session } = await EditPage.createSession(page, DATES);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await page.waitForLoadState('load');
+    return joinPage;
+  }
+
+  /**
+   * A slow network: the server handles each save at once, its answer arrives a second
+   * later. That is longer than a choice waits before it is sent (400 ms).
+   */
+  async function delaySaveAnswers(page: Page): Promise<void> {
+    await page.route('**/vote?*', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      const response = await route.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fulfill({ response });
+    });
+  }
+
+  function isSave(request: Request): boolean {
+    return request.method() === 'POST';
+  }
+
+  function setAllButton(joinPage: JoinPage, name: string): Locator {
+    return joinPage.setAllControls.getByRole('button', { name, exact: true });
+  }
+
+  async function shownVotes(joinPage: JoinPage): Promise<boolean[]> {
+    return joinPage.voteForm
+      .getByRole('radio')
+      .evaluateAll((radios) => radios.map((radio) => radio.matches(':checked')));
+  }
+
+  async function expectScreenShowsWhatIsSaved(page: Page, joinPage: JoinPage): Promise<void> {
+    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    const shown = await shownVotes(joinPage);
+    await page.reload();
+    expect(shown).toEqual(await shownVotes(joinPage));
+  }
+
+  test('Enter on a vote option changes no other date', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    await joinPage.castVote(0, 'IfNecessary');
+    await joinPage.castVote(1, 'No');
+
+    await joinPage.voteGroup(0).getByRole('radio', { name: 'If necessary' }).focus();
+    const saved = joinPage.waitForVoteSave();
+    await page.keyboard.press('Enter');
+    await saved;
+
+    await expect(joinPage.voteGroup(0).getByRole('radio', { name: 'If necessary' })).toBeChecked();
+    await expect(joinPage.voteGroup(1).getByRole('radio', { name: 'No' })).toBeChecked();
+  });
+
+  test('"Set all" keeps focus and the scroll position', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    const joinPage = await openPoll(page);
+    const noButton = setAllButton(joinPage, 'Set all: No');
+    // The bar is pinned: the dates scroll under it.
+    await page.evaluate(() => {
+      window.scrollTo(0, 450);
+    });
+    await noButton.focus();
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+
+    const saved = joinPage.waitForVoteSave();
+    await page.keyboard.press('Enter');
+    await saved;
+
+    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeAttached();
+    await expect(noButton).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
+
+  // `force` clicks where a user would: also on a control that is locked for the moment.
+  test('a choice made while "Set all" is saving: the screen shows what is saved', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    await delaySaveAnswers(page);
+
+    const sent = page.waitForRequest(isSave);
+    await setAllButton(joinPage, 'Set all: No').click();
+    await sent;
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click({ force: true });
+
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+  });
+
+  test('"Set all" chosen while a choice is saving: the screen shows what is saved', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    await delaySaveAnswers(page);
+
+    const sent = page.waitForRequest(isSave);
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await sent;
+    await setAllButton(joinPage, 'Set all: No').click({ force: true });
+
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+  });
+
+  test('a second "Set all" while the first is saving wins', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    await delaySaveAnswers(page);
+
+    const sent = page.waitForRequest(isSave);
+    await setAllButton(joinPage, 'Set all: Yes').click();
+    await sent;
+    await setAllButton(joinPage, 'Set all: No').click();
+
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    for (const index of [0, 1]) {
+      await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
+    }
   });
 });
 

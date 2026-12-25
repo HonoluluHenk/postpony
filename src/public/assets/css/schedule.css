@@ -1145,6 +1145,10 @@
      Vote page: horizontal Yes/Maybe/No row per date + sticky Set-all bar.
      ------------------------------------------------------------------ */
   #vote-region {
+    /* A save replaces the region. Chromium would then scroll to keep the content
+       below it in place, and jump to the end of the page. */
+    overflow-anchor: none;
+
     /* The calendar-export button on its own row sits flush with the cards. */
     > a.button {
       margin-block-end: var(--space-4);
@@ -1245,6 +1249,11 @@
      only renders inside <noscript>, so JS users never see it. */
   .vote-save-actions {
     margin-block-start: var(--space-4);
+  }
+
+  #set-all-form {
+    /* No box of its own, or the bar would have no room to stick in. */
+    display: contents;
   }
 
   /* Set-all stays in reach: on a long vote list the fieldset pins to the top

@@ -888,6 +888,126 @@ describe('join handlers', () => {
     });
   });
 
+  describe('handleJoinVotePost with "Set all"', () => {
+    const HTMX = { 'HX-Request': 'true' };
+
+    interface SetAllPost {
+      body: Record<string, unknown>;
+      headers?: Record<string, string>;
+      session?: Parameters<typeof aSession>[0];
+    }
+
+    /** Posts "Set all" as player-1 against a poll of date-1 (voted "Yes") and date-2 (no Vote). */
+    async function postSetAll({ body, headers = {}, session: overrides }: SetAllPost): Promise<{
+      response: Response;
+      html: string;
+      votes: Postponement['votes'] | undefined;
+    }> {
+      const session = await seedSession({
+        players: [aPlayer()],
+        proposedDates: [aProposedDate({ id: 'date-1' }), aProposedDate({ id: 'date-2' })],
+        votes: [aVote({ participantId: 'player-1', proposedDateId: 'date-1', type: 'Yes' })],
+        ...overrides,
+      });
+      const app = createApp({
+        params: { id: session.id, team: 'home' },
+        queries: { token: TOKEN, playerId: 'player-1' },
+        body,
+        headers,
+      });
+      await app.store.create(session);
+      const response = await handleJoinVotePost(app);
+      return {
+        response,
+        html: await response.text(),
+        votes: (await app.store.get(session.id))?.session.votes,
+      };
+    }
+
+    test('sets every listed date and answers an HTMX request with the vote region', async () => {
+      const { response, html, votes } = await postSetAll({
+        body: { setAll: 'No', listedDate: ['date-1', 'date-2'] },
+        headers: HTMX,
+      });
+
+      expect(votes).toMatchObject([
+        { proposedDateId: 'date-1', participantId: 'player-1', type: 'No' },
+        { proposedDateId: 'date-2', participantId: 'player-1', type: 'No' },
+      ]);
+      expect(response.status).toBe(200);
+      expect(html).toMatch(/^<div id="vote-region">/);
+      expect(html).toContain('Votes saved');
+    });
+
+    test('answers a plain request with the full page', async () => {
+      const { response, html, votes } = await postSetAll({
+        body: { setAll: 'IfNecessary', listedDate: ['date-1', 'date-2'] },
+      });
+
+      expect(votes).toMatchObject([{ type: 'IfNecessary' }, { type: 'IfNecessary' }]);
+      expect(response.status).toBe(200);
+      expect(html).toContain('<!DOCTYPE html>');
+      expect(html).toContain('Votes saved');
+    });
+
+    test('leaves a poll date the form did not list alone', async () => {
+      const { html, votes } = await postSetAll({
+        // One listed date arrives as a string, not as an array.
+        body: { setAll: 'No', listedDate: 'date-1' },
+        headers: HTMX,
+      });
+
+      expect(votes).toMatchObject([{ proposedDateId: 'date-1', type: 'No' }]);
+      expect(html).toContain('name="vote-date-2"');
+    });
+
+    test('skips a listed date that is no longer in the poll', async () => {
+      const { votes } = await postSetAll({
+        body: { setAll: 'No', listedDate: ['date-1', 'hidden', 'deleted'] },
+        session: {
+          proposedDates: [
+            aProposedDate({ id: 'date-1' }),
+            aProposedDate({ id: 'hidden', votable: false }),
+          ],
+        },
+      });
+
+      expect(votes).toMatchObject([{ proposedDateId: 'date-1', type: 'No' }]);
+    });
+
+    test('ignores a single-date Vote in the same request', async () => {
+      const { votes } = await postSetAll({
+        body: { setAll: 'No', listedDate: 'date-1', 'vote-date-1': 'Yes', 'vote-date-2': 'Yes' },
+      });
+
+      expect(votes).toMatchObject([{ proposedDateId: 'date-1', type: 'No' }]);
+    });
+
+    test('an unknown value changes no Vote and answers like any vote POST', async () => {
+      const { response, html, votes } = await postSetAll({
+        body: { setAll: 'Maybe', listedDate: ['date-1', 'date-2'], 'vote-date-2': 'Yes' },
+        headers: HTMX,
+      });
+
+      expect(votes).toMatchObject([{ proposedDateId: 'date-1', type: 'Yes' }]);
+      expect(response.status).toBe(200);
+      expect(html).toMatch(/^<div id="vote-region">/);
+    });
+
+    test('changes no Vote on a Confirmed Postponement and shows that voting is closed', async () => {
+      const { response, html, votes } = await postSetAll({
+        body: { setAll: 'No', listedDate: ['date-1', 'date-2'] },
+        session: { status: 'Confirmed', confirmedProposedDateId: 'date-1' },
+        headers: HTMX,
+      });
+
+      expect(votes).toMatchObject([{ proposedDateId: 'date-1', type: 'Yes' }]);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('HX-Refresh')).toBe('true');
+      expect(html).toContain('Voting is closed');
+    });
+  });
+
   describe('page head', () => {
     const TITLE = '<title>Thun vs Ostermundigen</title>';
     const HEADER_H1 = '<h1 id="site-title" class="site-header__title">Thun vs Ostermundigen</h1>';

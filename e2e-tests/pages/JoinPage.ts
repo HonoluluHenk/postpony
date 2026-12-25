@@ -52,7 +52,7 @@ export class JoinPage {
   }
 
   get setAllControls(): Locator {
-    return this.voteForm.getByRole('group', { name: 'Set all', exact: true });
+    return this.page.getByRole('group', { name: 'Set all', exact: true });
   }
 
   get noDatesMessage(): Locator {

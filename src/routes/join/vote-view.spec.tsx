@@ -215,16 +215,15 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body).toContain('<legend>Set all</legend>');
-    expect(body).toContain('data-set-all="Yes"');
-    expect(body).toContain('data-set-all="IfNecessary"');
-    expect(body).toContain('data-set-all="No"');
     // The accessible name says what the button does; the visible text stays short.
     expect(body).toContain('aria-label="Set all: Yes"');
     expect(body).toContain('aria-label="Set all: If necessary"');
     expect(body).toContain('aria-label="Set all: No"');
-    expect(body.indexOf('data-set-all="Yes"')).toBeLessThan(body.indexOf('name="vote-date-1"'));
+    expect(body.indexOf('aria-label="Set all: Yes"')).toBeLessThan(
+      body.indexOf('name="vote-date-1"'),
+    );
     // Secondary actions: bordered, never a filled button (one filled button per view).
-    expect(body.match(/class="button border" data-set-all=/g)).toHaveLength(3);
+    expect(body.match(/class="button border" id="set-all-/g)).toHaveLength(3);
   });
 
   test.each([
@@ -277,7 +276,7 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body).not.toContain('data-set-all');
+    expect(body).not.toContain('Set all');
   });
 
   test('explains each yes/no/if-necessary choice in a tooltip on both the set-all buttons and the radios', async () => {
@@ -356,7 +355,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     // No restored choices on reload: ui.js would take them for unsaved ones.
-    expect(body).toMatch(/<form method="post"[^>]* autocomplete="off"/);
+    expect(body).toMatch(/<form id="vote-form" method="post"[^>]* autocomplete="off"/);
     // The form already posts natively; the <noscript> control gives a scriptless
     // browser a submit device without ever existing for JS users.
     expect(body).toContain('method="post"');
