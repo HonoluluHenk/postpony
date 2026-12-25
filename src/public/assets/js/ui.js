@@ -398,186 +398,53 @@ export function initDisclosureButtons() {
   });
 }
 
-// Session-scoped record of the vote control to refocus after the HTMX save
-// swap; written by initVoteForm just before the submit and cleared by
-// restoreVoteFocus once the fresh #vote-region lands. JSON `{name, value,
-// dismissed?}`: `dismissed` when Escape had hidden that control's tooltip.
-const VOTE_FOCUS_KEY = 'postpony-vote-focus';
-
 /**
- * Records the vote control to refocus after the save swap. Storage is
- * best-effort: a browser with sessionStorage disabled just skips the
- * enhancement.
- * @param {{name: string, value: string, dismissed?: true}} target
+ * Saves the choice on the vote form that htmx cannot know about. htmx saves every
+ * change by itself (`hx-trigger` in vote.tsx); it misses a choice still waiting in
+ * the trigger delay when the page goes away, and one made before it wired the form.
  */
-function rememberVoteFocus(target) {
-  try {
-    sessionStorage.setItem(VOTE_FOCUS_KEY, JSON.stringify(target));
-  } catch {
-    // ponytail: private mode / storage disabled — no focus restore, no error.
-  }
-}
+export function initUnsavedChoice() {
+  // The form whose choices differ from the server's rendering. "Set all" locks the
+  // options while it saves and wins over them.
+  const unsavedForm = () =>
+    [...document.querySelectorAll('#vote-form input[type="radio"]:enabled')].find(
+      (radio) => radio.checked !== radio.defaultChecked,
+    )?.form;
 
-/** Drops the record of an earlier save: htmx keeps focus on the "Set all" button used. */
-function forgetVoteFocus() {
-  try {
-    sessionStorage.removeItem(VOTE_FOCUS_KEY);
-  } catch {
-    // ponytail: storage disabled, so there is no record to drop.
-  }
-}
-
-/**
- * Moves focus, without scrolling, to the control recorded before the save
- * swap, then clears the record. Best-effort: a missing key, form, or target
- * (date deleted, status Confirmed) leaves focus untouched and does not throw.
- */
-function restoreVoteFocus() {
-  let stored;
-  try {
-    const raw = sessionStorage.getItem(VOTE_FOCUS_KEY);
-    if (!raw) return;
-    sessionStorage.removeItem(VOTE_FOCUS_KEY);
-    stored = JSON.parse(raw);
-  } catch {
-    return;
-  }
-  const form = document.querySelector('.vote-radio-group')?.closest('form');
-  if (!form || !stored) return;
-  const target = [...form.querySelectorAll('.vote-radio-group input[type="radio"]')].find(
-    (radio) => radio.name === stored.name && radio.value === stored.value,
-  );
-  // The fresh control is the one the Participant dismissed the tooltip on (initTooltipDismiss).
-  if (stored.dismissed) target?.closest('.vote-option')?.setAttribute('data-tooltip-dismissed', '');
-  // A chip opened while the save was under way keeps the focus HTMX gave its new copy.
-  if (document.activeElement?.matches('button[popovertarget]')) return;
-  target?.focus({ preventScroll: true });
-}
-
-/**
- * Wires the vote form for direct submission: a change to any vote radio submits
- * the form, after a short debounce so arrowing through the options saves once.
- * "Set all" is a form of its own; sending it drops a choice still waiting. Leaving
- * the page sends a save still waiting, and a choice made before this ran is saved
- * as soon as the DOM is ready. There is no separate submit button: the server casts
- * only the dates present in the request, so votes are saved incrementally per change.
- *
- * The form carries `hx-post`, so `requestSubmit()` becomes an HTMX swap of
- * `#vote-region` instead of a full page load. While a save is in flight the
- * form is `aria-busy`, its controls are disabled and the global spinner shows;
- * further clicks/changes are ignored. The busy state resets on `pageshow`
- * (bfcache restore) and on `htmx:finally:request` (failed request); focus returns
- * to the changed control once the fresh region is swapped in. Delegated on
- * `document`, so a swapped-in form works too.
- * @param {import('./spinner-module.js').Spinner} [spinner] global spinner to show while saving
- */
-export function initVoteForm(spinner) {
-  const voteControls = '.vote-radio-group input[type="radio"]';
-  // ponytail: one in-flight save and one debounce timer for the page's single
-  // vote form; keyed by form so a re-rendered form is never born busy.
-  let pendingForms = new WeakSet();
-  let timer = null;
-  // The form the timer will save; null when no save is scheduled.
-  let scheduledForm = null;
-
-  const cancelScheduledSave = () => {
-    clearTimeout(timer);
-    timer = null;
-    scheduledForm = null;
-  };
-
-  const resetForm = (form) => {
-    pendingForms.delete(form);
-    form.removeAttribute('aria-busy');
-    form.querySelectorAll(voteControls).forEach((control) => {
-      control.disabled = false;
-    });
-  };
-
-  window.addEventListener('pageshow', () => {
-    cancelScheduledSave();
-    pendingForms = new WeakSet();
-    document.querySelectorAll('form[aria-busy="true"]').forEach((form) => resetForm(form));
-    restoreVoteFocus();
-  });
-
-  // The vote POST swaps a fresh #vote-region through HTMX: focus the control
-  // the Participant changed once it lands. A failed request swaps nothing, so
-  // reset the busy state instead and leave the form usable.
-  document.addEventListener('htmx:after:swap', (event) => {
-    if (event.target.id === 'vote-region') restoreVoteFocus();
-  });
-
-  document.addEventListener('htmx:finally:request', (event) => {
-    // The target is `document` when the sending element has left the page.
-    const form = event.target.closest?.('form');
-    if (form) resetForm(form);
-  });
-
-  // "Set all" sets every listed date, so it wins over a choice still waiting. Sent
-  // during that save, the choice would bring back the page from before it.
-  document.addEventListener('htmx:before:request', (event) => {
-    if (event.target.id !== 'set-all-form') return;
-    cancelScheduledSave();
-    forgetVoteFocus();
-  });
-
-  // The single submit path of a changed and an early choice; it remembers the
-  // control the Participant changed so the swap can put focus back on it.
-  const submit = (form, control, focusTarget) => {
-    if (pendingForms.has(form)) return;
-    pendingForms.add(form);
-    form.setAttribute('aria-busy', 'true');
-    spinner?.show();
-    rememberVoteFocus(
-      control.closest('[data-tooltip-dismissed]')
-        ? { ...focusTarget, dismissed: true }
-        : focusTarget,
-    );
-    // ponytail: requestSubmit() dispatches the submit event synchronously, so
-    // HTMX captures the values before the controls are disabled below (a
-    // disabled control is dropped from the next submission).
-    form.requestSubmit();
-    form.querySelectorAll(voteControls).forEach((control) => {
-      control.disabled = true;
-    });
-  };
-
-  document.addEventListener('change', (event) => {
-    const radio = event.target.closest('.vote-radio-group input[type="radio"]');
-    if (!radio) return;
-    const form = radio.closest('form');
-    if (!form || pendingForms.has(form)) return;
-    // ponytail: a keyboard user arrowing through the options fires a change per
-    // keypress; debounce so they get one save once they settle.
-    cancelScheduledSave();
-    scheduledForm = form;
-    timer = setTimeout(() => {
-      cancelScheduledSave();
-      submit(form, radio, { name: radio.name, value: radio.value });
-    }, 400);
-  });
-
-  // Leaving inside the debounce window: an HTMX request would be aborted with the
-  // page, a beacon is not. It is the form's native POST; nobody reads the answer.
+  // ponytail: htmx 4 has no hook for a save still waiting in a trigger delay. A
+  // beacon outlives the page; it is the form's native POST, nobody reads the answer.
   window.addEventListener('pagehide', () => {
-    if (!scheduledForm) return;
-    navigator.sendBeacon(scheduledForm.action, new URLSearchParams(new FormData(scheduledForm)));
-    cancelScheduledSave();
+    const form = unsavedForm();
+    if (form) navigator.sendBeacon(form.action, new URLSearchParams(new FormData(form)));
   });
 
-  // A radio changed before this script ran fired its `change` unheard: save what
-  // differs from the server's rendering. DOMContentLoaded, because HTMX wires the
-  // form only then. The form's autocomplete="off" keeps a browser from restoring
-  // older choices on reload, which would look the same here.
-  document.addEventListener('DOMContentLoaded', () => {
-    const radio = [
-      ...document.querySelectorAll('.vote-radio-group input[type="radio"]:checked'),
-    ].find((checked) => !checked.defaultChecked);
-    const form = radio?.closest('form');
-    if (!form) return;
-    cancelScheduledSave();
-    submit(form, radio, { name: radio.name, value: radio.value });
+  // DOMContentLoaded, because htmx wires the form only then. The form's
+  // autocomplete="off" keeps a browser from restoring older choices on reload,
+  // which would look the same here.
+  document.addEventListener('DOMContentLoaded', () => unsavedForm()?.requestSubmit());
+}
+
+/**
+ * Keeps a choice still waiting in the vote form's trigger delay from being lost to
+ * the answer of an earlier save, and from overtaking a "Set all" sent after it.
+ * Delegated on `document`, so a swapped-in form works too.
+ */
+export function initWaitingChoice() {
+  // ponytail: htmx 4 drops a waiting trigger with the form that a swap replaces, and has
+  // no attribute against it. The answer to an older save is not shown: the waiting
+  // choice sends the whole form and brings the newer page.
+  document.addEventListener('htmx:before:swap', (event) => {
+    const { sourceElement: form, target, request } = event.detail.ctx;
+    // An error answer goes to the error container and leaves the form in place.
+    if (form.id !== 'vote-form' || target.id !== 'vote-region') return;
+    const chosen = new URLSearchParams(new FormData(form)).toString();
+    if (chosen !== request.body.toString()) event.preventDefault();
+  });
+
+  // ponytail: htmx 4 has no attribute that cancels a waiting trigger from outside. "Set
+  // all" locks the options while it saves (hx-disable); a locked form sends nothing.
+  document.addEventListener('htmx:config:request', (event) => {
+    if (event.target.matches('#vote-form:has(input:disabled)')) event.preventDefault();
   });
 }
 
@@ -907,8 +774,7 @@ export function initGeneratorMemory() {
  * returns to the control. Delegated on `document`, so swapped-in tooltips work too.
  * A focused option whose tooltip a hovered sibling hides (schedule.css) is marked
  * too, so it stays hidden when the pointer moves off; Escape meant "no tooltips".
- * An htmx swap that puts focus back on the re-rendered control carries the mark
- * over; a vote save does so itself, with its own focus record (restoreVoteFocus).
+ * An htmx swap that puts focus back on the re-rendered control carries the mark over.
  */
 export function initTooltipDismiss() {
   document.addEventListener('keydown', (event) => {

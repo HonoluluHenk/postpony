@@ -18,7 +18,8 @@ import {
   initRequestSpinner,
   initSortRadios,
   initThemeColor,
-  initVoteForm,
+  initUnsavedChoice,
+  initWaitingChoice,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -557,437 +558,170 @@ describe('initSortRadios', () => {
   });
 });
 
-describe('initVoteForm', () => {
+/** The vote form as rendered for a Participant whose saved Vote on date-1 is "Yes". */
+function mountVoteForm() {
+  document.body.innerHTML = `
+    <form id="vote-form" action="/join/s-1/home/vote?playerId=p-1">
+      <input type="radio" name="vote-date-1" value="Yes" checked>
+      <input type="radio" name="vote-date-1" value="No">
+      <input type="radio" name="vote-date-2" value="Yes">
+      <input type="radio" name="vote-date-2" value="No">
+    </form>`;
+  return document.getElementById('vote-form');
+}
+
+function choose(form, date, vote) {
+  form.querySelector(`input[name="vote-${date}"][value="${vote}"]`).checked = true;
+}
+
+/** "Set all" locks the options while it saves. */
+function lockOptions(form) {
+  form.querySelectorAll('input').forEach((input) => {
+    input.disabled = true;
+  });
+}
+
+describe('initUnsavedChoice', () => {
   let form;
-  let submitSpy;
-  let spinner;
-  let disabledAtSubmit;
-  let cleanup;
+  let beacon;
+  let submit;
 
-  function buildVoteForm() {
-    const f = document.createElement('form');
-    f.innerHTML = [
-      '<fieldset class="vote-radio-group"><legend>date-1</legend>',
-      '<label><input type="radio" name="vote-date-1" value="Yes"><span>Yes</span></label>',
-      '<label><input type="radio" name="vote-date-1" value="IfNecessary"><span>if necessary</span></label>',
-      '<label><input type="radio" name="vote-date-1" value="No"><span>No</span></label>',
-      '</fieldset>',
-      '<fieldset class="vote-radio-group"><legend>date-2</legend>',
-      '<label><input type="radio" name="vote-date-2" value="Yes"><span>Yes</span></label>',
-      '<label><input type="radio" name="vote-date-2" value="IfNecessary"><span>if necessary</span></label>',
-      '<label><input type="radio" name="vote-date-2" value="No"><span>No</span></label>',
-      '</fieldset>',
-    ].join('');
-    return f;
-  }
-
-  function valueByName(dateName, value) {
-    return form.querySelector(`input[name="vote-${dateName}"][value="${value}"]`);
-  }
-
-  function changeRadio(dateName, value) {
-    const radio = valueByName(dateName, value);
-    radio.checked = true;
-    radio.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  // Simulates the full-page reload / bfcache restore that clears the in-flight
-  // busy state.
-  function reload() {
-    window.dispatchEvent(new Event('pageshow'));
-  }
-
-  // Simulates the HTMX swap that replaces #vote-region after a save.
-  function swap() {
-    const region = document.createElement('div');
-    region.id = 'vote-region';
-    document.body.append(region);
-    fireAfterSwap(region);
-    region.remove();
-  }
-
-  /** A change that has waited out the debounce window: its save is on the way. */
-  function saveRadio(dateName, value) {
-    vi.useFakeTimers();
-    changeRadio(dateName, value);
-    vi.advanceTimersByTime(400);
-  }
-
-  // Simulates htmx sending the "Set all" form, which stands beside the vote form.
-  function sendSetAll() {
-    const setAllForm = document.createElement('form');
-    setAllForm.id = 'set-all-form';
-    document.body.append(setAllForm);
-    setAllForm.dispatchEvent(
-      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: {} } }),
-    );
-    setAllForm.remove();
-  }
-
-  // Simulates a failed save request: htmx ends the request without a swap.
-  function failRequest() {
-    form.dispatchEvent(
-      new CustomEvent('htmx:finally:request', { bubbles: true, detail: { ctx: {} } }),
-    );
-  }
-
-  // Delegated on `document`, so wire it once; wiring per test would stack
-  // listeners and multiply the submit spy.
+  // Delegated on `window` and `document`: wired once, or every test would stack listeners.
   beforeAll(() => {
-    spinner = { show: vi.fn() };
-    initVoteForm(spinner);
+    initUnsavedChoice();
   });
 
   beforeEach(() => {
-    form = buildVoteForm();
-    document.body.appendChild(form);
-    sessionStorage.clear();
-    submitSpy = vi.fn();
-    disabledAtSubmit = null;
-    vi.spyOn(form, 'requestSubmit').mockImplementation(() => {
-      // HTMX captures the form values during requestSubmit(), so controls must
-      // still be enabled at this point.
-      disabledAtSubmit = valueByName('date-1', 'Yes').disabled;
-      submitSpy();
-    });
-    spinner.show.mockClear();
-    cleanup = () => form.remove();
+    form = mountVoteForm();
+    beacon = vi.spyOn(navigator, 'sendBeacon').mockReturnValue(true);
+    submit = vi.spyOn(form, 'requestSubmit').mockReturnValue(undefined);
   });
 
   afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
   });
 
-  it('marks the form busy, shows the spinner and disables controls after submit', () => {
-    saveRadio('date-1', 'No');
-
-    expect(form.getAttribute('aria-busy')).toBe('true');
-    expect(spinner.show).toHaveBeenCalledTimes(1);
-    expect(disabledAtSubmit).toBe(false);
-    expect(valueByName('date-1', 'Yes').disabled).toBe(true);
-    expect(valueByName('date-2', 'Yes').disabled).toBe(true);
-  });
-
-  it('submits once after the debounce window when a vote radio changes', () => {
-    vi.useFakeTimers();
-    changeRadio('date-1', 'No');
-
-    expect(submitSpy).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(399);
-    expect(submitSpy).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(submitSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it('submits once for two changes inside the debounce window', () => {
-    vi.useFakeTimers();
-    changeRadio('date-1', 'Yes');
-    vi.advanceTimersByTime(200);
-    changeRadio('date-2', 'No');
-
-    // 400ms after the first change but only 200ms after the second: the timer
-    // reset means nothing fires yet.
-    vi.advanceTimersByTime(200);
-    expect(submitSpy).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(200);
-    expect(submitSpy).toHaveBeenCalledTimes(1);
-  });
-
-  describe('leaving the page', () => {
-    let beacon;
-
-    beforeEach(() => {
-      vi.useFakeTimers();
-      form.action = '/join/s-1/home/vote?playerId=p-1';
-      beacon = vi.spyOn(navigator, 'sendBeacon').mockReturnValue(true);
-    });
-
-    afterEach(() => beacon.mockRestore());
-
-    function leave() {
-      window.dispatchEvent(new Event('pagehide'));
-    }
-
-    it('sends a choice still inside the debounce window, once', () => {
-      changeRadio('date-1', 'No');
-      leave();
-      vi.advanceTimersByTime(1000);
-
-      expect(beacon).toHaveBeenCalledTimes(1);
-      const [url, body] = beacon.mock.calls[0];
-      expect(url).toBe(form.action);
-      expect(body.toString()).toBe('vote-date-1=No');
-      expect(submitSpy).not.toHaveBeenCalled();
-    });
-
-    it('sends nothing when every choice is saved already', () => {
-      changeRadio('date-1', 'No');
-      vi.advanceTimersByTime(400);
-      leave();
-
-      expect(submitSpy).toHaveBeenCalledTimes(1);
-      expect(beacon).not.toHaveBeenCalled();
-    });
-
-    it('sends nothing after "Set all" took over the waiting choice', () => {
-      changeRadio('date-1', 'No');
-      sendSetAll();
-      leave();
-
-      expect(beacon).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('choices made before the script ran', () => {
-    function domReady() {
-      document.dispatchEvent(new Event('DOMContentLoaded'));
-    }
-
-    it('saves a choice the server did not render, once', () => {
-      vi.useFakeTimers();
-      valueByName('date-2', 'Yes').checked = true;
-      domReady();
-      vi.advanceTimersByTime(1000);
-
-      expect(submitSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('saves once when another choice is already waiting', () => {
-      vi.useFakeTimers();
-      changeRadio('date-1', 'No');
-      domReady();
-      vi.advanceTimersByTime(1000);
-
-      expect(submitSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('saves nothing when the choices are the ones the server rendered', () => {
-      valueByName('date-2', 'Yes').defaultChecked = true;
-      domReady();
-
-      expect(valueByName('date-2', 'Yes').checked).toBe(true);
-      expect(submitSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  it('drops a waiting choice when "Set all" is sent', () => {
-    vi.useFakeTimers();
-    changeRadio('date-1', 'No');
-    sendSetAll();
-
-    vi.advanceTimersByTime(1000);
-    expect(submitSpy).not.toHaveBeenCalled();
-  });
-
-  it('ignores a radio change while a save is pending', () => {
-    saveRadio('date-1', 'Yes');
-    changeRadio('date-1', 'No');
-
-    vi.advanceTimersByTime(1000);
-    expect(submitSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it('resets the busy state on pageshow so a back-navigation is not stuck', () => {
-    saveRadio('date-1', 'Yes');
-    expect(form.getAttribute('aria-busy')).toBe('true');
-    expect(valueByName('date-1', 'Yes').disabled).toBe(true);
-
-    reload();
-
-    expect(form.hasAttribute('aria-busy')).toBe(false);
-    expect(valueByName('date-1', 'Yes').disabled).toBe(false);
-
-    saveRadio('date-1', 'No');
-    expect(submitSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it('ignores changes to radios outside the vote rows', () => {
-    const stray = document.createElement('input');
-    stray.type = 'radio';
-    stray.name = 'vote-stray';
-    stray.value = 'Yes';
-    form.appendChild(stray);
-
-    stray.checked = true;
-    stray.dispatchEvent(new Event('change', { bubbles: true }));
-
-    expect(submitSpy).not.toHaveBeenCalled();
-  });
-
-  it('ignores vote controls that are not inside a form', () => {
-    const orphanGroup = document.createElement('fieldset');
-    orphanGroup.className = 'vote-radio-group';
-    const orphanRadio = document.createElement('input');
-    orphanRadio.type = 'radio';
-    orphanRadio.name = 'vote-orphan';
-    orphanRadio.value = 'Yes';
-    orphanGroup.appendChild(orphanRadio);
-    document.body.appendChild(orphanGroup);
-
-    vi.useFakeTimers();
-    orphanRadio.checked = true;
-    orphanRadio.dispatchEvent(new Event('change', { bubbles: true }));
-    vi.advanceTimersByTime(1000);
-
-    expect(submitSpy).not.toHaveBeenCalled();
-
-    document.body.removeChild(orphanGroup);
-  });
-
-  it('remembers the changed radio (name + value) before submitting', () => {
-    vi.useFakeTimers();
-    changeRadio('date-1', 'No');
-    vi.advanceTimersByTime(400);
-
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({
-      name: 'vote-date-1',
-      value: 'No',
-    });
-  });
-
-  it('remembers the last radio when two changes land inside the debounce window', () => {
-    vi.useFakeTimers();
-    changeRadio('date-1', 'Yes');
-    changeRadio('date-2', 'No');
-    vi.advanceTimersByTime(400);
-
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({
-      name: 'vote-date-2',
-      value: 'No',
-    });
-  });
-
-  it('restores focus to the changed radio after the swap without scrolling', () => {
-    sessionStorage.setItem(
-      'postpony-vote-focus',
-      JSON.stringify({ name: 'vote-date-1', value: 'No' }),
-    );
-    const radio = valueByName('date-1', 'No');
-    const focusSpy = vi.spyOn(radio, 'focus');
-
-    swap();
-
-    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
-    expect(document.activeElement).toBe(radio);
-    expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
-  });
-
-  // Ticket 39: Escape dismissed the control's tooltip; the save swap must not bring it back.
-  function wrapInDismissedOption(control) {
-    const option = document.createElement('div');
-    option.className = 'vote-option';
-    option.setAttribute('data-tooltip-dismissed', '');
-    control.replaceWith(option);
-    option.append(control);
-    return option;
+  function leave() {
+    window.dispatchEvent(new Event('pagehide'));
   }
 
-  it("remembers that the changed control's tooltip was dismissed", () => {
-    wrapInDismissedOption(valueByName('date-1', 'No'));
+  function domReady() {
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+  }
 
-    saveRadio('date-1', 'No');
+  it('sends the choices of the form when the page goes away with an unsaved one', () => {
+    choose(form, 'date-2', 'No');
+    leave();
 
-    expect(JSON.parse(sessionStorage.getItem('postpony-vote-focus'))).toEqual({
-      name: 'vote-date-1',
-      value: 'No',
-      dismissed: true,
-    });
+    expect(beacon).toHaveBeenCalledTimes(1);
+    const [url, body] = beacon.mock.calls[0];
+    expect(url).toBe(form.action);
+    expect(body.toString()).toBe('vote-date-1=Yes&vote-date-2=No');
   });
 
-  it("keeps the restored control's tooltip dismissed after the swap", () => {
-    sessionStorage.setItem(
-      'postpony-vote-focus',
-      JSON.stringify({ name: 'vote-date-1', value: 'No', dismissed: true }),
+  it('sends nothing on leave when the choices are the ones the server rendered', () => {
+    leave();
+
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing on leave while "Set all" is saving', () => {
+    choose(form, 'date-2', 'No');
+    lockOptions(form);
+    leave();
+
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('submits a choice made before the script ran, once', () => {
+    choose(form, 'date-1', 'No');
+    domReady();
+
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('submits nothing on start when the choices are the ones the server rendered', () => {
+    domReady();
+
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on a page without a vote form', () => {
+    document.body.innerHTML = '';
+    leave();
+    domReady();
+
+    expect(beacon).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+});
+
+describe('initWaitingChoice', () => {
+  let form;
+
+  beforeAll(() => {
+    initWaitingChoice();
+  });
+
+  beforeEach(() => {
+    form = mountVoteForm();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  /** Fires a cancelable event as htmx does; returns whether htmx would go on. */
+  function fire(name, ctx = {}) {
+    return form.dispatchEvent(
+      new CustomEvent(name, { bubbles: true, cancelable: true, detail: { ctx } }),
     );
-    const radio = valueByName('date-1', 'No');
-    const option = wrapInDismissedOption(radio);
-    option.removeAttribute('data-tooltip-dismissed');
+  }
 
-    swap();
+  /** The context of a save that sent the form's present choices. */
+  function save(target = { id: 'vote-region' }) {
+    return {
+      sourceElement: form,
+      target,
+      request: { body: new URLSearchParams(new FormData(form)) },
+    };
+  }
 
-    expect(document.activeElement).toBe(radio);
-    expect(option.hasAttribute('data-tooltip-dismissed')).toBe(true);
+  it('shows the answer to a save when nothing was chosen since', () => {
+    expect(fire('htmx:before:swap', save())).toBe(true);
   });
 
-  it('leaves focus untouched and does not throw when the remembered target is gone', () => {
-    sessionStorage.setItem(
-      'postpony-vote-focus',
-      JSON.stringify({ name: 'vote-deleted', value: 'Yes' }),
-    );
-    const before = document.activeElement;
+  it('does not show the answer to a save when a newer choice is waiting', () => {
+    const running = save();
+    choose(form, 'date-2', 'No');
 
-    expect(() => swap()).not.toThrow();
-
-    expect(document.activeElement).toBe(before);
-    expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
+    expect(fire('htmx:before:swap', running)).toBe(false);
   });
 
-  it('ignores a corrupt focus record without throwing', () => {
-    sessionStorage.setItem('postpony-vote-focus', 'not-json');
+  it('shows an error answer although a newer choice is waiting', () => {
+    const running = save('#error-container');
+    choose(form, 'date-2', 'No');
 
-    expect(() => swap()).not.toThrow();
-    expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
+    expect(fire('htmx:before:swap', running)).toBe(true);
   });
 
-  it('keeps focus on a chip the Participant opened while the save was under way', () => {
-    sessionStorage.setItem(
-      'postpony-vote-focus',
-      JSON.stringify({ name: 'vote-date-1', value: 'No' }),
-    );
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.setAttribute('popovertarget', 'venue-date-2-details');
-    form.appendChild(chip);
-    chip.focus();
+  it('shows the answers to other forms', () => {
+    const other = save();
+    other.sourceElement = document.createElement('form');
+    choose(form, 'date-2', 'No');
 
-    swap();
-
-    expect(document.activeElement).toBe(chip);
-    expect(sessionStorage.getItem('postpony-vote-focus')).toBe(null);
+    expect(fire('htmx:before:swap', other)).toBe(true);
   });
 
-  it('ignores a swap outside the vote region', () => {
-    sessionStorage.setItem(
-      'postpony-vote-focus',
-      JSON.stringify({ name: 'vote-date-1', value: 'No' }),
-    );
-    const radio = valueByName('date-1', 'No');
-    const focusSpy = vi.spyOn(radio, 'focus');
-
-    const grid = document.createElement('div');
-    grid.id = 'edit-grid';
-    document.body.append(grid);
-    fireAfterSwap(grid);
-    grid.remove();
-
-    expect(focusSpy).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem('postpony-vote-focus')).not.toBe(null);
+  it('sends a choice', () => {
+    expect(fire('htmx:config:request')).toBe(true);
   });
 
-  it('resets the busy state when the save request fails without a swap', () => {
-    saveRadio('date-1', 'Yes');
-    expect(form.getAttribute('aria-busy')).toBe('true');
-    expect(valueByName('date-1', 'Yes').disabled).toBe(true);
+  it('sends no choice while "Set all" is saving', () => {
+    lockOptions(form);
 
-    failRequest();
-
-    expect(form.hasAttribute('aria-busy')).toBe(false);
-    expect(valueByName('date-1', 'Yes').disabled).toBe(false);
-
-    saveRadio('date-1', 'No');
-    expect(submitSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it('leaves focus on the "Set all" button after an earlier save that failed', () => {
-    saveRadio('date-1', 'No');
-    failRequest();
-    sendSetAll();
-    const before = document.activeElement;
-
-    swap();
-
-    expect(document.activeElement).toBe(before);
+    expect(fire('htmx:config:request')).toBe(false);
   });
 });
 
@@ -1948,27 +1682,6 @@ describe('additional branch coverage', () => {
       expect(sliders[0].getAttribute('aria-label')).toBe('Stunden');
       expect(sliders[1].getAttribute('aria-label')).toBe('Minuten');
       expect(sliders[2].getAttribute('aria-label')).toBe('');
-    });
-  });
-
-  describe('restoreVoteFocus fallbacks', () => {
-    beforeAll(() => {
-      initVoteForm({
-        show() {},
-      });
-    });
-
-    it('returns quietly without a focus record or a vote form', () => {
-      sessionStorage.clear();
-      window.dispatchEvent(new Event('pageshow'));
-
-      sessionStorage.setItem(
-        'postpony-vote-focus',
-        JSON.stringify({ name: 'vote-x', value: 'Yes' }),
-      );
-      expect(() => window.dispatchEvent(new Event('pageshow'))).not.toThrow();
-      expect(document.querySelector('.vote-radio-group')).toBe(null);
-      sessionStorage.clear();
     });
   });
 });

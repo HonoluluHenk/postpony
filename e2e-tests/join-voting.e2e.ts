@@ -861,54 +861,54 @@ test.describe('Scriptless vote submission', () => {
   });
 });
 
+const DATES: [string, ...string[]] = ['2027-01-14T20:00', '2027-01-15T20:00'];
+
+async function openPoll(page: Page): Promise<JoinPage> {
+  const { session } = await EditPage.createSession(page, DATES);
+  const joinPage = await new JoinPage(page).goto(session.homeHref);
+  await joinPage.join('Alice');
+  await page.waitForLoadState('load');
+  return joinPage;
+}
+
+/**
+ * A slow network: the server handles each save at once, its answer arrives a second
+ * later. That is longer than a choice waits before it is sent (400 ms).
+ */
+async function delaySaveAnswers(page: Page): Promise<void> {
+  await page.route('**/vote?*', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.fallback();
+      return;
+    }
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ response });
+  });
+}
+
+function isSave(request: Request): boolean {
+  return request.method() === 'POST';
+}
+
+function setAllButton(joinPage: JoinPage, name: string): Locator {
+  return joinPage.setAllControls.getByRole('button', { name, exact: true });
+}
+
+async function shownVotes(joinPage: JoinPage): Promise<boolean[]> {
+  return joinPage.voteForm
+    .getByRole('radio')
+    .evaluateAll((radios) => radios.map((radio) => radio.matches(':checked')));
+}
+
+async function expectScreenShowsWhatIsSaved(page: Page, joinPage: JoinPage): Promise<void> {
+  await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+  const shown = await shownVotes(joinPage);
+  await page.reload();
+  expect(shown).toEqual(await shownVotes(joinPage));
+}
+
 test.describe('"Set all" beside the single choices', () => {
-  const DATES: [string, ...string[]] = ['2027-01-14T20:00', '2027-01-15T20:00'];
-
-  async function openPoll(page: Page): Promise<JoinPage> {
-    const { session } = await EditPage.createSession(page, DATES);
-    const joinPage = await new JoinPage(page).goto(session.homeHref);
-    await joinPage.join('Alice');
-    await page.waitForLoadState('load');
-    return joinPage;
-  }
-
-  /**
-   * A slow network: the server handles each save at once, its answer arrives a second
-   * later. That is longer than a choice waits before it is sent (400 ms).
-   */
-  async function delaySaveAnswers(page: Page): Promise<void> {
-    await page.route('**/vote?*', async (route) => {
-      if (route.request().method() !== 'POST') {
-        await route.fallback();
-        return;
-      }
-      const response = await route.fetch();
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      await route.fulfill({ response });
-    });
-  }
-
-  function isSave(request: Request): boolean {
-    return request.method() === 'POST';
-  }
-
-  function setAllButton(joinPage: JoinPage, name: string): Locator {
-    return joinPage.setAllControls.getByRole('button', { name, exact: true });
-  }
-
-  async function shownVotes(joinPage: JoinPage): Promise<boolean[]> {
-    return joinPage.voteForm
-      .getByRole('radio')
-      .evaluateAll((radios) => radios.map((radio) => radio.matches(':checked')));
-  }
-
-  async function expectScreenShowsWhatIsSaved(page: Page, joinPage: JoinPage): Promise<void> {
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
-    const shown = await shownVotes(joinPage);
-    await page.reload();
-    expect(shown).toEqual(await shownVotes(joinPage));
-  }
-
   test('Enter on a vote option changes no other date', async ({ page }) => {
     const joinPage = await openPoll(page);
     await joinPage.castVote(0, 'IfNecessary');
@@ -971,6 +971,9 @@ test.describe('"Set all" beside the single choices', () => {
     await setAllButton(joinPage, 'Set all: No').click({ force: true });
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
+    for (const index of [0, 1]) {
+      await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
+    }
   });
 
   test('a second "Set all" while the first is saving wins', async ({ page }) => {
@@ -986,6 +989,192 @@ test.describe('"Set all" beside the single choices', () => {
     for (const index of [0, 1]) {
       await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
     }
+  });
+
+  // The choice still waits out its 400 ms when "Set all" is sent. A save that reaches the
+  // server late is handled after the choice, a late answer arrives after the choice's.
+  for (const slow of ['request', 'answer'] as const) {
+    test(`"Set all" right after a choice wins, on a slow ${slow}`, async ({ page }) => {
+      const joinPage = await openPoll(page);
+      await page.route('**/vote?*', async (route) => {
+        if (!route.request().postData()?.includes('setAll')) {
+          await route.fallback();
+          return;
+        }
+        const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000));
+        if (slow === 'request') await wait();
+        const response = await route.fetch();
+        if (slow === 'answer') await wait();
+        await route.fulfill({ response });
+      });
+
+      const setAllAnswered = page.waitForResponse(
+        (response) => response.request().postData()?.includes('setAll') === true,
+      );
+      await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+      await setAllButton(joinPage, 'Set all: No').click();
+      await setAllAnswered;
+
+      await expectScreenShowsWhatIsSaved(page, joinPage);
+      for (const index of [0, 1]) {
+        await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
+      }
+    });
+  }
+});
+
+test.describe('Saving single choices', () => {
+  /** Holds back the answer to the first save; the server handles that save at once. */
+  async function holdFirstAnswer(page: Page): Promise<() => void> {
+    const released = Promise.withResolvers<undefined>();
+    let isFirst = true;
+    await page.route('**/vote?*', async (route) => {
+      if (!isSave(route.request()) || !isFirst) {
+        await route.fallback();
+        return;
+      }
+      isFirst = false;
+      const response = await route.fetch();
+      await released.promise;
+      await route.fulfill({ response });
+    });
+    return () => {
+      released.resolve(undefined);
+    };
+  }
+
+  function option(joinPage: JoinPage, dateIndex: number, name: string): Locator {
+    return joinPage.voteGroup(dateIndex).getByRole('radio', { name, exact: true });
+  }
+
+  test('a choice made while a save is running replaces it: saved and shown', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    await delaySaveAnswers(page);
+
+    const first = page.waitForRequest(isSave);
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await first;
+    const second = page.waitForRequest(isSave);
+    await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
+    await second;
+    await expect(joinPage.spinner).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeHidden();
+
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(joinPage.spinner).toBeHidden();
+    await expect(option(joinPage, 0, 'No')).toBeChecked();
+  });
+
+  test('a choice still waiting when the running save is answered is saved and shown', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    const releaseAnswer = await holdFirstAnswer(page);
+
+    const first = page.waitForRequest(isSave);
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await first;
+    const second = page.waitForRequest(isSave);
+    await joinPage.voteGroup(1).getByText('No', { exact: true }).click();
+    releaseAnswer();
+    await second;
+
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'Yes')).toBeChecked();
+    await expect(option(joinPage, 1, 'No')).toBeChecked();
+  });
+
+  test('arrow keys save once, when the Participant settles', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    await joinPage.castVote(0, 'Yes');
+    let saves = 0;
+    page.on('request', (request) => {
+      if (isSave(request)) saves += 1;
+    });
+
+    await option(joinPage, 0, 'Yes').focus();
+    const saved = joinPage.waitForVoteSave();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await saved;
+
+    await expect(option(joinPage, 0, 'No')).toBeFocused();
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'No')).toBeChecked();
+    expect(saves).toBe(1);
+  });
+
+  test('Enter right after an arrow key saves, ends the spinner and keeps focus', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    await joinPage.castVote(0, 'Yes');
+
+    await option(joinPage, 0, 'Yes').focus();
+    const saved = joinPage.waitForVoteSave();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await saved;
+
+    await expect(option(joinPage, 0, 'If necessary')).toBeFocused();
+    await expect(joinPage.spinner).toBeHidden();
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'If necessary')).toBeChecked();
+  });
+
+  test('Enter on an option keeps focus on it', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    await joinPage.castVote(1, 'No');
+
+    await option(joinPage, 1, 'No').focus();
+    const saved = joinPage.waitForVoteSave();
+    await page.keyboard.press('Enter');
+    await saved;
+
+    await expect(option(joinPage, 1, 'No')).toBeFocused();
+  });
+
+  test('moving on to "Set all" while a choice is saved keeps focus there', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const releaseAnswer = await holdFirstAnswer(page);
+    const setAllNo = setAllButton(joinPage, 'Set all: No');
+
+    const sent = page.waitForRequest(isSave);
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await setAllNo.focus();
+    await sent;
+    const saved = joinPage.waitForVoteSave();
+    releaseAnswer();
+    await saved;
+
+    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(setAllNo).toBeFocused();
+  });
+
+  test('a tooltip dismissed with Escape stays dismissed on the option across its save', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    const releaseAnswer = await holdFirstAnswer(page);
+    const tooltip = joinPage.voteGroup(0).getByRole('tooltip', { name: 'Yes, I have time' });
+
+    const sent = page.waitForRequest(isSave);
+    await option(joinPage, 0, 'Yes').focus();
+    await page.keyboard.press('Space');
+    await sent;
+    await expect(tooltip).toHaveCSS('opacity', '1');
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toBeHidden();
+    const saved = joinPage.waitForVoteSave();
+    releaseAnswer();
+    await saved;
+
+    await expect(option(joinPage, 0, 'Yes')).toBeFocused();
+    // The refocused tooltip would start its fade-in a frame later.
+    await page.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await expect(tooltip).toBeHidden();
   });
 });
 

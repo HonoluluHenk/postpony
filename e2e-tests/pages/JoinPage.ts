@@ -55,6 +55,10 @@ export class JoinPage {
     return this.page.getByRole('group', { name: 'Set all', exact: true });
   }
 
+  get spinner(): Locator {
+    return this.page.locator('#global-spinner');
+  }
+
   get noDatesMessage(): Locator {
     return this.page.getByText('No dates have been proposed yet');
   }

@@ -112,13 +112,11 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
               hx-post={action}
               hx-target="#vote-region"
               hx-swap="outerHTML"
-              // A second "Set all" during a save replaces it, so the last one is saved and shown.
-              hx-sync="this:replace"
-              // Each form locks the other while it saves: an answer to a form that has
-              // been replaced meanwhile is not swapped, and the page would show old Votes.
+              // Both forms share the region's queue: the newest save replaces a running one,
+              // so the last action is the one that is saved and shown.
+              hx-sync="#vote-region:replace"
+              // A choice made or still waiting during "Set all" must not overtake it (ui.js).
               hx-disable="#vote-form input"
-              // Firefox would keep a locked button locked across a reload.
-              autocomplete="off"
             >
               {props.proposedDates.map((pd) => (
                 <input type="hidden" name="listedDate" value={pd.id} key={pd.id} />
@@ -187,7 +185,9 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
               hx-post={action}
               hx-target="#vote-region"
               hx-swap="outerHTML"
-              hx-disable="#set-all-form button"
+              // Moving through the options with the arrow keys saves once, on settling.
+              hx-trigger="change delay:400ms, submit"
+              hx-sync="#vote-region:replace"
               // A choice restored on reload would look unsaved to ui.js and be saved again.
               autocomplete="off"
               aria-label={props.t('vote_title')}
@@ -232,6 +232,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                           <label class="radio">
                             <input
                               type="radio"
+                              id={`vote-yes-${pd.id}`}
                               name={`vote-${pd.id}`}
                               value="Yes"
                               checked={pd.currentVote === 'Yes'}
@@ -247,6 +248,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                           <label class="radio">
                             <input
                               type="radio"
+                              id={`vote-ifnecessary-${pd.id}`}
                               name={`vote-${pd.id}`}
                               value="IfNecessary"
                               checked={pd.currentVote === 'IfNecessary'}
@@ -266,6 +268,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
                           <label class="radio">
                             <input
                               type="radio"
+                              id={`vote-no-${pd.id}`}
                               name={`vote-${pd.id}`}
                               value="No"
                               checked={pd.currentVote === 'No'}
