@@ -112,6 +112,8 @@ Known limits, open in `.scratch/htmx-4-follow-ups/`:
   spinner goes away, but nothing says that the change failed (ticket 04).
 - In WebKit the tap right after a refused Vote can miss, because the options are
   no longer disabled during a save (ticket 06).
+- A choice followed within 400 ms by a link that htmx swaps in is lost: the form goes
+  away, and `pagehide` does not fire (read from the code, not proved; ticket 07).
 
 ## Alternatives considered
 
