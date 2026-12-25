@@ -18,9 +18,9 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * Implement E2E tests for the happy path and some likely error-paths
 * In E2E-Tests: test what the user or screenreader sees. Test behavior. Avoid CSS selectors if alternatives exist.
 * Whe implementing issues: use subagents and commit after each issue
-* **e2e runs once**: subagents gate on `npm run lint` and `npx vitest run`; e2e runs in the final `npm run verify` on the integration branch. One suite uses every core, and `scripts/docker-e2e.sh` lets one run per machine at a time.
+* **e2e runs once**: subagents gate on `npm run verify:fast`; e2e runs in the final `npm run verify` on the integration branch. One suite uses every core, and `scripts/docker-e2e.sh` lets one run per machine at a time.
 * **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`). Exception: the `GLOSSARY.md` and `docs/adr/` edits of an OpenSpec grill go on `main` directly as one docs-only commit, so every other task sees them at once.
-* **Integration branch**: fast-forward a ticket into it inline, no merge subagent; when `main` moved, merge `main` into the integration branch first.
+* **Integration branch**: fast-forward a ticket into it; when `main` moved, merge `main` into the integration branch first.
 * **Quality gates narrow to wide**: run the spec file covering the change and lint on the changed files first (`npx vitest run <path>`, `npx eslint <file>`, `npx prettier --check <file>`); widen to the feature folder, then the full `npm run verify` once green. Stop at the first red and fix it. The full gate runs once, before finishing.
 * **Stop what you start**: start servers through their npm script (table below) as `setsid npm run <script> &`; that PID heads a process group. Stop it with `kill -- -<PID>`: killing the npm PID alone leaves the server running. `npm run dev`/`dev:live` also write the watcher's PID to `.dev-server.pid`: before `git worktree remove`, run `kill $(cat .dev-server.pid)` if the file exists. Stop the worktree's CodeGraph daemon there too (`app-setup-worktree` skill, *Teardown*). Done when the port no longer listens (`ss -ltn`). Never kill by name. This applies to subagents too.
 * **Stuck on a bug**: after two refuted hypotheses or two fixes that left the symptom red, hand it to the `app-debug-hard-problems` agent.
@@ -40,7 +40,8 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 | `npm run lint`         | skill links → `tsc --noEmit` → `tsc -p tsconfig.e2e.json --noEmit` → `eslint . --max-warnings 0` → `prettier --check .`       |
 | `npm run e2e`          | Playwright in the canonical HTTPS container (needs Docker, builds the image first; ADR-0031); host run: `npm run e2e:host`    |
 | `npm run e2e-baseline` | Regenerate all screenshot baselines in the container (local maintenance only)                                                 |
-| `npm run verify`       | lint → test → build → e2e (full CI gate)                                                                                      |
+| `npm run verify:fast`  | `lint:*`, test and build in parallel: `verify` without e2e; reports every failure                                             |
+| `npm run verify`       | verify:fast → e2e (full CI gate)                                                                                              |
 | `npm run release`      | Verify gate, version bump, `vX.Y.Z` tag; prints the push commands. Deploys run in CI only: `main` → staging, tag → production |
 
 Full script catalog, watch loops, and gotchas: the `app-npm-scripts` skill.

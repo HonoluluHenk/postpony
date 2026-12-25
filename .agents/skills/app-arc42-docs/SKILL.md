@@ -24,7 +24,7 @@ The architecture documentation lives in `docs/arc42/` — 12 numbered section fi
 ## Rules
 
 - Ticket and feature branches update the arc42 sections with the code. The "last verified against commit <sha>" line in `docs/arc42/README.md` moves on `main` only: whoever merges sets it to `git rev-parse HEAD` in one commit right after the merge, so parallel branches never conflict on it.
-- Diagrams are Mermaid; keep them valid and minimal.
+- Diagrams are Mermaid; keep them minimal. `src/docs-diagrams.spec.ts` parses every one in `docs/`.
 - §9 and §12 are pointers only (to `docs/adr/` and `GLOSSARY.md`) — never duplicate their content. §9 never lists or summarizes a single ADR: an ADR change leaves it untouched.
 - Requirements are "as built": when a capability is added or removed, update the list in `01-introduction.md` (and `1.1.1` if a non-goal changes).
 - Prefer fixing drift over documenting it, but record what you don't fix in `11-risks.md`.

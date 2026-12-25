@@ -44,7 +44,8 @@ Use this skill whenever you need to:
 | `npm run e2e:host`              | `playwright test`                                                        | Run Playwright directly on the host; explicit debugging escape hatch.                                                                                                                                                                                                 |
 | `npm run e2e-baseline`          | `E2E_PULL=true ./scripts/docker-e2e.sh npm run e2e-baseline:host --`     | Regenerate screenshot baselines through the canonical E2E container; local maintenance only.                                                                                                                                                                          |
 | `npm run e2e-baseline:host`     | `playwright test --update-snapshots=all`                                 | Regenerate baselines directly on the host; explicit debugging escape hatch.                                                                                                                                                                                           |
-| `npm run verify`                | `npm-run-all -l lint:* test build e2e`                                   | Full verification pipeline. Run this before submitting any change.                                                                                                                                                                                                    |
+| `npm run verify:fast`           | `run-p -l --continue-on-error lint:* test build`                         | Everything in the gate except e2e, in parallel. One failure does not stop the others; the exit code is non-zero if any failed. The gate for subagents.  |
+| `npm run verify`                | `run-s -l verify:fast e2e`                                                     | Full verification pipeline. Run this before submitting any change.                                                                                                                                                                                                    |
 | `npm run db:migrate`            | `tsx --env-file-if-exists=.env scripts/run-migration.ts`                 | Apply the SQLite/Turso schema migration to `APP_DB_URL`.                                                                                                                                                                                                              |
 | `npm run db:import-dry-run` | `tsx --env-file-if-exists=.env scripts/import-dry-run.ts` | Check that every Postponement still stored as a blob (`sessions`) in `APP_DB_URL` can move into the tables: imports each into an in-memory database, prints ids with repairs and failures plus a summary, exits 1 on a failure. Only reads from `APP_DB_URL`. Before a release, run it against a copy of the production database. |
 | `npm run db-backup:backup-prod` / `:backup-staging` | `scripts/db-backup.sh backup <prod\|staging>` | Dump the deployed Turso DB to `developer-local-settings/db-backup/<prod\|staging>/<db>-<timestamp>.sql` in the main checkout, and check that the dump loads. Needs `turso auth login`. |
@@ -119,9 +120,9 @@ Always run:
 npm run verify
 ```
 
-This chains `lint:* → test → build → e2e` via `npm-run-all` (the `lint:*` glob matches `lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint` + `lint:format`). Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
+This runs `verify:fast` (`lint:*`, `test` and `build` in parallel), then `e2e` alone, since that suite uses every core (the `lint:*` glob matches `lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint` + `lint:format`). Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
 
-Run gate commands (`lint`, `test`, `e2e`, `verify`) unpiped, or under `set -o pipefail`: piping through `tail`/`grep` replaces their exit code with the pipe's.
+Run gate commands (`lint`, `test`, `verify:fast`, `e2e`, `verify`) unpiped, or under `set -o pipefail`: piping through `tail`/`grep` replaces their exit code with the pipe's.
 
 ## Conventions and Gotchas
 
@@ -132,6 +133,7 @@ Run gate commands (`lint`, `test`, `e2e`, `verify`) unpiped, or under `set -o pi
 - `npm test` runs Vitest **once**. Use `npm run dev:test` for watch mode.
 - `npm run e2e`, `e2e-baseline` and `verify` share one machine-wide lock (`flock` on `${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock`, in `scripts/docker-e2e.sh`): a run from another worktree queues and prints "waiting for the e2e lock…". The lock releases when the run exits, crash included. A long wait means another worktree's suite is running; let it finish.
 - `npm run e2e` installs its locked dependencies, Playwright Chromium, system libraries, and test TLS trust in the E2E image. Host escape hatches require the host toolchain and Playwright browser.
+- `npm test` fails with "Executable doesn't exist" and a coverage error when the headless Chromium of the locked Playwright is missing. Install it with `PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install --only-shell chromium`.
 - HTTPS in dev requires local certs — see AGENTS.md "HTTPS & certificates".
 - Local config comes from a `.env` file at the repo root (loaded by
   `src/config.ts` at startup). On a fresh checkout, copy `.env-template` to
