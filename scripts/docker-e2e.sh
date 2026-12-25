@@ -9,11 +9,6 @@ if [[ "$(docker info --format '{{json .SecurityOptions}}')" == *'"name=rootless"
   container_user=0:0
 fi
 
-# One e2e run per machine: parallel worktrees queue here. The lock sits on fd 9, which
-# `exec docker run` inherits, so it is held until the run ends and released on any exit.
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock"
-flock --nonblock 9 || { echo "waiting for the e2e lock…"; flock 9; }
-
 # The base image floats (ADR-0031). CI pulls it on every run; a developer machine at most once
 # a day, because the Docker Hub check stalls for up to 20 s on some networks.
 # E2E_PULL=true|false overrides. `docker pull` (not `build --pull`) moves the local tag, so a
@@ -28,13 +23,23 @@ if [[ -z "$pull" && -z "$(find "$base_pulled" -mmin -1440 2>/dev/null)" ]]; then
   pull=true
 fi
 if [[ "$pull" == true ]]; then
-  # ponytail: Dockerfile.e2e has one single-stage FROM; loop over the stages if it gets more.
-  docker pull "$(sed -n 's/^FROM //p' "$project_root/Dockerfile.e2e")"
+  # ponytail: every stage of Dockerfile.e2e starts from the same image; loop if that changes.
+  docker pull "$(sed -n 's/^FROM \([^ ]*\).*/\1/p' "$project_root/Dockerfile.e2e" | sort -u)"
   mkdir -p "$(dirname "$base_pulled")"
   touch "$base_pulled"
 fi
 
-docker build --tag "$image" --file "$project_root/Dockerfile.e2e" "$project_root"
+# Built before the lock, so a slow download never blocks other worktrees. They can move the
+# tag meanwhile: run the image by its id.
+iid_file="$(mktemp)"
+docker build --tag "$image" --iidfile "$iid_file" --file "$project_root/Dockerfile.e2e" "$project_root"
+image_id="$(cat "$iid_file")"
+rm "$iid_file"
+
+# One e2e run per machine: parallel worktrees queue here. The lock sits on fd 9, which
+# `exec docker run` inherits, so it is held until the run ends and released on any exit.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/postpony-e2e.lock"
+flock --nonblock 9 || { echo "waiting for the e2e lock…"; flock 9; }
 
 # No network: tests run offline, and a resolver that never answers the IPv6 lookup of
 # game-scheduler.localhost cost Playwright 10 s per request and 20 s at start.
@@ -59,4 +64,4 @@ exec docker run --rm \
   --env PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
   --mount "type=bind,source=$project_root,target=/workspace" \
   --mount type=volume,target=/workspace/node_modules \
-  "$image" "$@"
+  "$image_id" "$@"

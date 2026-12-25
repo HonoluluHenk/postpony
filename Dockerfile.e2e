@@ -1,3 +1,9 @@
+# Only the locked Playwright version leaves this stage: a lockfile change that keeps it does
+# not download the browser and its system packages again.
+FROM node:26-bookworm AS playwright-version
+COPY package-lock.json /
+RUN node -p "require('/package-lock.json').packages['node_modules/playwright-core'].version" > /version
+
 FROM node:26-bookworm
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
@@ -9,9 +15,8 @@ RUN apt-get update \
     && apt-get install --no-install-recommends --yes ca-certificates libnss3-tools mkcert \
     && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json ./
-RUN npm ci
-RUN npx playwright install --with-deps chromium
+COPY --from=playwright-version /version /opt/playwright-version
+RUN npx --yes "playwright@$(cat /opt/playwright-version)" install --with-deps chromium
 
 RUN mkdir -p "$CAROOT" \
     && mkcert -install \
@@ -27,6 +32,9 @@ RUN mkdir -p "$CAROOT" \
     # entries when it cannot: the home must be writable for the non-root user
     # CI runs as, or every page fails with ERR_CERT_AUTHORITY_INVALID.
     && chmod -R a+rwX /opt/postpony-e2e-home
+
+COPY package.json package-lock.json ./
+RUN npm ci
 
 ENV APP_TLS_CERT_DIR=/opt/postpony-e2e-certs \
     HOME=/opt/postpony-e2e-home \
