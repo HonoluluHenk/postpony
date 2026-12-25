@@ -13,6 +13,7 @@ import {
   type VoteTallyItem,
 } from '../../../lib/models';
 import { canChangeDatesAndPlayers, type OwnTeamVoteCell } from '../../../lib/postponement';
+import type { CheckNotice } from '../../../lib/schedule-check';
 import {
   formatLocalizedDateTime,
   isoHasTime,
@@ -21,7 +22,7 @@ import {
 import type { VenueOccupancy } from '../../../lib/venue-occupancy';
 import type { AppLocale, TranslateFn, TranslationKeys } from '../../../locales';
 import { inputHint, localeConfig, weekdayLabels } from '../../../locales';
-import { type CheckNotice, CheckNoticeAlert } from '../../partials/check-notice';
+import { CheckNoticeAlert } from '../../partials/check-notice';
 import { Chip, ChipDetailsList } from '../../partials/chip';
 import { ConfirmedHistory } from '../../partials/confirmed-history';
 import { controlNameWithDate } from '../../partials/control-with-date';

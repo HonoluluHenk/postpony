@@ -7,9 +7,7 @@ import {
   type Postponement,
   type ProposedDate,
   type Team,
-  TEAMS,
 } from './models';
-import { canChangeDatesAndPlayers, PostponementRules } from './postponement';
 import { isoHasTime, parseClickTtDateTime, parseIsoToPlainDateTime } from './temporal-utils';
 import type { VenueOccupancyByProposedDate } from './venue-occupancy';
 
@@ -38,12 +36,6 @@ export interface DateClashes {
 }
 
 export type ClashesByProposedDate = Record<string, DateClashes>;
-
-/** The full pure result of a clash check: every Proposed Date's Clashes plus the home club's Venue Occupancy when that scrape succeeded. */
-export interface ClashCheckResult {
-  clashes: ClashesByProposedDate;
-  venueOccupancy?: VenueOccupancyByProposedDate | undefined;
-}
 
 export interface BufferedWindow {
   lower: Temporal.PlainDateTime;
@@ -191,7 +183,7 @@ export function isDateClashing(clashes: DateClashes | undefined): boolean {
 }
 
 /** The Postponement's Check Times with the named sources set to `checkedAt`, stored like `createdAt`. */
-function withCheckTimes(
+export function withCheckTimes(
   checkTimes: CheckTimes,
   sources: readonly CheckSource[],
   checkedAt: Temporal.Instant,
@@ -205,72 +197,6 @@ export function oldestCheckTime(checkTimes: CheckTimes): string | undefined {
   return CHECK_SOURCES.flatMap((source) => checkTimes[source] ?? []).toSorted((a, b) =>
     Temporal.Instant.compare(a, b),
   )[0];
-}
-
-/**
- * The pure session rule applied after a clash check: attaches each Proposed
- * Date's clash and venue-occupancy snapshot, flips the ids named by
- * `autoDeselectIds` that clash to `votable: false`, and closes any limited date
- * whose freshly fetched occupancy reaches its limit. A date the result has no
- * occupancy for keeps the count it had, which closes nothing; below-limit
- * results never re-enable a manually closed date. A Confirmed
- * Postponement only gets the snapshot: its dates are locked, so nothing closes.
- * Both teams' Check Times become `checkedAt`, the home club's only when the result
- * carries occupancy.
- */
-export function applyClashCheckResult(
-  session: Postponement,
-  result: ClashCheckResult,
-  checkedAt: Temporal.Instant,
-  autoDeselectIds: readonly string[] = [],
-): Postponement {
-  const autoDeselect = new Set(autoDeselectIds);
-  const attached: Postponement = {
-    ...session,
-    checkTimes: withCheckTimes(
-      session.checkTimes,
-      result.venueOccupancy === undefined ? TEAMS : CHECK_SOURCES,
-      checkedAt,
-    ),
-    proposedDates: session.proposedDates.map(({ clashes: _oldClashes, ...pd }) => {
-      const clashes = result.clashes[pd.id];
-      const venueOccupancy = result.venueOccupancy?.[pd.id];
-      return {
-        ...pd,
-        ...(clashes === undefined ? {} : { clashes }),
-        ...(venueOccupancy === undefined ? {} : { venueOccupancy }),
-      };
-    }),
-  };
-
-  if (!canChangeDatesAndPlayers(session.status)) {
-    return attached;
-  }
-  const rules = new PostponementRules();
-  let updated = attached;
-  for (const pd of attached.proposedDates) {
-    // Only a count this check fetched: a kept one must not undo the Organizer's choice (ADR-0035).
-    const fresh = result.venueOccupancy?.[pd.id];
-    const occupancyLimitReached =
-      pd.venueOccupancyLimit !== undefined
-      && fresh !== undefined
-      && fresh.count >= pd.venueOccupancyLimit;
-    if (occupancyLimitReached || (autoDeselect.has(pd.id) && isDateClashing(pd.clashes))) {
-      updated = rules.setVotable(updated, pd.id, false);
-    }
-  }
-  return updated;
-}
-
-/**
- * True when `applyClashCheckResult` keeps a Venue Occupancy count from an earlier
- * check: the result has none and some Proposed Date has one.
- */
-export function keepsVenueOccupancy(session: Postponement, result: ClashCheckResult): boolean {
-  return (
-    result.venueOccupancy === undefined
-    && session.proposedDates.some((pd) => pd.venueOccupancy !== undefined)
-  );
 }
 
 /**

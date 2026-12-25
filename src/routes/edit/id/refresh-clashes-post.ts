@@ -1,31 +1,23 @@
 import type { App } from '../../../app';
-import { computeClashesForSession } from '../../../lib/clash-check';
-import { applyClashCheckResult, keepsVenueOccupancy } from '../../../lib/clashes';
-import { requireChangesOpen } from '../../../lib/postponement';
+import { runScheduleCheck } from '../../../lib/schedule-check';
 import { runCaptainCommand } from '../../captain/run-captain-command';
-import { type CheckNotice, failedRecheckNotice } from '../../partials/check-notice';
 import { organizerCaptain } from './render-edit-partials';
 
 /**
- * The Organizer's schedule re-check. Any outcome but `ok` fetched nothing, so it
- * saves nothing and is reported by the notice instead of the success status. A
- * successful one that kept Venue Occupancy counts shows both.
+ * The Organizer's Schedule Check on demand. One that fetched nothing is reported by the
+ * notice instead of the success status; one that kept Venue Occupancy counts shows both.
  */
 export const handleRefreshClashesPost = (app: App): Promise<Response> =>
-  runCaptainCommand(app, organizerCaptain, async (_rules, session) => {
-    // A stale Voting tab must not re-check a Confirmed Postponement (spec review 1).
-    requireChangesOpen(session);
-    const outcome = await computeClashesForSession(session);
-    if (outcome.state !== 'ok') {
-      return { kind: 'changed', session, extras: { checkNotice: failedRecheckNotice(session) } };
-    }
-    const checkNotice: CheckNotice | undefined = keepsVenueOccupancy(session, outcome.result)
-      ? 'occupancy-kept'
-      : undefined;
+  runCaptainCommand(app, organizerCaptain, async (_rules, loaded) => {
+    const { session, report } = await runScheduleCheck(
+      loaded,
+      { kind: 'organizer-recheck' },
+      app.clock(),
+    );
     return {
       kind: 'changed',
-      session: applyClashCheckResult(session, outcome.result, app.clock().now()),
-      message: app.t('clash_check_refreshed'),
-      extras: { checkNotice },
+      session,
+      ...(report.fetched ? { message: app.t('clash_check_refreshed') } : {}),
+      extras: { checkNotice: report.notice },
     };
   });

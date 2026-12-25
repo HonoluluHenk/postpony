@@ -1,0 +1,347 @@
+import type { Temporal } from '@js-temporal/polyfill';
+import {
+  type ClashesByProposedDate,
+  computeClashes,
+  isDateClashing,
+  type OriginalMatchIdentity,
+  withCheckTimes,
+} from './clashes';
+import { fetchClubMeetings, fetchMatches, seasonWindow, type Match } from './click-tt-scraper';
+import type { AppClock } from './clock';
+import {
+  CHECK_SOURCES,
+  type ClickTtTeamIdentity,
+  DEFAULT_CLUB_ID,
+  type Postponement,
+  type Team,
+  TEAMS,
+} from './models';
+import { PostponementRules, requireChangesOpen } from './postponement';
+import { logScrapeFailure } from './scrape-errors';
+import { computeVenueOccupancy, type VenueOccupancyByProposedDate } from './venue-occupancy';
+
+/** Why a Schedule Check runs. */
+export type ScheduleCheckReason =
+  | {
+      /** The Organizer proposed these dates; the ones that clash become non-votable (ADR-0023). */
+      readonly kind: 'dates-proposed';
+      readonly proposedDateIds: readonly string[];
+    }
+  | { readonly kind: 'organizer-recheck' };
+
+/**
+ * What a captain page says once, in the response to the request whose Schedule Check
+ * failed, or kept the Venue Occupancy counts of an earlier one. Nothing is stored for
+ * it, so a reload shows no notice (ADR-0035).
+ */
+export type CheckNotice = 'check-failed' | 'refresh-failed' | 'occupancy-kept';
+
+/** The notices of a check that fetched nothing. */
+export type FailedRecheckNotice = Extract<CheckNotice, 'check-failed' | 'refresh-failed'>;
+
+/** Whether a Schedule Check fetched something, and the notice to show for it. */
+export type ScheduleCheckReport =
+  | {
+      readonly fetched: true;
+      readonly notice: Extract<CheckNotice, 'occupancy-kept'> | undefined;
+    }
+  | {
+      readonly fetched: false;
+      /** Absent when dates are proposed for a hand-entered Match: there was nothing to check. */
+      readonly notice: FailedRecheckNotice | undefined;
+    };
+
+export interface ScheduleCheck {
+  /** The very Postponement that was passed in when nothing was fetched. */
+  readonly session: Postponement;
+  readonly report: ScheduleCheckReport;
+}
+
+type Season = NonNullable<ReturnType<typeof seasonWindow>>;
+
+/** Where a Schedule Check gets its Matches from; each request may fail. */
+export interface ScheduleSource {
+  teamSchedule(team: ClickTtTeamIdentity): Promise<Match[]>;
+  /** The home Matches of a club in one season. */
+  homeClubMatches(clubId: string, season: Season): Promise<Match[]>;
+}
+
+const clickTtSchedules: ScheduleSource = {
+  teamSchedule: ({ championship, group, teamtable }) =>
+    fetchMatches(championship, group, teamtable),
+  homeClubMatches: (clubId, { from, to }) => fetchClubMeetings(clubId, from, to),
+};
+
+/**
+ * Runs a Schedule Check: fetches both teams' schedules and the home club's at the same
+ * time and attaches Clashes, Venue Occupancy and Check Times. A team schedule that
+ * cannot be fetched leaves the Postponement as it is; a missing home club's schedule
+ * only keeps the earlier counts. A failed fetch is logged and reported, never thrown.
+ * Throws `ConfirmedLockError` for a Confirmed Postponement before it fetches anything.
+ */
+export async function runScheduleCheck(
+  session: Postponement,
+  reason: ScheduleCheckReason,
+  clock: AppClock,
+  source: ScheduleSource = clickTtSchedules,
+): Promise<ScheduleCheck> {
+  requireChangesOpen(session);
+  const outcome = await computeClashesForSession(session, source);
+  if (outcome.state !== 'ok') {
+    return {
+      session,
+      report: { fetched: false, notice: nothingFetchedNotice(session, reason, outcome.state) },
+    };
+  }
+  const { result } = outcome;
+  return {
+    // The clock is read after the fetches, so a Check Time never dates the data too early.
+    session: applyClashCheckResult(
+      session,
+      result,
+      clock.now(),
+      reason.kind === 'dates-proposed' ? reason.proposedDateIds : [],
+    ),
+    report: {
+      fetched: true,
+      notice: keepsVenueOccupancy(session, result) ? 'occupancy-kept' : undefined,
+    },
+  };
+}
+
+function nothingFetchedNotice(
+  session: Postponement,
+  reason: ScheduleCheckReason,
+  state: 'failed' | 'not-checkable',
+): FailedRecheckNotice | undefined {
+  switch (reason.kind) {
+    case 'dates-proposed':
+      return state === 'failed' ? 'check-failed' : undefined;
+    case 'organizer-recheck':
+      return failedRecheckNotice(session);
+  }
+}
+
+/** The notice of a failed re-check: "showing the previous results" only when there are some. */
+export function failedRecheckNotice(session: Postponement): FailedRecheckNotice {
+  return session.proposedDates.some((pd) => pd.clashes !== undefined)
+    ? 'refresh-failed'
+    : 'check-failed';
+}
+
+function originalMatchOf(
+  session: Pick<Postponement, 'originalMatchDateTime' | 'homeTeam' | 'guestTeam'>,
+): OriginalMatchIdentity {
+  return {
+    start: session.originalMatchDateTime,
+    homeTeam: session.homeTeam,
+    guestTeam: session.guestTeam,
+  };
+}
+
+/** The season to fetch the home club's schedule for; undefined when a check cannot deliver Venue Occupancy: home club or season unknown. */
+function homeClubSeason(
+  session: Pick<Postponement, 'clubId' | 'homeTeamIdentity'>,
+): Season | undefined {
+  return session.clubId === DEFAULT_CLUB_ID || session.homeTeamIdentity === undefined
+    ? undefined
+    : seasonWindow(session.homeTeamIdentity.championship);
+}
+
+/** Whether a schedule check of the home side can deliver Venue Occupancy at all. */
+export function canCheckVenueOccupancy(
+  session: Pick<Postponement, 'clubId' | 'homeTeamIdentity'>,
+): boolean {
+  return homeClubSeason(session) !== undefined;
+}
+
+async function fetchHomeClubMatches(
+  session: Pick<Postponement, 'clubId' | 'homeTeamIdentity'>,
+  source: ScheduleSource,
+): Promise<Match[] | undefined> {
+  const season = homeClubSeason(session);
+  return season === undefined ? undefined : source.homeClubMatches(session.clubId, season);
+}
+
+/** Inputs of a schedule check worth logging when it fails; the session itself holds secrets. */
+function checkInputs(
+  session: Pick<Postponement, 'id' | 'clubId' | 'proposedDates'>,
+): Record<string, unknown> {
+  return {
+    sessionId: session.id,
+    clubId: session.clubId,
+    proposedDates: session.proposedDates.map((d) => d.dateTimeRange.start),
+  };
+}
+
+/** Every Proposed Date's Clashes, plus the Venue Occupancy when the home club's schedule was fetched. */
+interface ClashCheckResult {
+  clashes: ClashesByProposedDate;
+  venueOccupancy: VenueOccupancyByProposedDate | undefined;
+}
+
+/**
+ * `failed`: a team schedule could not be fetched or read. `not-checkable`: a team has no
+ * click-tt Team Identity (hand-entered Match), so there is nothing to fetch.
+ */
+type ClashCheckOutcome =
+  { state: 'ok'; result: ClashCheckResult } | { state: 'failed' } | { state: 'not-checkable' };
+
+async function computeClashesForSession(
+  session: Postponement,
+  source: ScheduleSource,
+): Promise<ClashCheckOutcome> {
+  const homeIdentity = session.homeTeamIdentity;
+  const guestIdentity = session.guestTeamIdentity;
+  if (!homeIdentity || !guestIdentity) {
+    return { state: 'not-checkable' };
+  }
+  try {
+    const [homeSchedule, awaySchedule, homeClubMatches] = await Promise.all([
+      source.teamSchedule(homeIdentity),
+      source.teamSchedule(guestIdentity),
+      // ponytail: a failed or inapplicable occupancy scrape must never block the
+      // clash snapshot — it resolves to undefined and the dates keep their
+      // counts. The result does not tell "failed" from "not applicable"; upgrade
+      // path: a distinct state when a page needs to.
+      fetchHomeClubMatches(session, source).catch((err: unknown) => {
+        logScrapeFailure(err, 'Venue occupancy scrape', {
+          ...checkInputs(session),
+          home: homeIdentity,
+        });
+        return undefined;
+      }),
+    ]);
+    const originalMatch = originalMatchOf(session);
+    return {
+      state: 'ok',
+      result: {
+        clashes: computeClashes(session.proposedDates, homeSchedule, awaySchedule, originalMatch),
+        venueOccupancy:
+          homeClubMatches === undefined
+            ? undefined
+            : computeVenueOccupancy(session.proposedDates, homeClubMatches, originalMatch),
+      },
+    };
+  } catch (err) {
+    logScrapeFailure(err, 'Clash check', {
+      ...checkInputs(session),
+      home: homeIdentity,
+      guest: guestIdentity,
+    });
+    return { state: 'failed' };
+  }
+}
+
+/**
+ * Attaches a check's result to the Postponement and closes dates: the ids named by
+ * `autoDeselectIds` that clash (ADR-0023), and any limited date whose freshly fetched
+ * occupancy reaches its limit (ADR-0029). A date the result has no occupancy for keeps
+ * the count it had, which closes nothing; below-limit results never re-enable a
+ * manually closed date. Both teams' Check Times become `checkedAt`, the home club's
+ * only when the result carries occupancy.
+ */
+function applyClashCheckResult(
+  session: Postponement,
+  result: ClashCheckResult,
+  checkedAt: Temporal.Instant,
+  autoDeselectIds: readonly string[],
+): Postponement {
+  const autoDeselect = new Set(autoDeselectIds);
+  const attached: Postponement = {
+    ...session,
+    checkTimes: withCheckTimes(
+      session.checkTimes,
+      result.venueOccupancy === undefined ? TEAMS : CHECK_SOURCES,
+      checkedAt,
+    ),
+    proposedDates: session.proposedDates.map(({ clashes: _oldClashes, ...pd }) => {
+      const clashes = result.clashes[pd.id];
+      const venueOccupancy = result.venueOccupancy?.[pd.id];
+      return {
+        ...pd,
+        ...(clashes === undefined ? {} : { clashes }),
+        ...(venueOccupancy === undefined ? {} : { venueOccupancy }),
+      };
+    }),
+  };
+
+  const rules = new PostponementRules();
+  let updated = attached;
+  for (const pd of attached.proposedDates) {
+    // Only a count this check fetched: a kept one must not undo the Organizer's choice (ADR-0035).
+    const fresh = result.venueOccupancy?.[pd.id];
+    const occupancyLimitReached =
+      pd.venueOccupancyLimit !== undefined
+      && fresh !== undefined
+      && fresh.count >= pd.venueOccupancyLimit;
+    if (occupancyLimitReached || (autoDeselect.has(pd.id) && isDateClashing(pd.clashes))) {
+      updated = rules.setVotable(updated, pd.id, false);
+    }
+  }
+  return updated;
+}
+
+/** True when the check fetched no Venue Occupancy and some Proposed Date keeps an earlier count. */
+function keepsVenueOccupancy(session: Postponement, result: ClashCheckResult): boolean {
+  return (
+    result.venueOccupancy === undefined
+    && session.proposedDates.some((pd) => pd.venueOccupancy !== undefined)
+  );
+}
+
+/** The fresh input for a single-side re-check: that side's schedule, plus the home club's Venue Occupancy when that side can compute it. */
+export interface OwnSideCheckResult {
+  schedule: Match[];
+  venueOccupancy?: VenueOccupancyByProposedDate | undefined;
+}
+
+/**
+ * Scrapes only the named side's click-tt schedule for an opponent-triggered
+ * re-check; the caller merges it over the stored snapshot with
+ * `mergeOwnSideClashes`, leaving the other side's lines untouched. Venue
+ * Occupancy is re-fetched only for the home side (only it can compute hall
+ * data); when that fetch fails while the team scrape succeeds, occupancy
+ * resolves to undefined and the caller preserves the previous snapshot. The
+ * away side never touches occupancy. Returns undefined when the side has no
+ * team identity (hand-entered match) or its scrape fails — the caller then
+ * keeps the previous snapshot and says that the check failed.
+ */
+export async function computeOwnSideCheck(
+  session: Postponement,
+  side: Team,
+): Promise<OwnSideCheckResult | undefined> {
+  const identity = side === 'home' ? session.homeTeamIdentity : session.guestTeamIdentity;
+  if (!identity) {
+    return undefined;
+  }
+  try {
+    const schedule = await fetchMatches(identity.championship, identity.group, identity.teamtable);
+    let venueOccupancy: VenueOccupancyByProposedDate | undefined;
+    if (side === 'home') {
+      // ponytail: occupancy degrades on its own like the full check above — a
+      // failed club scrape resolves to undefined and the previous occupancy
+      // snapshot is preserved instead of wiped.
+      const homeClubMatches = await fetchHomeClubMatches(session, clickTtSchedules).catch(
+        (err: unknown) => {
+          logScrapeFailure(err, 'Venue occupancy scrape', {
+            ...checkInputs(session),
+            home: identity,
+          });
+          return undefined;
+        },
+      );
+      if (homeClubMatches !== undefined) {
+        venueOccupancy = computeVenueOccupancy(
+          session.proposedDates,
+          homeClubMatches,
+          originalMatchOf(session),
+        );
+      }
+    }
+    return { schedule, venueOccupancy };
+  } catch (err) {
+    logScrapeFailure(err, 'Own-side re-check', { ...checkInputs(session), side, identity });
+    return undefined;
+  }
+}

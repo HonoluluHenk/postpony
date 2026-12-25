@@ -1,9 +1,8 @@
 import type { App } from '../../app';
-import { computeOwnSideCheck } from '../../lib/clash-check';
 import { mergeOwnSideClashes, withVenueOccupancy } from '../../lib/clashes';
 import { opponentTeam, requireChangesOpen } from '../../lib/postponement';
+import { computeOwnSideCheck, failedRecheckNotice } from '../../lib/schedule-check';
 import { runCaptainCommand } from '../captain/run-captain-command';
-import { failedRecheckNotice } from '../partials/check-notice';
 import { opponentCaptain } from './render-opponent';
 
 /**

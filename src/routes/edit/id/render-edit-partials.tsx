@@ -1,6 +1,6 @@
 import type { Temporal } from '@js-temporal/polyfill';
 import type { App, ViewContext } from '../../../app';
-import { canCheckVenueOccupancy } from '../../../lib/clash-check';
+import { canCheckVenueOccupancy } from '../../../lib/schedule-check';
 import { oldestCheckTime } from '../../../lib/clashes';
 import { swissWallClockIso } from '../../../lib/clock';
 import { generatorMemoryKey } from '../../../lib/generator-memory';

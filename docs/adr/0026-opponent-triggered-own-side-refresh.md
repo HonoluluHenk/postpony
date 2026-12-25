@@ -58,6 +58,9 @@ the ADR-0023 guarantee that a refresh cannot pull dates out of anyone's poll.
   above is now the captain command module (`runCaptainCommand` in
   `src/routes/captain/`), run with the `opponentCaptain` role. The decision is
   unchanged.
+- **Names changed (2026-12-25, `schedule-check`):** the module
+  `src/lib/clash-check.ts` named above is now `src/lib/schedule-check.ts`, after the
+  glossary's **Schedule Check**. The decision is unchanged.
 - No re-check button renders when the opponent side has no team identity
   (hand-entered match), since there is nothing to scrape.
 

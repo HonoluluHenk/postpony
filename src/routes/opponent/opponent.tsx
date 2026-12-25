@@ -10,12 +10,13 @@ import {
   type OwnTeamDateResults,
   storedTeamName,
 } from '../../lib/postponement';
+import type { FailedRecheckNotice } from '../../lib/schedule-check';
 import type { TranslateFn, TranslationKeys } from '../../locales';
 import { dateParts, datePartsLine, ExportCalendarLink } from '../edit/id/proposed-dates-section';
 import { StatusChip } from '../edit/id/status-chip';
 import { HEADING_IN_CONTENT, pageLayout } from '../layouts/main';
 import { AddPlayerForm } from '../partials/add-player-form';
-import { CheckNoticeAlert, type FailedRecheckNotice } from '../partials/check-notice';
+import { CheckNoticeAlert } from '../partials/check-notice';
 import { ConfirmedHistory } from '../partials/confirmed-history';
 import { HeadMeta, HeadTitle, HeadVenue, HeadVotes } from '../partials/match-head';
 import { ScheduleChip } from '../partials/schedule-chip';

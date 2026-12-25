@@ -1,13 +1,6 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
-import type { Postponement } from '../../lib/models';
+import type { CheckNotice } from '../../lib/schedule-check';
 import type { TranslateFn, TranslationKeys } from '../../locales';
-
-/**
- * What a captain page says once, in the response to the request whose schedule check
- * failed, or kept the Venue Occupancy counts of an earlier one. Nothing is stored for
- * it, so a reload shows no notice (ADR-0035).
- */
-export type CheckNotice = 'check-failed' | 'refresh-failed' | 'occupancy-kept';
 
 const CHECK_NOTICE_TEXT = {
   'check-failed': 'clash_check_failed',
@@ -25,14 +18,4 @@ export function CheckNoticeAlert(props: {
       {props.t(CHECK_NOTICE_TEXT[props.notice])}
     </p>
   );
-}
-
-/** The notices of a failed re-check, the only ones the opponent page has. */
-export type FailedRecheckNotice = Extract<CheckNotice, 'check-failed' | 'refresh-failed'>;
-
-/** The notice of a failed re-check: "showing the previous results" only when there are some. */
-export function failedRecheckNotice(session: Postponement): FailedRecheckNotice {
-  return session.proposedDates.some((pd) => pd.clashes !== undefined)
-    ? 'refresh-failed'
-    : 'check-failed';
 }

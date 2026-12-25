@@ -2,8 +2,6 @@ import { Temporal } from '@js-temporal/polyfill';
 import * as v from 'valibot';
 import type { App } from '../../../app';
 import { planningWindowOf } from '../../../lib/league-rules';
-import { computeClashesForSession } from '../../../lib/clash-check';
-import { applyClashCheckResult, keepsVenueOccupancy } from '../../../lib/clashes';
 import { mapValidationToErrors } from '../../../lib/map-validation-to-errors';
 import type { Postponement, Venue, VenueOccupancyLimit } from '../../../lib/models';
 import { canCreateProposedDates, type PostponementRules } from '../../../lib/postponement';
@@ -12,6 +10,7 @@ import {
   MAX_TUPLES,
   type ProposedDateTuple,
 } from '../../../lib/proposed-dates-generator';
+import { runScheduleCheck } from '../../../lib/schedule-check';
 import {
   formatIsoToDateOnlyLocaleTokens,
   parseLocaleDateOnly,
@@ -21,7 +20,6 @@ import {
 import { defaultVenueNumber } from '../../../lib/venues';
 import { inputHint, localeConfig } from '../../../locales';
 import { type CaptainOutcome, runCaptainCommand } from '../../captain/run-captain-command';
-import type { CheckNotice } from '../../partials/check-notice';
 import {
   afterLastDayMessage,
   beforeFirstDayMessage,
@@ -267,28 +265,6 @@ export const handleEditProposedDatesPost = async (app: App): Promise<Response> =
   return handleSingleSubmit(app, values);
 };
 
-/**
- * Fetches a fresh clash check and applies the pure session rule: attach the
- * snapshot and auto-deselect the newly added clashing dates. Any other outcome
- * leaves the session untouched — the dates are saved clash-free. A failed check is
- * reported by the notice, in this response only (ADR-0035), and so is a Venue
- * Occupancy count that was kept.
- */
-async function withClashCheck(
-  app: App,
-  session: Postponement,
-  addedIds: readonly string[],
-): Promise<{ session: Postponement; notice?: CheckNotice }> {
-  const outcome = await computeClashesForSession(session);
-  if (outcome.state === 'ok') {
-    return {
-      session: applyClashCheckResult(session, outcome.result, app.clock().now(), addedIds),
-      ...(keepsVenueOccupancy(session, outcome.result) ? { notice: 'occupancy-kept' } : {}),
-    };
-  }
-  return outcome.state === 'failed' ? { session, notice: 'check-failed' } : { session };
-}
-
 function handleTupleSubmit(app: App, values: Record<string, unknown>): Promise<Response> {
   const locale = app.locale;
 
@@ -425,7 +401,11 @@ function handleTupleSubmit(app: App, values: Record<string, unknown>): Promise<R
       updated = proposed.session;
       addedIds.push(proposed.proposedDate.id);
     }
-    const checked = await withClashCheck(app, updated, addedIds);
+    const checked = await runScheduleCheck(
+      updated,
+      { kind: 'dates-proposed', proposedDateIds: addedIds },
+      app.clock(),
+    );
 
     return datesAdded(
       checked.session,
@@ -433,7 +413,7 @@ function handleTupleSubmit(app: App, values: Record<string, unknown>): Promise<R
       {
         ...formEcho,
         generatorSuccessCount: generated.added.length,
-        checkNotice: checked.notice,
+        checkNotice: checked.report.notice,
       },
     );
   });
@@ -474,13 +454,17 @@ function handleSingleSubmit(app: App, values: Record<string, unknown>): Promise<
     // Use ?-chained parse so the lint ban on non-null assertions stays clean.
     const parsedOrFail = parsed ?? app.failure(invalidDateTimeMessage(app));
     const proposed = proposeDateOrFail(app, rules, session, parsedOrFail.toString(), venueNumber);
-    const checked = await withClashCheck(app, proposed.session, [proposed.proposedDate.id]);
+    const checked = await runScheduleCheck(
+      proposed.session,
+      { kind: 'dates-proposed', proposedDateIds: [proposed.proposedDate.id] },
+      app.clock(),
+    );
 
     return datesAdded(checked.session, app.t('proposed_date_added'), {
       success: true,
       // The single-date field starts empty after an add, so the next date is typed fresh.
       ...generatorRange(app, session),
-      checkNotice: checked.notice,
+      checkNotice: checked.report.notice,
     });
   });
 }

@@ -24,7 +24,7 @@ sequenceDiagram
 
 Four GETs drill league → group → team → match. The matches step lists only Matches in the Selection Window (`isInSelectionWindow`, over `LeagueRules` in `src/lib/league-rules.ts`); a team with Matches but none left in it gets one sentence (`scrape_no_upcoming_matches`) instead of the table. The final POST re-checks it before any scraping: a Match outside it, or with a date that does not parse, gets a 409 (`scrape_match_not_selectable`) and nothing is saved. Otherwise it captures both teams' click-tt identities (ADR-0022), generates and hashes the four per-postponement secrets (organizer-captain, opponent-captain, home-player, away-player; ADR-0025), creates a `Draft` postponement, saves it, and redirects to the edit view (the plaintext organizer-captain password is shown once). The three shareable plaintexts (opponent-captain, home-player, away-player) are persisted so the share links render: the organizer-team player link from the edit view (once the first Proposed Date exists; the Draft view has none), the opponent-team player link from the opponent-captain view.
 
-Transient scrape failure: when any step's scrape throws a click-tt error (`ClickTTError`) or a transport failure (`TypeError`), the handler catches it and re-renders the wizard step as `ScrapeStepError` — inline `role="alert"` with the reason and a "Try again" control — instead of letting it fall through to the generic `onError` (whose out-of-band-only body HTMX would not swap). Non-transient errors are rethrown to the central error path. A failed schedule check during an edit mutation never blocks the save: the dates persist without fresh clash data, and the response to that request says so in an alert (`CheckNotice`, `src/routes/partials/check-notice.tsx`). Nothing is stored for it, so a reload shows no notice (ADR-0035).
+Transient scrape failure: when any step's scrape throws a click-tt error (`ClickTTError`) or a transport failure (`TypeError`), the handler catches it and re-renders the wizard step as `ScrapeStepError` — inline `role="alert"` with the reason and a "Try again" control — instead of letting it fall through to the generic `onError` (whose out-of-band-only body HTMX would not swap). Non-transient errors are rethrown to the central error path. A failed schedule check during an edit mutation never blocks the save: the dates persist without fresh clash data, and the response to that request says so in an alert (`CheckNotice` from `src/lib/schedule-check.ts`, rendered by `src/routes/partials/check-notice.tsx`). Nothing is stored for it, so a reload shows no notice (ADR-0035).
 
 ## 6.2 Edit mutations — single pipeline
 
@@ -36,7 +36,7 @@ sequenceDiagram
     participant H as runCaptainCommand
     participant O as operation (the POST's handler)
     participant R as PostponementRules
-    participant K as clash-check.ts, clashes.ts
+    participant K as schedule-check.ts
     participant DB as SessionStore
     B ->> H: POST /edit/:id/…
     H ->> H: openAsCaptain(app, organizerCaptain) → {session, loaded: loadedState}, unknown id 404, wrong password 403
@@ -45,7 +45,7 @@ sequenceDiagram
         O ->> R: addPlayer | proposeDate | setVotable | confirmDate | deleteProposedDate | reopen
     end
     opt proposed-dates, refresh-clashes
-        O ->> K: computeClashesForSession, applyClashCheckResult
+        O ->> K: runScheduleCheck
     end
     O -->> H: CaptainOutcome
     alt changed
@@ -60,7 +60,7 @@ The organizer-captain password is verified on the edit page GET and on every edi
 
 The `save(saved, loadedState)` above is guarded: it writes only when no rival saved a change to the same part since this request loaded the Postponement (which counters it checks: §8.4), and moves the counters. Without a difference it writes nothing. After such a rival save, `save` throws `ConflictError` (409); `classifyError` renders the localized `conflict_reload` notice into `#error-container` by retarget (§8.1) (full-page requests get the 409 error page) rather than silently overwriting the rival's change.
 
-Proposing dates branches on `generate === 'tuple'` (single date vs generator). The generator copies each weekday/time row's optional Venue Occupancy Limit onto all dates it creates; the single-date path has no limit. Both paths end in `withClashCheck`, which scrapes both teams' schedules and the home club's meetings, computes Clashes + Venue Occupancy, auto-deselects newly-added team-Clashing dates (ADR-0023), and makes any date whose freshly fetched count is at or above its limit non-votable. Organizer refresh runs the same threshold rule across existing dates; a below-limit result never re-enables a date. A refresh that fails, for whatever reason, saves nothing and answers with a notice instead of "Schedule check refreshed": "showing the previous results" when a date has clash data, "Schedule check failed" otherwise. A failed or inapplicable occupancy scrape keeps the counts and the home club's Check Time as they were; a date that had no count stays unchecked. The limit acts only on a count this check fetched, so a kept count changes no `votable`. When a count was kept, the response says so once in an alert, next to the normal status message (ADR-0035).
+Proposing dates branches on `generate === 'tuple'` (single date vs generator). The generator copies each weekday/time row's optional Venue Occupancy Limit onto all dates it creates; the single-date path has no limit. Both paths end in the Schedule Check (`runScheduleCheck`), which scrapes both teams' schedules and the home club's meetings, computes Clashes + Venue Occupancy, auto-deselects newly-added team-Clashing dates (ADR-0023), and makes any date whose freshly fetched count is at or above its limit non-votable. Organizer refresh runs the same threshold rule across existing dates; a below-limit result never re-enables a date. A refresh that fails, for whatever reason, saves nothing and answers with a notice instead of "Schedule check refreshed": "showing the previous results" when a date has clash data, "Schedule check failed" otherwise. A failed or inapplicable occupancy scrape keeps the counts and the home club's Check Time as they were; a date that had no count stays unchecked. The limit acts only on a count this check fetched, so a kept count changes no `votable`. When a count was kept, the response says so once in an alert, next to the normal status message (ADR-0035).
 
 ### 6.2.1 "Add dates"
 
@@ -106,7 +106,7 @@ sequenceDiagram
     participant H as opponent handlers (runCaptainCommand)
     participant O as operation (the POST's handler)
     participant R as PostponementRules
-    participant K as clash-check.ts, clashes.ts
+    participant K as schedule-check.ts, clashes.ts
     participant DB as SessionStore
     C ->> H: GET /opponent/:id?opponentCaptainPassword=…
     H ->> H: openAsCaptain(app, opponentCaptain) → unknown id 404, wrong password 403
