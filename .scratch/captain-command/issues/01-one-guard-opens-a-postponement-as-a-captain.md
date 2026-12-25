@@ -1,6 +1,6 @@
 # 01: One guard opens a Postponement as a captain
 
-Status: ready-for-agent
+Status: done
 
 **What to build:** "Load the Postponement, answer 404, check the Captain Password" is written once, in a new `captain` folder under the routes. Both captain pages, the Opponent Captain's iCal Export and both existing command modules open a Postponement through it. Nothing a captain sees changes. Read `.scratch/captain-command/spec.md` first; it holds every decision. This ticket is the prefactor: the decisions *Home*, *Guard*, *Captain Password of a request* and *Order*.
 
@@ -23,3 +23,4 @@ Status: ready-for-agent
 
 - From the architecture review of 2026-12-24 (candidate 2).
 - Split from the former single ticket "One captain command module for both captains" on 2026-12-25: the whole change did not fit one context window. The chain is 01, 02, 03, 04; each ticket lands green because an old command module stays until its last caller has moved.
+- Done on 2026-12-25 in `fcafa0ac`.

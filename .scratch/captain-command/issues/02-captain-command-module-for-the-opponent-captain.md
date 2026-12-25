@@ -1,6 +1,6 @@
 # 02: Captain command module, with the Opponent Captain's four changes on it
 
-Status: ready-for-agent
+Status: done
 
 **What to build:** The captain command module exists, and the Opponent Captain's four changes run on it: add or remove a Player, switch a date's Opponent Votable, mark a date Accepted, re-check. Each operation returns its outcome together with the Postponement. The Opponent Captain sees no change. Read `.scratch/captain-command/spec.md` first; it holds every decision. This ticket is the tracer bullet: it builds the whole module and proves both outcomes on the smaller of the two roles.
 
@@ -26,3 +26,4 @@ Status: ready-for-agent
 
 - Split from the former single ticket "One captain command module for both captains" on 2026-12-25.
 - `runEditCommand` is not touched here. The Organizer's changes move in tickets 03 and 04.
+- Done on 2026-12-25 in `40277d28`.

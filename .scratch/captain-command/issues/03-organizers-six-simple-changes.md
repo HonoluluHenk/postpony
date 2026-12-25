@@ -1,6 +1,6 @@
 # 03: The Organizer's six simple changes on the captain command module
 
-Status: ready-for-agent
+Status: done
 
 **What to build:** Six of the Organizer's seven changes run on the captain command module: show or hide a date, delete a date, confirm, reopen, add a Player, re-check. The Organizer sees no change. Read `.scratch/captain-command/spec.md` first; it holds every decision. Proposing dates stays on `runEditCommand` until ticket 04.
 
@@ -21,3 +21,4 @@ Status: ready-for-agent
 
 - Split from the former single ticket "One captain command module for both captains" on 2026-12-25.
 - No arc42 edit here: the sections name `runEditCommand`, which still exists. Ticket 04 rewrites the Organizer's parts.
+- Done on 2026-12-25 in `a15b8aa5`.

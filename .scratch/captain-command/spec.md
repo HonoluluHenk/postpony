@@ -1,6 +1,6 @@
 # captain-command: one command module for both captains
 
-Status: ready-for-agent
+Status: done
 
 Decisions grilled with the maintainer on 2026-12-25 (architecture review of 2026-12-24, candidate 2).
 
