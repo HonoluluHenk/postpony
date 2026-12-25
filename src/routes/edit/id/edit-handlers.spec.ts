@@ -8,6 +8,7 @@ import {
   createApp as createMockApp,
   type MockOptions,
 } from '../../../lib/__test-utils__/create-app';
+import { expectAnnounced } from '../../../lib/__test-utils__/expect-announced';
 import { fetchClubMeetings, fetchMatches, type Match } from '../../../lib/click-tt-scraper';
 import { hashPassword } from '../../../lib/crypto-utils';
 import { AppError, ClickTTError } from '../../../lib/errors';
@@ -787,9 +788,7 @@ describe('edit handlers', () => {
       expect(html).toContain('id="proposed-dates-management"');
       expect(html).toContain(`>${expected.added.length} dates added<`);
       // The generator outcome is announced via the shared OOB status element too.
-      expect(html).toContain(
-        `<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">${expected.added.length} dates added</p>`,
-      );
+      expectAnnounced(html, `${expected.added.length} dates added`);
       // US 14: the submitted time survives the success re-render.
       expect(html).toContain('value="8:00 pm"');
     });
@@ -1501,9 +1500,7 @@ describe('edit handlers', () => {
       expect(html).not.toContain('error padding white-text');
       expect(html).not.toContain('Your team votes');
       // The success outcome is announced once via the shared OOB status element.
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Player added</p>',
-      );
+      expectAnnounced(html, 'Player added');
     });
 
     test('players: renders the error-container and keeps the invalid input on failure', async () => {
@@ -1664,9 +1661,7 @@ describe('edit handlers', () => {
       expect(html).toContain('<p class="mt-2">Proposed date added</p>');
       expect(html).toContain('<article class="date-row');
       // The success outcome is announced once via the shared OOB status element.
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date added</p>',
-      );
+      expectAnnounced(html, 'Proposed date added');
       // The re-rendered generator keeps a populated (never empty) From/To
       // range formatted as locale tokens — today and today+4w for an anchorless
       // session under the fixed test clock.
@@ -1817,12 +1812,7 @@ describe('edit handlers', () => {
       expect(html).toContain('A scheduled match clashes with this date.');
       // The clash warning is the single polite status announcement; the plain
       // confirmation is not also announced.
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">A scheduled match clashes with this date.</p>',
-      );
-      expect(html).not.toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
-      );
+      expectAnnounced(html, 'A scheduled match clashes with this date.');
     });
 
     test('confirming a clash-free date renders no warning', async () => {
@@ -1847,9 +1837,7 @@ describe('edit handlers', () => {
       const html = await (await handleConfirmDatePost(app)).text();
 
       expect(html).not.toContain('A scheduled match clashes with this date.');
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
-      );
+      expectAnnounced(html, 'Date confirmed');
     });
 
     test('judges the warning from the date found via confirmedProposedDateId, not the query', async () => {
@@ -1910,9 +1898,7 @@ describe('edit handlers', () => {
       // The confirmed date leads as the h1; with no other date there is no date list.
       expect(html).not.toContain('<article class="date-row');
       // The confirmed outcome is announced via the shared OOB status element.
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date confirmed</p>',
-      );
+      expectAnnounced(html, 'Date confirmed');
     });
 
     test('re-renders the page head out of band because the status changed', async () => {
@@ -1953,8 +1939,9 @@ describe('edit handlers', () => {
       expect(stored?.status).toBe('Voting');
       expect(stored?.confirmedProposedDateId).toBeUndefined();
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      expectAnnounced(
+        html,
+        'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.',
       );
     });
 
@@ -1977,8 +1964,9 @@ describe('edit handlers', () => {
       expect(stored?.status).toBe('Voting');
       expect(stored?.confirmedProposedDateId).toBeUndefined();
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      expectAnnounced(
+        html,
+        'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.',
       );
       expect(html).not.toContain('Date confirmed');
     });
@@ -2002,8 +1990,9 @@ describe('edit handlers', () => {
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.status).toBe('Voting');
       expect(stored?.confirmedProposedDateId).toBeUndefined();
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      expectAnnounced(
+        html,
+        'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.',
       );
     });
 
@@ -2031,8 +2020,9 @@ describe('edit handlers', () => {
       expect(stored?.status).toBe('Confirmed');
       expect(stored?.confirmedProposedDateId).toBe('pd-1');
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status">You can confirm a date once the opponent captain has accepted it and neither side has hidden it.</p>',
+      expectAnnounced(
+        html,
+        'You can confirm a date once the opponent captain has accepted it and neither side has hidden it.',
       );
       expect(html).not.toContain('Date confirmed');
     });
@@ -2077,9 +2067,7 @@ describe('edit handlers', () => {
       expect(html).not.toContain('proposedDateId=pd-1');
       expect(html).toContain('proposedDateId=pd-2');
       // The deleted outcome is announced via the shared OOB status element.
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>',
-      );
+      expectAnnounced(html, 'Proposed date deleted');
     });
 
     test('deleting the last date returns to the Draft view and re-sends the page head', async () => {
@@ -2117,9 +2105,7 @@ describe('edit handlers', () => {
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates).toHaveLength(1);
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Proposed date deleted</p>',
-      );
+      expectAnnounced(html, 'Proposed date deleted');
     });
 
     test.each(['confirmed-date', 'other-date'])(
@@ -2184,9 +2170,7 @@ describe('edit handlers', () => {
       expect(html).toContain('<div id="proposed-dates-management"');
       expect(html).toContain('proposed-date-visibility?proposedDateId=pd-1&amp;votable=false');
       expect(html).toContain('proposed-date-confirm?proposedDateId=pd-1');
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date shown</p>',
-      );
+      expectAnnounced(html, 'Date shown');
     });
 
     test.each([
@@ -2248,9 +2232,7 @@ describe('edit handlers', () => {
 
       const stored = (await app.store.get(session.id))?.session;
       expect(stored?.proposedDates[0]?.votable).toBe(true);
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Date hidden</p>',
-      );
+      expectAnnounced(html, 'Date hidden');
     });
 
     test.each([
@@ -2308,9 +2290,7 @@ describe('edit handlers', () => {
       expect(html).toContain('<span>Status: Voting</span>');
       expect(html).toContain('<li>Confirm an accepted date.</li>');
       expect(html.match(/id="status-chip"/g)).toHaveLength(1);
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Postponement reopened</p>',
-      );
+      expectAnnounced(html, 'Postponement reopened');
       expect(html).not.toContain(`hx-post="/edit/${session.id}/reopen"`);
     });
   });
@@ -2361,9 +2341,7 @@ describe('edit handlers', () => {
       expect(stored?.checkTimes).toEqual({ home: CHECKED_NOW, away: CHECKED_NOW });
       expect(saveSpy).toHaveBeenCalledTimes(1);
       expect(html).toContain('<li>7:00 PM vs Port</li>');
-      expect(html).toContain(
-        '<p id="clipboard-status" class="visually-hidden" role="status" hx-swap-oob="true">Schedule check refreshed</p>',
-      );
+      expectAnnounced(html, 'Schedule check refreshed');
       expect(html).toContain(
         '<p class="error-text mt-2" role="alert">Couldn&#39;t refresh venue occupancy — the previous counts are kept.</p>',
       );
@@ -2678,10 +2656,7 @@ describe('edit handlers', () => {
         expect(response.status).toBe(200);
         expect(saveSpy).toHaveBeenCalledTimes(1);
         expect(html.includes('<html')).toBe(fullPage);
-        expect(html.match(/id="clipboard-status"/g)).toHaveLength(1);
-        expect(html).toMatch(
-          new RegExp(`<p id="clipboard-status"[^>]* role="status"[^>]*>${message}</p>`),
-        );
+        expectAnnounced(html, message);
       });
     });
 
