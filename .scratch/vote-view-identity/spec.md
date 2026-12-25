@@ -2,6 +2,8 @@
 
 Status: ready-for-agent
 
+Blocked by: the htmx-4 integration branch on `main` (maintainer decision, 2026-12-25). The visible change (ticket 03) does not start before. Ticket 02, the literal insert of translation parameters, is free of the block and can start at once.
+
 Decisions grilled with the maintainer on 2026-12-25 (ticket 01 of this folder). The facts under *Problem Statement* were read from the code and the specs on `main` that day.
 
 ## Problem Statement
@@ -137,6 +139,6 @@ The screenshot baselines of the vote view change and are regenerated once. Cover
 
 ## Further Notes
 
-- **Order of work.** The htmx-4 tickets change the same vote view (Set all as its own form, votes saved through htmx attributes), and split-handler-specs moves the join specs after htmx 4. Starting this work after the htmx-4 integration branch is on `main` avoids a merge in the vote view; the maintainer decides the order.
-- **Size.** One vertical slice, one ticket: heading text with its parameter, the moved control, the wrap rule, the literal parameter insert, two spec deltas, tests, baselines.
+- **Order of work.** This work starts after the htmx-4 integration branch is on `main` (maintainer decision, 2026-12-25). The htmx-4 tickets change the same vote view (Set all as its own form, votes saved through htmx attributes), so starting earlier means a merge in that view. The facts this spec read from the code predate htmx 4: the implementer reads the vote view again before starting. split-handler-specs also waits for htmx 4 and moves the join specs; the order between it and this work is open.
+- **Size.** Two tickets. Ticket 02 is the prefactor: translation parameters are inserted literally. Ticket 03 is the one vertical slice of the visible change: heading text with its parameter, the moved control, the wrap rule, two spec deltas, tests, baselines.
 - **Removal test.** The vote view spec holds a removal test for the view's texts. The heading replaces a heading and the control only moves, so the view gains no element.
