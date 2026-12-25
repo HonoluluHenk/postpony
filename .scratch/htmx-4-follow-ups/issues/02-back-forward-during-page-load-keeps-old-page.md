@@ -1,4 +1,4 @@
-# 07: Back and Forward show the right page while a page still loads
+# 02: Back and Forward show the right page while a page still loads
 
 Status: needs-triage
 
