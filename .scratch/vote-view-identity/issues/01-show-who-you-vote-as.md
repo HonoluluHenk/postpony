@@ -1,7 +1,7 @@
 # 01: Show the Participant who they vote as
 
 Type: grilling
-Status: needs-triage
+Status: resolved
 
 **Question:** How does the vote view tell a Participant whose Votes they are casting, and what happens when someone joins as a Player who is not them? Settle this in a grilling session; build nothing before.
 
@@ -30,6 +30,18 @@ Status: needs-triage
 - There is no account and no proof of identity (ADR-0002, ADR-0013). The view can inform, not verify.
 - Player names are unique within a team (ADR-0033).
 - Specs to change: join-page and participant-identity.
+
+## Answer
+
+Grilled with the maintainer on 2026-12-25. The decisions are in `../spec.md`. By question:
+
+1. Naming is enough. No step for a typed roster name: it would help neither the person who typed their own name nor a second person with the same name.
+2. In the view's `h2`, with Switch Participant beside it. Not in the meta line, which holds facts about the Match.
+3. "Availability of Anna Meier" / "Verfügbarkeit von Anna Meier". The control keeps "Not you? Vote as someone else" / "Nicht du? Als jemand anderes abstimmen".
+4. No. The selected options under the name already show it.
+5. Enter a different name. The page does not say so: two teammates with one name are an accepted limit.
+6. After a save and after a one-click vote from the calendar feed: yes, the heading sits outside the swapped region and on every full page. Once Confirmed: no.
+7. The full name wraps onto as many lines as it needs, and a name without spaces breaks. It is never cut.
 
 ## Comments
 
