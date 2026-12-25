@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-23). Supersedes the "keep the blob" decision of [ADR 0028](0028-session-store-versioning-and-optimistic-locking.md) and amends [ADR 0014](0014-sqlite-session-store.md). The conflict notice of ADR-0028 stands. Planned by the OpenSpec change `normalized-postponement-storage`.
+Accepted (2026-12-23). Supersedes the "keep the blob" decision of [ADR 0028](0028-session-store-versioning-and-optimistic-locking.md) and amends [ADR 0014](0014-sqlite-session-store.md). The conflict notice of ADR-0028 stands. Planned by the OpenSpec change `normalized-postponement-storage`. Amended 2026-12-25: the end of the lazy migration (see Decision).
 
 ## Context
 
@@ -30,6 +30,8 @@ A foreign-key or unique violation at save is the trace of a lost race and surfac
 **Two rule changes follow from the schema.** Adding a Player whose name is already on that team is refused. Players are listed by name through one domain helper, sorted in memory with a locale-aware collator, because rows carry no order.
 
 **Migration is lazy and roll-forward only.** A read looks in the tables first; on a miss it reads the blob from `sessions`, runs the existing `normalize()`, writes the rows and leaves the blob untouched as a frozen backup. Players that share a name within a team get a numeric suffix. Dropping `sessions`, `normalize()` and the blob read path is a later, separate change.
+
+**The lazy migration ends by deletion** (amendment, user decision, 2026-12-25). The later change drops `sessions` as a numbered schema step and moves nothing first: a Postponement nobody opened since the tables went live is deleted, and its links answer "not found". In the production dump of that day, 188 of 189 Postponements had no Proposed Date in the future, so carrying the import code further, or running it once over all of them, would serve data nobody uses. The one with a future date is moved by opening it before the release. A dump that holds only `sessions` can no longer be restored into the app, because the next request would drop what it restored; the restore command refuses it.
 
 **Schema changes are numbered SQL steps in code**, applied with the libSQL client's `migrate()` and tracked in `schema_migration`. No migration library.
 
