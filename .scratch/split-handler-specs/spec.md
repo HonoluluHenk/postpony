@@ -147,6 +147,5 @@ This change moves tests and adds none. A good outcome is one where the suite say
 
 ## Further Notes
 
-- The existing ticket in this folder was written before the grill. It covers the edit bundle only and quotes an older line count. The tickets are cut again from this spec.
 - If htmx 4 changes the bundles more than expected (new `describe`s, moved cases), the rules above still decide where each block goes; only the tables under *Measured facts* are out of date.
 - The order "split first, seam second" is deliberate: the seam work then edits short specs instead of reading a bundle in slices.
