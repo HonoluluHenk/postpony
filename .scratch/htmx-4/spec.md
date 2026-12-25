@@ -15,7 +15,7 @@ PostPony runs htmx 1.9.12, a hand-copied file in `src/public/assets/vendor/js/ht
 
 ## Solution
 
-Move to htmx 4.0.2 in its native idioms, in three tickets: the core migration, the vote form on htmx attributes, then docs and agent guidance. No compatibility extension, no revert flags, no morph swaps.
+Move to htmx 4.0.2 in its native idioms, in four tickets: install htmx 4 and let the maintainer update the agents' htmx guidance, the core migration, the vote form on htmx attributes, then docs and project-owned guidance. No compatibility extension, no revert flags, no morph swaps.
 
 A user sees the same pages. Four things change: the back button loads a fresh page instead of a stored snapshot; a request that never answers ends after 60 seconds instead of spinning forever; the vote options stay usable while a save runs; "Set all" works without JavaScript.
 
@@ -35,7 +35,7 @@ A user sees the same pages. Four things change: the back button loads a fresh pa
 ### Version and shape
 
 - Target is `htmx.org@4.0.2`, the newest stable release. npm still tags 2.0.11 as `latest`; the maintainers plan to move the tag in 2027. The 2.x line is skipped.
-- The file stays hand-vendored: `dist/htmx.min.js` of the npm package replaces `src/public/assets/vendor/js/htmx.min.js`. No npm dependency is added.
+- `htmx.org` becomes a devDependency pinned to exactly `4.0.2`. It puts the package's guidance files into `node_modules` for the maintainer, and it is the source of the served file. The served file stays a committed copy: `src/public/assets/vendor/js/htmx.min.js` is `node_modules/htmx.org/dist/htmx.min.js`, byte for byte.
 - Native idioms only: no `htmx-2-compat.js`, no `implicitInheritance`, no `noSwap` for 4xx and 5xx.
 - A workaround stays only when a test goes red without it. It then carries a `// ponytail:` comment that says what htmx 4 lacks.
 
@@ -83,7 +83,7 @@ The orphaned `htmx-history-cache` key is removed from `localStorage` once at sta
 
 ## htmx 4 reference
 
-For implementers. The generic `htmx` skill in `.agents/skills/` describes older versions; where it disagrees with this section, this section and `https://four.htmx.org/docs/` win.
+For implementers, next to the htmx guidance the maintainer installs in ticket 00. This section holds what matters for this app.
 
 **Events used here**
 
@@ -145,7 +145,7 @@ Spike of 2026-12-25 on htmx 4.0.2, in the e2e container (Chromium; the Enter tra
 
 ## Testing Decisions
 
-- Every ticket ends with the full `npm run verify`. The usual "e2e once, on the integration branch" rule is lifted for this work: htmx sits under every page.
+- Tickets 01, 02 and 03 each end with the full `npm run verify`. The usual "e2e once, on the integration branch" rule is lifted for this work: htmx sits under every page. Ticket 00 runs no gate: it leaves the app on htmx 4 with htmx 1.9 code.
 - New e2e tests: the back button on the Organizer page and on the join page (after an htmx-pushed navigation, back shows the full page with its header and the earlier content); no-JS "Set all"; a choice made during a delayed save; Enter on a vote option.
 - Existing e2e tests stay unchanged in ticket 01. They are the proof of parity.
 - Browser specs of `ui.js` move to the new event names; specs of deleted code are deleted with it.
@@ -154,11 +154,11 @@ Spike of 2026-12-25 on htmx 4.0.2, in the e2e container (Chromium; the Enter tra
 
 - Morph swaps: closed, no follow-up ticket.
 - View transitions, `hx-preload`, `hx-browser-indicator`: ticket 04 decides.
-- Moving the vendored libraries to npm.
-- Replacing the generic `htmx` agent skill: the maintainer does that.
+- Serving the vendored libraries from npm, or adding BeerCSS and air-datepicker as dependencies.
+- Writing or installing htmx guidance by an agent: the maintainer does that in ticket 00.
 
 ## Further Notes
 
-- Order: tickets 01, 02, 03 on one integration branch.
+- Order: tickets 00, 01, 02, 03 on one integration branch. Ticket 01 starts only when the maintainer has said the guidance is updated.
 - Release: after the merge to `main` deploys staging, the maintainer walks through create, edit, join and opponent on staging with a phone (back button, slow network). Only then `npm run release`.
 - `skills@1.11.0` finds no skill in `htmx.org@4.0.2`: the package ships flat files under `dist/skills/` (`htmx-guidance.md`, `htmx-upgrade-from-htmx2.md`, `htmx-debugging.md`), not `SKILL.md` folders.

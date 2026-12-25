@@ -11,9 +11,9 @@ Status: ready-for-agent
 - [ ] The arc42 sections that name htmx behaviour are updated (mapping: the `app-arc42-docs` skill). At least 02, 05, 06, 08 and 11 mention it today.
 - [ ] `CLAUDE.md` (and `AGENTS.md` where it repeats it) no longer says "htmx `defaultSwapStyle` is 'outerHTML'". It names the `htmx-config` meta with `defaultSwap` and `history`, and the *HTMX* bullet under *Framework patterns* matches the new error routing.
 - [ ] The project-owned skills `app-route-handlers` and `app-testing` use htmx 4 names where they name events, attributes or config.
-- [ ] Not touched here: `.agents/skills/htmx` and `skills-lock.json`. The maintainer installs the htmx 4 guidance.
+- [ ] Not touched here: `.agents/skills/htmx` and `skills-lock.json`. The maintainer updated them in ticket 00.
 - [ ] `npm run verify` passes.
-- [ ] Last step: tell the maintainer which guidance files changed (path and one line each), and that the generic `htmx` skill is still the old one. Include what was found on 2026-12-25: `skills@1.11.0` finds no skill in `htmx.org@4.0.2` (`skills sync`, `skills add` on the package folder and on `bigskysoftware/htmx` all report no `SKILL.md`); the package ships flat files under `dist/skills/`.
+- [ ] Last step: tell the maintainer which guidance files changed in tickets 01 to 03 (path and one line each).
 
 ## Comments
 
