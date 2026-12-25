@@ -88,6 +88,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
 
       {props.proposedDates.length > 0 ? (
         <a
+          id="export-calendar"
           class="button border no-margin"
           href={`${props.baseUrl}/join/${props.sessionId}/${props.team}/calendar.ics?token=${props.token}&playerId=${props.playerId}`}
           hx-boost="false"

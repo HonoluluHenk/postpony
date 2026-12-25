@@ -1134,22 +1134,30 @@ test.describe('Saving single choices', () => {
     await expect(option(joinPage, 1, 'No')).toBeFocused();
   });
 
-  test('moving on to "Set all" while a choice is saved keeps focus there', async ({ page }) => {
-    const joinPage = await openPoll(page);
-    const releaseAnswer = await holdFirstAnswer(page);
-    const setAllNo = setAllButton(joinPage, 'Set all: No');
+  const NEXT_CONTROLS: readonly {
+    readonly name: string;
+    readonly control: (joinPage: JoinPage) => Locator;
+  }[] = [
+    { name: '"Set all"', control: (joinPage) => setAllButton(joinPage, 'Set all: No') },
+    { name: 'the calendar export', control: (joinPage) => joinPage.exportCalendarLink },
+  ];
+  for (const { name, control } of NEXT_CONTROLS) {
+    test(`moving on to ${name} while a choice is saved keeps focus there`, async ({ page }) => {
+      const joinPage = await openPoll(page);
+      const releaseAnswer = await holdFirstAnswer(page);
 
-    const sent = page.waitForRequest(isSave);
-    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
-    await setAllNo.focus();
-    await sent;
-    const saved = joinPage.waitForVoteSave();
-    releaseAnswer();
-    await saved;
+      const sent = page.waitForRequest(isSave);
+      await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+      await control(joinPage).focus();
+      await sent;
+      const saved = joinPage.waitForVoteSave();
+      releaseAnswer();
+      await saved;
 
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
-    await expect(setAllNo).toBeFocused();
-  });
+      await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+      await expect(control(joinPage)).toBeFocused();
+    });
+  }
 
   test('a tooltip dismissed with Escape stays dismissed on the option across its save', async ({
     page,
