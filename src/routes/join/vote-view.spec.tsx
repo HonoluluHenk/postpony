@@ -171,6 +171,17 @@ describe('renderVoteStep', () => {
     expect(body).toContain('<h2>Your availability</h2>');
   });
 
+  test('shows a team name in the match-up as typed, escaped once', async () => {
+    const player = aPlayer();
+    const session = aSession({ status: 'Voting', homeTeam: 'A$&B <1>', players: [player] });
+    const app = createApp();
+    await app.store.create(session);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+
+    expect(await response.text()).toContain('<h1>A$&amp;B &lt;1&gt; vs Guest Team</h1>');
+  });
+
   test('leads the German vote section with "Deine Verfügbarkeit" under the match title', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({

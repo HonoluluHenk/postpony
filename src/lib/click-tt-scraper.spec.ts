@@ -22,6 +22,9 @@ import { hangUntilAborted } from './__test-utils__/hanging-fetch';
 describe('click-tt-scraper', () => {
   const FIXTURES_DIR = join(__dirname, '__fixtures__');
 
+  /** A page with status 200 that is not click-tt's (bot protection). */
+  const ACCESS_DENIED = '<html><body>Access denied</body></html>';
+
   function fixture(name: string): string {
     return readFileSync(join(FIXTURES_DIR, name), 'utf-8');
   }
@@ -59,6 +62,21 @@ describe('click-tt-scraper', () => {
       return fixture('leagues.html');
     }
     throw new Error(`No fixture for URL: ${url}`);
+  }
+
+  /** Serves one crafted HTML document as the next `fetch` response. */
+  function stubHtml(html: string): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          text: () => Promise.resolve(html),
+        } as Response),
+      ),
+    );
   }
 
   beforeEach(() => {
@@ -267,6 +285,37 @@ describe('click-tt-scraper', () => {
           },
         ]),
       );
+    });
+
+    test('returns an empty list for a team page without schedule tables', async () => {
+      const page = parse(fixture('team.html'));
+      for (const table of page.querySelectorAll('table.result-set')) {
+        if (/\d{2}\.\d{2}\.\d{4}/.test(table.text)) {
+          table.remove();
+        }
+      }
+      stubHtml(page.toString());
+
+      expect(await fetchMatches('MTTV 26/27', '219397', '1732193')).toEqual([]);
+      expect(await fetchPlayers('MTTV 26/27', '219397', '1732193')).not.toEqual([]);
+    });
+
+    test.each([
+      ['an unrelated page', 'Access denied', (): string => ACCESS_DENIED],
+      [
+        'the page of an unknown teamtable',
+        'click-TT – Mannschaftsportrait',
+        (): string => fixture('team-unknown.html'),
+      ],
+    ])('throws a ClickTTError naming the page and URL for %s', async (_case, page, html) => {
+      stubHtml(html());
+
+      const err: unknown = await fetchMatches('A', '1', '99').catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(ClickTTError);
+      expect(err).toMatchObject({
+        message: `click-tt.ch returned a page without a recognisable schedule (status ok, page "${page}") on url https://www.click-tt.ch/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/teamPortrait?teamtable=99&championship=A&group=1&preferredLanguage=German`,
+      });
     });
   });
 
@@ -576,6 +625,48 @@ describe('click-tt-scraper', () => {
         guestTeam: 'Köniz II',
       });
     });
+
+    test('returns an empty list for a period without home Matches', async () => {
+      stubHtml(fixture('club-meetings-empty.html'));
+
+      expect(await fetchClubMeetings('33282', '10.07.2026', '20.07.2026')).toEqual([]);
+    });
+
+    test('returns an empty list when every Match is played at another club', async () => {
+      stubHtml(`
+        <table class="result-set">
+          <tr><td>Sa</td><td>29.08.2026</td><td>16:00</td>
+            <td><a href="/wa/clubInfoDisplay?club=99999">(3)</a></td>
+            <td>r</td><td>x</td><td>Away</td><td>y</td><td>X</td></tr>
+        </table>
+      `);
+
+      expect(await fetchClubMeetings('1', '01.07.2026', '30.06.2027')).toEqual([]);
+    });
+
+    test.each([
+      ['an unrelated page', 'Access denied', (): string => ACCESS_DENIED],
+      [
+        'a result table without a date row, even beside the search form',
+        'click-TT – Begegnungen',
+        (): string =>
+          fixture('club-meetings-empty.html').replace(
+            '</form>',
+            '</form><table class="result-set"><tr><th>Datum</th></tr><tr><td>2026-08-25</td></tr></table>',
+          ),
+      ],
+    ])('throws a ClickTTError naming the page and URL for %s', async (_case, page, html) => {
+      stubHtml(html());
+
+      const err: unknown = await fetchClubMeetings('1', '01.07.2026', '30.06.2027').catch(
+        (e: unknown) => e,
+      );
+
+      expect(err).toBeInstanceOf(ClickTTError);
+      expect(err).toMatchObject({
+        message: `click-tt.ch returned a page without a recognisable schedule (status ok, page "${page}") on url https://www.click-tt.ch/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/clubMeetings?club=1&searchType=1&searchTimeRangeFrom=01.07.2026&searchTimeRangeTo=30.06.2027&onlyHomeMeetings=true`,
+      });
+    });
   });
 
   describe('seasonWindow', () => {
@@ -738,21 +829,6 @@ describe('click-tt-scraper', () => {
       );
     });
   });
-
-  /** Serves one crafted HTML document as the next `fetch` response. */
-  function stubHtml(html: string): void {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve({
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          text: () => Promise.resolve(html),
-        } as Response),
-      ),
-    );
-  }
 
   describe('parser skip branches', () => {
     test('fetchLeagues skips blank names, links without a championship, and duplicates', async () => {

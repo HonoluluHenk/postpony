@@ -32,7 +32,7 @@ export class StateError extends AppError {
 }
 
 /**
- * Errors when an external service (e.g. click-tt.ch) returns a 5xx error.
+ * click-tt.ch answered with an error status, or with a page that is not the expected one.
  */
 export class ClickTTError extends AppError {
   constructor(message: string, options?: ErrorOptions) {

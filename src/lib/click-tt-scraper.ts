@@ -169,6 +169,15 @@ async function fetchHtml(url: string): Promise<HTMLElement> {
   }
 }
 
+/** click-tt answered with status 200, but not with the expected page (bot protection, unknown team, changed markup). */
+function unreadablePage(url: string, page: HTMLElement): ClickTTError {
+  // The title tells a bot-protection page from a click-tt page in the log.
+  const content = normalizeWhitespace(page.querySelector('title')?.text ?? page.text).slice(0, 200);
+  return new ClickTTError(
+    `click-tt.ch returned a page without a recognisable schedule (status ok, page "${content}") on url ${url}`,
+  );
+}
+
 /**
  * Scrapes the click-tt.ch start page and returns every championship (league)
  * the user can drill down into.
@@ -311,6 +320,8 @@ export async function fetchTeams(
  * Scrapes the matches of a single team from its team page (`teamPortrait`).
  * The page lists the matches across one or more schedule tables (e.g. first
  * and second half of the season); all of them are parsed.
+ *
+ * Throws a `ClickTTError` for a page without any result table: not a team page.
  */
 export async function fetchMatches(
   championship: string,
@@ -318,11 +329,16 @@ export async function fetchMatches(
   teamtable: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<Match[]> {
-  const root = await fetchHtml(
-    buildUrl(TEAM_URL, { teamtable, championship, group, preferredLanguage }),
-  );
+  const url = buildUrl(TEAM_URL, { teamtable, championship, group, preferredLanguage });
+  const root = await fetchHtml(url);
 
   const tables = root.querySelectorAll('table.result-set');
+  // ponytail: any result table marks a team page, so a column change inside the schedule tables
+  // still yields an empty list (the club-info table remains); upgrade path: recognise the
+  // schedule tables themselves.
+  if (tables.length === 0) {
+    throw unreadablePage(url, root);
+  }
   const matches: Match[] = [];
   const seen = new Set<string>();
   for (const table of tables) {
@@ -591,13 +607,25 @@ function isClubHomeMeeting(ortCell: HTMLElement, clubId: string): boolean {
  * (`clubMeetings`). The request passes `onlyHomeMeetings=true`; rows where the
  * club is not the home team (venue link to another club) are filtered out
  * defensively. Matches without a venue link yield `venueNumber` undefined.
+ *
+ * Throws a `ClickTTError` for a page that shows neither a schedule nor click-tt's empty search result.
  */
 export async function fetchClubMeetings(
   clubId: string,
   from: string,
   to: string,
 ): Promise<Match[]> {
-  const root = await fetchHtml(buildUrl(CLUB_MEETINGS_URL, { club: clubId, from, to }));
+  const url = buildUrl(CLUB_MEETINGS_URL, { club: clubId, from, to });
+  const root = await fetchHtml(url);
+
+  const tables = root.querySelectorAll('table.result-set');
+  // Without home Matches in the period click-tt leaves the table out and shows the search form only.
+  if (
+    tables.length === 0
+    && root.querySelector('form.search-query[action$="/clubMeetings"]') !== null
+  ) {
+    return [];
+  }
 
   const matches: Match[] = [];
   const seen = new Set<string>();
@@ -608,7 +636,7 @@ export async function fetchClubMeetings(
   // feeds the correct date to its continuation row.
   let lastDay = '';
   let lastDate = '';
-  for (const table of root.querySelectorAll('table.result-set')) {
+  for (const table of tables) {
     const rows = table.querySelectorAll('tr');
     for (const row of rows) {
       const cells = row.querySelectorAll('td');
@@ -652,6 +680,10 @@ export async function fetchClubMeetings(
         venueNumber: venueNumberFromOrtCell(ortCell),
       });
     }
+  }
+  // No row carried a date: not the schedule page, or its columns changed.
+  if (!lastDate) {
+    throw unreadablePage(url, root);
   }
   return matches;
 }

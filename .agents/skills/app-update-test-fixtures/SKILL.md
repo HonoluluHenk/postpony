@@ -5,7 +5,7 @@ description: Refresh the click-tt.ch HTML test fixtures (PostPony) and realign t
 
 # Update Test Fixtures (click-tt.ch)
 
-The scraper (`src/lib/click-tt-scraper.ts`) is exercised offline against seven HTML pages in `src/lib/__fixtures__/` (five downloaded, two hand-made). Both the unit spec and the e2e flow assert **concrete** values (counts, names, ids, individual match rows), so refreshing a fixture always means updating its tests in lockstep. This skill is the repeatable "command" for that whole process.
+The scraper (`src/lib/click-tt-scraper.ts`) is exercised offline against nine HTML pages in `src/lib/__fixtures__/` (seven downloaded, two hand-made). Both the unit spec and the e2e flow assert **concrete** values (counts, names, ids, individual match rows), so refreshing a fixture always means updating its tests in lockstep. This skill is the repeatable "command" for that whole process.
 
 ## When to Use This Skill
 
@@ -29,6 +29,10 @@ Each fixture mirrors one live page. The scraper picks the file by URL in
 | `team-thun.html` | Opponent team page (served for `teamtable=1732195`) | `wa/teamPortrait?teamtable=1732195&…` | `fetchMatches` |
 | `club-venues.html` | Club page — **hand-made** | `wa/clubInfoDisplay?club=…` | `fetchVenues` |
 | `club-meetings.html` | Club meeting search — **hand-made** | `wa/clubMeetings?club=…&searchType=1&…&onlyHomeMeetings=true` | `fetchClubMeetings` |
+| `club-meetings-empty.html` | Club meeting search without home Matches (unit spec only) | `wa/clubMeetings?club=33282&searchType=1&searchTimeRangeFrom=10.07.2026&searchTimeRangeTo=20.07.2026&onlyHomeMeetings=true` | `fetchClubMeetings` |
+| `team-unknown.html` | Team page of an unknown `teamtable` (unit spec only) | `wa/teamPortrait?teamtable=99999999&…` | `fetchMatches` |
+
+The two "unit spec only" pages do not depend on the season or the anchor team: `fixtureNameForUrl` never serves them, and a refresh leaves them alone unless click-tt's markup changed.
 
 Also look for new fixtures in `src/lib/__fixtures__`. Ask the user if they should also be updated. If so, document them in this skill.
 
