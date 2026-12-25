@@ -15,9 +15,10 @@ export function getTranslation(
   // ponytail: every locale record is kept key-synchronized with en.json (see
   // translations.spec.ts), so the index always resolves; the dead fallback
   // chain was removed. If a locale ever lags, that spec fails loudly.
-  let template = translations[locale][key];
-  for (const [param, value] of Object.entries(params)) {
-    template = template.replace(new RegExp(`<%=\\s*it\\.${param}\\s*%>`, 'g'), value);
-  }
-  return template;
+  // One pass with a replacer function: a value is typed by a user, so neither `$&`
+  // nor a placeholder inside it may be read as a pattern.
+  return translations[locale][key].replace(
+    /<%=\s*it\.(\w+)\s*%>/g,
+    (placeholder, param: string) => params[param] ?? placeholder,
+  );
 }

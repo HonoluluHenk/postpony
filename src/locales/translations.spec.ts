@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AppLocale, AppLocales } from './config';
 import { defaultLocale, type TranslationKeys, translations } from './constants';
 import { getTranslation } from './functions';
@@ -252,6 +252,41 @@ describe('translations registry', () => {
       );
       expect(getTranslation('it-CH', 'proposed_dates_generate_added', { count: '5' })).toBe(
         '5 dates added',
+      );
+    });
+  });
+
+  describe('parameter values', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each(['A$&B', 'A$1B', 'A$$B', 'A$`B', "A$'B", 'A<%= it.guestTeam %>B', '<b>A & B</b>'])(
+      'inserts %s character for character',
+      (homeTeam) => {
+        expect(getTranslation('en-US', 'match_up', { homeTeam, guestTeam: 'Thun' })).toBe(
+          `${homeTeam} vs Thun`,
+        );
+      },
+    );
+
+    it('inserts a value in every place the text uses it', () => {
+      vi.spyOn(translations['en-US'], 'match_up', 'get').mockReturnValue(
+        '<%= it.homeTeam %>, <%=it.homeTeam%>',
+      );
+
+      expect(getTranslation('en-US', 'match_up', { homeTeam: 'Thun' })).toBe('Thun, Thun');
+    });
+
+    it('ignores a parameter the text does not use', () => {
+      expect(
+        getTranslation('en-US', 'match_up', { homeTeam: 'Port', guestTeam: 'Thun', round: '3' }),
+      ).toBe('Port vs Thun');
+    });
+
+    it('leaves the placeholder of a missing parameter in the text', () => {
+      expect(getTranslation('en-US', 'match_up', { homeTeam: 'Port' })).toBe(
+        'Port vs <%= it.guestTeam %>',
       );
     });
   });
