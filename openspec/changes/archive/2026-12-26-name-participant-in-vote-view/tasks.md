@@ -13,4 +13,4 @@ Blocked by: none
 Blocked by: 1
 
 - [x] 2.1 Run the gate — verify: `npm run verify:fast` is green, coverage is at least 95% for all metrics, and the changed e2e spec files pass
-- [ ] 2.2 Run the full gate once on the integration branch; the change is complete only when it is green — verify: `npm run verify` (lint → test → build → e2e) is green and coverage is at least 95% for all metrics
+- [x] 2.2 Run the full gate once on the integration branch; the change is complete only when it is green — verify: `npm run verify` (lint → test → build → e2e) is green and coverage is at least 95% for all metrics
