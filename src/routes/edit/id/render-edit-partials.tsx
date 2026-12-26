@@ -16,7 +16,7 @@ import {
 import type { AppLocale } from '../../../locales';
 import { captainPassword } from '../../captain/open-as-captain';
 import type { CaptainRole } from '../../captain/run-captain-command';
-import { ErrorContainer } from '../../partials/error-container';
+import { ErrorContainerPartial } from '../../partials/error-container';
 import { HxPartial } from '../../partials/hx-partial';
 import { currentSortParam, type DateSort } from '../../partials/sort-control';
 import { StatusAnnouncementPartial } from '../../partials/status-announcement';
@@ -200,9 +200,7 @@ export function renderEditGridPartial(
 ): string {
   return app.render(
     <>
-      <HxPartial target="error-container">
-        <ErrorContainer globalError={props.globalError} />
-      </HxPartial>
+      <ErrorContainerPartial globalError={props.globalError} />
       <StatusAnnouncementPartial message={props.statusMessage} />
       {props.statusChanged === true || props.dateOfferedChanged === true ? (
         <HxPartial target="edit-head">

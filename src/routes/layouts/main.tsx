@@ -3,7 +3,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
 import type { HtmxConfig } from 'htmx.org';
 import type { ViewContext } from '../../app';
-import { ErrorContainer } from '../partials/error-container';
+import { ErrorContainer, ErrorContainerPartial } from '../partials/error-container';
 import { HxPartial } from '../partials/hx-partial';
 
 /** Passed as `headingTitle` by a page that renders its own `h1` in the content (the edit page). */
@@ -154,9 +154,7 @@ export function PartialLayout(props: PartialLayoutProps): JSX.Element {
       <HxPartial target="site-title">
         <SiteTitle headingTitle={props.headingTitle} />
       </HxPartial>
-      <HxPartial target="error-container">
-        <ErrorContainer globalError={props.globalError} />
-      </HxPartial>
+      <ErrorContainerPartial globalError={props.globalError} />
       <main id="main-content" class="responsive">
         <article>{props.children}</article>
       </main>

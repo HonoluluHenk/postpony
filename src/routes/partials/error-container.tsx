@@ -1,7 +1,8 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import { HxResponseHeader } from '../../lib/hx-headers';
+import { HxPartial, type SecondRegionId } from './hx-partial';
 
-const ERROR_CONTAINER_ID = 'error-container';
+const ERROR_CONTAINER_ID = 'error-container' satisfies SecondRegionId;
 
 /**
  * Response headers that land a thrown error's answer to a partial request in
@@ -30,5 +31,14 @@ export function ErrorContainer(props: ErrorContainerProps): JSX.Element {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The error container as a second region of an HTMX answer: shows the error, or clears an old one. */
+export function ErrorContainerPartial(props: ErrorContainerProps): JSX.Element {
+  return (
+    <HxPartial target={ERROR_CONTAINER_ID}>
+      <ErrorContainer {...props} />
+    </HxPartial>
   );
 }

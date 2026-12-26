@@ -15,7 +15,7 @@ import { captainPassword } from '../captain/open-as-captain';
 import type { CaptainRole } from '../captain/run-captain-command';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { SiteTitle } from '../layouts/main';
-import { ErrorContainer } from '../partials/error-container';
+import { ErrorContainerPartial } from '../partials/error-container';
 import { HxPartial } from '../partials/hx-partial';
 import { currentSortParam, type DateSort } from '../partials/sort-control';
 import { StatusAnnouncementPartial } from '../partials/status-announcement';
@@ -124,9 +124,7 @@ export function renderOpponent(
   }
   return app.render(
     <>
-      <HxPartial target="error-container">
-        <ErrorContainer globalError={extra.globalError} />
-      </HxPartial>
+      <ErrorContainerPartial globalError={extra.globalError} />
       <HxPartial target="site-title">
         <SiteTitle headingTitle={opponentHeadingTitle(props)} />
       </HxPartial>
