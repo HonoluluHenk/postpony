@@ -89,9 +89,12 @@ export function initErrorDismiss() {
   });
 }
 
-/** A followed link or a new sort order: it changes nothing on the server. */
+/**
+ * The user waits for a page or a list: a followed link, a new sort order, or a form whose
+ * answer is the next page ("Select" in the wizard).
+ */
 function isLoad(ctx) {
-  return ctx.request.method === 'GET';
+  return ctx.request.method === 'GET' || ctx.target?.id === 'main-content';
 }
 
 /**

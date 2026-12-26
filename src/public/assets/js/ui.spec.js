@@ -943,7 +943,7 @@ describe('initNoAnswerMessage', () => {
 
   /** The context of a change without an answer. */
   function change() {
-    return { sourceElement: form, request: { method: 'POST' } };
+    return { sourceElement: form, target: form, request: { method: 'POST' } };
   }
 
   /** The context of a followed link or a new sort order without an answer. */
@@ -1009,6 +1009,16 @@ describe('initNoAnswerMessage', () => {
 
   it('says that a page could not be loaded when a link or the sort order gets no answer', () => {
     const ctx = load();
+    fire('htmx:before:request', ctx);
+    fire('htmx:error', ctx);
+
+    expect(alerts()).toEqual(['Not loaded']);
+  });
+
+  it('says so too for a form whose answer is the next page, such as "Select" in the wizard', () => {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    const ctx = { ...change(), target: main };
     fire('htmx:before:request', ctx);
     fire('htmx:error', ctx);
 

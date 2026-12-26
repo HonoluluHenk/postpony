@@ -352,7 +352,7 @@ When a change gets no answer within 60 seconds or cannot reach the server, the p
 
 ### Requirement: A page or sort order without an answer says that it could not be loaded
 
-When a followed link inside the app or a new sort order of the Proposed Dates gets no answer within 60 seconds or cannot reach the server, the page's error area SHALL show an alert in the page's language: "The page could not be loaded. Check your connection and try again." The next page or sort order that loads SHALL remove it. A request that ends because the user leaves the page, and one the user no longer waits for because they chose another page or sort order, SHALL show no alert.
+When a followed link, a new sort order of the Proposed Dates or a form that leads to the next page gets no answer within 60 seconds, the page's error area SHALL show an alert in the page's language: "The page could not be loaded. Check your connection and try again." A lost connection SHALL show the same. The next page or sort order that loads SHALL remove it. A request that ends because the user leaves the page, and one replaced by another page or sort order, SHALL show no alert.
 
 #### Scenario: Connection lost while following a link
 
@@ -373,6 +373,11 @@ When a followed link inside the app or a new sort order of the Proposed Dates ge
 
 - **WHEN** a user follows a second link while the first one still loads, the second page shows, and the first request then fails
 - **THEN** no alert is shown
+
+#### Scenario: Connection lost while choosing a Match
+
+- **WHEN** a captain chooses "Select" on a Match in the create wizard and the connection is lost
+- **THEN** the same alert is shown, and focus is still on that "Select"
 
 ### Requirement: A page or sort order without an answer leaves the page as it was
 

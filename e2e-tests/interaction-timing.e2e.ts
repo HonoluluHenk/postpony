@@ -505,6 +505,28 @@ test.describe('A link or a new sort order that gets no answer', () => {
     });
   }
 
+  test('"Select" in the wizard: the message shows, and pressing it again opens the Postponement', async ({
+    page,
+  }) => {
+    const scrapePage = await new ScrapePage(page).goto();
+    await scrapePage.pickLeague('MTTV 2026/27');
+    await scrapePage.pickGroup('O40 1. Liga');
+    await scrapePage.pickTeam('Ostermundigen');
+    await expect(scrapePage.matchesHeading).toBeVisible();
+    await page.route('**/create/scrape/match', (route) => route.abort('internetdisconnected'), {
+      times: 1,
+    });
+
+    await scrapePage.selectButton('14.01.2027').click();
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_LOADED);
+    await expect(scrapePage.selectButton('14.01.2027')).toBeFocused();
+
+    await scrapePage.selectButton('14.01.2027').click();
+
+    await expect(new EditPage(page).heading).toHaveText('Ostermundigen vs Thun');
+  });
+
   test('a link without an answer in time: the message shows', async ({ page }) => {
     const startPage = await new StartPage(page).goto();
     await setHtmxTimeout(page, 2000);
