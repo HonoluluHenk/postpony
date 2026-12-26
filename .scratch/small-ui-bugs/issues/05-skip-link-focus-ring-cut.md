@@ -1,6 +1,6 @@
 # 05: Show the whole focus ring of "Skip to main content"
 
-Status: needs-triage
+Status: done
 
 **What to build:** When "Skip to main content" has keyboard focus, its focus ring is visible on all four sides.
 
@@ -12,7 +12,10 @@ Status: needs-triage
 
 **Blocked by:** None of its own. It is fixed on the branch of 06 (`06-layout-check-on-every-page.md`), which waits for htmx 4.
 
-- [ ] The ring is visible on all four sides at 390 and 1280 px.
-- [ ] Without focus, the link stays hidden.
+- [x] The ring is visible on all four sides at 390 and 1280 px.
+- [x] Without focus, the link stays hidden.
 
 ## Comments
+
+- Done on 2026-12-26. On focus the link sits 8 px from the top left corner; its ring reaches 6 px out.
+- Evidence: `layout.e2e.ts` was red on every page (6 px cut at the left and the top). Green now at 320, 640 and 1280 px.

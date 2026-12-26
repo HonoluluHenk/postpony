@@ -193,14 +193,16 @@
   .skip-link {
     position: absolute;
     inset-block-start: -100px;
+    inset-inline-start: var(--space-2);
     background: var(--primary);
     color: var(--on-primary);
     padding: var(--space-2) var(--space-4);
     z-index: var(--z-dialog);
     transition: inset-block-start var(--motion-normal);
 
+    /* Off the corner of the screen, which would cut the focus ring (6px wide). */
     &:focus {
-      inset-block-start: 0;
+      inset-block-start: var(--space-2);
     }
   }
 
