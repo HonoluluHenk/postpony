@@ -193,6 +193,34 @@ test('every kind of tooltip has an edge in forced colours', async ({ page }) => 
   expect(await tooltipsWithoutEdge(tooltips)).toEqual([]);
 });
 
+test('the tooltip of an availability band is on the smallest screen with enlarged text', async ({
+  page,
+}) => {
+  const { editPage } = await EditPage.createSession(page, DATES);
+  await editPage.sortBy('Availability');
+  await setViewport(page, 'phoneSmall');
+  await enlargeText(page);
+  const tooltip = page.getByRole('tooltip', { name: 'Not enough available players' });
+
+  await page.getByText(/^Not playable/).hover();
+
+  await expect(tooltip).toBeVisible();
+  const { x, width } = await boxOf(tooltip);
+  expect(x).toBeGreaterThanOrEqual(0);
+  expect(x + width).toBeLessThanOrEqual(viewports.phoneSmall.width);
+});
+
+test('"Remove" ends where the opponent roster ends', async ({ page }) => {
+  const { session } = await EditPage.createSession(page, DATES);
+  const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+  await opponentPage.addPlayer('Alexandra');
+  const row = await boxOf(opponentPage.playerItem('Alexandra'));
+
+  const button = await boxOf(page.getByRole('button', { name: /^Remove.*Alexandra/ }));
+
+  expect(button.x + button.width).toBeCloseTo(row.x + row.width, 0);
+});
+
 /** The words of the elements' text that a line break splits; a hyphen may end a line. */
 async function splitWords(texts: Locator): Promise<readonly string[]> {
   return texts.evaluateAll((elements) =>

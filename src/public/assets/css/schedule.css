@@ -250,12 +250,18 @@
   .week-head-label {
     position: relative;
 
+    /* The ring stays clear of the text. */
+    &:focus-visible {
+      outline-offset: var(--space-1);
+    }
+
     /* From the label's left edge: centred on it, the tooltip would start left of a phone's screen. */
     > .tooltip {
       inset: 0 auto auto 0;
       white-space: normal;
       inline-size: max-content;
-      max-inline-size: min(16rem, 75vw);
+      /* 65vw: it stays on a phone's screen with 200 % text too. */
+      max-inline-size: min(16rem, 65vw);
       transform: translate(0, -100%) scale(0.9);
     }
 
@@ -1149,6 +1155,12 @@
      BeerCSS's row padding made them break inside a word. */
   #opponent-roster .list > li {
     padding-inline: 0;
+
+    /* "Remove" ends at the section's edge, padded like the text buttons of a date row. */
+    button {
+      margin-inline: 0;
+      padding-inline: var(--space-2);
+    }
   }
 
   /* ------------------------------------------------------------------
