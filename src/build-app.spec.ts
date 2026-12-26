@@ -362,7 +362,7 @@ describe('buildApp error handling', () => {
     const html = await res.text();
     expect(html).toContain('<html');
     expect(html).toContain(
-      '<div class="error padding white-text" role="alert"><p>Session not found</p></div>',
+      '<div class="error padding white-text part-of-page" role="alert"><p>Session not found</p></div>',
     );
     expect(html).toContain('Return to home');
   });

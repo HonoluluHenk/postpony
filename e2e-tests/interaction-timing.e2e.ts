@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import type { HtmxConfig } from 'htmx.org';
-import { boxOf } from './box-of';
+import { boxOf, expectNoOverlap } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
+import { waitForIdle } from './wait-for-idle';
 
 /** Holds back every response for `glob` until the returned function is called. */
 async function holdBack(page: Page, glob: string): Promise<() => void> {
@@ -227,6 +228,65 @@ test.describe('Acting faster than the page', () => {
   });
 });
 
+test.describe('A Vote that was refused', () => {
+  for (const { place, dateIndex } of [
+    { place: 'at the top of the page', dateIndex: 0 },
+    { place: 'on a scrolled page', dateIndex: 3 },
+  ]) {
+    test(`the message moves nothing, so the next tap hits its option (${place})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const { session } = await EditPage.createSession(page, [
+        '2027-01-14T20:00',
+        '2027-01-15T20:00',
+        '2027-01-16T20:00',
+        '2027-01-17T20:00',
+        '2027-01-18T20:00',
+        '2027-01-19T20:00',
+      ]);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
+      await joinPage.join('Alice');
+      await page.waitForLoadState('load');
+      const group = joinPage.voteGroup(dateIndex);
+      if (dateIndex > 0) {
+        await group.evaluate((element) => {
+          element.scrollIntoView({ block: 'center' });
+        });
+      }
+      // An unknown Postponement: the server refuses the save and names the reason.
+      await page.route(
+        '**/vote?*',
+        (route) =>
+          route.continue({
+            url: route
+              .request()
+              .url()
+              .replace(/join\/[^/]+/, 'join/unknown'),
+          }),
+        { times: 1 },
+      );
+      const alert = page.getByRole('alert');
+      const yes = group.getByText('Yes', { exact: true });
+      // `hover()` waits until the layout is settled and may scroll: before measuring, not after.
+      await waitForIdle(page);
+      await yes.hover();
+      const no = await boxOf(group.getByText('No', { exact: true }));
+
+      await yes.click();
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      // At a point, like a finger: `click()` would look for the option's new place.
+      await page.mouse.click(no.x + no.width / 2, no.y + no.height / 2);
+
+      await expect(group.getByRole('radio', { name: 'No', exact: true })).toBeChecked();
+      await expect(joinPage.savedMessage).toBeVisible();
+      await expect(alert).toHaveCount(0);
+      // Within 5 px: the message is at least 68 px high.
+      expect((await boxOf(group.getByText('No', { exact: true }))).y).toBeCloseTo(no.y, -1);
+    });
+  }
+});
+
 test.describe('A change that gets no answer', () => {
   test('a Vote: the message shows, the choice stays, and picking it again saves it', async ({
     page,
@@ -415,6 +475,31 @@ test.describe('A link or a new sort order that gets no answer', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page).toHaveURL('/');
   });
+
+  for (const width of [320, 390, 1280]) {
+    test(`the message leaves the button under the header free to press again (${width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const startPage = await new StartPage(page).goto();
+      await waitForIdle(page);
+      await page.route('**/create/scrape', (route) => route.abort('internetdisconnected'), {
+        times: 1,
+      });
+      const button = await boxOf(startPage.scrapeLink);
+      // At a point, like a finger: `click()` would wait until nothing covers the button.
+      const press = (): Promise<void> =>
+        page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+
+      await press();
+      await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+      await expectNoOverlap(page.getByRole('alert'), startPage.scrapeLink);
+      await press();
+
+      await expect(new ScrapePage(page).heading).toBeVisible();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+  }
 
   test('a link without an answer in time: the message shows', async ({ page }) => {
     const startPage = await new StartPage(page).goto();

@@ -127,7 +127,7 @@ export function Layout(props: LayoutProps): JSX.Element {
                 </nav>
               </div>
             </header>
-            <ErrorContainer globalError={props.globalError} />
+            <ErrorContainer globalError={props.globalError} partOfPage />
             <main id="main-content" class="responsive">
               <article>{props.children}</article>
             </main>
@@ -201,7 +201,7 @@ export function PartialLayout(props: PartialLayoutProps): JSX.Element {
       <HxPartial target="site-title">
         <SiteTitle headingTitle={props.headingTitle} />
       </HxPartial>
-      <ErrorContainerPartial globalError={props.globalError} />
+      <ErrorContainerPartial globalError={props.globalError} partOfPage />
       <main id="main-content" class="responsive">
         <article>{props.children}</article>
       </main>

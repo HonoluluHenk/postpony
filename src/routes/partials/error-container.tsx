@@ -21,19 +21,23 @@ export const ERROR_RETARGET_HEADERS = {
 
 export interface ErrorContainerProps {
   globalError?: string | undefined;
+  /** The page arrives with its error, which takes room in it; an error that comes later lies over the page. */
+  partOfPage?: boolean;
 }
 
 export function ErrorContainer(props: ErrorContainerProps): JSX.Element {
   return (
     <div id={ERROR_CONTAINER_ID}>
-      {props.globalError ? <ErrorAlert message={props.globalError} /> : null}
+      {props.globalError ? (
+        <ErrorAlert message={props.globalError} partOfPage={props.partOfPage} />
+      ) : null}
     </div>
   );
 }
 
-function ErrorAlert(props: { message: string }): JSX.Element {
+function ErrorAlert(props: { message: string; partOfPage?: boolean | undefined }): JSX.Element {
   return (
-    <div class="error padding white-text" role="alert">
+    <div class={`error padding white-text${props.partOfPage ? ' part-of-page' : ''}`} role="alert">
       <p>{props.message}</p>
     </div>
   );
