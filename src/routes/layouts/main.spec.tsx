@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { appVersion } from '../../lib/app-version';
 import { getTranslation, languageOptions } from '../../locales';
 import { HEADING_IN_CONTENT, Layout, type LayoutProps, pageLayout } from './main';
 
@@ -13,6 +14,7 @@ function baseProps(): LayoutProps {
     isPartial: false,
     languageOptions: languageOptions(),
     year: 2026,
+    appVersion: appVersion({ version: '1.1.0' }),
   };
 }
 

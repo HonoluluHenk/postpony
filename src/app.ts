@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import type { JSX } from 'hono/jsx/jsx-runtime';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import config from './config';
+import type { AppVersion } from './lib/app-version';
 import type { ClickTT } from './lib/click-tt-scraper';
 import type { AppClock } from './lib/clock';
 import { AppError, InternalError, StateError } from './lib/errors';
@@ -27,6 +28,8 @@ export interface ViewContext {
   languageOptions: readonly LanguageOption[];
   /** The current year, for the footer. */
   year: number;
+  /** The running build, for header and footer. */
+  appVersion: AppVersion;
 }
 
 /** A parsed form body in which a field sent more than once is an array. */
@@ -44,15 +47,22 @@ export class App {
     /** click-tt: one for the whole app, like the store (ADR-0036). */
     readonly clickTT: ClickTT,
     private readonly requestClock: AppClock,
+    private readonly appVersion: AppVersion,
   ) {
     this.store = store;
     const locale: unknown = c.get(LOCALE_KEY);
     this.locale = isLocale(locale) ? locale : defaultLocale;
   }
 
-  static create(c: Context, store: SessionStore, clickTT: ClickTT, clock: AppClock): App {
+  static create(
+    c: Context,
+    store: SessionStore,
+    clickTT: ClickTT,
+    clock: AppClock,
+    appVersion: AppVersion,
+  ): App {
     const partial = !!c.req.header(HxRequestHeader.Request);
-    return new App(partial, c, store, clickTT, clock);
+    return new App(partial, c, store, clickTT, clock, appVersion);
   }
 
   /** This request's clock: every "now" and "today" a handler or view needs. */
@@ -115,6 +125,7 @@ export class App {
       baseUrl,
       languageOptions: languageOptions(),
       year: this.requestClock.today().year,
+      appVersion: this.appVersion,
     };
   }
 

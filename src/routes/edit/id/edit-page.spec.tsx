@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { describe, expect, it } from 'vitest';
+import { appVersion } from '../../../lib/app-version';
 import merge from 'lodash-es/merge';
 import { aPlayer, aProposedDate, aSession, aVote } from '../../../lib/__test-utils__/builders';
 import type { Postponement } from '../../../lib/models';
@@ -87,6 +88,7 @@ function baseProps(options: PageOptions = {}): EditPageProps {
     baseUrl: BASE_URL,
     languageOptions: languageOptions(),
     year: 2026,
+    appVersion: appVersion({ version: '1.1.0' }),
     ...buildEditPartialsData(session, 'en-US', TODAY),
     organizerPassword: options.organizerPassword,
     currentUrl: options.currentUrl ?? `${BASE_URL}/edit/sess-1`,

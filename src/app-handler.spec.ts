@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { fakeClickTT } from './lib/__test-utils__/click-tt';
+import { appVersion } from './lib/app-version';
 import { serverClock } from './lib/clock';
 import { AppError } from './lib/errors';
 import { SqliteSessionStore } from './lib/session-store';
@@ -22,6 +23,7 @@ describe('App.requireParam', () => {
       new SqliteSessionStore(':memory:'),
       fakeClickTT(),
       serverClock,
+      appVersion({ version: '1.1.0' }),
     );
   }
 

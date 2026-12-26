@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { appVersion } from '../../lib/app-version';
 import { aPlayer, aSession } from '../../lib/__test-utils__/builders';
 import { getTranslation, languageOptions } from '../../locales';
 import { TOKEN } from './__test-utils__/join-session';
@@ -13,6 +14,7 @@ describe('JoinPage direct render', () => {
       baseUrl: 'https://game-scheduler.localhost:3000',
       languageOptions: languageOptions(),
       year: 2026,
+      appVersion: appVersion({ version: '1.1.0' }),
       sessionId: 'session-1',
       team: 'home',
       session: aSession({ homeTeam: 'Thun', guestTeam: 'Ostermundigen' }),

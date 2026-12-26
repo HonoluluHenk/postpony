@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { appVersion } from '../lib/app-version';
 import { getTranslation, languageOptions } from '../locales';
 import { ErrorPage, type ErrorPageProps } from './error';
 
@@ -10,6 +11,7 @@ function baseProps(overrides: Partial<ErrorPageProps> = {}): ErrorPageProps {
     baseUrl: 'https://game-scheduler.localhost:3000',
     languageOptions: languageOptions(),
     year: 2026,
+    appVersion: appVersion({ version: '1.1.0' }),
     ...overrides,
   };
 }

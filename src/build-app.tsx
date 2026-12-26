@@ -2,6 +2,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { App } from './app';
 import config from './config';
+import { type AppVersion, appVersion } from './lib/app-version';
 import { httpPageSource } from './lib/click-tt-http-source';
 import { clickTTOver, type PageSource } from './lib/click-tt-scraper';
 import { type AppClock, serverClock } from './lib/clock';
@@ -68,6 +69,11 @@ export interface BuildAppOptions {
    * Worker never does.
    */
   pageSource?: PageSource;
+  /**
+   * The build every page names. Absent, it is the number in `package.json`,
+   * without a commit.
+   */
+  appVersion?: AppVersion;
 }
 
 export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = {}): BuiltApp {
@@ -78,11 +84,14 @@ export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = 
     options.pageSource ?? httpPageSource(config.get('click-tt-fetch-timeout-ms')),
   );
 
+  const runningVersion = options.appVersion ?? appVersion({});
+
   app.use('*', languageMiddleware);
   app.use('*', async (c, next) => {
     c.set('sessionStore', sessionStore);
     c.set('clickTT', clickTT);
     c.set('clock', clockFor ? clockFor(c.req.raw) : serverClock);
+    c.set('appVersion', runningVersion);
     await next();
   });
   // ponytail: co-located client-side spec files live under the served asset root
@@ -128,7 +137,7 @@ export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = 
   app.onError((err, c): Response => {
     // The error page needs no request clock, and that clock may be the very
     // thing that failed to parse.
-    const app = App.create(c, sessionStore, clickTT, serverClock);
+    const app = App.create(c, sessionStore, clickTT, serverClock, runningVersion);
     const { status, message, logMessage } = classifyError(err, (key) => app.t(key));
 
     if (status >= 500) {
