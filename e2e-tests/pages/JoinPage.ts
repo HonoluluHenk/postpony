@@ -133,6 +133,8 @@ export class JoinPage {
   async join(name: string): Promise<void> {
     await this.identify(name);
     await expect(this.voteHeading).toBeVisible();
+    // The vote view is a page load of its own: a key pressed before main.js has run is lost.
+    await this.page.waitForLoadState('domcontentloaded');
   }
 
   /**
