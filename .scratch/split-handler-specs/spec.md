@@ -1,6 +1,6 @@
 # split-handler-specs: one spec per route handler
 
-Status: ready-for-agent
+Status: done
 
 Decisions grilled with the maintainer on 2026-12-25. Every number under *Measured facts* was measured that day on `main` and will drift: the work waits for htmx 4, which edits these specs first.
 
