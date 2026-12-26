@@ -922,6 +922,25 @@ test.describe('Scriptless vote submission', () => {
     }
   });
 
+  for (const width of [320, 390, 1280]) {
+    test(`"Save votes" starts at the left edge of the date cards (${width} px)`, async ({
+      newContext,
+      page,
+    }) => {
+      const { session } = await EditPage.createSession(page, ['2027-01-11T20:00']);
+      const context = await newContext({
+        javaScriptEnabled: false,
+        viewport: { width, height: 800 },
+      });
+      const joinPage = await new JoinPage(await context.newPage()).goto(session.homeHref);
+      await joinPage.identify('Joy');
+
+      const button = await boxOf(joinPage.voteForm.getByRole('button', { name: 'Save votes' }));
+
+      expect(button.x).toBe((await boxOf(joinPage.voteGroup(0))).x);
+    });
+  }
+
   test('likely error path: submitting as an unknown player routes back to identify', async ({
     newContext,
     page,
