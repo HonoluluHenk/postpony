@@ -20,7 +20,7 @@ Handlers reach click-tt through a port that `App` hands out, like the session st
 
 Fixture Mode becomes a second source of pages, chosen where the Node server is wired. The production page fetch has no fixture branch, the scraper reads no config, and the Worker bundle holds neither the fixture code nor the e2e error marker.
 
-The work runs in two tickets. Ticket 01 puts today's scraper functions behind the port and removes the scraper mocks. Ticket 02 puts a page source under the port and moves Fixture Mode to start-up. Nothing a user sees changes.
+The work runs in three tickets. Ticket 01 puts today's scraper functions behind the port and removes the scraper mocks. Ticket 02 puts a page source under the port and moves Fixture Mode to start-up. Ticket 03 moves the specs that stub the global `fetch` to the page source. Nothing a user sees changes.
 
 ## User Stories
 
@@ -48,7 +48,7 @@ The work runs in two tickets. Ticket 01 puts today's scraper functions behind th
 22. As the maintainer, I want a stub of the global `fetch` only in the specs of the two modules that wrap it, so that the network seam is tested at the seam.
 23. As a reader of the scraper, I want it to import no config, so that its inputs are its arguments.
 24. As an operator, I want a Scrape Failure to look the same to the Organizer and in the log as today, so that nothing changes in support.
-25. As the maintainer, I want each ticket to pass `npm run verify:fast` and to ship alone, so that the first can be on `main` while the second waits.
+25. As the maintainer, I want each ticket to pass `npm run verify:fast` and to ship alone, so that one can be on `main` while the next waits.
 26. As a future reader, I want an ADR that says why there is one port, why Fixture Mode is chosen at start-up and why the marker stayed, so that I do not undo it.
 27. As an agent who writes a test, I want the testing skill to show the fake and the fixture source, so that I do not copy a removed pattern.
 28. As a reader of the architecture docs, I want them to name the port and the page sources, so that they match the code.
@@ -98,14 +98,17 @@ The work runs in two tickets. Ticket 01 puts today's scraper functions behind th
 
 - htmx 4 first, then the split of the handler specs (its tickets 01 to 03), then this.
 - Ticket 01: click-tt behind a port on `App`. Blocked by the three split tickets.
-- Ticket 02: Fixture Mode is a page source chosen at start-up. Blocked by 01. It touches no spec of the edit, join or opponent folders.
+- Ticket 02: Fixture Mode is a page source chosen at start-up. Blocked by 01. It changes production code and its guards. Specs change only where they must: the specs through the built app pass the fixture source, and the scraper's and the wizard's spec build their port over a page source in their set-up. The stubs of the global `fetch` keep working, because they sit under the HTTP source.
+- Ticket 03: specs reach click-tt through the page source. Blocked by 02. Tests only: the scraper's spec is split three ways, the wizard's spec uses the fixture source, and the global `fetch` is stubbed in two specs only.
+- Tickets 02 and 03 touch no spec of the edit, join or opponent folders.
 - One commit per ticket. Each ticket ships alone.
 
 ### Docs
 
-- ADR-0036 records the decision for both tickets and is written with this spec.
+- ADR-0036 records the decision for all three tickets and is written with this spec.
 - With ticket 01: the seam list in `CODING_STANDARDS.md`, the building-block and concepts sections of arc42, and the testing skill (how a handler spec answers click-tt).
-- With ticket 02: the Fixture Mode entry of `GLOSSARY.md` (reworded, not renamed), the arc42 sections that describe Fixture Mode (introduction, context, solution strategy, building blocks, deployment, quality, glossary pointer), and the *Offline tests* part of the testing skill.
+- With ticket 02: the Fixture Mode entry of `GLOSSARY.md` (reworded, not renamed), the arc42 sections that describe Fixture Mode (introduction, context, solution strategy, building blocks, deployment, quality, glossary pointer), and the *Offline tests* part of the testing skill where it tells a spec to write the fixtures directory to the config.
+- With ticket 03: the *Offline tests* part of the testing skill where it tells a spec to stub the global `fetch`.
 
 ### Rejected
 
@@ -117,7 +120,9 @@ The work runs in two tickets. Ticket 01 puts today's scraper functions behind th
 - **A lint rule against importing the scraping functions:** not needed once they are no longer exported.
 - **A request-scoped switch for the Scrape Failure** (a cookie, like the test clock): needs a page source per request, for one e2e test.
 - **A second click-tt implementation for Fixture Mode:** eight more methods; the page source is one.
-- **One ticket for everything:** the two halves ship alone; any other cut leaves both paths alive or breaks the mocks half-way.
+- **One ticket for everything:** the port and the page source ship alone; any other cut between them leaves both paths alive or breaks the mocks half-way.
+- **One ticket for the page source and the spec rewrite:** the production change with its guards and the rewrite of the scraper's and the wizard's spec do not fit one context together. The old stubs keep working after ticket 02, so the rewrite is its own ticket.
+- **Ticket 01 as three tickets** (add the port beside the free functions, move the callers in two batches, remove the free functions): it would land green, but the change is six callers and about thirty mock lines, and three tickets mean three gate runs.
 
 ## Measured facts
 
@@ -149,7 +154,8 @@ A good test here checks what a handler answers for a given click-tt answer, or w
 - **Fixture source:** its own spec holds the fixture cases of the scraper spec and the marker case.
 - **Specs through the built app and the wizard's spec** use the real port over the fixture source; a case that needs an odd page hands in an inline source. No spec writes the fixtures directory to the config at run time.
 - **Proof for ticket 01:** the sorted list of full test names of the unit project is the same before and after, and so is the number of tests. Test bodies differ only where a mock was named. No spec contains a `vi.mock` of the scraper module, and no module outside the scraper imports a scraping function from it.
-- **Proof for ticket 02:** every test keeps its name; the cases that leave the scraper spec are found, by name, in the specs of the two page sources, and the total number of tests is the same. The scraper module imports no config and contains no dynamic import. The global `fetch` is stubbed in two specs. `npm run worker:smoke` shows the new check.
+- **Proof for ticket 02:** the sorted list of full test names of the unit project is the same before and after, and so is the number of tests. A test body changes only where it wrote the fixtures directory or the time limit to the config. The scraper module imports no config and contains no dynamic import. `npm run worker:smoke` shows the new check.
+- **Proof for ticket 03:** every test keeps its name; the cases that leave the scraper spec are found, by name, in the specs of the two page sources, and the total number of tests is the same. The global `fetch` is stubbed in two specs. No production module changes.
 - **Gates:** narrow to wide. The changed specs and lint on the changed files first, then the folder, then `npm run verify:fast`, which each ticket must pass. Coverage stays at or above 95% for all metrics in every file; the fake in the test helpers and the two page sources are measured like any module. The e2e suite is not changed; its Scrape Failure test proves the marker in the final `npm run verify` on the integration branch.
 
 ## Out of Scope
