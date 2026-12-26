@@ -55,7 +55,9 @@ describe('handleOpponentGet', () => {
     expect(response.status).toBe(200);
     expect(body).toContain('Opponent Squad');
     expect(body).toContain('Opponent Player');
-    expect(body).toContain('Votes team Opponent Squad: 0 (0/0/1)');
+    expect(body).toContain(
+      'Votes team Opponent Squad: <span class="team-tally__counts">0 (0/0/1)</span>',
+    );
     expect(body).not.toContain('Organizer Squad');
     expect(body).not.toContain('Organizer Player');
   });

@@ -241,10 +241,19 @@ describe('numeric alignment', () => {
     expectTabularEnd('.num');
   });
 
-  it('sets team tallies and the voted count to tabular, end-aligned numerals', () => {
+  it('sets the voted count to tabular, end-aligned numerals', () => {
     render(TALLIES);
 
-    expectTabularEnd('.team-tally');
     expectTabularEnd('.vote-dot-count');
+  });
+
+  it('sets team tallies to tabular numerals from the start edge, where a wrapped line begins', () => {
+    render(TALLIES);
+
+    const { fontVariantNumeric, textAlign } = getComputedStyle(
+      document.querySelector('.team-tally'),
+    );
+    expect(fontVariantNumeric).toBe('tabular-nums');
+    expect(textAlign).toBe('start');
   });
 });
