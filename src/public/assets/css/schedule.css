@@ -1358,7 +1358,7 @@
     > .row {
       flex: 1 1 auto;
 
-      /* "Yes / If necessary / No" wrapped "No" to a second line at 360 px,
+      /* "Yes / If necessary / No" wrapped "No" to a second line on a small phone,
          which pushed its end-anchored tooltip off the screen's start. */
       @media (max-width: 399px) {
         gap: var(--space-2);

@@ -213,6 +213,8 @@
        Breakpoints. CSS custom properties cannot be used inside @media
        queries, so these are documentation + the values used literally
        in the media/container queries below. Keep them in sync.
+       Prefer one of these, or the small phone's 399px: a new breakpoint adds a
+       range, so it needs a test width too (docs/ux-guidelines.md, Screen widths).
        ------------------------------------------------------------------ */
     --bp-phone: 599px; /* @media (max-width: 599px)  — stack to one column */
     --bp-tablet: 992px; /* @media (max-width: 992px)  — date cell wraps, year hidden */

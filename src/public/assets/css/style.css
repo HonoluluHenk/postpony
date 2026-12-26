@@ -461,7 +461,7 @@
      "date time [Postponed]" over "home – guest … Select", with no
      per-field labels; the header row is visually hidden but keeps the
      table semantics. Select shares the teams' line, not the date's: the
-     date's line has to fit the Postponed label at 360 px.
+     date's line has to fit the Postponed label on a phone.
      ------------------------------------------------------------------ */
   @media (max-width: 992px) {
     .match-picker {
@@ -559,7 +559,7 @@
   }
 
   /* Narrow side padding: on a phone it keeps Select on the teams' line at
-     360 px for most names (longer ones push it to a third line). */
+     390 px for most names (longer ones push it to a third line). */
   .match-picker__action > form > button {
     padding-inline: var(--space-3);
   }

@@ -13,7 +13,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 ## Layout
 
 - **Phone first.** One column, designed at 390 px, centred at about 46rem on wider screens. No sidebar.
-- **320 px is the smallest supported width** (user decision, 2026-12-26; WCAG 2.2 AA, reflow). From there on, nothing is cut off or runs over its card, open tooltips and popups included. German is usually the tightest text, not always: look at English too.
+- **320 px is the smallest supported width** (see *Screen widths*). From there on, nothing is cut off or runs over its card, open tooltips and popups included.
 - **One left edge.** The site header and footer sit in the page's content column: logo, page title, content and footer start on the same left edge, and the language select ends on the content's right edge. The header's page title takes its own line under the logo. One page-width token sets the column for every page; a page that needs a wider column widens header, content and footer together.
 - **Order follows the task.** If a page needs numbered instructions to be usable, reorder the page.
 - **Show what the current state needs.** A page whose content depends on a status renders only what that status can use. Hide what is not usable yet, such as sharing links before a date exists.
@@ -95,12 +95,25 @@ Built on the Organizer page; reuse them when another page needs the same job don
 - **Hidden item:** flat (no card fill), greyed, marked "Hidden" when the user hid it themselves.
 - **Votes table:** one date-by-player table per team in a scroll region, so a large roster scrolls inside it and never the page.
 
+## Screen widths
+
+Four widths, each with one purpose (user decision, 2026-12-26). Tests, screenshots and reviews use these and no other; `e2e-tests/viewports.ts` holds the sizes.
+
+| Name | Width | The question it answers |
+|---|---|---|
+| `phoneSmall` | 320 px | Does it break? The smallest supported width (WCAG 2.2 AA, reflow). German and English: German is usually the tightest text, not always. |
+| `phone` | 390 px | Does it look right, and does it work on a phone? |
+| `tablet` | 640 px | Does it break? The tablet layout at its tightest. German. |
+| `desktop` | 1280 px | Both. A wider screen gets the same content column (46rem). |
+
+The layout changes only at the CSS breakpoints and stretches between them, so the narrowest width of a range breaks first. Accepted risk: a bug that shows only at a width in between. A new breakpoint adds a range, so it needs a width here.
+
 ## Checks
 
 A page is done when all of these hold. How to run them is in the `app-ux-guidelines` skill.
 
-- Looked at in a browser at 390 px and 1280 px, with every item of the checklist below passing.
-- Looked at in German and English at 320 px for cut content.
+- Looked at in a browser at `phone` and `desktop` width, with every item of the checklist below passing.
+- Looked at in German and English at `phoneSmall` width for cut content.
 - **Tab through the page** once: every control shows its whole focus ring, and its tooltip is readable.
 - **Scroll halfway**: whatever is pinned covers the content under it.
 - The layout check passes (`e2e-tests/layout.e2e.ts`): a new page or state gets its test there.

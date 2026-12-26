@@ -51,7 +51,7 @@ Every value lives in `design-tokens.css`; read the file for the catalogue, its c
 - The MD3 colour roles are re-pointed on `:root, body`, because BeerCSS declares its theme on `body.light`; a role set on `:root` only loses by inheritance. No runtime theme generator runs.
 - App tokens reference the roles (`--ink: var(--on-surface)`, `--line: var(--outline-variant)`) instead of repeating hex, so a ramp change propagates.
 - BeerCSS hard-codes pill and MD3 radii. The "Framework re-theme" block at the top of `style.css` points them at `--radius-control` / `--radius-card`, once. Fix a framework shape there, not per component.
-- `--bp-*` are documentation only: custom properties cannot be used in `@media`. The queries repeat the literal values (`599px`, `992px`, `993px`).
+- `--bp-*` are documentation only: custom properties cannot be used in `@media`. The queries repeat the literal values (`399px`, `599px`, `992px`, `993px`). Prefer an existing breakpoint: a new one adds a range, so it needs a test width too (*Screen widths* in `docs/ux-guidelines.md`).
 - Icons drawn by CSS (`--icon-chevron-down`) are SVG data URIs used as a `mask` over `background-color`, so they take a colour token.
 
 ## Writing CSS

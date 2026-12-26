@@ -14,7 +14,7 @@ The caller names what to review:
 
 1. Read `docs/ux-guidelines.md` in full. It is the standard; judge against it, not against taste.
 2. Start the app (`npm run dev`, see the `app-npm-scripts` skill) unless the caller gave a running URL. For Organizer, Opponent Captain and Participant pages, create a Postponement first and bring it into each state under review: Draft, Voting with votes, Confirmed.
-3. Screenshot each page and state at 390 px and 1280 px wide with `node scripts/screenshot.mjs <url> <out-dir> [name]` and look at the screenshots. Read the rendered text in English and in German. Then use the page in the browser, in German and English at 320 px (the smallest supported width) and at 390 px and 1280 px:
+3. Screenshot each page and state in English and in German with `node scripts/screenshot.mjs <url> <out-dir> [name]` (320, 390 and 1280 px wide). Look at 390 and 1280 px for the whole design and at 320 px for cut content, and read the text in both languages. Then use the page in the browser, in German and English at 320 px (the smallest supported width) and at 390 px and 1280 px:
    - **Tab through the page:** every focus ring is whole, every tooltip is readable.
    - **Scroll halfway:** nothing shows through or around what is pinned.
    - At 320 px, nothing is cut off or runs over its card.

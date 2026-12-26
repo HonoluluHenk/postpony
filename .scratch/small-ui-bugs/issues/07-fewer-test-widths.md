@@ -48,10 +48,31 @@ Status: needs-triage
 
 Part 4 of 06 brings 320 px into the guidelines and the specs. This ticket adds the full set and the rules for using it.
 
-- [ ] No test sets a width other than 320, 390, 640 or 1280, and `npm run lint` fails when one does: by `setViewportSize`, by a `viewport` object and by a device preset.
-- [ ] Every removed test is listed in the comments with the check that covers it now.
-- [ ] A search for 360, 375, 393, 820 and 1024 px in the tests, skills, guidelines and the `ux-reviewer` agent finds no screen width.
-- [ ] The guidelines hold the only full explanation of the widths.
+- [x] No test sets a width other than 320, 390, 640 or 1280, and `npm run lint` fails when one does: by `setViewportSize`, by a `viewport` object and by a device preset.
+- [x] Every removed test is listed in the comments with the check that covers it now.
+- [x] A search for 360, 375, 393, 820 and 1024 px in the tests, skills, guidelines and the `ux-reviewer` agent finds no screen width.
+- [x] The guidelines hold the only full explanation of the widths.
 - [ ] `npm run verify` passes. The number of e2e tests and the run time before and after are in the comments.
 
 ## Comments
+
+### Tests (2026-12-26)
+
+288 e2e tests on `main`, 300 with the layout check of 06, 291 after this ticket.
+
+| Removed or merged | Covered now by |
+|---|---|
+| Edit page, axe at `phoneSmall` (`viewport-smoke`) | the axe scan at `phone`: same page state, the phone layout; cut content: `layout.e2e.ts` |
+| Edit page, no overflow and axe at four sizes (`responsive`, removed in 06) | `layout.e2e.ts`; axe: `viewport-smoke` at `phone`, `tablet`, `desktop` |
+| Vote page at `phoneSmall`: axe, and "set-all row wraps, 44px targets" | merged into one test; "inside the screen": `layout.e2e.ts` |
+| "longer German radio labels stay inside the smallest phone" | `layout.e2e.ts` (join, German, 320 px); axe in German at 320 px: "Vote tooltips" and "While a Vote saves slowly" |
+| Vote tooltips, 390 px German and English | "phone, German: dates read like the head …" (390 px), and the 320 px cases |
+| Vote tooltips, 1280 px English | 1280 px German: longer texts, same layout |
+| "Vote-dot count on phone" | "phone viewport: wrapped header, vote dots, reachable invite links", now at `phone` |
+| "Invitation link row on phone" | the same test |
+| Date row with all chips at `tablet` | `layout.e2e.ts` at 640 px; the `phone` case stays |
+
+- 640 px is the right tablet width: the generator shows its three columns there (176, 176 and 232 px).
+- "Select stays on the teams' line" in German does not hold at 320 px, so it runs at `phone`.
+- The touch date picker keeps `isMobile` and `hasTouch`; the preset's user agent is gone, the picker's code does not read it.
+- Lint, each tried with a temporary violation: `setViewportSize`, a `viewport` object (in a spec and in `playwright.config.ts`) and `devices[…]` in a spec fail; `viewport: viewports.phone` passes; the `newContext` rule still reports.
