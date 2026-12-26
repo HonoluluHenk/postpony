@@ -74,7 +74,7 @@ const randomImports = ['crypto', 'node:crypto'].map((name) => ({
   message: RANDOM_MESSAGE,
 }));
 const testClockImport = {
-  group: ['**/test-clock', '**/test-clock.ts'],
+  group: ['**/test-clock', '**/test-clock.*'],
   message:
     'The e2e test clock is Node-only: only src/index.ts may import src/test-clock.ts (ADR-0034).',
 };
