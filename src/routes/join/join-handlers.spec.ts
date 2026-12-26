@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
 import { buildApp } from '../../build-app';
-import { aPlayer, aProposedDate, aSession, aVote } from '../../lib/__test-utils__/builders';
+import {
+  aConfirmedSession,
+  aPlayer,
+  aProposedDate,
+  aSession,
+  aVote,
+} from '../../lib/__test-utils__/builders';
 import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { createApp } from '../../lib/__test-utils__/create-app';
 import { hashPassword } from '../../lib/crypto-utils';
@@ -18,8 +24,9 @@ const TOKEN = 'player-pw';
 
 async function seedSession(
   overrides: Parameters<typeof aSession>[0] = {},
+  build: typeof aSession = aSession,
 ): Promise<ReturnType<typeof aSession>> {
-  return aSession({
+  return build({
     homePlayerPasswordHash: await hashPassword(TOKEN),
     awayPlayerPasswordHash: await hashPassword(TOKEN),
     ...overrides,
@@ -895,20 +902,29 @@ describe('join handlers', () => {
       body: Record<string, unknown>;
       headers?: Record<string, string>;
       session?: Parameters<typeof aSession>[0];
+      build?: typeof aSession;
     }
 
     /** Posts "Set all" as player-1 against a poll of date-1 (voted "Yes") and date-2 (no Vote). */
-    async function postSetAll({ body, headers = {}, session: overrides }: SetAllPost): Promise<{
+    async function postSetAll({
+      body,
+      headers = {},
+      session: overrides,
+      build,
+    }: SetAllPost): Promise<{
       response: Response;
       html: string;
       votes: Postponement['votes'] | undefined;
     }> {
-      const session = await seedSession({
-        players: [aPlayer()],
-        proposedDates: [aProposedDate({ id: 'date-1' }), aProposedDate({ id: 'date-2' })],
-        votes: [aVote({ participantId: 'player-1', proposedDateId: 'date-1', type: 'Yes' })],
-        ...overrides,
-      });
+      const session = await seedSession(
+        {
+          players: [aPlayer()],
+          proposedDates: [aProposedDate({ id: 'date-1' }), aProposedDate({ id: 'date-2' })],
+          votes: [aVote({ participantId: 'player-1', proposedDateId: 'date-1', type: 'Yes' })],
+          ...overrides,
+        },
+        build,
+      );
       const app = createApp({
         params: { id: session.id, team: 'home' },
         queries: { token: TOKEN, playerId: 'player-1' },
@@ -997,7 +1013,8 @@ describe('join handlers', () => {
     test('changes no Vote on a Confirmed Postponement and shows that voting is closed', async () => {
       const { response, html, votes } = await postSetAll({
         body: { setAll: 'No', listedDate: ['date-1', 'date-2'] },
-        session: { status: 'Confirmed', confirmedProposedDateId: 'date-1' },
+        session: { confirmedProposedDateId: 'date-1' },
+        build: aConfirmedSession,
         headers: HTMX,
       });
 

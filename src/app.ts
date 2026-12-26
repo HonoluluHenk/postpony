@@ -28,6 +28,9 @@ export interface ViewContext {
   year: number;
 }
 
+/** A parsed form body in which a field sent more than once is an array. */
+export type FormBody = Readonly<Record<string, string | File | (string | File)[]>>;
+
 export class App {
   readonly locale: AppLocale;
 
@@ -59,8 +62,8 @@ export class App {
   }
 
   body(): Promise<Record<string, string | File>>;
-  body(options: { all: true }): Promise<Record<string, string | File | (string | File)[]>>;
-  body(options?: { all?: boolean }): Promise<Record<string, string | File | (string | File)[]>> {
+  body(options: { all: true }): Promise<FormBody>;
+  body(options?: { all?: boolean }): Promise<FormBody> {
     return this.c.req.parseBody(options);
   }
 

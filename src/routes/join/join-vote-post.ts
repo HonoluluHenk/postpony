@@ -1,11 +1,9 @@
-import type { App } from '../../app';
+import type { App, FormBody } from '../../app';
 import { HxResponseHeader } from '../../lib/hx-headers';
 import type { Postponement } from '../../lib/models';
-import { PostponementRules, type VoteSubmission } from '../../lib/postponement';
+import { isVoteType, PostponementRules, type VoteSubmission } from '../../lib/postponement';
 import { requireSessionAndToken, requireTeam, type Team } from './join-utils';
 import { renderVoteStep } from './vote-view';
-
-type FormBody = Readonly<Record<string, string | File | (string | File)[]>>;
 
 /**
  * The Votes a vote POST asks for. "Set all" gives its value to the dates its form
@@ -17,6 +15,8 @@ function submittedVotes(body: FormBody, session: Postponement, team: Team): Vote
   if (setAll === undefined) {
     return poll.map((pd) => ({ dateId: pd.id, value: body[`vote-${pd.id}`] }));
   }
+  // Dropped without a message, as an unknown single Vote is.
+  if (!isVoteType(setAll)) return [];
   const listed = new Set([listedDate].flat());
   return poll.filter((pd) => listed.has(pd.id)).map((pd) => ({ dateId: pd.id, value: setAll }));
 }
