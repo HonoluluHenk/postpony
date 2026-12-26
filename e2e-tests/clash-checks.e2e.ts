@@ -17,8 +17,8 @@ import { waitForIdle } from './wait-for-idle';
  * fixtures dir, and per-test env overrides of the webServer do not exist in
  * Playwright — so no request can ever hit a missing fixture file in this
  * suite. The degradation is covered by handler-level unit tests instead
- * (edit-handlers.spec.ts: "a failed scrape leaves the date clash-free but
- * still saves and renders").
+ * (proposed-dates-post.spec.ts: "a failed check saves the dates and is
+ * reported once").
  */
 test.describe('Clash checks', () => {
   test('scrape-created match shows its Clash on the edit page only', async ({ page }) => {
