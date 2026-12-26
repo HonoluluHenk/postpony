@@ -1024,6 +1024,38 @@ describe('initVoteStatus', () => {
     expect(status.getBoundingClientRect().bottom).toBeLessThan(window.innerHeight - 90);
   });
 
+  // Safari on Apple platforms does not focus a radio or a button on a tap; `click()` does not either.
+  describe('when the control just used has no focus', () => {
+    function expectBarAboveOption() {
+      const { top } = document.getElementById('option').getBoundingClientRect();
+      expect(status.getBoundingClientRect().bottom).toBeLessThan(top);
+    }
+
+    it('moves the bar above it at once, when its save starts, and after the swap', async () => {
+      option.click();
+      expect(document.activeElement).toBe(document.body);
+      await vi.waitFor(expectBarAboveOption);
+
+      startRequest('vote-form');
+      status.innerHTML = `<p style="margin: 0; height: ${BAR_HEIGHT}px">Votes saved</p>`;
+      const form = document.getElementById('vote-form');
+      form.replaceWith(form.cloneNode(true));
+      fireAfterSwap(document.getElementById('vote-form'));
+      expectBarAboveOption();
+    });
+
+    it('goes by the focused control when there is one', () => {
+      option.click();
+      const elsewhere = document.createElement('button');
+      document.querySelector('main').append(elsewhere);
+      elsewhere.style.cssText = 'position: fixed; left: 0; top: 0';
+      elsewhere.focus({ preventScroll: true });
+      fireAfterSwap(document.getElementById('vote-form'));
+
+      expect(status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+    });
+  });
+
   describe('after a while', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -1031,6 +1063,19 @@ describe('initVoteStatus', () => {
 
     afterEach(() => {
       vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('removes a message the page arrived with (a Vote from a calendar link)', () => {
+      // Only the start counts here: a second set of listeners would reach the other tests.
+      vi.spyOn(document, 'addEventListener').mockReturnValue(undefined);
+      vi.spyOn(window, 'addEventListener').mockReturnValue(undefined);
+      initVoteStatus();
+      vi.advanceTimersByTime(4900);
+      expect(status.textContent).toContain('Votes saved');
+      vi.advanceTimersByTime(200);
+
+      expect(status.childNodes).toHaveLength(0);
     });
 
     it('removes the message', () => {

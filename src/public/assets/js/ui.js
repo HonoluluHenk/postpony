@@ -549,12 +549,15 @@ export function initNewestVoteWins() {
 /** How long "Votes saved" stays: long enough to read, then the bar stops covering a date. */
 const VOTE_STATUS_MS = 5000;
 
+/** The gap between the status bar and the control it has moved off: room for a focus ring. */
+const FOCUS_RING_ROOM_PX = 8;
+
 /**
  * Runs the status bar of the vote page. A save empties it at its start: the message
  * is then new text each time, so a screen reader announces every save, and "Votes
  * saved" never stands beside a save that is still running or has failed.
  * While a save runs, htmx shows the loading indicator (`hx-indicator`) in the place
- * of the message. Both move up when they would cover the focused control.
+ * of the message. Both move up when they would cover the control in use.
  */
 export function initVoteStatus() {
   let timer;
@@ -567,36 +570,47 @@ export function initVoteStatus() {
     timer = setTimeout(empty, VOTE_STATUS_MS);
   };
 
+  // Safari on Apple platforms gives a tapped radio or button no focus. The id, because a
+  // save replaces the element.
+  let lastUsedId = '';
+  const place = () => placeVoteStatus(lastUsedId);
+
   document.addEventListener('htmx:before:request', (event) => {
     if (!event.detail.ctx.sourceElement.matches('#vote-form, #set-all-form')) return;
     empty();
-    placeVoteStatus();
+    place();
   });
   document.addEventListener('htmx:after:swap', () => {
-    placeVoteStatus();
+    place();
     emptyLater();
   });
   // A page that arrives with the message: a Vote from a calendar link.
   emptyLater();
 
   // A frame later: the browser has then scrolled to the newly focused control.
-  const placeNextFrame = () => requestAnimationFrame(placeVoteStatus);
+  const placeNextFrame = () => requestAnimationFrame(place);
   document.addEventListener('focusin', placeNextFrame);
+  document.addEventListener('click', (event) => {
+    lastUsedId = event.target.id;
+    placeNextFrame();
+  });
   window.addEventListener('scroll', placeNextFrame, { passive: true });
 }
 
 /**
  * Puts the message and the loading indicator at the bottom of the screen, or above the
- * focused control when one of them would cover that control or, for a vote option, the
+ * control in use when one of them would cover that control or, for a vote option, the
  * day or an option of its date. Both move together: the message takes the indicator's place.
+ * The control in use is the focused one, or the last one clicked when nothing has focus.
  */
-function placeVoteStatus() {
+function placeVoteStatus(lastUsedId) {
   const bars = [...document.querySelectorAll('#vote-status, #vote-saving')];
   for (const bar of bars) bar.style.translate = '';
   const focused = document.activeElement;
-  if (!focused.matches('main *')) return;
+  const inUse = focused === document.body ? document.getElementById(lastUsedId) : focused;
+  if (!inUse?.matches('main *')) return;
 
-  const group = focused.closest('fieldset');
+  const group = inUse.closest('fieldset');
   const boxes = bars.map((bar) => bar.getBoundingClientRect());
   const isCovered = (element) => {
     const { top, bottom, left, right } = element.getBoundingClientRect();
@@ -604,12 +618,11 @@ function placeVoteStatus() {
       (box) => box.top < bottom && box.bottom > top && box.left < right && box.right > left,
     );
   };
-  if (![focused, ...(group?.querySelectorAll('legend, label') ?? [])].some(isCovered)) return;
+  if (![inUse, ...(group?.querySelectorAll('legend, label') ?? [])].some(isCovered)) return;
 
-  // 8 px leave room for a focus ring.
-  const { top } = (group ?? focused).getBoundingClientRect();
+  const { top } = (group ?? inUse).getBoundingClientRect();
   bars.forEach((bar, index) => {
-    bar.style.translate = `0 ${top - boxes[index].bottom - 8}px`;
+    bar.style.translate = `0 ${top - boxes[index].bottom - FOCUS_RING_ROOM_PX}px`;
   });
 }
 
