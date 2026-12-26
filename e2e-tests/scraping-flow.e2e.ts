@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, ScrapePage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -317,16 +318,14 @@ test.describe('Scraping Flow', () => {
     // Two lines: date and time, then home, guest and Select; no field labels.
     const row = scrapePage.matchRow('14.01.2027');
     const top = async (name: string): Promise<number> =>
-      (await row.getByRole('cell', { name, exact: true }).boundingBox())?.y ?? Number.NaN;
+      (await boxOf(row.getByRole('cell', { name, exact: true }))).y;
     const dateLine = await top('Th 14.01.2027');
     const teamsLine = await top('Ostermundigen');
     expect(teamsLine).toBeGreaterThan(dateLine);
     expect(await top('Thun')).toBeCloseTo(teamsLine, 0);
-    const select = await scrapePage.selectButton('14.01.2027').boundingBox();
-    const home = await row.getByRole('cell', { name: 'Ostermundigen', exact: true }).boundingBox();
-    expect(
-      select && home && select.y < home.y + home.height && select.y + select.height > home.y,
-    ).toBe(true);
+    const select = await boxOf(scrapePage.selectButton('14.01.2027'));
+    const home = await boxOf(row.getByRole('cell', { name: 'Ostermundigen', exact: true }));
+    expect(select.y < home.y + home.height && select.y + select.height > home.y).toBe(true);
 
     // Every fixture match keeps Select on the teams' line and fits its two
     // lines (a third one is ~110 px).

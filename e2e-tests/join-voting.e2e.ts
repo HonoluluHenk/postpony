@@ -299,7 +299,7 @@ test.describe('Join and Voting', () => {
     const setAll = page.getByRole('group', { name: 'Alle Termine umstellen', exact: true });
     const tops = await Promise.all(
       ['Alle: Ja', 'Alle: Notfalls', 'Alle: Nein'].map(
-        async (name) => (await setAll.getByRole('button', { name, exact: true }).boundingBox())?.y,
+        async (name) => (await boxOf(setAll.getByRole('button', { name, exact: true }))).y,
       ),
     );
     expect(new Set(tops).size).toBe(1);
@@ -311,9 +311,9 @@ test.describe('Join and Voting', () => {
     await yes.focus();
     const tooltip = page.getByRole('tooltip').filter({ visible: true });
     await expect(tooltip).toHaveCSS('opacity', '1');
-    const box = await tooltip.boundingBox();
-    expect(box?.x).toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewports.phone.width);
+    const box = await boxOf(tooltip);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewports.phone.width);
 
     // The summary stays a real table, one row per date (it stacked to ~850 px).
     await expect(summary.getByRole('columnheader')).toHaveText([
@@ -323,7 +323,7 @@ test.describe('Join and Voting', () => {
       'Nein',
     ]);
     await expect(summary.getByRole('row')).toHaveCount(4);
-    expect((await summary.boundingBox())?.height).toBeLessThan(300);
+    expect((await boxOf(summary)).height).toBeLessThan(300);
     await expect(page).toBeAccessible();
   });
 
@@ -671,9 +671,9 @@ test.describe('Join and Voting', () => {
     // One page title: the h1 is the only heading.
     await expect(page.getByRole('heading')).toHaveCount(1);
     // One left edge: Continue starts where its form's field does.
-    const fieldBox = await joinPage.playerNameInput.locator('..').boundingBox();
-    const buttonBox = await joinPage.continueButton.boundingBox();
-    expect(buttonBox?.x).toBeCloseTo(fieldBox?.x ?? Number.NaN, 0);
+    const fieldBox = await boxOf(joinPage.playerNameInput.locator('..'));
+    const buttonBox = await boxOf(joinPage.continueButton);
+    expect(buttonBox.x).toBeCloseTo(fieldBox.x, 0);
     await expect(page).toBeAccessible();
     await waitForIdle(page);
     await expect(page).toHaveScreenshot('join.png', { fullPage: true });
@@ -1508,15 +1508,11 @@ test.describe('Vote tooltips sit by their option', () => {
       await expect(date).toBeVisible();
       // The web font moves the dates when it arrives: measure after it.
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const nextBox = await page
-        .getByRole('group', { name: text.next })
-        .getByText(text.next, { exact: true })
-        .boundingBox();
+      const nextBox = await boxOf(
+        page.getByRole('group', { name: text.next }).getByText(text.next, { exact: true }),
+      );
       const setAll = page.getByRole('group', { name: text.setAll, exact: true });
-      const setAllBox = await setAll.getByText(text.setAll, { exact: true }).boundingBox();
-      if (!nextBox || !setAllBox) {
-        throw new Error('no box for the next date or the Set-all label');
-      }
+      const setAllBox = await boxOf(setAll.getByText(text.setAll, { exact: true }));
 
       for (const [option, tipText] of text.options) {
         const radio = card.getByRole('radio', { name: option, exact: true });
@@ -1525,12 +1521,9 @@ test.describe('Vote tooltips sit by their option', () => {
         await radio.focus();
         const tooltip = card.getByRole('tooltip', { name: tipText });
         await expect(tooltip).toHaveCSS('opacity', '1');
-        const tip = await tooltip.boundingBox();
-        const label = await card.getByText(option, { exact: true }).boundingBox();
-        const dateBox = await date.boundingBox();
-        if (!tip || !label || !dateBox) {
-          throw new Error(`no box for ${option}`);
-        }
+        const tip = await boxOf(tooltip);
+        const label = await boxOf(card.getByText(option, { exact: true }));
+        const dateBox = await boxOf(date);
         expect(tip.x, `${option} tooltip starts on screen`).toBeGreaterThanOrEqual(0);
         expect(tip.x + tip.width, `${option} tooltip ends on screen`).toBeLessThanOrEqual(width);
         expect(
@@ -1547,10 +1540,7 @@ test.describe('Vote tooltips sit by their option', () => {
         await button.focus();
         const allTooltip = setAll.getByRole('tooltip', { name: tipText });
         await expect(allTooltip).toHaveCSS('opacity', '1');
-        const allTip = await allTooltip.boundingBox();
-        if (!allTip) {
-          throw new Error(`no box for set-all ${option}`);
-        }
+        const allTip = await boxOf(allTooltip);
         expect(allTip.x, `set-all ${option} tooltip starts on screen`).toBeGreaterThanOrEqual(0);
         expect(
           allTip.x + allTip.width,
@@ -1641,12 +1631,12 @@ test.describe('Where "Votes saved" shows', () => {
     test(`the first save moves no vote option (${viewport})`, async ({ page }) => {
       await setViewport(page, viewport);
       const joinPage = await openPoll(page);
-      const before = await joinPage.voteGroup(1).boundingBox();
+      const before = await boxOf(joinPage.voteGroup(1));
 
       await joinPage.castVote(0, 'Yes');
 
       await expect(joinPage.savedMessage).toBeInViewport({ ratio: 1 });
-      expect(await joinPage.voteGroup(1).boundingBox()).toEqual(before);
+      expect(await boxOf(joinPage.voteGroup(1))).toEqual(before);
     });
   }
 
@@ -1698,7 +1688,7 @@ test.describe('Where "Votes saved" shows', () => {
 
     await expect(message).toBeInViewport({ ratio: 1 });
     await expect(yes.radio).toBeFocused();
-    expect(await yes.label.boundingBox()).toEqual(before);
+    expect(await boxOf(yes.label)).toEqual(before);
     await expectNoOverlap(message, yes.label);
     await expectNoOverlap(message, yes.day);
   });
@@ -1747,7 +1737,7 @@ test.describe('While a Vote saves slowly', () => {
       await expect(joinPage.savingIndicator).toBeInViewport({ ratio: 1 });
       await expect(joinPage.spinner).toBeHidden();
       await expect(radio).toBeFocused();
-      expect(await label.boundingBox()).toEqual(before);
+      expect(await boxOf(label)).toEqual(before);
       await expectNoOverlap(joinPage.savingIndicator, label);
       await expectNoOverlap(joinPage.savingIndicator, day);
       // Both phones are one page state, the phone layout.
@@ -1756,7 +1746,7 @@ test.describe('While a Vote saves slowly', () => {
       answers.release();
       await expect(page.getByText('Stimmen gespeichert')).toBeInViewport({ ratio: 1 });
       await expect(joinPage.savingIndicator).toBeHidden();
-      expect(await label.boundingBox()).toEqual(before);
+      expect(await boxOf(label)).toEqual(before);
     });
   }
 

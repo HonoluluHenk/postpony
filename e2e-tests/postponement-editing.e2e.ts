@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import type { VoteType } from './pages/JoinPage';
@@ -352,10 +353,8 @@ test.describe('Postponement Editing', () => {
   test('should maintain accessibility on the editing interface', async ({ page }) => {
     await expect(page).toBeAccessible();
     // Language selector is a ≥24px tap target (WCAG 2.5.8).
-    const languageSelect = await page
-      .getByRole('combobox', { name: 'Language selection' })
-      .boundingBox();
-    expect(languageSelect?.height).toBeGreaterThanOrEqual(24);
+    const languageSelect = await boxOf(page.getByRole('combobox', { name: 'Language selection' }));
+    expect(languageSelect.height).toBeGreaterThanOrEqual(24);
   });
 
   test('should confirm a proposed date, lock the session, and show the reopen control', async ({

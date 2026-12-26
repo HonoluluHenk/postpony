@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage, StartPage } from './pages';
@@ -9,10 +10,7 @@ async function expectFocusRingOnBothSides(page: Page, control: Locator): Promise
   // A key press puts the page in keyboard modality, so :focus-visible applies.
   await page.keyboard.press('Tab');
   await control.focus();
-  const box = await control.boundingBox();
-  if (!box) {
-    throw new Error('control has no bounding box');
-  }
+  const box = await boxOf(control);
   // The 8 px beside the control, at half its height: where the ring is painted.
   const strip = (x: number): Promise<unknown> =>
     page.screenshot({ clip: { x, y: box.y + box.height / 2, width: 8, height: 2 } });

@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
@@ -46,9 +47,9 @@ test.describe('Organizer page: Draft', () => {
       await expect(editPage.generateSubmitButton).toBeVisible();
       await expect(addOneHeading).toBeVisible();
       await expect(editPage.proposedDateTimeInput).toBeVisible();
-      const generatorBox = await generatorHeading.boundingBox();
-      const addOneBox = await addOneHeading.boundingBox();
-      expect(addOneBox?.y).toBeGreaterThan(generatorBox?.y ?? Infinity);
+      const generatorBox = await boxOf(generatorHeading);
+      const addOneBox = await boxOf(addOneHeading);
+      expect(addOneBox.y).toBeGreaterThan(generatorBox.y);
 
       // Nothing that needs a Proposed Date.
       for (const heading of ['Sharing links', 'Proposed dates', 'Players', 'Votes by player']) {

@@ -29,11 +29,8 @@ async function expectFullyInViewport(locator: Locator): Promise<void> {
 // Asserts the child's bounding box lies entirely within the parent's, i.e. the
 // child is not clipped by an ancestor's overflow.
 async function expectFullyWithin(parent: Locator, child: Locator): Promise<void> {
-  const childBox = await child.boundingBox();
-  const parentBox = await parent.boundingBox();
-  if (!childBox || !parentBox) {
-    throw new Error('element has no bounding box');
-  }
+  const childBox = await boxOf(child);
+  const parentBox = await boxOf(parent);
   expect(childBox.x).toBeGreaterThanOrEqual(parentBox.x);
   expect(childBox.y).toBeGreaterThanOrEqual(parentBox.y);
   expect(childBox.x + childBox.width).toBeLessThanOrEqual(parentBox.x + parentBox.width);
@@ -62,11 +59,8 @@ test.describe('Responsive Layout', () => {
     // Header reflows below 600px: the page title wraps onto its own line
     // instead of being clipped between the logo and the language buttons.
     await expect(editPage.heading).toBeVisible();
-    const logoBox = await page.getByAltText('PostPony').boundingBox();
-    const titleBox = await editPage.heading.boundingBox();
-    if (!logoBox || !titleBox) {
-      throw new Error('header logo or title has no bounding box');
-    }
+    const logoBox = await boxOf(page.getByAltText('PostPony'));
+    const titleBox = await boxOf(editPage.heading);
     expect(titleBox.y).toBeGreaterThan(logoBox.y);
 
     // The vote-dot count renders inline and is not clipped on phones.
