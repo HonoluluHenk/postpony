@@ -1,7 +1,8 @@
 import { version as packageVersion } from '../../package.json';
 
 const REPOSITORY_URL = 'https://github.com/HonoluluHenk/postpony';
-const FULL_COMMIT = /^[0-9a-f]{40}$/;
+/** A full commit hash, as `git rev-parse HEAD` prints it. */
+export const FULL_COMMIT = /^[0-9a-f]{40}$/;
 
 /** Which build a page comes from: the text it shows and the page of its code on GitHub. */
 export interface AppVersion {

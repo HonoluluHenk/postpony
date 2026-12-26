@@ -60,7 +60,7 @@ A version without the `-dev` suffix is a release. The repository URL is a consta
 
 Logo and version share a flex group that takes the space the language select leaves (`flex: 1 1 0`, `min-width: 0`) and wraps inside itself. With room, the version sits beside the logo. Without room, it drops under the logo, while the language select keeps its place in the first row. No breakpoint is needed.
 
-The row aligns its items to the top (`align-items: flex-start`) instead of centring them, and the language nav gets the logo's height (`min-block-size: 2.5rem`; BeerCSS already centres a nav's content). The select therefore stays centred on the logo when the version wraps. Inside the group, items are centred, with `gap: var(--space-1) var(--space-4)`: 4 px under the logo, 16 px beside it.
+The row aligns its items to the top (`align-items: flex-start`) instead of centring them, and the language nav gets the logo's height (`min-block-size: 2.5rem`; BeerCSS already centres a nav's content). `.site-header__lang` also needs `align-self: flex-start`, because BeerCSS sets `align-self` on every nav, which overrides the row's alignment. The select therefore stays centred on the logo when the version wraps. Inside the group, items are centred, with `gap: var(--space-1) var(--space-4)`: 4 px under the logo, 16 px beside it.
 
 - `v1.1.0` sits beside the logo at 390 px and under it at 360 px.
 - A development build sits under the logo at 390 px and beside it at 1280 px.

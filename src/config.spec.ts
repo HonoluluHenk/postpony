@@ -171,6 +171,45 @@ describe('config required-field validation', () => {
     await expect(freshConfig()).rejects.toThrow('password-hash-iterations');
   });
 
+  it('leaves version and commit empty by default', async () => {
+    vi.stubEnv('APP_VERSION', undefined);
+    vi.stubEnv('APP_COMMIT', undefined);
+    const { default: config } = await freshConfig();
+    expect(config.get('app-version')).toBe('');
+    expect(config.get('commit')).toBe('');
+  });
+
+  it.each(['1.1.0', '10.20.30-dev', ''])('accepts "%s" as the version', async (value) => {
+    vi.stubEnv('APP_VERSION', value);
+    const { default: config } = await freshConfig();
+    expect(config.get('app-version')).toBe(value);
+  });
+
+  it.each(['v1.1.0', '1.1', '1.1.0-beta', '1.1.0-dev.1', 'abc'])(
+    'refuses "%s" as the version',
+    async (value) => {
+      vi.stubEnv('APP_VERSION', value);
+      await expect(freshConfig()).rejects.toThrow('app-version: must be X.Y.Z or X.Y.Z-dev');
+    },
+  );
+
+  it.each(['878b182d5f0e4c1a9b7e6d3c2f1a0b9c8d7e6f5a', ''])(
+    'accepts "%s" as the commit',
+    async (value) => {
+      vi.stubEnv('APP_COMMIT', value);
+      const { default: config } = await freshConfig();
+      expect(config.get('commit')).toBe(value);
+    },
+  );
+
+  it.each(['878b182', '878B182D5F0E4C1A9B7E6D3C2F1A0B9C8D7E6F5A', 'HEAD'])(
+    'refuses "%s" as the commit',
+    async (value) => {
+      vi.stubEnv('APP_COMMIT', value);
+      await expect(freshConfig()).rejects.toThrow('commit: must be a full 40-character');
+    },
+  );
+
   it('uses the configured absolute TLS certificate directory', async () => {
     vi.stubEnv('APP_TLS_CERT_DIR', '/container/certs');
     const { default: config } = await freshConfig();
