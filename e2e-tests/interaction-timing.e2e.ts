@@ -165,7 +165,9 @@ test.describe('Acting faster than the page', () => {
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     const releaseScript = await holdBack(page, '**/assets/js/main.js');
-    await joinPage.join('Alice');
+    // Not join(): it waits for the script.
+    await joinPage.identify('Alice');
+    await expect(joinPage.voteHeading).toBeVisible();
 
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
     const saved = joinPage.waitForVoteSave();

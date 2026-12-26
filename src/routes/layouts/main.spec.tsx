@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { appVersion } from '../../lib/app-version';
 import { getTranslation, languageOptions } from '../../locales';
@@ -41,6 +42,19 @@ describe('Layout page shell', () => {
     const html = renderToString(Layout(baseProps()));
 
     expect(html).toContain('height="40" width="155"');
+  });
+
+  it('preloads exactly the modules main.js imports', () => {
+    const mainJs = readFileSync(new URL('../../public/assets/js/main.js', import.meta.url), 'utf8');
+    const imported = [...mainJs.matchAll(/from '\.\/([^']+)'/g)].map(([, file]) => file);
+
+    const html = renderToString(Layout(baseProps()));
+    const preloaded = [
+      ...html.matchAll(/<link rel="modulepreload" href="\/assets\/js\/([^"]+)"/g),
+    ].map(([, file]) => file);
+
+    expect(preloaded.sort()).toEqual(imported.sort());
+    expect(imported).not.toEqual([]);
   });
 
   it('configures htmx before its script runs', () => {
