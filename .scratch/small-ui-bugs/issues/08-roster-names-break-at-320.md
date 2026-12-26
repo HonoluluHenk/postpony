@@ -1,6 +1,6 @@
 # 08: Player names in the opponent roster wrap between words
 
-Status: needs-triage
+Status: done
 
 **What to build:** On the opponent page, "Your team roster" breaks Player names only between words or at a hyphen at 320 px.
 
@@ -12,6 +12,9 @@ Status: needs-triage
 
 **Blocked by:** None.
 
-- [ ] At 320 px in German and English, a name with short words does not break inside a word.
+- [x] At 320 px in German and English, a name with short words does not break inside a word.
 
 ## Comments
+
+- Done on 2026-12-27. The person icon and the row's side padding are gone at every width, so names start at the section's left edge. A name of one very long word still breaks.
+- Evidence: `layout.e2e.ts`, "the names of the opponent roster wrap between words", was red in German at 320 px ("Alexandra", "Hohenstein-", "Wittgenstein", "Nemeth,", "Philippe-" split). Green now in German and English. Looked at in German at 320, 390 and 1280 px: "Remove" lines up in one column.

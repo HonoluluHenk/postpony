@@ -409,7 +409,6 @@ function Roster(
       <ul class="list" aria-label={props.t('opponent_roster_heading')}>
         {props.players.map((player) => (
           <li key={player.id}>
-            <i aria-hidden="true">person</i>
             <div class="max">{player.name}</div>
             <form hx-post={playersUrl} hx-target="#opponent-view">
               <input type="hidden" name="playerId" value={player.id} />

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
@@ -155,6 +155,56 @@ test('every chip popup of both captain pages is fully on the smallest screen, in
       await expect(popup).toHaveCount(0);
     }
   }
+});
+
+/** The words of the elements' text that a line break splits; a hyphen may end a line. */
+async function splitWords(texts: Locator): Promise<readonly string[]> {
+  return texts.evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      const node = element.firstChild;
+      return Array.from((node?.textContent ?? '').matchAll(/[^\s-]+-?/g))
+        .filter(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(node ?? element, index);
+          range.setEnd(node ?? element, index + word.length);
+          return new Set(Array.from(range.getClientRects(), ({ top }) => top)).size > 1;
+        })
+        .map(([word]) => word);
+    }),
+  );
+}
+
+test('the names of the opponent roster wrap between words, on the smallest screen too', async ({
+  page,
+}) => {
+  const { session } = await EditPage.createSession(page, DATES);
+  const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+  await opponentPage.addPlayer('Alexandra Hohenstein-Wittgenstein');
+  await expect(opponentPage.playerItem('Alexandra')).toBeVisible();
+  await setViewport(page, 'phoneSmall');
+
+  for (const { locale } of CHECKS) {
+    const url = new URL(session.opponentCaptainHref, page.url());
+    url.searchParams.set('lang', locale);
+    await page.goto(url.href);
+    await waitForIdle(page);
+    const names = page.locator('#opponent-roster li .max');
+    await expect(names.filter({ hasText: 'Alexandra' })).toBeVisible();
+    expect(await splitWords(names), locale).toEqual([]);
+  }
+});
+
+test('a roster name of one very long word breaks instead of running out of its row', async ({
+  page,
+}) => {
+  const { session } = await EditPage.createSession(page, DATES);
+  const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+  const name = 'Wolfeschlegelsteinhausenbergerdorff'.repeat(2);
+  await opponentPage.addPlayer(name);
+  await expect(opponentPage.playerItem(name)).toBeVisible();
+  await setViewport(page, 'phoneSmall');
+
+  await expect(page).toFitTheLayout();
 });
 
 test('every open picker is fully between the edges of the smallest screen', async ({ page }) => {

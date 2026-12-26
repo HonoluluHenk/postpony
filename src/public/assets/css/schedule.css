@@ -1141,6 +1141,12 @@
     overflow-anchor: none;
   }
 
+  /* The names start at the section's edge and have the row's full width: at 320 px
+     BeerCSS's row padding made them break inside a word. */
+  #opponent-roster .list > li {
+    padding-inline: 0;
+  }
+
   /* ------------------------------------------------------------------
      Refresh-schedule-check tooltip: the wrapper is the positioned trigger,
      revealed on :hover and for keyboard focus. Not on :focus-within like the
