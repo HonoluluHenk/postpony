@@ -1,4 +1,5 @@
-import type { Locator, Page, Request, Route } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
+import { type Box, boxOf, expectNoOverlap, overlaps } from './boxes';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -228,7 +229,7 @@ test.describe('Join and Voting', () => {
 
     // A routine save is announced politely as a status, not as an alert.
     await joinPage.setAllVotes('Yes');
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeVisible();
 
     await expect(page).toBeAccessible();
   });
@@ -833,7 +834,7 @@ test.describe('Scriptless vote submission', () => {
 
     await joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }).click();
 
-    await expect(noJsPage.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeVisible();
     for (const index of [0, 1]) {
       await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
     }
@@ -864,8 +865,8 @@ test.describe('Scriptless vote submission', () => {
 
 const DATES: [string, ...string[]] = ['2027-01-14T20:00', '2027-01-15T20:00'];
 
-async function openPoll(page: Page): Promise<JoinPage> {
-  const { session } = await EditPage.createSession(page, DATES);
+async function openPoll(page: Page, dates = DATES): Promise<JoinPage> {
+  const { session } = await EditPage.createSession(page, dates);
   const joinPage = await new JoinPage(page).goto(session.homeHref);
   await joinPage.join('Alice');
   await page.waitForLoadState('load');
@@ -952,6 +953,36 @@ function option(joinPage: JoinPage, dateIndex: number, name: string): Locator {
   return joinPage.voteGroup(dateIndex).getByRole('radio', { name, exact: true });
 }
 
+interface BottomEdgeOption {
+  readonly radio: Locator;
+  readonly label: Locator;
+  readonly day: Locator;
+}
+
+/** "Yes" on one date of the German page. */
+function yesOf(page: Page, date: RegExp): BottomEdgeOption {
+  const group = page.getByRole('group', { name: date });
+  return {
+    radio: group.getByRole('radio', { name: 'Ja', exact: true }),
+    // The whole label, which is the tap area: its text alone is smaller.
+    label: group.locator('label').filter({ hasText: /^Ja$/ }),
+    day: group.getByText(date),
+  };
+}
+
+/** Scrolls until the option ends just above the edge of the screen, where the bar shows. */
+async function scrollToBottomEdge(label: Locator): Promise<Box> {
+  await label.evaluate((element) => {
+    window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 2);
+  });
+  return boxOf(label);
+}
+
+/** Not `click()`: Playwright would scroll the option clear of the edge first. */
+async function tap(page: Page, { x, y, width, height }: Box): Promise<void> {
+  await page.mouse.click(x + width / 2, y + height / 2);
+}
+
 function setAllButton(joinPage: JoinPage, name: string): Locator {
   return joinPage.setAllControls.getByRole('button', { name, exact: true });
 }
@@ -963,7 +994,7 @@ async function shownVotes(joinPage: JoinPage): Promise<boolean[]> {
 }
 
 async function expectScreenShowsWhatIsSaved(page: Page, joinPage: JoinPage): Promise<void> {
-  await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+  await expect(joinPage.savedMessage).toBeVisible();
   const shown = await shownVotes(joinPage);
   await page.reload();
   expect(shown).toEqual(await shownVotes(joinPage));
@@ -1000,7 +1031,7 @@ test.describe('"Set all" beside the single choices', () => {
     await page.keyboard.press('Enter');
     await saved;
 
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeAttached();
+    await expect(joinPage.savedMessage).toBeAttached();
     await expect(noButton).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
@@ -1134,7 +1165,7 @@ test.describe('Saving single choices', () => {
     await expect(joinPage.savingIndicator).toBeVisible();
     // The replaced save has ended by now; that is no failure.
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeHidden();
+    await expect(joinPage.savedMessage).toBeHidden();
     answers.release();
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
@@ -1254,7 +1285,7 @@ test.describe('Saving single choices', () => {
       answers.release();
       await saved;
 
-      await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+      await expect(joinPage.savedMessage).toBeVisible();
       await expect(control(joinPage)).toBeFocused();
     });
   }
@@ -1287,17 +1318,6 @@ test.describe('Saving single choices', () => {
 
 // Ticket 35: each vote option's tooltip opens next to its own option, stays on
 // screen, and leaves its date (the card's legend) readable.
-interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
-
 const TOOLTIP_TEXTS = {
   'de-CH': {
     date: 'Do 14. Januar 20:00 2027',
@@ -1484,15 +1504,6 @@ test.describe('Where "Votes saved" shows', () => {
     '2027-01-17T20:00',
     '2027-01-18T20:00',
   ];
-  const LAST = MANY_DATES.length - 1;
-
-  async function openLongPoll(page: Page): Promise<JoinPage> {
-    const { session } = await EditPage.createSession(page, MANY_DATES);
-    const joinPage = await new JoinPage(page).goto(session.homeHref);
-    await joinPage.join('Alice');
-    await page.waitForLoadState('load');
-    return joinPage;
-  }
 
   for (const viewport of ['phone', 'desktop'] as const) {
     test(`the first save moves no vote option (${viewport})`, async ({ page }) => {
@@ -1529,45 +1540,57 @@ test.describe('Where "Votes saved" shows', () => {
     expect((await announced.jsonValue()).join('|')).toBe('Votes saved||Votes saved||Votes saved');
   });
 
-  test('a Vote at the bottom edge in German at 320 px: message in view, option not covered', async ({
-    page,
-  }) => {
+  /** Votes on the last date in German at 320 px, where the bar appears over that option. */
+  async function voteAtBottomEdge(page: Page): Promise<{
+    readonly yes: BottomEdgeOption;
+    readonly message: Locator;
+    readonly before: Box;
+  }> {
     await page.setViewportSize({ width: 320, height: 640 });
-    const joinPage = await openLongPoll(page);
+    const joinPage = await openPoll(page, MANY_DATES);
     await joinPage.switchLanguage('de-CH');
     await page.waitForLoadState('load');
-    const last = page.getByRole('radio', { name: 'Ja', exact: true }).nth(LAST);
-    const label = last.locator('..');
-    const day = page.getByText('Mo 18. Januar').first();
-    // The option ends just above the edge of the screen, where the bar appears.
-    await label.evaluate((element) => {
-      window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 2);
-    });
-    const before = await label.boundingBox();
-    if (!before) throw new Error('the option has no box');
+    const yes = yesOf(page, /^Mo 18\. Januar/);
+    const before = await scrollToBottomEdge(yes.label);
 
     const saved = joinPage.waitForVoteSave();
-    // Not `click()`: Playwright would scroll the option clear of the edge first.
-    await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2);
+    await tap(page, before);
     await saved;
+    return { yes, message: page.getByText('Stimmen gespeichert'), before };
+  }
 
-    const message = page.getByText('Stimmen gespeichert');
+  test('a Vote at the bottom edge: message in view, option and day not covered', async ({
+    page,
+  }) => {
+    const { yes, message, before } = await voteAtBottomEdge(page);
+
     await expect(message).toBeInViewport({ ratio: 1 });
-    await expect(last).toBeFocused();
-    expect(await label.boundingBox()).toEqual(before);
-    await expectNoOverlap(message, label);
-    await expectNoOverlap(message, day);
+    await expect(yes.radio).toBeFocused();
+    expect(await yes.label.boundingBox()).toEqual(before);
+    await expectNoOverlap(message, yes.label);
+    await expectNoOverlap(message, yes.day);
+  });
 
-    // The same when the option is reached with the keyboard.
+  test('an option at the bottom edge reached with the keyboard is not covered', async ({
+    page,
+  }) => {
+    const { yes, message } = await voteAtBottomEdge(page);
+
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
-    await expect(last).toBeFocused();
-    await expectNoOverlap(message, label);
-    await expectNoOverlap(message, day);
+
+    await expect(yes.radio).toBeFocused();
+    await expectNoOverlap(message, yes.label);
+    await expectNoOverlap(message, yes.day);
+  });
+
+  test('the end of the page can be scrolled clear of the message', async ({ page }) => {
+    const { message } = await voteAtBottomEdge(page);
 
     await page.evaluate(() => {
       window.scrollTo(0, document.body.scrollHeight);
     });
+
     await expectNoOverlap(message, page.getByRole('link', { name: /^Nicht du\?/ }));
     await expect(page).toBeAccessible();
   });
@@ -1582,26 +1605,21 @@ test.describe('While a Vote saves slowly', () => {
       const joinPage = await openPoll(page);
       await joinPage.switchLanguage('de-CH');
       await page.waitForLoadState('load');
-      const last = page.getByRole('radio', { name: 'Ja', exact: true }).nth(1);
-      const label = last.locator('..');
-      // The option ends just above the edge of the screen, where the indicator appears.
-      await label.evaluate((element) => {
-        window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 2);
-      });
-      const before = await label.boundingBox();
-      if (!before) throw new Error('the option has no box');
+      const { radio, label, day } = yesOf(page, /^Fr 15\. Januar/);
+      const before = await scrollToBottomEdge(label);
       const answers = await holdFirstAnswers(page);
 
-      await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2);
+      await tap(page, before);
       await answers.firstStored;
 
       await expect(joinPage.savingIndicator).toBeInViewport({ ratio: 1 });
       await expect(joinPage.spinner).toBeHidden();
-      await expect(last).toBeFocused();
+      await expect(radio).toBeFocused();
       expect(await label.boundingBox()).toEqual(before);
       await expectNoOverlap(joinPage.savingIndicator, label);
-      await expectNoOverlap(joinPage.savingIndicator, page.getByText('Fr 15. Januar').first());
-      await expect(page).toBeAccessible();
+      await expectNoOverlap(joinPage.savingIndicator, day);
+      // 320 and 390 px are one page state, the phone layout.
+      if (width !== 390) await expect(page).toBeAccessible();
 
       answers.release();
       await expect(page.getByText('Stimmen gespeichert')).toBeInViewport({ ratio: 1 });
@@ -1667,33 +1685,47 @@ test.describe('While a Vote saves slowly', () => {
     await expect(joinPage.savingIndicator).toBeHidden();
   });
 
-  const FAILURES: readonly {
-    readonly name: string;
-    readonly fail: (route: Route) => Promise<void>;
-  }[] = [
-    { name: 'is refused', fail: (route) => route.fulfill({ status: 409, body: '' }) },
-    { name: 'loses the connection', fail: (route) => route.abort('connectionfailed') },
-    { name: 'gets no answer in time', fail: () => Promise.resolve() },
-  ];
-  for (const { name, fail } of FAILURES) {
-    test(`the indicator goes away when the save ${name}`, async ({ page }) => {
-      const joinPage = await openPoll(page);
-      // htmx's 60 seconds, shortened.
-      await page.evaluate('htmx.config.defaultTimeout = 2000');
-      const failNow = Promise.withResolvers<undefined>();
-      await page.route('**/vote?*', async (route) => {
-        await failNow.promise;
-        await fail(route);
-      });
-
-      await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
-      await expect(joinPage.savingIndicator).toBeVisible();
-      failNow.resolve(undefined);
-
-      await expect(joinPage.savingIndicator).toBeHidden();
-      await expect(joinPage.spinner).toBeHidden();
+  test('the indicator goes away when the save is refused', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const refuse = Promise.withResolvers<undefined>();
+    await page.route('**/vote?*', async (route) => {
+      await refuse.promise;
+      await route.fulfill({ status: 409, body: '' });
     });
-  }
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await expect(joinPage.savingIndicator).toBeVisible();
+    refuse.resolve(undefined);
+
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(joinPage.spinner).toBeHidden();
+  });
+
+  test('the indicator waits 300 ms, so it does not flash on a fast save', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    // Stops the delay when it starts and moves it by hand: no real time decides.
+    const visibleAt = joinPage.savingIndicator.evaluate(
+      (element) =>
+        new Promise<boolean[]>((resolve) => {
+          document.addEventListener('htmx:before:request', () => {
+            const [delay] = element.parentElement?.getAnimations() ?? [];
+            resolve(
+              [299, 301].map((time) => {
+                delay?.pause();
+                if (delay) delay.currentTime = time;
+                return element.checkVisibility({ visibilityProperty: true });
+              }),
+            );
+            delay?.play();
+          });
+        }),
+    );
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+
+    expect(await visibleAt).toEqual([false, true]);
+    await expect(joinPage.savedMessage).toBeVisible();
+  });
 
   test('a link followed meanwhile shows the page spinner', async ({ page }) => {
     const joinPage = await openPoll(page);
@@ -1719,16 +1751,3 @@ test.describe('While a Vote saves slowly', () => {
     await expect(joinPage.spinner).toBeHidden();
   });
 });
-
-async function expectNoOverlap(first: Locator, second: Locator): Promise<void> {
-  await expect(async () => {
-    const [a, b] = [await first.boundingBox(), await second.boundingBox()];
-    if (!a || !b) throw new Error('element has no box');
-    const apart =
-      a.x + a.width <= b.x
-      || b.x + b.width <= a.x
-      || a.y + a.height <= b.y
-      || b.y + b.height <= a.y;
-    expect(apart, JSON.stringify({ a, b })).toBe(true);
-  }).toPass({ timeout: 5000 });
-}

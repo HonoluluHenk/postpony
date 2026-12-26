@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import type { HtmxConfig } from 'htmx.org';
+import { boxOf } from './boxes';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage } from './pages';
 
@@ -27,6 +29,14 @@ async function openPollWithSavedYes(page: Page): Promise<JoinPage> {
   await joinPage.castVote(0, 'Yes');
   await expect(joinPage.savedMessage).toBeVisible();
   return joinPage;
+}
+
+/** Shortens htmx's 60 seconds without an answer; no test waits that long. */
+async function setHtmxTimeout(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate((timeout) => {
+    const { htmx } = window as unknown as { htmx: { config: HtmxConfig } };
+    htmx.config.defaultTimeout = timeout;
+  }, milliseconds);
 }
 
 test.describe('Acting faster than the page', () => {
@@ -119,7 +129,7 @@ test.describe('Acting faster than the page', () => {
     releaseScript();
     await saved;
 
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeVisible();
     await page.reload();
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
   });
@@ -180,9 +190,19 @@ test.describe('A change that gets no answer', () => {
   }) => {
     const joinPage = await openPollWithSavedYes(page);
     const no = joinPage.voteGroup(0).getByText('No', { exact: true });
-    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    const connectionLost = Promise.withResolvers<undefined>();
+    await page.route(
+      '**/vote?*',
+      async (route) => {
+        await connectionLost.promise;
+        await route.abort('internetdisconnected');
+      },
+      { times: 1 },
+    );
 
     await no.click();
+    await expect(joinPage.savingIndicator).toBeVisible();
+    connectionLost.resolve(undefined);
 
     await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
     await expect(joinPage.voteRadio('No')).toBeChecked();
@@ -200,18 +220,16 @@ test.describe('A change that gets no answer', () => {
 
   test('a Vote without an answer in time: the message shows', async ({ page }) => {
     const joinPage = await openPollWithSavedYes(page);
-    // The timeout in use is htmx's 60 seconds; the test does not wait that long.
-    await page.evaluate(() => {
-      (
-        window as unknown as { htmx: { config: { defaultTimeout: number } } }
-      ).htmx.config.defaultTimeout = 200;
-    });
+    await setHtmxTimeout(page, 2000);
     const release = await holdBack(page, '**/vote?*');
 
     await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
+    await expect(joinPage.savingIndicator).toBeVisible();
 
     await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
     await expect(joinPage.voteRadio('No')).toBeChecked();
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(joinPage.spinner).toBeHidden();
     release();
   });
 
@@ -268,8 +286,8 @@ test.describe('A change that gets no answer', () => {
     const alert = page.getByRole('alert');
     await expect(alert).toHaveText(NOT_SAVED);
     await expect(alert).toBeInViewport({ ratio: 1 });
-    const [message, button] = [await alert.boundingBox(), await setAllNo.boundingBox()];
-    expect(button?.y).toBeGreaterThan((message?.y ?? 0) + (message?.height ?? 0));
+    const [message, button] = [await boxOf(alert), await boxOf(setAllNo)];
+    expect(button.y).toBeGreaterThan(message.y + message.height);
 
     await setAllNo.click();
 
