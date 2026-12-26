@@ -16,7 +16,7 @@ Use **progressive enhancement on a single input**:
 
 The picker is configured with `dateFormat: 'yyyy-MM-dd'`, `timeFormat: 'HH:mm'`, `dateTimeSeparator: ' '`, positioned `top center`. It is re-initialized on HTMX partial swaps via a global `htmx:afterSettle` hook that destroys and recreates the `activeDatePicker` singleton.
 
-> Note (2026-12-26): since htmx 4 (ADR-0036) the hook is `htmx:after:swap`; `htmx:afterSettle` is now `htmx:after:settle`.
+> Note (2026-12-26): since htmx 4 (ADR-0037) the hook is `htmx:after:swap`; `htmx:afterSettle` is now `htmx:after:settle`.
 
 ## Wire format
 The server contract is unchanged: `YYYY-MM-DDTHH:mm`. Air-datepicker's format tokenizer treats `T` as a literal token, so the input shows `2026-08-29 16:00` (space separator); the server's `DATETIME_LOCAL_PATTERN` was relaxed to accept `[T ]` and `Temporal.PlainDateTime.from()` normalizes both forms to `T` on save.

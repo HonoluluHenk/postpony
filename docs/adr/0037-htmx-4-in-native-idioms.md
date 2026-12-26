@@ -1,4 +1,4 @@
-# ADR 0036: htmx 4 in Its Native Idioms
+# ADR 0037: htmx 4 in Its Native Idioms
 
 ## Status
 

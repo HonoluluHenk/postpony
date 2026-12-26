@@ -19,7 +19,7 @@ Status: done
 ## Comments
 
 - Decisions grilled with the maintainer on 2026-12-25.
-- Done on 2026-12-26. `npm run verify` is green: 1950 unit and browser specs, 243 of 243 e2e tests, all metrics at or above 98.6%. The ADR is `docs/adr/0036-htmx-4-in-native-idioms.md`.
+- Done on 2026-12-26. `npm run verify` is green: 1950 unit and browser specs, 243 of 243 e2e tests, all metrics at or above 98.6%. The ADR is `docs/adr/0037-htmx-4-in-native-idioms.md`.
 - The ADR records the code where it differs from this ticket: both vote forms have `hx-sync="#vote-region:replace"`, not `this:replace`; "Set all" locks the vote options, the vote form does not lock "Set all"; the accepted cases are four, not two.
 - arc42 section 03 is unchanged: it names HTMX only as a part of the system, which still holds. `docs/ux-guidelines.md` is unchanged too: its focus rule fits htmx 4.
 - Corrected on the way: section 08 described the deleted focus record of the vote form (`postpony-vote-focus`) and said that boosted links swap `innerHTML` by default. In htmx 4 they use the configured default, so `hx-swap:inherited="outerHTML"` on the layout container repeats it. The attribute was not removed: this ticket changes no behaviour.
