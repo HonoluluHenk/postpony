@@ -13,7 +13,7 @@ export interface AppVersion {
 export interface Build {
   /** `X.Y.Z` for a release, `X.Y.Z-dev` otherwise. Empty or absent: the number in `package.json`. */
   readonly version?: string;
-  /** The full 40-character hash. Anything else counts as not known: a wrong label must not take the site down. */
+  /** The full 40-character hash. Anything else counts as not known. */
   readonly commit?: string;
 }
 
