@@ -95,7 +95,14 @@ export function Layout(props: LayoutProps): JSX.Element {
               <div class="site-header__inner">
                 <div class="site-header__brand">
                   <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
-                    <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155" />
+                    {/* Lazy: WebKit draws nothing of the page while it waits for an eager image. */}
+                    <img
+                      src="/assets/logos/wordmark.svg"
+                      alt="PostPony"
+                      height="40"
+                      width="155"
+                      loading="lazy"
+                    />
                   </a>
                   <span class="site-header__version">{props.appVersion.label}</span>
                 </div>

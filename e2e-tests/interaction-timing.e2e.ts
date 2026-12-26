@@ -16,8 +16,22 @@ async function holdBack(page: Page, glob: string): Promise<() => void> {
   };
 }
 
-// An image in the page header: while it is missing, the page is usable but its load event has not fired.
-const HEADER_IMAGE = '**/wordmark.svg';
+/**
+ * Every page from now on is usable, but its load event waits until the returned function
+ * is called. For an image outside the page, because the logo loads lazily.
+ */
+async function holdBackLoadEvent(page: Page): Promise<() => void> {
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      new Image().src = '/assets/logos/icon.svg?held-back';
+    });
+  });
+  return holdBack(page, '**/icon.svg?held-back');
+}
+
+async function expectStillLoading(page: Page): Promise<void> {
+  expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+}
 
 const NOT_SAVED = 'Your change was not saved. Check your connection and try again.';
 const NOT_LOADED = 'The page could not be loaded. Check your connection and try again.';
@@ -163,7 +177,7 @@ test.describe('Acting faster than the page', () => {
 
   test('Delete and Copy work before the page has fully loaded', async ({ page }) => {
     const { session, editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
-    const releaseImage = await holdBack(page, HEADER_IMAGE);
+    const releaseLoadEvent = await holdBackLoadEvent(page);
     await page.goto(session.editUrl, { waitUntil: 'domcontentloaded' });
 
     await editPage.deleteButton(0).click();
@@ -173,7 +187,8 @@ test.describe('Acting faster than the page', () => {
 
     await page.getByRole('button', { name: /^Copy/ }).first().click();
     await expect(editPage.clipboardStatus).toHaveText('Copied to clipboard');
-    releaseImage();
+    await expectStillLoading(page);
+    releaseLoadEvent();
   });
 
   test('the generator keeps a Venue chosen before the page has fully loaded', async ({ page }) => {
@@ -183,11 +198,12 @@ test.describe('Acting faster than the page', () => {
     await editPage.generateProposedDates([{ weekday: 6, time: '08:00 pm' }]);
     await expect(page.getByRole('paragraph').filter({ hasText: /\d+ dates? added/ })).toBeVisible();
 
-    const releaseImage = await holdBack(page, HEADER_IMAGE);
+    const releaseLoadEvent = await holdBackLoadEvent(page);
     await page.goto(session.editUrl, { waitUntil: 'domcontentloaded' });
     await editPage.openAddDates();
     await editPage.generateVenueSelect.selectOption('3');
-    releaseImage();
+    await expectStillLoading(page);
+    releaseLoadEvent();
 
     // The remembered time shows that the prefill has run.
     await expect(editPage.generateTimeInput(5)).toHaveValue('08:00 pm');
