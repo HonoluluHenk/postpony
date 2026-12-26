@@ -17,8 +17,8 @@ Use this skill whenever you need to:
 
 ## The Fixtures
 
-Each fixture mirrors one live page. The scraper picks the file by URL in
-`fixtureNameForUrl` (and the unit spec mirrors it in `fixtureForUrl`), so the **file names are fixed** — only their contents change:
+Each fixture mirrors one live page. The fixture source (`src/lib/click-tt-fixture-source.ts`) picks the file by URL in
+`fixtureNameForUrl`, so the **file names are fixed** — only their contents change:
 
 | Fixture        | Mirrors          | Live URL (endpoint)                   | Scraper function |
 |----------------|------------------|---------------------------------------|------------------|

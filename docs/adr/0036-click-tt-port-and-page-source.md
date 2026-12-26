@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-26). Not built yet: the tickets of `.scratch/click-tt-seam/` build it after htmx 4 and the split of the handler specs. Follows the pattern of the request clock (ADR-0034); ADR-0024 (scrape-only match creation) stays as it is.
+Accepted (2026-12-26) and built: tickets 01 to 03 of `.scratch/click-tt-seam/`. Follows the pattern of the request clock (ADR-0034); ADR-0024 (scrape-only match creation) stays as it is.
 
 ## Context
 

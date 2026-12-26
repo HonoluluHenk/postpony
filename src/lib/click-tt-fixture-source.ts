@@ -6,13 +6,15 @@ import { ClickTTError } from './errors';
 /**
  * Marker embedded in a click-tt URL to force a transient ClickTTError in Fixture
  * Mode. E2E-only: it exercises the scrape-failure path without a live outage.
+ * The same string is a literal in `e2e-tests/error-handling.e2e.ts` and in the
+ * bundle check of `scripts/worker-local.sh`: a rename must change all three.
  */
 export const E2E_ERROR_MARKER = 'E2E_ERROR';
 
 /**
  * Maps a requested click-tt.ch URL to the name of the local HTML fixture that
- * mirrors that page. Mirrors the routing used by the unit-test fixtures so the
- * full scraping flow can run end-to-end without hitting the live site.
+ * mirrors that page, so the full scraping flow can run end-to-end without
+ * hitting the live site.
  */
 function fixtureNameForUrl(url: string): string {
   if (url.includes('teamPortrait')) {

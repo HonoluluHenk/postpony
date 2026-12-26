@@ -311,7 +311,7 @@ function applyClashCheckResult(
     checkTimes: withCheckTimes(session.checkTimes, TEAMS, checkedAt),
     proposedDates: session.proposedDates.map((pd) => ({
       ...pd,
-      clashes: resultFor(result.clashes, pd.id),
+      clashes: resultFor('Clashes', result.clashes, session, pd.id),
     })),
   };
   const attached = withVenueOccupancy(withClashes, result.venueOccupancy, checkedAt);
@@ -420,7 +420,7 @@ function withVenueOccupancy(
     checkTimes: withCheckTimes(session.checkTimes, ['venueOccupancy'], checkedAt),
     proposedDates: session.proposedDates.map((pd) => ({
       ...pd,
-      venueOccupancy: resultFor(occupancy, pd.id),
+      venueOccupancy: resultFor('Venue Occupancy', occupancy, session, pd.id),
     })),
   };
 }
@@ -429,11 +429,16 @@ function withVenueOccupancy(
  * A check's result for one Proposed Date. A check computes one for every date of the
  * Postponement it runs on, so a missing one is a bug in the check.
  */
-function resultFor<T>(byProposedDate: Readonly<Record<string, T>>, proposedDateId: string): T {
+function resultFor<T>(
+  kind: 'Clashes' | 'Venue Occupancy',
+  byProposedDate: Readonly<Record<string, T>>,
+  session: Postponement,
+  proposedDateId: string,
+): T {
   const result = byProposedDate[proposedDateId];
   if (result === undefined) {
     throw new InternalError(
-      `Schedule Check has no result for Proposed Date ${proposedDateId}: it computes one for every date`,
+      `Postponement ${session.id}: Schedule Check has no ${kind} for Proposed Date ${proposedDateId}: it computes them for every date`,
     );
   }
   return result;

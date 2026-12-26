@@ -72,5 +72,4 @@ Deliberate simplifications, each with a named upgrade path (see inline `// ponyt
 
 - Module-scope app/store on Workers → Durable Objects for per-request isolation (`worker.ts`).
 - `newId` seam and request clock (`app.clock()`) → real clock/id only in production; the e2e test clock is Node-only and needs the fixtures (ADR-0034).
-- Fixture seam via dynamic `node:fs` → cleaner build-time asset split.
 - O (n) scans (player table, candidate dedup) → bounded by small data; upgrade if counts grow.

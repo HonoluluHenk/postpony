@@ -39,7 +39,7 @@ The three-part click-tt address of a team — `championship`, `group`, `teamtabl
 
 ## Fixture Mode
 
-An offline mode of the Node server where click-tt pages come from local HTML files instead of the click-tt.ch network. It is chosen once at start-up, when `APP_CLICK_TT_FIXTURES_DIR` is set; the Cloudflare Worker never runs it. Used by e2e tests and local development so they run deterministically without network. _Avoid_: mock mode
+An offline mode of the Node server where click-tt pages come from local HTML files instead of the click-tt.ch network. It is chosen once at start-up, when `APP_USE_FIXTURES` is true (the default directory of the files then applies) or `APP_CLICK_TT_FIXTURES_DIR` names a directory; the Cloudflare Worker never runs it. Used by e2e tests and local development so they run deterministically without network. _Avoid_: mock mode
 
 ## Scrape Failure
 

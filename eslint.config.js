@@ -79,7 +79,7 @@ const testClockImport = {
     'The e2e test clock is Node-only: only src/index.ts may import src/test-clock.ts (ADR-0034).',
 };
 const fixtureSourceImport = {
-  group: ['**/click-tt-fixture-source', '**/click-tt-fixture-source.ts'],
+  group: ['**/click-tt-fixture-source', '**/click-tt-fixture-source.*'],
   message:
     'The fixture source is Node-only: only src/index.ts and specs may import src/lib/click-tt-fixture-source.ts (ADR-0036).',
 };

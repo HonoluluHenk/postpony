@@ -3,7 +3,7 @@ import { httpPageSource } from './click-tt-http-source';
 import { ClickTTError, ClickTTTimeoutError } from './errors';
 import { hangUntilAborted } from './__test-utils__/hanging-fetch';
 
-describe('fetchHtml', () => {
+describe('click-tt HTTP page source', () => {
   /** click-tt's start page: the page the leagues call of the port asks for. */
   const START_URL = 'https://www.click-tt.ch/index.htm.de';
 
@@ -11,6 +11,21 @@ describe('fetchHtml', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  test('returns the body of an answered request to the URL', async () => {
+    const fetchStub = vi.fn((_url: string, _init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        text: () => Promise.resolve('<html>leagues</html>'),
+      } as Response),
+    );
+    vi.stubGlobal('fetch', fetchStub);
+
+    await expect(fetchPage(START_URL)).resolves.toBe('<html>leagues</html>');
+    expect(fetchStub).toHaveBeenCalledExactlyOnceWith(START_URL, expect.anything());
   });
 
   test('throws on non-ok responses', async () => {
