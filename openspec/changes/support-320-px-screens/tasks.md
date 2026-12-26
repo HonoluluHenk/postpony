@@ -11,7 +11,7 @@ Blocked by: none
 
 Blocked by: 1
 
-- [ ] 2.1 "Set all" covers the dates under it, a pinned alert included — verify: e2e `layout.e2e.ts`
+- [x] 2.1 "Set all" covers the dates under it, a pinned alert included — verify: e2e `layout.e2e.ts`
 - [ ] 2.2 The tally wraps inside its card — verify: Vitest `unit` in `opponent-page.spec.tsx`, e2e `layout.e2e.ts`
 - [ ] 2.3 The vote summary fits its card — verify: e2e `layout.e2e.ts`
 - [ ] 2.4 The vote tooltips stay on the screen — verify: e2e `layout.e2e.ts`

@@ -292,6 +292,8 @@
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-header);
+    /* No content shows in the strip above the alert. */
+    background: var(--surface);
   }
 
   /* The page error sits under the header title, not on it. */

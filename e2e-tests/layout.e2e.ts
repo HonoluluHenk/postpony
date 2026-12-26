@@ -168,66 +168,108 @@ async function differingPixels(page: Page, first: string, second: string): Promi
   );
 }
 
+/** --radius-card. */
+const CORNER = 12;
+/**
+ * The blended edge of the round corners lets up to 19 single pixels through, which nobody
+ * sees. The smallest part of a date that showed, a strip 1 px wide, was 36.
+ */
+const SEAM_PIXELS = 24;
+
+/** Scrolls a whole date under the pinned bar and names each step at which part of it shows. */
+async function datesThatShowThroughTheBar(
+  page: Page,
+  joinPage: JoinPage,
+): Promise<readonly string[]> {
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  const card = await boxOf(joinPage.voteGroup(0));
+  const bar = await boxOf(joinPage.setAllControls);
+  const start = card.y - bar.height - 16;
+  await page.evaluate((y) => {
+    window.scrollTo(0, y);
+  }, start);
+  const pinned = await boxOf(joinPage.setAllControls);
+  expect(pinned.y, 'the bar is pinned').toBeLessThan(bar.y);
+  // From the top of the screen to the bar's lower corners: beside those a date may show.
+  const clip = {
+    x: pinned.x,
+    y: 0,
+    width: pinned.width,
+    height: Math.floor(pinned.y + pinned.height - CORNER),
+  };
+
+  // A picture, not elementFromPoint: the label stands half above the painted bar, where
+  // the bar takes the click although the date behind it is visible.
+  async function pictureOfTheBar(datesAre: 'visible' | 'hidden'): Promise<string> {
+    await page.evaluate((visibility) => {
+      document.getElementById('vote-form')?.style.setProperty('visibility', visibility);
+    }, datesAre);
+    return (await page.screenshot({ clip })).toString('base64');
+  }
+  // Then the date's lower edge is at the top of the screen.
+  const end = card.height + bar.height + 16;
+  const showsDate: string[] = [];
+  for (let offset = 0; offset < end; offset += 12) {
+    await page.evaluate((y) => {
+      window.scrollTo(0, y);
+    }, start + offset);
+    const pixels = await differingPixels(
+      page,
+      await pictureOfTheBar('visible'),
+      await pictureOfTheBar('hidden'),
+    );
+    if (pixels > SEAM_PIXELS) {
+      showsDate.push(`scrolled by ${String(offset)} px: ${String(pixels)} pixels of a date`);
+    }
+  }
+  expect(
+    await page.evaluate(() => window.scrollY),
+    'the page scrolled far enough to pass the whole date',
+  ).toBeGreaterThanOrEqual(start + end - 13);
+  return showsDate;
+}
+
 test.describe('The pinned "Set all" bar', () => {
-  /** --radius-card. */
-  const CORNER = 12;
-  /** Single pixels in the seam of a round corner are not a date; the smallest part of one is larger. */
-  const SEAM_PIXELS = 10;
+  /** Without a clash, so all of them are on the vote page and it is long enough to scroll. */
+  const FREE_DATES = ['2027-01-14T20:00', '2027-01-21T18:30', '2027-01-23T18:00'] as const;
+
+  async function openVotePage(page: Page, width: number): Promise<JoinPage> {
+    const { session } = await EditPage.createSession(page, FREE_DATES);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await page.setViewportSize({ width, height: 320 });
+    await waitForIdle(page);
+    return joinPage;
+  }
 
   for (const width of [320, 390, 1280]) {
     test(`${String(width)} px: no part of a date shows on it, behind its label or above it`, async ({
       page,
     }) => {
-      const { session } = await EditPage.createSession(page, DATES);
-      const joinPage = await new JoinPage(page).goto(session.homeHref);
-      await joinPage.join('Alice');
-      await page.setViewportSize({ width, height: 320 });
-      await waitForIdle(page);
+      const joinPage = await openVotePage(page, width);
 
-      const card = await boxOf(joinPage.voteGroup(0));
-      const bar = await boxOf(joinPage.setAllControls);
-      const start = card.y - bar.height - 16;
-      await page.evaluate((y) => {
-        window.scrollTo(0, y);
-      }, start);
-      const pinned = await boxOf(joinPage.setAllControls);
-      expect(pinned.y, 'the bar is pinned').toBeLessThan(bar.y);
-      // From the top of the screen to the bar's lower corners: beside those a date may show.
-      const clip = {
-        x: pinned.x,
-        y: 0,
-        width: pinned.width,
-        height: Math.floor(pinned.y + pinned.height - CORNER),
-      };
-
-      // A picture, not elementFromPoint: the label stands half above the painted bar, where
-      // the bar takes the click although the date behind it is visible.
-      async function pictureOfTheBar(datesAre: 'visible' | 'hidden'): Promise<string> {
-        await page.evaluate((visibility) => {
-          document.getElementById('vote-form')?.style.setProperty('visibility', visibility);
-        }, datesAre);
-        return (await page.screenshot({ clip })).toString('base64');
-      }
-      const end = card.height + bar.height;
-      const showsDate: string[] = [];
-      for (let offset = 0; offset < end; offset += 12) {
-        await page.evaluate((y) => {
-          window.scrollTo(0, y);
-        }, start + offset);
-        const pixels = await differingPixels(
-          page,
-          await pictureOfTheBar('visible'),
-          await pictureOfTheBar('hidden'),
-        );
-        if (pixels > SEAM_PIXELS) {
-          showsDate.push(`scrolled by ${String(offset)} px: ${String(pixels)} pixels of a date`);
-        }
-      }
-      expect(
-        await page.evaluate(() => window.scrollY),
-        'the page scrolled far enough to pass the whole date',
-      ).toBeGreaterThanOrEqual(start + end - 13);
-      expect(showsDate, 'dates that show through the bar').toEqual([]);
+      expect(await datesThatShowThroughTheBar(page, joinPage)).toEqual([]);
     });
   }
+
+  test('no part of a date shows around the alert of a failed "Set all"', async ({ page }) => {
+    const joinPage = await openVotePage(page, 320);
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    expect(await datesThatShowThroughTheBar(page, joinPage)).toEqual([]);
+  });
+
+  test('scrolls away with the page with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const joinPage = await openVotePage(page, 390);
+
+    await joinPage.voteGroup(2).scrollIntoViewIfNeeded();
+    await expect(joinPage.voteGroup(2)).toBeInViewport();
+
+    await expect(joinPage.setAllControls).not.toBeInViewport();
+  });
 });
