@@ -38,3 +38,4 @@ Status: done
 - Firefox and WebKit end a running request at `beforeunload`, long before the next page shows (measured). Nothing shows then. A calendar export fires `beforeunload` too and the page stays: a change that is still running at that moment and then fails shows no message.
 - After a failed "Set all" on a scrolled page its bar sticks below the message; the message covered the buttons (UX review). After a failed single Vote the message still covers the bar, as a server error does.
 - Open for the maintainer: a link or a new sort order that gets no answer shows nothing, and the page stays as it is. The decided text does not fit, because nothing was to be saved.
+- Decided by the maintainer on 2026-12-26: "Refresh schedule check" keeps this message, although it changes nothing. The text also stays for a timeout, where the server may have saved the change. A failed link or sort order gets its own text: `10-failed-link-says-nothing.md`.

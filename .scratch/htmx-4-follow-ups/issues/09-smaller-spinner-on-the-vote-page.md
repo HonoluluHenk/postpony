@@ -30,3 +30,4 @@ Status: done
 - For ticket 04: after a failed save "Saving…" stands beside the error for up to 400 ms.
 - Not checked: a real screen reader, Firefox, WebKit, a touch device.
 - 2026-12-26, code review: the box on "covers no vote option that is in use" is open again: not checked on a real Safari. Safari on Apple platforms is known not to focus a tapped radio or button, and the bar went by the focused control only. It now falls back to the control last clicked; a test simulates that in Chromium by clicking without focus. Close the box after a look on an iPhone or a Mac.
+- Decided by the maintainer on 2026-12-26: a screen reader does not announce "Saving…", also not on a slow save.
