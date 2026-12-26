@@ -656,7 +656,6 @@ describe('initSaveVoteOnLeaveAndStart', () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -2233,7 +2232,6 @@ describe('parseTimeToken', () => {
 describe('generator slate storage', () => {
   afterEach(() => {
     localStorage.clear();
-    vi.restoreAllMocks();
   });
 
   it('writes and reads a slate round-trip', () => {

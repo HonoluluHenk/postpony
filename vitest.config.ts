@@ -33,6 +33,8 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
+          // Every spy is restored before the next test, so no spec needs a hook for it.
+          restoreMocks: true,
           typecheck: { enabled: true },
           globals: true,
           environment: 'node',
@@ -45,6 +47,7 @@ export default defineConfig({
       {
         test: {
           name: 'browser',
+          restoreMocks: true,
           globals: true,
           browser: {
             enabled: true,
