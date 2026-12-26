@@ -147,7 +147,6 @@ function stubClickTtPages(pageFor: (url: string) => string): void {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('runScheduleCheck', () => {

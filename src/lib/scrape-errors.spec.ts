@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { ClickTTError, ClickTTTimeoutError } from './errors';
 import { logger } from './logger';
 import { logScrapeFailure, transientScrapeErrorKey } from './scrape-errors';
@@ -26,10 +26,6 @@ describe('transientScrapeErrorKey', () => {
 });
 
 describe('logScrapeFailure', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   test('warns a transient failure with its inputs and cause', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
     const err = new TypeError('fetch failed', {

@@ -111,7 +111,6 @@ describe('one write batch per request', () => {
 
   afterEach(() => {
     config.set('click-tt-fixtures-dir', '');
-    vi.restoreAllMocks();
   });
 
   test.each(MUTATIONS)('$method $path', async ({ method, path, query, form, given }) => {
