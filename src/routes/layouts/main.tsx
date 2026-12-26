@@ -70,6 +70,9 @@ export function Layout(props: LayoutProps): JSX.Element {
           <script type="module" src="/assets/vendor/js/beer.min.js"></script>
           <script src="/assets/vendor/js/air-datepicker.min.js"></script>
           <script src="/assets/vendor/js/air-datepicker-locales.js"></script>
+          {/* The imports of main.js: loaded beside it, not one round trip after it. */}
+          <link rel="modulepreload" href="/assets/js/ui.js" />
+          <link rel="modulepreload" href="/assets/js/spinner-module.js" />
           <script type="module" src="/assets/js/main.js"></script>
           <link rel="stylesheet" href="/assets/css/design-tokens.css" />
           <link rel="stylesheet" href="/assets/css/style.css" />
