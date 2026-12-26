@@ -49,7 +49,7 @@ export function initNoAnswerMessage() {
   // upgrade: show it after a delay when the page is still here.
   let leaving = false;
   // The user waits only for the page or sort order they asked for last. Each link and
-  // sort option has its own request queue in htmx, so an older request keeps running.
+  // the sort control have their own request queues in htmx, so an older request can keep running.
   let newestLoad;
   window.addEventListener('beforeunload', () => {
     leaving = true;

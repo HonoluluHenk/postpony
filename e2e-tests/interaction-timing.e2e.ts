@@ -297,6 +297,58 @@ test.describe('A change that gets no answer', () => {
   });
 });
 
+/**
+ * Chooses Availability and at once Date again, by keyboard. The answer to the first
+ * choice arrives first.
+ */
+async function expectLastSortChoiceWins(
+  page: Page,
+  captainPage: EditPage | OpponentPage,
+): Promise<void> {
+  const releaseFirst = await holdBack(page, '**/*sort=availability*');
+  const releaseLast = await holdBack(page, '**/*sort=date*');
+  const firstEnded = Promise.race([
+    page.waitForEvent('requestfinished', (request) => request.url().includes('sort=availability')),
+    page.waitForEvent('requestfailed', (request) => request.url().includes('sort=availability')),
+  ]);
+  const lastSent = page.waitForRequest('**/*sort=date*');
+
+  await captainPage.sortRadio('Date').press('ArrowRight');
+  await expect(captainPage.sortRadio('Availability')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await lastSent;
+  releaseFirst();
+  await firstEnded;
+  releaseLast();
+
+  await expect(page).toHaveURL(/sort=date/);
+  await expect(captainPage.sortRadio('Date')).toBeChecked();
+  await expect(captainPage.sortRadio('Date')).toBeFocused();
+  await expect(captainPage.groupHeads.filter({ hasText: 'Not playable' })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+}
+
+test.describe('Two sort orders chosen in quick succession', () => {
+  test('the last one wins on the Organizer page', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-15T20:00',
+    ]);
+
+    await expectLastSortChoiceWins(page, editPage);
+  });
+
+  test('the last one wins on the Opponent Captain page', async ({ page }) => {
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-15T20:00',
+    ]);
+    const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+
+    await expectLastSortChoiceWins(page, opponentPage);
+  });
+});
+
 test.describe('A link or a new sort order that gets no answer', () => {
   test('a link: the message shows until the page loads, and typed text stays', async ({ page }) => {
     const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);

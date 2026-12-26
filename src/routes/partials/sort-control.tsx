@@ -246,7 +246,8 @@ function urlSort(url: string): string | null {
  * radio hx-gets `selectUrl` — the page URL with its captain password — and HTMX
  * appends the radio's `sort` value; `target` names the fragment the list
  * belongs to. The swap replaces the radios; htmx puts the focus back by their
- * `id`, so a page holds one sort control only.
+ * `id`, so a page holds one sort control only. Both radios share one request
+ * queue: a newer choice replaces the one still loading, so the last one wins.
  */
 export function SortControl(props: {
   sort: DateSort;
@@ -266,6 +267,7 @@ export function SortControl(props: {
         hx-target={props.target}
         hx-push-url="true"
         hx-trigger="change"
+        hx-sync="closest .sort-control:replace"
       />
       <span>{label}</span>
     </label>
