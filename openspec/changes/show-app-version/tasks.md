@@ -6,7 +6,7 @@ Gates for every group: `npm run lint` and `npx vitest run` green, coverage ≥ 9
 
 Blocked by: none
 
-- [ ] 1.1 `src/lib/app-version.ts`: label and link from version and commit (design D2). — verify: unit cases in `app-version.spec.ts`, red first: release with and without a commit, development build with a commit, without one and with a malformed one
+- [x] 1.1 `src/lib/app-version.ts`: label and link from version and commit (design D2). — verify: unit cases in `app-version.spec.ts`, red first: release with and without a commit, development build with a commit, without one and with a malformed one
 - [ ] 1.2 `buildApp` takes the optional `appVersion` and carries it to `ViewContext.appVersion`; without it, the number comes from `package.json` (design D1, D3). Update the view contexts in the specs and `src/lib/__test-utils__/create-app.ts`. — verify: `npm run lint` and the touched specs are green
 - [ ] 1.3 `Layout` shows the version in the header as plain text and in the footer as a link with `aria-label`, `hx-boost="false"` and `rel="noreferrer"` (design D5); key `version_link_label` in `en.json` and `de.json`. — verify: unit cases in `main.spec.tsx` for both places and both languages; in `build-app.spec.ts` for the start page and the error page of an unknown Postponement, with and without the option; `translations.spec.ts` green
 - [ ] 1.4 Header CSS: logo and version share a group that wraps on its own, and the language select stays centred on the logo (design D4). — verify: with `npm run dev`, at 360, 390 and 1280 px, for `v1.1.0` and `v1.1.0-dev (878b182)`: the language select is on the logo's row, centred on the logo, and nothing scrolls sideways
