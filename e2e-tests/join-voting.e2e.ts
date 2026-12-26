@@ -1,5 +1,5 @@
 import type { Locator, Page, Request } from '@playwright/test';
-import { type Box, boxOf } from './box-of';
+import { type Box, boxOf, expectNoOverlap, overlaps } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -231,7 +231,7 @@ test.describe('Join and Voting', () => {
 
     // A routine save is announced politely as a status, not as an alert.
     await joinPage.setAllVotes('Yes');
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeVisible();
 
     await expect(page).toBeAccessible();
   });
@@ -891,7 +891,7 @@ test.describe('Scriptless vote submission', () => {
     // Toggle the first date's choice by label, then submit the raw form.
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
     await joinPage.voteForm.getByRole('button', { name: 'Save votes' }).click();
-    await expect(noJsPage.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeInViewport({ ratio: 1 });
 
     // The choice is stored: still checked after a plain reload.
     await noJsPage.reload();
@@ -916,7 +916,7 @@ test.describe('Scriptless vote submission', () => {
 
     await joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }).click();
 
-    await expect(noJsPage.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeVisible();
     for (const index of [0, 1]) {
       await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
     }
@@ -947,8 +947,8 @@ test.describe('Scriptless vote submission', () => {
 
 const DATES: [string, ...string[]] = ['2027-01-14T20:00', '2027-01-15T20:00'];
 
-async function openPoll(page: Page): Promise<JoinPage> {
-  const { session } = await EditPage.createSession(page, DATES);
+async function openPoll(page: Page, dates = DATES): Promise<JoinPage> {
+  const { session } = await EditPage.createSession(page, dates);
   const joinPage = await new JoinPage(page).goto(session.homeHref);
   await joinPage.join('Alice');
   await page.waitForLoadState('load');
@@ -989,13 +989,43 @@ async function holdFirstAnswers(page: Page, count = 1): Promise<HeldAnswers> {
   };
 }
 
-/** Resolves when a choice has waited out its delay and htmx would send it now. */
-async function waitForChoiceDue(page: Page): Promise<void> {
+/**
+ * Resolves when a choice has waited out its delay and htmx would send it now. The value
+ * says whether htmx does send it.
+ */
+async function waitForChoiceDue(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        document.addEventListener('htmx:config:request', (event) => {
+          if (event.target instanceof Element && event.target.id === 'vote-form')
+            resolve(!event.defaultPrevented);
+        });
+      }),
+  );
+}
+
+/** Clicks both within the vote form's trigger delay, however busy the machine is. */
+async function clickAtOnce(first: Locator, second: Locator): Promise<void> {
+  await first.evaluate(
+    (element: HTMLElement, next) => {
+      element.click();
+      (next as HTMLElement).click();
+    },
+    await second.elementHandle(),
+  );
+}
+
+/** Resolves when nothing waits in the trigger delay any more after the last choice. */
+async function waitForDelayOver(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        document.addEventListener('htmx:config:request', (event) => {
-          if (event.target instanceof Element && event.target.id === 'vote-form') resolve();
+        let delay: ReturnType<typeof setTimeout>;
+        // htmx has started its own delay by now, so this one ends right after it.
+        document.addEventListener('change', () => {
+          clearTimeout(delay);
+          delay = setTimeout(resolve, 400);
         });
       }),
   );
@@ -1003,6 +1033,36 @@ async function waitForChoiceDue(page: Page): Promise<void> {
 
 function option(joinPage: JoinPage, dateIndex: number, name: string): Locator {
   return joinPage.voteGroup(dateIndex).getByRole('radio', { name, exact: true });
+}
+
+interface BottomEdgeOption {
+  readonly radio: Locator;
+  readonly label: Locator;
+  readonly day: Locator;
+}
+
+/** "Yes" on one date of the German page. */
+function yesOf(page: Page, date: RegExp): BottomEdgeOption {
+  const group = page.getByRole('group', { name: date });
+  return {
+    radio: group.getByRole('radio', { name: 'Ja', exact: true }),
+    // The whole label, which is the tap area: its text alone is smaller.
+    label: group.locator('label').filter({ hasText: /^Ja$/ }),
+    day: group.getByText(date),
+  };
+}
+
+/** Scrolls until the option ends just above the edge of the screen, where the bar shows. */
+async function scrollToBottomEdge(label: Locator): Promise<Box> {
+  await label.evaluate((element) => {
+    window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 2);
+  });
+  return boxOf(label);
+}
+
+/** Not `click()`: Playwright would scroll the option clear of the edge first. */
+async function tap(page: Page, { x, y, width, height }: Box): Promise<void> {
+  await page.mouse.click(x + width / 2, y + height / 2);
 }
 
 function setAllButton(joinPage: JoinPage, name: string): Locator {
@@ -1016,7 +1076,7 @@ async function shownVotes(joinPage: JoinPage): Promise<boolean[]> {
 }
 
 async function expectScreenShowsWhatIsSaved(page: Page, joinPage: JoinPage): Promise<void> {
-  await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+  await expect(joinPage.savedMessage).toBeVisible();
   const shown = await shownVotes(joinPage);
   await page.reload();
   expect(shown).toEqual(await shownVotes(joinPage));
@@ -1053,7 +1113,7 @@ test.describe('"Set all" beside the single choices', () => {
     await page.keyboard.press('Enter');
     await saved;
 
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeAttached();
+    await expect(joinPage.savedMessage).toBeAttached();
     await expect(noButton).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
@@ -1119,6 +1179,28 @@ test.describe('"Set all" beside the single choices', () => {
     }
   });
 
+  test('a choice overruled by a "Set all" that fails stays unsaved until it is picked again', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    const choiceSent = waitForChoiceDue(page);
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    const yes = joinPage.voteGroup(0).getByText('Yes', { exact: true });
+
+    await clickAtOnce(yes, setAllButton(joinPage, 'Set all: No'));
+
+    expect(await choiceSent).toBe(false);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(option(joinPage, 0, 'Yes')).toBeChecked();
+    await expect(option(joinPage, 0, 'Yes')).toBeEnabled();
+
+    await yes.click();
+
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'Yes')).toBeChecked();
+  });
+
   // The choice still waits out its 400 ms when "Set all" is sent. A save that reaches the
   // server late is handled after the choice, a late answer arrives after the choice's.
   for (const slow of ['request', 'answer'] as const) {
@@ -1162,12 +1244,14 @@ test.describe('Saving single choices', () => {
     const second = page.waitForRequest(isSave);
     await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
     await second;
-    await expect(joinPage.spinner).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeVisible();
+    // The replaced save has ended by now; that is no failure.
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(joinPage.savedMessage).toBeHidden();
     answers.release();
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
-    await expect(joinPage.spinner).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeHidden();
     await expect(option(joinPage, 0, 'No')).toBeChecked();
   });
 
@@ -1209,6 +1293,31 @@ test.describe('Saving single choices', () => {
     expect(saves).toBe(1);
   });
 
+  test('a failed choice picked again by way of another option is saved once', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const group = joinPage.voteGroup(0);
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await group.getByText('No', { exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    const answers = await holdFirstAnswers(page, 2);
+    let saves = 0;
+    page.on('request', (request) => {
+      if (isSave(request)) saves += 1;
+    });
+    const delayOver = waitForDelayOver(page);
+
+    await clickAtOnce(
+      group.getByText('Yes', { exact: true }),
+      group.getByText('No', { exact: true }),
+    );
+    await delayOver;
+    answers.release();
+
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'No')).toBeChecked();
+    expect(saves).toBe(1);
+  });
+
   test('Enter right after an arrow key saves, ends the spinner and keeps focus', async ({
     page,
   }) => {
@@ -1222,7 +1331,7 @@ test.describe('Saving single choices', () => {
     await saved;
 
     await expect(option(joinPage, 0, 'If necessary')).toBeFocused();
-    await expect(joinPage.spinner).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeHidden();
     await expectScreenShowsWhatIsSaved(page, joinPage);
     await expect(option(joinPage, 0, 'If necessary')).toBeChecked();
   });
@@ -1258,7 +1367,7 @@ test.describe('Saving single choices', () => {
       answers.release();
       await saved;
 
-      await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+      await expect(joinPage.savedMessage).toBeVisible();
       await expect(control(joinPage)).toBeFocused();
     });
   }
@@ -1291,10 +1400,6 @@ test.describe('Saving single choices', () => {
 
 // Ticket 35: each vote option's tooltip opens next to its own option, stays on
 // screen, and leaves its date (the card's legend) readable.
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
-
 const TOOLTIP_TEXTS = {
   'de-CH': {
     date: 'Do 14. Januar 20:00 2027',
@@ -1468,4 +1573,263 @@ test.describe('Escape hides a vote tooltip', () => {
       await expect(page).toBeAccessible();
     });
   }
+});
+
+test.describe('Where "Votes saved" shows', () => {
+  const MANY_DATES: [string, ...string[]] = [
+    '2027-01-11T20:00',
+    '2027-01-12T20:00',
+    '2027-01-13T20:00',
+    '2027-01-14T20:00',
+    '2027-01-15T20:00',
+    '2027-01-16T20:00',
+    '2027-01-17T20:00',
+    '2027-01-18T20:00',
+  ];
+
+  for (const viewport of ['phone', 'desktop'] as const) {
+    test(`the first save moves no vote option (${viewport})`, async ({ page }) => {
+      await setViewport(page, viewport);
+      const joinPage = await openPoll(page);
+      const before = await joinPage.voteGroup(1).boundingBox();
+
+      await joinPage.castVote(0, 'Yes');
+
+      await expect(joinPage.savedMessage).toBeInViewport({ ratio: 1 });
+      expect(await joinPage.voteGroup(1).boundingBox()).toEqual(before);
+    });
+  }
+
+  test('every save is announced: the page keeps its status and fills it anew', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const announced = await page
+      .getByRole('status')
+      .filter({ hasNotText: 'Loading' })
+      .evaluateHandle((status) => {
+        const texts: string[] = [];
+        new MutationObserver(() => texts.push(status.textContent)).observe(status, {
+          childList: true,
+          subtree: true,
+        });
+        return texts;
+      });
+
+    await joinPage.castVote(0, 'Yes');
+    await joinPage.castVote(1, 'No');
+    await joinPage.setAllVotes('IfNecessary');
+
+    await expect(joinPage.savedMessage).toBeVisible();
+    expect((await announced.jsonValue()).join('|')).toBe('Votes saved||Votes saved||Votes saved');
+  });
+
+  /** Votes on the last date in German at 320 px, where the bar appears over that option. */
+  async function voteAtBottomEdge(page: Page): Promise<{
+    readonly yes: BottomEdgeOption;
+    readonly message: Locator;
+    readonly before: Box;
+  }> {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const joinPage = await openPoll(page, MANY_DATES);
+    await joinPage.switchLanguage('de-CH');
+    await page.waitForLoadState('load');
+    const yes = yesOf(page, /^Mo 18\. Januar/);
+    const before = await scrollToBottomEdge(yes.label);
+
+    const saved = joinPage.waitForVoteSave();
+    await tap(page, before);
+    await saved;
+    return { yes, message: page.getByText('Stimmen gespeichert'), before };
+  }
+
+  test('a Vote at the bottom edge: message in view, option and day not covered', async ({
+    page,
+  }) => {
+    const { yes, message, before } = await voteAtBottomEdge(page);
+
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await expect(yes.radio).toBeFocused();
+    expect(await yes.label.boundingBox()).toEqual(before);
+    await expectNoOverlap(message, yes.label);
+    await expectNoOverlap(message, yes.day);
+  });
+
+  test('an option at the bottom edge reached with the keyboard is not covered', async ({
+    page,
+  }) => {
+    const { yes, message } = await voteAtBottomEdge(page);
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(yes.radio).toBeFocused();
+    await expectNoOverlap(message, yes.label);
+    await expectNoOverlap(message, yes.day);
+  });
+
+  test('the end of the page can be scrolled clear of the message', async ({ page }) => {
+    const { message } = await voteAtBottomEdge(page);
+
+    await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+
+    await expectNoOverlap(message, page.getByRole('link', { name: /^Nicht du\?/ }));
+    await expect(page).toBeAccessible();
+  });
+});
+
+test.describe('While a Vote saves slowly', () => {
+  for (const width of [320, 390, 1280]) {
+    test(`${String(width)} px, German: a small indicator moves nothing and is clear of the option in use`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      const joinPage = await openPoll(page);
+      await joinPage.switchLanguage('de-CH');
+      await page.waitForLoadState('load');
+      const { radio, label, day } = yesOf(page, /^Fr 15\. Januar/);
+      const before = await scrollToBottomEdge(label);
+      const answers = await holdFirstAnswers(page);
+
+      await tap(page, before);
+      await answers.firstStored;
+
+      await expect(joinPage.savingIndicator).toBeInViewport({ ratio: 1 });
+      await expect(joinPage.spinner).toBeHidden();
+      await expect(radio).toBeFocused();
+      expect(await label.boundingBox()).toEqual(before);
+      await expectNoOverlap(joinPage.savingIndicator, label);
+      await expectNoOverlap(joinPage.savingIndicator, day);
+      // 320 and 390 px are one page state, the phone layout.
+      if (width !== 390) await expect(page).toBeAccessible();
+
+      answers.release();
+      await expect(page.getByText('Stimmen gespeichert')).toBeInViewport({ ratio: 1 });
+      await expect(joinPage.savingIndicator).toBeHidden();
+      expect(await label.boundingBox()).toEqual(before);
+    });
+  }
+
+  test('"Set all" shows the small indicator too, and it stands still with reduced motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const joinPage = await openPoll(page);
+    const answers = await holdFirstAnswers(page);
+
+    await setAllButton(joinPage, 'Set all: No').click();
+    await answers.firstStored;
+
+    await expect(joinPage.savingIndicator).toBeVisible();
+    await expect(joinPage.spinner).toBeHidden();
+    const moving = await joinPage.savingIndicator.evaluate(
+      (element) => element.getAnimations({ subtree: true }).length,
+    );
+    expect(moving).toBe(0);
+    answers.release();
+    await expect(joinPage.savedMessage).toBeVisible();
+    await expect(joinPage.savingIndicator).toBeHidden();
+  });
+
+  test('the indicator does not blink when an older save ends while a newer choice waits', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    const answers = await holdFirstAnswers(page);
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await answers.firstStored;
+    await expect(joinPage.savingIndicator).toBeVisible();
+    // Looks at every frame until the newer choice is sent.
+    const alwaysVisible = joinPage.savingIndicator.evaluate(
+      (element) =>
+        new Promise<boolean>((resolve) => {
+          let visible = true;
+          let sent = false;
+          document.addEventListener('htmx:before:request', () => {
+            sent = true;
+          });
+          const look = (): void => {
+            visible &&= element.checkVisibility({ visibilityProperty: true });
+            if (sent) resolve(visible);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+
+    const firstAnswered = page.waitForResponse((response) => isSave(response.request()));
+    await joinPage.voteGroup(1).getByText('No', { exact: true }).click();
+    answers.release();
+    await firstAnswered;
+
+    expect(await alwaysVisible).toBe(true);
+    await expect(joinPage.savedMessage).toBeVisible();
+    await expect(joinPage.savingIndicator).toBeHidden();
+  });
+
+  test('the indicator goes away when the save is refused', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const refuse = Promise.withResolvers<undefined>();
+    await page.route('**/vote?*', async (route) => {
+      await refuse.promise;
+      await route.fulfill({ status: 409, body: '' });
+    });
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await expect(joinPage.savingIndicator).toBeVisible();
+    refuse.resolve(undefined);
+
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(joinPage.spinner).toBeHidden();
+  });
+
+  test('the indicator waits 300 ms, so it does not flash on a fast save', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    // Stops the delay when it starts and moves it by hand: no real time decides.
+    const visibleAt = joinPage.savingIndicator.evaluate(
+      (element) =>
+        new Promise<boolean[]>((resolve) => {
+          document.addEventListener('htmx:before:request', () => {
+            const [delay] = element.parentElement?.getAnimations() ?? [];
+            resolve(
+              [299, 301].map((time) => {
+                delay?.pause();
+                if (delay) delay.currentTime = time;
+                return element.checkVisibility({ visibilityProperty: true });
+              }),
+            );
+            delay?.play();
+          });
+        }),
+    );
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+
+    expect(await visibleAt).toEqual([false, true]);
+    await expect(joinPage.savedMessage).toBeVisible();
+  });
+
+  test('a link followed meanwhile shows the page spinner', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const answers = await holdFirstAnswers(page);
+    const pageReleased = Promise.withResolvers<undefined>();
+    await page.route(/:\d+\/$/, async (route) => {
+      await pageReleased.promise;
+      await route.fallback();
+    });
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await answers.firstStored;
+    await expect(joinPage.spinner).toBeHidden();
+    await page.getByRole('banner').getByRole('link').click();
+
+    await expect(joinPage.spinner).toBeVisible();
+    // The end of the save does not end the spinner of the link.
+    answers.release();
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(joinPage.spinner).toBeVisible();
+    pageReleased.resolve(undefined);
+    await expect(joinPage.voteForm).toBeHidden();
+    await expect(joinPage.spinner).toBeHidden();
+  });
 });

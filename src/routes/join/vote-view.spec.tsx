@@ -140,11 +140,48 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
-    expect(body).toContain('<div role="status"');
-    expect(body).toContain('Votes saved');
+    expect(body).toContain(
+      '<div id="vote-status" class="vote-status" role="status"><p>Votes saved</p></div>',
+    );
     expect(body).toContain('name="vote-proposed-date-1"');
     expect(body).toContain('value="Yes" checked=""');
     expect(body).toContain('<h3 id="vote-summary-title">Vote summary</h3>');
+  });
+
+  test('carries an empty status before the first save, so a later message is announced', async () => {
+    const player = aPlayer();
+    const session = aSession({
+      status: 'Voting',
+      players: [player],
+      proposedDates: [aProposedDate({ votable: true })],
+    });
+    const app = createApp();
+    await app.store.create(session);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+
+    expect(await response.text()).toContain(
+      '<div id="vote-status" class="vote-status" role="status"></div>',
+    );
+  });
+
+  test('both vote forms show the small loading indicator, which a screen reader does not announce', async () => {
+    const player = aPlayer();
+    const session = aSession({
+      status: 'Voting',
+      players: [player],
+      proposedDates: [aProposedDate({ votable: true })],
+    });
+    const app = createApp();
+    await app.store.create(session);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+    const body = await response.text();
+
+    expect(body.match(/<form[^>]* hx-indicator="#vote-saving"/g)).toHaveLength(2);
+    expect(body).toContain(
+      '<div id="vote-saving" class="vote-status vote-saving" aria-hidden="true">',
+    );
   });
 
   test('names the match in the page heading and leads the section with whose availability it is', async () => {

@@ -3,6 +3,7 @@ import {
   initThemeColor,
   initLanguage,
   initRequestSpinner,
+  initChangeNotSaved,
   removeOldPageSnapshots,
   initClipboard,
   initDeleteDialogs,
@@ -11,6 +12,7 @@ import {
   initSortRadios,
   initSaveVoteOnLeaveAndStart,
   initNewestVoteWins,
+  initVoteStatus,
   initGeneratorTimePickers,
   initGeneratorDatePickers,
   initProposedDateTimePicker,
@@ -26,6 +28,7 @@ const spinner = new Spinner();
 // Delegated on document. The module runs before htmx wires the page
 // (DOMContentLoaded), so no request starts unseen.
 initRequestSpinner(spinner);
+initChangeNotSaved();
 
 // Same for the swaps: focus and the pickers of new content.
 initFocusManagement();
@@ -33,6 +36,7 @@ initFocusManagement();
 // Before DOMContentLoaded: a Vote chosen before htmx was ready is saved then.
 initSaveVoteOnLeaveAndStart();
 initNewestVoteWins();
+initVoteStatus();
 
 // Delegated on document too: an "Add dates" click right after the page appears
 // must not depend on the load event having run.

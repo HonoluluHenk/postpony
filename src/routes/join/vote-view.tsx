@@ -6,7 +6,7 @@ import { confirmedDate, PostponementRules } from '../../lib/postponement';
 import { datePartsLine } from '../edit/id/proposed-dates-section';
 import { ConfirmedInfoPage } from './confirmed-info';
 import type { Team } from './join-utils';
-import { VotePage, VoteRegion, type VotePageDate, type VotePageProps } from './vote';
+import { VotePage, type VotePageDate, type VotePageProps, VoteSaveAnswer } from './vote';
 
 export interface VoteViewOptions {
   session: Postponement;
@@ -97,12 +97,12 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
     updated,
   };
 
-  // ponytail: a vote save is an HTMX swap of #vote-region, so a partial request
-  // gets just that fragment; a full navigation (calendar link, reload) gets the
-  // whole page with the same region inside.
+  // ponytail: a vote save is an HTMX swap of #vote-region, so a partial request gets just
+  // that fragment and the status message; a full navigation (calendar link, reload) gets
+  // the whole page with the same region inside.
   return app.html(
     app.isPartial
-      ? app.render(<VoteRegion {...pageProps} />)
+      ? app.render(<VoteSaveAnswer {...pageProps} />)
       : app.render(<VotePage {...pageProps} />),
   );
 }

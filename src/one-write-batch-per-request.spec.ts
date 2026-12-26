@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { createClient } from '@libsql/client';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { buildApp } from './build-app';
 import { aConfirmedSession, aPlayer, aProposedDate, aSession } from './lib/__test-utils__/builders';
 import { zurichClockAt } from './lib/__test-utils__/clock';
@@ -106,10 +106,6 @@ function routeOf({ method, path }: { method: string; path: string }): string {
 describe('one write batch per request', () => {
   // The create and re-check routes scrape click-tt.ch: serve its pages from the fixtures.
   const pageSource = fixturePageSource(join(__dirname, 'lib/__fixtures__'));
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
 
   test.each(MUTATIONS)('$method $path', async ({ method, path, query, form, given }) => {
     const client = createClient({ url: ':memory:' });

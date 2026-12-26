@@ -55,7 +55,7 @@ A test that trips a guard gets a fixture or a stub; the guard stays as it is.
 
 Each test passes alone (`.only`, `-t`) and in the suite. Before writing one, read the code under test and its fixtures for state that leaks between tests:
 
-- `vi.mock`, `vi.spyOn` on globals and fake timers are restored per test (`afterEach(() => { vi.restoreAllMocks(); })`).
+- `vitest.config.ts` restores every `vi.spyOn` before the next test (`restoreMocks`). Reset the rest yourself, in `afterEach`: fake timers (`vi.useRealTimers()`), stubbed globals (`vi.unstubAllGlobals()`), and in `beforeEach` the `vi.fn()`s of a `vi.mock` factory (`mockReset()`).
 - Shared objects are created in `beforeEach` or inside the test, never at module level. Each test gets its own in-memory `SqliteSessionStore` (see *Route-handler unit tests*).
 - Persistent state (SQLite files, env vars, module caches) is per test and cleaned up.
 

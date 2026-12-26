@@ -20,6 +20,8 @@ import {
   initThemeColor,
   initSaveVoteOnLeaveAndStart,
   initNewestVoteWins,
+  initVoteStatus,
+  initChangeNotSaved,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -463,9 +465,15 @@ describe('resyncSortRadios', () => {
 describe('initRequestSpinner', () => {
   const spinner = { show: vi.fn(), hide: vi.fn() };
 
-  /** Fires a request event as htmx does: on the document, with the request's context. */
-  function fire(name, ctx) {
-    document.dispatchEvent(new CustomEvent(name, { detail: { ctx } }));
+  /**
+   * Fires a request event as htmx does: with the request's context, on the element that
+   * sends, or on the document once a swap has removed that element.
+   */
+  function fire(name, ctx, element = document.body) {
+    ctx.sourceElement = element;
+    (element.isConnected ? element : document).dispatchEvent(
+      new CustomEvent(name, { bubbles: true, detail: { ctx } }),
+    );
   }
 
   // Delegated on `document`: wired once, or every test would stack listeners.
@@ -501,6 +509,56 @@ describe('initRequestSpinner', () => {
 
     fire('htmx:finally:request', replacing);
     expect(spinner.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the spinner for a queued request whose element the first answer replaced', () => {
+    const request = {};
+    fire('htmx:before:request', request, document.createElement('form'));
+    expect(spinner.show).toHaveBeenCalledTimes(1);
+
+    fire('htmx:finally:request', request, document.createElement('form'));
+    expect(spinner.hide).toHaveBeenCalledTimes(1);
+  });
+
+  describe('beside a request that names its own indicator', () => {
+    let form;
+
+    beforeEach(() => {
+      form = document.createElement('form');
+      form.setAttribute('hx-indicator', '#own');
+      document.body.append(form);
+    });
+
+    afterEach(() => form.remove());
+
+    it('stays away', () => {
+      fire('htmx:before:request', {}, form);
+
+      expect(spinner.show).not.toHaveBeenCalled();
+    });
+
+    it('shows for a link followed meanwhile, until that request ends', () => {
+      const save = {};
+      const link = {};
+      fire('htmx:before:request', save, form);
+      fire('htmx:before:request', link);
+      expect(spinner.show).toHaveBeenCalledTimes(1);
+
+      form.remove();
+      fire('htmx:finally:request', save, form);
+      expect(spinner.hide).not.toHaveBeenCalled();
+
+      fire('htmx:finally:request', link);
+      expect(spinner.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not hidden by its end when a page load shows it', () => {
+      const save = {};
+      fire('htmx:before:request', save, form);
+      fire('htmx:finally:request', save, form);
+
+      expect(spinner.hide).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -598,7 +656,6 @@ describe('initSaveVoteOnLeaveAndStart', () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -672,6 +729,63 @@ describe('initSaveVoteOnLeaveAndStart', () => {
     expect(beaconBodies()).toEqual(['vote-date-1=No']);
   });
 
+  /**
+   * Picks options as a user does, one right after the other: the browser selects each and
+   * fires `click`, then `change` when the selection is new. Returns how many saves htmx
+   * sends for that with `hx-trigger="change delay:400ms, submit"`.
+   */
+  function savesAfterPicking(date, ...votes) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const save = vi.fn();
+    let delay;
+    form.addEventListener('change', () => {
+      clearTimeout(delay);
+      delay = setTimeout(save, 400);
+    });
+    submit.mockImplementation(() => {
+      clearTimeout(delay);
+      save();
+    });
+    for (const vote of votes) {
+      form.querySelector(`input[name="vote-${date}"][value="${vote}"]`).click();
+    }
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    return save.mock.calls.length;
+  }
+
+  describe.each([
+    ['was refused', { status: 'swapped', response: { status: 409 } }],
+    ['was lost', { status: 'error: TypeError: Failed to fetch' }],
+  ])('after the save of a choice %s', (_, outcome) => {
+    beforeEach(() => {
+      choose(form, 'date-1', 'No');
+      Object.assign(sendSave(), outcome);
+    });
+
+    it.each([
+      ['the same option', ['No']],
+      ['another option', ['Yes']],
+      ['another option and then the first one again', ['Yes', 'No']],
+    ])('picking %s saves once', (__, votes) => {
+      expect(savesAfterPicking('date-1', ...votes)).toBe(1);
+    });
+  });
+
+  it('saves a choice that a failed "Set all" left unsaved when it is picked again', () => {
+    choose(form, 'date-2', 'No');
+
+    expect(savesAfterPicking('date-2', 'No')).toBe(1);
+  });
+
+  it('sends nothing when the selected option of a stored or running save is picked again', () => {
+    expect(savesAfterPicking('date-1', 'Yes')).toBe(0);
+    const save = sendSave();
+    expect(savesAfterPicking('date-1', 'Yes')).toBe(0);
+    Object.assign(save, { status: 'swapped', response: { status: 200 } });
+    expect(savesAfterPicking('date-1', 'Yes')).toBe(0);
+  });
+
   it('compares a form that came with a save with its own rendering', () => {
     choose(form, 'date-1', 'No');
     sendSave();
@@ -715,6 +829,313 @@ describe('initSaveVoteOnLeaveAndStart', () => {
 
     expect(beacon).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
+  });
+});
+
+describe('initChangeNotSaved', () => {
+  let form;
+
+  beforeAll(() => {
+    initChangeNotSaved();
+  });
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div id="error-container"></div>
+      <form id="change"></form>
+      <template id="change-not-saved"><div role="alert"><p>Not saved</p></div></template>`;
+    form = document.getElementById('change');
+    // A page that nobody is leaving: the user starts a change.
+    fire('htmx:before:request', change());
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  /** The context of a change without an answer. */
+  function change() {
+    return { sourceElement: form, request: { method: 'POST' } };
+  }
+
+  function fire(name, ctx) {
+    form.dispatchEvent(
+      new CustomEvent(name, { bubbles: true, detail: { ctx, error: new Error('failed') } }),
+    );
+  }
+
+  function alerts() {
+    return [...document.querySelectorAll('#error-container > [role="alert"]')].map(
+      (alert) => alert.textContent,
+    );
+  }
+
+  it('says that a change without an answer was not saved', () => {
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual(['Not saved']);
+  });
+
+  it('shows a new alert for each failure, so each one is announced', () => {
+    fire('htmx:error', change());
+    const first = document.querySelector('[role="alert"]');
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual(['Not saved']);
+    expect(document.querySelector('[role="alert"]')).not.toBe(first);
+  });
+
+  it('closes an open dialog, which would hide the alert from screen readers', () => {
+    form.outerHTML = '<dialog><form id="change"></form></dialog>';
+    form = document.getElementById('change');
+    const dialog = document.querySelector('dialog');
+    dialog.showModal();
+    fire('htmx:error', change());
+
+    expect(dialog.open).toBe(false);
+    expect(alerts()).toEqual(['Not saved']);
+  });
+
+  it('says so when the connection is lost in the middle of the answer', () => {
+    fire('htmx:error', { ...change(), response: { status: 200 } });
+
+    expect(alerts()).toEqual(['Not saved']);
+  });
+
+  it('says nothing about an error while htmx shows an answer', () => {
+    fire('htmx:error', { ...change(), response: { status: 200 }, text: '<p>Saved</p>' });
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says nothing about an error outside a request', () => {
+    fire('htmx:error', undefined);
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says nothing when a link or the sort order fails: that is no change', () => {
+    fire('htmx:error', { ...change(), request: { method: 'GET' } });
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says nothing about a change that ends because the user leaves the page', () => {
+    window.dispatchEvent(new Event('beforeunload'));
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('reports the next change when the page stayed, as after a download', () => {
+    window.dispatchEvent(new Event('beforeunload'));
+    fire('htmx:before:request', change());
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual(['Not saved']);
+  });
+});
+
+describe('initVoteStatus', () => {
+  const BAR_HEIGHT = 40;
+  let status;
+  let option;
+
+  beforeAll(() => {
+    initVoteStatus();
+  });
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <main><form id="vote-form"><button id="option" type="button"
+        style="position: fixed; left: 0; bottom: 0; width: 100px; height: 30px">Yes</button></form></main>
+      <form id="other-form"></form>
+      <div id="vote-status" style="position: fixed; left: 0; bottom: 0; width: 100px">
+        <p style="margin: 0; height: ${BAR_HEIGHT}px">Votes saved</p></div>`;
+    status = document.getElementById('vote-status');
+    option = document.getElementById('option');
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  function startRequest(formId) {
+    const sourceElement = document.getElementById(formId);
+    sourceElement.dispatchEvent(
+      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: { sourceElement } } }),
+    );
+  }
+
+  it('empties the message when a save starts, so the next one is announced again', () => {
+    startRequest('vote-form');
+
+    expect(status.childNodes).toHaveLength(0);
+  });
+
+  it('keeps the message when another request starts', () => {
+    startRequest('other-form');
+
+    expect(status.textContent).toContain('Votes saved');
+  });
+
+  it('keeps the message when a queued request starts whose element is gone', () => {
+    const failed = vi.fn((event) => event.preventDefault());
+    window.addEventListener('error', failed);
+    document.dispatchEvent(
+      new CustomEvent('htmx:before:request', {
+        detail: { ctx: { sourceElement: document.createElement('form') } },
+      }),
+    );
+    window.removeEventListener('error', failed);
+
+    expect(failed).not.toHaveBeenCalled();
+    expect(status.textContent).toContain('Votes saved');
+  });
+
+  it('moves the bar above the focused option it would cover, and back', async () => {
+    option.focus({ preventScroll: true });
+    await expect
+      .poll(() => status.getBoundingClientRect().bottom)
+      .toBeLessThan(option.getBoundingClientRect().top);
+
+    option.style.bottom = '200px';
+    fireAfterSwap(document.getElementById('vote-form'));
+    await expect.poll(() => status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('moves the loading indicator above the focused option when a save starts, and the message with it', () => {
+    status.insertAdjacentHTML(
+      'afterend',
+      `<div id="vote-saving" style="position: fixed; left: 0; bottom: 0; width: 200px; height: ${BAR_HEIGHT}px"></div>`,
+    );
+    // Only the wider indicator would cover the option.
+    option.style.left = '150px';
+    option.focus({ preventScroll: true });
+
+    startRequest('vote-form');
+    const { bottom } = document.getElementById('vote-saving').getBoundingClientRect();
+    expect(bottom).toBeLessThan(option.getBoundingClientRect().top);
+
+    status.innerHTML = '<p>Votes saved</p>';
+    fireAfterSwap(document.getElementById('vote-form'));
+    expect(status.getBoundingClientRect().bottom).toBe(bottom);
+  });
+
+  it('moves the bar back down when the page scrolls the option away', async () => {
+    option.focus({ preventScroll: true });
+    await expect
+      .poll(() => status.getBoundingClientRect().bottom)
+      .toBeLessThan(option.getBoundingClientRect().top);
+
+    option.style.bottom = '200px';
+    window.dispatchEvent(new Event('scroll'));
+
+    await expect.poll(() => status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('keeps the date of the focused option readable, its other options too', () => {
+    option.outerHTML = `
+      <fieldset style="position: fixed; left: 0; bottom: 0; margin: 0; width: 300px; height: 90px">
+        <label style="position: absolute; left: 150px; top: 40px"><input id="far" type="radio" />Yes</label>
+        <label style="position: absolute; left: 0; bottom: 0">No</label>
+      </fieldset>`;
+    document.getElementById('far').focus({ preventScroll: true });
+    fireAfterSwap(document.getElementById('vote-form'));
+
+    expect(status.getBoundingClientRect().bottom).toBeLessThan(window.innerHeight - 90);
+  });
+
+  // Safari on Apple platforms does not focus a radio or a button on a tap; `click()` does not either.
+  describe('when the control just used has no focus', () => {
+    function expectBarAboveOption() {
+      const { top } = document.getElementById('option').getBoundingClientRect();
+      expect(status.getBoundingClientRect().bottom).toBeLessThan(top);
+    }
+
+    it('moves the bar above it at once, when its save starts, and after the swap', async () => {
+      option.click();
+      expect(document.activeElement).toBe(document.body);
+      await vi.waitFor(expectBarAboveOption);
+
+      startRequest('vote-form');
+      status.innerHTML = `<p style="margin: 0; height: ${BAR_HEIGHT}px">Votes saved</p>`;
+      const form = document.getElementById('vote-form');
+      form.replaceWith(form.cloneNode(true));
+      fireAfterSwap(document.getElementById('vote-form'));
+      expectBarAboveOption();
+    });
+
+    it('goes by the focused control when there is one', () => {
+      option.click();
+      const elsewhere = document.createElement('button');
+      document.querySelector('main').append(elsewhere);
+      elsewhere.style.cssText = 'position: fixed; left: 0; top: 0';
+      elsewhere.focus({ preventScroll: true });
+      fireAfterSwap(document.getElementById('vote-form'));
+
+      expect(status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+    });
+  });
+
+  describe('after a while', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('removes a message the page arrived with (a Vote from a calendar link)', () => {
+      // Only the start counts here: a second set of listeners would reach the other tests.
+      vi.spyOn(document, 'addEventListener').mockReturnValue(undefined);
+      vi.spyOn(window, 'addEventListener').mockReturnValue(undefined);
+      initVoteStatus();
+      vi.advanceTimersByTime(4900);
+      expect(status.textContent).toContain('Votes saved');
+      vi.advanceTimersByTime(200);
+
+      expect(status.childNodes).toHaveLength(0);
+    });
+
+    it('removes the message', () => {
+      fireAfterSwap(document.getElementById('vote-form'));
+      vi.advanceTimersByTime(4900);
+      expect(status.textContent).toContain('Votes saved');
+      vi.advanceTimersByTime(200);
+
+      expect(status.childNodes).toHaveLength(0);
+    });
+
+    it('gives the message of a newer save its full time', () => {
+      fireAfterSwap(document.getElementById('vote-form'));
+      vi.advanceTimersByTime(4000);
+      startRequest('vote-form');
+      status.innerHTML = '<p>Votes saved</p>';
+      fireAfterSwap(document.getElementById('vote-form'));
+      vi.advanceTimersByTime(4000);
+
+      expect(status.textContent).toContain('Votes saved');
+    });
+  });
+
+  it('leaves the bar in place beside the focused option', async () => {
+    option.style.left = '150px';
+    option.focus({ preventScroll: true });
+    await new Promise(requestAnimationFrame);
+
+    expect(status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('does nothing on a page without the bar', async () => {
+    status.remove();
+    startRequest('vote-form');
+    option.focus();
+    await new Promise(requestAnimationFrame);
+
+    expect(document.activeElement).toBe(option);
   });
 });
 
@@ -775,14 +1196,38 @@ describe('initNewestVoteWins', () => {
     expect(fire('htmx:before:swap', other)).toBe(true);
   });
 
+  /** Whether htmx sends the save that `change` asked for, once its trigger delay is over. */
+  function isSent(change) {
+    return fire('htmx:config:request', { sourceElement: form, sourceEvent: change });
+  }
+
+  /** "Set all" is sent. Whether it still runs or has failed makes no difference afterwards. */
+  function sendSetAll() {
+    const sourceElement = document.createElement('form');
+    sourceElement.id = 'set-all-form';
+    form.before(sourceElement);
+    sourceElement.dispatchEvent(
+      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: { sourceElement } } }),
+    );
+  }
+
   it('sends a choice', () => {
-    expect(fire('htmx:config:request')).toBe(true);
+    expect(isSent(new Event('change'))).toBe(true);
   });
 
-  it('sends no choice while "Set all" is saving', () => {
-    lockOptions(form);
+  it('never sends a choice that was still waiting when "Set all" was sent', () => {
+    const waiting = new Event('change');
+    sendSetAll();
 
-    expect(fire('htmx:config:request')).toBe(false);
+    expect(isSent(waiting)).toBe(false);
+  });
+
+  it('sends a choice made after "Set all"', async () => {
+    sendSetAll();
+    // The browser's event clock has moved on.
+    await new Promise(requestAnimationFrame);
+
+    expect(isSent(new Event('change'))).toBe(true);
   });
 });
 
@@ -1787,7 +2232,6 @@ describe('parseTimeToken', () => {
 describe('generator slate storage', () => {
   afterEach(() => {
     localStorage.clear();
-    vi.restoreAllMocks();
   });
 
   it('writes and reads a slate round-trip', () => {

@@ -84,7 +84,7 @@ A change of a vote option SHALL be saved at once, without a submit button. The p
 #### Scenario: Without JavaScript
 
 - **WHEN** a Participant without JavaScript selects options and chooses "Save votes"
-- **THEN** the Votes are saved and shown as saved on the returned page
+- **THEN** the Votes are saved and shown as saved on the returned page, with "Votes saved" in view
 
 ### Requirement: Set all
 
@@ -260,3 +260,55 @@ When two visitors of one team enter the same new name at the same moment, the te
 
 - **WHEN** the refused visitor opens their invitation link again instead
 - **THEN** "Bruno" is in the name list and they can pick it
+
+### Requirement: "Votes saved" shows at the bottom of the screen
+
+After every save, of one option or of "Set all", "Votes saved" SHALL show in a small bar at the bottom of the screen that stays in view while the Participant scrolls. The bar SHALL move nothing on the page and SHALL NOT cover the control that has just been used. The message SHALL go away after a few seconds, or as soon as the next save starts; without JavaScript it stays. Every save SHALL be announced.
+
+#### Scenario: First save
+
+- **WHEN** a Participant votes for the first time after the page has loaded
+- **THEN** "Votes saved" is shown and every vote option is where it was before
+
+#### Scenario: A later save
+
+- **WHEN** a Participant votes again while "Votes saved" from the save before is shown
+- **THEN** the message goes away, and it is shown and announced again once the new Vote is saved
+
+#### Scenario: Voting at the end of a long list
+
+- **WHEN** a Participant votes on the last of many dates
+- **THEN** "Votes saved" is visible without scrolling, and it covers neither the option used nor its date
+
+### Requirement: A small indicator shows while a Vote saves
+
+When saving a Vote or "Set all" takes longer than a moment, "Saving…" SHALL show in the bar at the bottom of the screen, where "Votes saved" then appears. The page SHALL NOT be faded, nothing on it SHALL move, and the indicator SHALL NOT cover the vote option in use. A link followed from the page SHALL show the loading spinner of the other pages.
+
+#### Scenario: A slow save
+
+- **WHEN** a Participant selects a vote option and the save takes a while
+- **THEN** "Saving…" shows at the bottom of the screen, the page is not faded, and every vote option is where it was before
+
+#### Scenario: Leaving during a save
+
+- **WHEN** a Participant follows a link to another page of the app while a save is running
+- **THEN** the loading spinner of the other pages shows until the new page is there
+
+### Requirement: The saving indicator ends with the save
+
+"Saving…" SHALL go away however the save ends, and SHALL stay while a newer choice replaces a running save. It SHALL NOT be announced; the result of the save is. It SHALL NOT turn when the Participant prefers reduced motion.
+
+#### Scenario: A save that fails
+
+- **WHEN** a save is refused, loses its connection or gets no answer in time
+- **THEN** "Saving…" goes away
+
+#### Scenario: A newer choice during a save
+
+- **WHEN** a Participant makes another choice while a save is running
+- **THEN** "Saving…" stays until the newer save has ended
+
+#### Scenario: Reduced motion
+
+- **WHEN** a Participant who prefers reduced motion saves a Vote
+- **THEN** "Saving…" shows and nothing in it moves

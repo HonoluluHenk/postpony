@@ -52,6 +52,11 @@ function renderToString(node: unknown): string {
   ).toString();
 }
 
+/** The alerts a reader meets: the page also carries one unseen, in a `<template>` for ui.js. */
+function shownAlerts(html: string): string[] {
+  return html.replace(/<template.*?<\/template>/gs, '').match(/role="alert"/g) ?? [];
+}
+
 function clashingSession(): Postponement {
   return aSession({
     organizerTeam: 'home',
@@ -1051,12 +1056,12 @@ describe('OpponentPage schedule re-check', () => {
     );
 
     expect(html).toContain(`<p class="error-text mt-2" role="alert">${text}</p>`);
-    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(shownAlerts(html)).toHaveLength(1);
   });
 
   it('shows no alert without a check notice', () => {
     const html = renderToString(OpponentPage(pageProps(checkableSession(), 'en-US')));
 
-    expect(html).not.toContain('role="alert"');
+    expect(shownAlerts(html)).toEqual([]);
   });
 });

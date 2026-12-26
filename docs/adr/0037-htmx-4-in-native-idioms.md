@@ -55,6 +55,12 @@ htmx 4 swaps 4xx and 5xx answers by default. The app has two kinds:
 
 Only the server knows which one it is, so the server decides where it goes.
 
+A change that gets **no answer** (connection lost, or htmx's default timeout of 60
+seconds) has no server text. The page carries the alert in a `<template>`, and
+`initChangeNotSaved` in `ui.js` puts it into the error container on `htmx:error`.
+Firefox and WebKit report the same event for a request that ends because the user
+leaves the page, before `pagehide` (measured), so nothing shows after `beforeunload`.
+
 ### Second page regions
 
 Content for a region outside the main swap target travels in `<hx-partial>`. One
@@ -74,10 +80,12 @@ Two small helpers in `ui.js` cover what no attribute can:
 
 - `initNewestVoteWins` makes the newest action win. It does not show the answer to
   an older save while a newer choice waits in the 400 ms delay; the swap would drop
-  the waiting trigger and lose the choice. It also sends nothing from a form whose
-  options are locked.
+  the waiting trigger and lose the choice. A choice still waiting when "Set all" is
+  sent is never sent by its own trigger, also when the "Set all" fails.
 - `initSaveVoteOnLeaveAndStart` sends an unsaved choice as a beacon when the page
-  goes away, and submits one made before htmx was ready. A choice is unsaved when it
+  goes away, and submits one made before htmx was ready. A click on an unsaved option
+  that is already selected fires no `change` event, so the helper fires one: the retry
+  waits in the same trigger as every other choice. A choice is unsaved when it
   differs from the last save the form sent, or when that save was refused or lost.
   Before the first save it is compared with the server's rendering. The rendering
   alone is not enough: a Participant who goes back to the rendered choice while
@@ -86,6 +94,13 @@ Two small helpers in `ui.js` cover what no attribute can:
 A save still running when the page goes away is not sent again, so the form sets
 `keepalive` on its requests (`hx-config`): without it the browser drops the request
 with the page and the Vote is lost (red e2e test).
+
+Both forms name a small indicator (`hx-indicator="#vote-saving"`), because the page
+stays usable during a save. htmx counts overlapping requests on it and hides it
+after the last one. `initRequestSpinner`, which shows the page spinner for all other
+requests, leaves out a request whose element has `hx-indicator`. CSS shows the
+indicator 300 ms late, so it does not flash on a fast save, and hides it 400 ms late,
+so it does not blink when an older save ends while a choice still waits.
 
 ### "Set all"
 
@@ -117,18 +132,14 @@ Accepted cases on the vote page:
 - After a failed save the unsaved choice is still selected. A reload sends it as a
   beacon, and the server can render the page first: the page then shows the old
   Vote until the next load.
-- When the answer to an older save arrives while a choice waits, the spinner goes
-  off until the choice is sent.
-- When "Set all" fails, a choice it dropped stays selected but unsaved until the
-  next change, or until the page is left.
+- When "Set all" fails, a choice it dropped stays selected but unsaved until it is
+  picked again, until the next change, or until the page is left.
 
 Known limits, open in `.scratch/htmx-4-follow-ups/`:
 
 - Back and then Forward while the first page still loads can leave the wrong page
   on the screen. htmx listens for these steps only from `DOMContentLoaded` (read
   from the source; ticket 02).
-- A request that gets no answer ends after 60 seconds, htmx's default, and the
-  spinner goes away, but nothing says that the change failed (ticket 04).
 - In WebKit the tap right after a refused Vote can miss, because the options are
   no longer disabled during a save (ticket 06).
 - A choice followed within 400 ms by a link that htmx swaps in is lost: the form goes

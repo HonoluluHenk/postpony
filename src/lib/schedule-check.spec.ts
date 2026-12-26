@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Temporal } from '@js-temporal/polyfill';
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   aCheckableSession,
   aConfirmedSession,
@@ -142,10 +142,6 @@ const ACCESS_DENIED = '<html><body>Access denied</body></html>';
 function clickTtPages(pageFor: (url: string) => string): ScheduleSource {
   return clickTtSchedules(clickTTOver((url) => Promise.resolve(pageFor(url))));
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('runScheduleCheck', () => {
   describe.each(BOTH_REASONS)('%s: every source answers', (_reason, reason) => {

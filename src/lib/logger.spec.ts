@@ -11,7 +11,6 @@ vi.mock('../config', () => ({
 
 afterEach(() => {
   state.env = 'production';
-  vi.restoreAllMocks();
 });
 
 describe('consoleLogger', () => {

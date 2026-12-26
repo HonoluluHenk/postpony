@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import type { HtmxConfig } from 'htmx.org';
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage } from './pages';
 
@@ -16,6 +18,26 @@ async function holdBack(page: Page, glob: string): Promise<() => void> {
 
 // An image in the page header: while it is missing, the page is usable but its load event has not fired.
 const HEADER_IMAGE = '**/wordmark.svg';
+
+const NOT_SAVED = 'Your change was not saved. Check your connection and try again.';
+
+/** Opens a poll with one date for Alice; "Yes" is saved and "Votes saved" shows. */
+async function openPollWithSavedYes(page: Page): Promise<JoinPage> {
+  const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+  const joinPage = await new JoinPage(page).goto(session.homeHref);
+  await joinPage.join('Alice');
+  await joinPage.castVote(0, 'Yes');
+  await expect(joinPage.savedMessage).toBeVisible();
+  return joinPage;
+}
+
+/** Shortens htmx's 60 seconds without an answer; no test waits that long. */
+async function setHtmxTimeout(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate((timeout) => {
+    const { htmx } = window as unknown as { htmx: { config: HtmxConfig } };
+    htmx.config.defaultTimeout = timeout;
+  }, milliseconds);
+}
 
 test.describe('Acting faster than the page', () => {
   test('a Vote is saved when the Player leaves right after choosing', async ({ page }) => {
@@ -107,7 +129,7 @@ test.describe('Acting faster than the page', () => {
     releaseScript();
     await saved;
 
-    await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeVisible();
     await page.reload();
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
   });
@@ -159,5 +181,117 @@ test.describe('Acting faster than the page', () => {
 
     await expect(editPage.spinner).toBeHidden();
     await expect(editPage.proposedDateRows).toHaveCount(1);
+  });
+});
+
+test.describe('A change that gets no answer', () => {
+  test('a Vote: the message shows, the choice stays, and picking it again saves it', async ({
+    page,
+  }) => {
+    const joinPage = await openPollWithSavedYes(page);
+    const no = joinPage.voteGroup(0).getByText('No', { exact: true });
+    const connectionLost = Promise.withResolvers<undefined>();
+    await page.route(
+      '**/vote?*',
+      async (route) => {
+        await connectionLost.promise;
+        await route.abort('internetdisconnected');
+      },
+      { times: 1 },
+    );
+
+    await no.click();
+    await expect(joinPage.savingIndicator).toBeVisible();
+    connectionLost.resolve(undefined);
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
+    await expect(joinPage.voteRadio('No')).toBeChecked();
+    await expect(joinPage.savedMessage).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(page).toBeAccessible();
+
+    await no.click();
+
+    await expect(joinPage.savedMessage).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.reload();
+    await expect(joinPage.voteRadio('No')).toBeChecked();
+  });
+
+  test('a Vote without an answer in time: the message shows', async ({ page }) => {
+    const joinPage = await openPollWithSavedYes(page);
+    await setHtmxTimeout(page, 2000);
+    const release = await holdBack(page, '**/vote?*');
+
+    await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
+    await expect(joinPage.savingIndicator).toBeVisible();
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
+    await expect(joinPage.voteRadio('No')).toBeChecked();
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(joinPage.spinner).toBeHidden();
+    release();
+  });
+
+  test('a captain page: the message shows until the next change is saved', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    await page.route('**/edit/**', (route) => route.abort('internetdisconnected'), { times: 1 });
+
+    await editPage.hideButton(0).click();
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
+    await expect(editPage.hideButton(0)).toBeFocused();
+    await expect(page).toBeAccessible();
+
+    await editPage.hideButton(0).click();
+
+    await expect(editPage.showButton(0)).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('Delete: the dialog closes, so the message is announced, and focus is back on Delete', async ({
+    page,
+  }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    await page.route('**/edit/**', (route) => route.abort('internetdisconnected'), { times: 1 });
+
+    await editPage.deleteProposedDate(0);
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
+    await expect(editPage.deleteDialog(0)).toBeHidden();
+    await expect(editPage.deleteButton(0)).toBeFocused();
+  });
+
+  test('"Set all" on a scrolled page: its buttons stay usable below the message', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-15T20:00',
+      '2027-01-16T20:00',
+      '2027-01-17T20:00',
+      '2027-01-18T20:00',
+      '2027-01-19T20:00',
+    ]);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await page.waitForLoadState('load');
+    await joinPage.voteGroup(5).scrollIntoViewIfNeeded();
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    const setAllNo = joinPage.setAllControls.getByRole('button', { name: 'Set all: No' });
+
+    await setAllNo.click();
+
+    const alert = page.getByRole('alert');
+    await expect(alert).toHaveText(NOT_SAVED);
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    const [message, button] = [await boxOf(alert), await boxOf(setAllNo)];
+    expect(button.y).toBeGreaterThan(message.y + message.height);
+
+    await setAllNo.click();
+
+    await expect(joinPage.savedMessage).toBeVisible();
+    await expect(alert).toHaveCount(0);
   });
 });

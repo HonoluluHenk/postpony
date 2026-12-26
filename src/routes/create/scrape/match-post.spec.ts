@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../../app';
 import { aPlayer, aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
 import type { AppClock } from '../../../lib/clock';
@@ -59,10 +59,6 @@ function createApp(options: MockOptions = {}): App {
 beforeEach(() => {
   pinToday();
   clickTT = clickTTWithNothing();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 describe('handleScrapeMatchPost refuses a Match outside the Selection Window', () => {

@@ -5,6 +5,8 @@ import type { Venue, VoteTallyItem, VoteType } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber } from '../../lib/venues';
 import type { TranslationKeys } from '../../locales/constants';
+import { ErrorContainerPartial } from '../partials/error-container';
+import { HxPartial } from '../partials/hx-partial';
 import { groupByWeek, RailGroupHeading } from '../partials/sort-control';
 import { SwitchParticipantLink } from '../partials/switch-participant';
 import { VenueChip } from '../partials/venues';
@@ -36,7 +38,6 @@ export interface VotePageProps extends ViewContext {
   proposedDates: readonly VotePageDate[];
   venues: readonly Venue[];
   updated?: boolean;
-  globalError?: string;
 }
 
 interface VoteOption {
@@ -90,10 +91,10 @@ function weekVenue(
 }
 
 /**
- * The swap target of an HTMX vote save: the saved-toast, the calendar export
- * link, the two vote forms and the shared tally. Rendered inside `VotePage` on a full
- * load and on its own for the partial swap, so an AJAX save replaces exactly
- * what changes without touching the page heading.
+ * The swap target of an HTMX vote save: the calendar export link, the two vote forms and
+ * the shared tally. Rendered inside `VotePage` on a full load and on its own for the
+ * partial swap, so an AJAX save replaces exactly what changes without touching the page
+ * heading.
  */
 export function VoteRegion(props: VotePageProps): JSX.Element {
   const action = `/join/${props.sessionId}/${props.team}/vote?playerId=${props.playerId}&token=${props.token}`;
@@ -106,17 +107,13 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
     // Both forms share the region's queue: the newest save replaces a running one,
     // so the last action is the one that is saved and shown.
     'hx-sync': '#vote-region:replace',
+    // The options stay usable during a save, so no spinner over the page.
+    'hx-indicator': '#vote-saving',
   } as const;
   const groups = groupByWeek(props.proposedDates, props.locale, props.t);
 
   return (
     <div id="vote-region">
-      {props.updated ? (
-        <div role="status">
-          <p>{props.t('vote_updated')}</p>
-        </div>
-      ) : null}
-
       {props.proposedDates.length > 0 ? (
         <a
           id="export-calendar"
@@ -142,7 +139,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
             <form
               id="set-all-form"
               {...saveAttributes}
-              // A choice made or still waiting during "Set all" must not overtake it (ui.js).
+              // No choice can be made during "Set all"; ui.js drops one that still waits.
               hx-disable="#vote-form input"
             >
               {props.proposedDates.map((pd) => (
@@ -179,6 +176,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
               // The browser finishes a running save when the page goes away; ui.js then sends no second one.
               hx-config='{"keepalive": true}'
               // Moving through the options with the arrow keys saves once, on settling.
+              // The same delay: --saving-hide-delay (design-tokens.css).
               hx-trigger="change delay:400ms, submit"
               // A choice restored on reload would look unsaved to ui.js and be saved again.
               autocomplete="off"
@@ -276,6 +274,26 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
   );
 }
 
+function VoteStatusMessage(props: Pick<VotePageProps, 't' | 'updated'>): JSX.Element | null {
+  return props.updated ? <p>{props.t('vote_updated')}</p> : null;
+}
+
+/**
+ * The answer to an HTMX vote save. The status element stays in the page and gets
+ * new content: a live region that is itself replaced may not be announced.
+ */
+export function VoteSaveAnswer(props: VotePageProps): JSX.Element {
+  return (
+    <>
+      <VoteRegion {...props} />
+      <HxPartial target="vote-status" swap="innerHTML">
+        <VoteStatusMessage {...props} />
+      </HxPartial>
+      <ErrorContainerPartial />
+    </>
+  );
+}
+
 export function VotePage(props: VotePageProps): JSX.Element {
   const content = (
     <>
@@ -290,6 +308,18 @@ export function VotePage(props: VotePageProps): JSX.Element {
       </div>
 
       <VoteRegion {...props} />
+
+      {/* Outside #vote-region, so a save does not replace it; ui.js empties it when a save starts. */}
+      <div id="vote-status" class="vote-status" role="status">
+        <VoteStatusMessage {...props} />
+      </div>
+      {/* Beside the status, not in it: a screen reader hears the result of a save, not its start. */}
+      <div id="vote-saving" class="vote-status vote-saving" aria-hidden="true">
+        <p>
+          <span class="vote-saving__circle"></span>
+          {props.t('vote_saving')}
+        </p>
+      </div>
 
       {/* ponytail: sessionId/team/playerId are generated or validated server-side, so
        raw() interpolation cannot carry user-typed markup; upgrade to a data

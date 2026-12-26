@@ -17,18 +17,71 @@ export function decideLanguageRedirect(queryString, path, currentLang, storedLan
  * enough: when a request replaces a running one, htmx reports the end of the
  * aborted one after the start of the new one. `htmx:finally:request` fires however
  * a request ends (answer, network failure, abort, timeout).
+ * A request whose element names its own indicator (`hx-indicator`) shows that one
+ * instead; htmx counts and hides it.
  * @param {import('./spinner-module.js').Spinner} spinner
  */
 export function initRequestSpinner(spinner) {
   const running = new Set();
   document.addEventListener('htmx:before:request', (event) => {
-    running.add(event.detail.ctx);
+    // Not `event.target`: htmx reports a queued request on the document when the answer
+    // before it has replaced the element.
+    const { ctx } = event.detail;
+    if (ctx.sourceElement.matches('[hx-indicator]')) return;
+    running.add(ctx);
     spinner.show();
   });
   document.addEventListener('htmx:finally:request', (event) => {
-    running.delete(event.detail.ctx);
-    if (running.size === 0) spinner.hide();
+    if (running.delete(event.detail.ctx) && running.size === 0) spinner.hide();
   });
+}
+
+/**
+ * Says that a change was not saved when it got no answer: connection lost or timeout.
+ * An error answer brings its own message. The layout carries the text.
+ */
+export function initChangeNotSaved() {
+  // Firefox and WebKit end the running requests as soon as the user leaves, long before
+  // the next page shows (measured); that is no failure. `beforeunload` also fires for a
+  // download, where the page stays: the next request proves that it did.
+  // ponytail: a change still running when a download starts ends without a message there;
+  // upgrade: show it after a delay when the page is still here.
+  let leaving = false;
+  window.addEventListener('beforeunload', () => {
+    leaving = true;
+  });
+  document.addEventListener('htmx:before:request', () => {
+    leaving = false;
+  });
+
+  document.addEventListener('htmx:error', (event) => {
+    // htmx reports exceptions here too: without a request, or after the answer was read.
+    // It does not report a request that a newer one replaced.
+    const { ctx } = event.detail;
+    if (leaving || !ctx || ctx.text !== undefined) return;
+    // A followed link or a new sort order changes nothing on the server.
+    if (ctx.request.method === 'GET') return;
+    // Everything outside an open modal dialog is hidden from screen readers.
+    document.querySelector('dialog[open]')?.close();
+    const message = document.getElementById('change-not-saved').content.cloneNode(true);
+    const container = document.getElementById('error-container');
+    container.replaceChildren(message);
+    keepSetAllClear(ctx.sourceElement, container.firstElementChild);
+  });
+}
+
+/**
+ * On a scrolled vote page the alert and the "Set all" bar stick to the same place. When
+ * "Set all" failed, its bar sticks below the alert, so its buttons can be pressed again.
+ * When a single choice failed it stays: both together could cover that choice. The next
+ * saved Vote brings a new bar.
+ */
+function keepSetAllClear(failed, alert) {
+  const bar = document.querySelector('.vote-set-all');
+  if (!bar) return;
+  // Placed by `.vote-set-all` (schedule.css); an empty value removes the property.
+  const height = failed.contains(bar) ? `${alert.offsetHeight}px` : '';
+  bar.style.setProperty('--page-alert-height', height);
 }
 
 /**
@@ -403,16 +456,28 @@ function chosenVotes(form) {
   return new URLSearchParams(new FormData(form)).toString();
 }
 
+/** Whether a save was refused or got no answer; `save` is its htmx context. */
+function hasFailed(save) {
+  return save.status.startsWith('error') || save.response?.status >= 400;
+}
+
+/** Whether the vote form shows other choices than the ones `save` sent. */
+function hasChangedSince(save, form) {
+  return chosenVotes(form) !== save.request.body.toString();
+}
+
 /**
  * Saves the choice on the vote form that htmx cannot know about. htmx saves every
  * change by itself (`hx-trigger` in vote.tsx); it misses a choice still waiting in
- * the trigger delay when the page goes away, and one made before it wired the form.
+ * the trigger delay when the page goes away, one made before it wired the form, and an
+ * unsaved option that is picked again.
  */
 export function initSaveVoteOnLeaveAndStart() {
   // The htmx context of the newest save the vote form has sent.
   let lastSave;
   document.addEventListener('htmx:before:request', (event) => {
-    if (event.target.id === 'vote-form') lastSave = event.detail.ctx;
+    const { ctx } = event.detail;
+    if (ctx.sourceElement.id === 'vote-form') lastSave = ctx;
   });
 
   // Whether the server lacks the form's choices. Once the form has sent a save, that
@@ -424,10 +489,17 @@ export function initSaveVoteOnLeaveAndStart() {
         (radio) => radio.checked !== radio.defaultChecked,
       );
     }
-    const { status, response, request } = lastSave;
-    const failed = status.startsWith('error') || response?.status >= 400;
-    return failed || chosenVotes(form) !== request.body.toString();
+    return hasFailed(lastSave) || hasChangedSince(lastSave, form);
   };
+
+  // Picking the selected option again fires no `change`, so htmx would not save it after its
+  // save or a "Set all" has failed. It goes through the same trigger as every other choice:
+  // when the browser fires a `change` too, the trigger delay makes one save of both.
+  document.addEventListener('click', (event) => {
+    const option = event.target;
+    if (!option.matches('#vote-form [type="radio"]') || !isUnsaved(option.form)) return;
+    option.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   // "Set all" locks the options while it saves and wins over them.
   const unsavedForm = () => {
@@ -451,8 +523,8 @@ export function initSaveVoteOnLeaveAndStart() {
 
 /**
  * Makes the newest action on the vote page win: the answer to an earlier save does
- * not drop a choice still waiting in the vote form's trigger delay, and that choice
- * does not overtake a "Set all" sent after it.
+ * not drop a choice still waiting in the vote form's trigger delay, and a "Set all" sent
+ * after that choice overrules it for good, also when the "Set all" fails.
  * Delegated on `document`, so a swapped-in form works too.
  */
 export function initNewestVoteWins() {
@@ -461,17 +533,104 @@ export function initNewestVoteWins() {
   // choice sends the whole form and brings the newer page. Upgrade: delete this once
   // a waiting trigger survives the swap of its element.
   document.addEventListener('htmx:before:swap', (event) => {
-    const { sourceElement: form, target, request } = event.detail.ctx;
+    const save = event.detail.ctx;
+    const { sourceElement: form, target } = save;
     // An error answer goes to the error container and leaves the form in place.
     if (form.id !== 'vote-form' || target.id !== 'vote-region') return;
-    if (chosenVotes(form) !== request.body.toString()) event.preventDefault();
+    if (hasChangedSince(save, form)) event.preventDefault();
   });
 
-  // ponytail: htmx 4 has no attribute that cancels a waiting trigger from outside. "Set
-  // all" locks the options while it saves (hx-disable); a locked form sends nothing.
+  // ponytail: htmx 4 has no attribute that cancels a waiting trigger from outside, so a
+  // choice made before the newest "Set all" is dropped when its delay is over.
   // Upgrade: a trigger filter on the form, once htmx checks it after the delay.
+  let lastSetAllAt = 0;
+  document.addEventListener('htmx:before:request', (event) => {
+    if (event.detail.ctx.sourceElement.id === 'set-all-form') lastSetAllAt = event.timeStamp;
+  });
   document.addEventListener('htmx:config:request', (event) => {
-    if (event.target.matches('#vote-form:has(input:disabled)')) event.preventDefault();
+    const { sourceElement, sourceEvent } = event.detail.ctx;
+    if (sourceElement.id === 'vote-form' && sourceEvent.timeStamp <= lastSetAllAt)
+      event.preventDefault();
+  });
+}
+
+/** How long "Votes saved" stays: long enough to read, then the bar stops covering a date. */
+const VOTE_STATUS_MS = 5000;
+
+/** The gap between the status bar and the control it has moved off: room for a focus ring. */
+const FOCUS_RING_ROOM_PX = 8;
+
+/**
+ * Runs the status bar of the vote page. A save empties it at its start: the message
+ * is then new text each time, so a screen reader announces every save, and "Votes
+ * saved" never stands beside a save that is still running or has failed.
+ * While a save runs, htmx shows the loading indicator (`hx-indicator`) in the place
+ * of the message. Both move up when they would cover the control in use.
+ */
+export function initVoteStatus() {
+  let timer;
+  const empty = () => {
+    clearTimeout(timer);
+    document.getElementById('vote-status')?.replaceChildren();
+  };
+  const emptyLater = () => {
+    clearTimeout(timer);
+    timer = setTimeout(empty, VOTE_STATUS_MS);
+  };
+
+  // Safari on Apple platforms gives a tapped radio or button no focus. The id, because a
+  // save replaces the element.
+  let lastUsedId = '';
+  const place = () => placeVoteStatus(lastUsedId);
+
+  document.addEventListener('htmx:before:request', (event) => {
+    if (!event.detail.ctx.sourceElement.matches('#vote-form, #set-all-form')) return;
+    empty();
+    place();
+  });
+  document.addEventListener('htmx:after:swap', () => {
+    place();
+    emptyLater();
+  });
+  // A page that arrives with the message: a Vote from a calendar link.
+  emptyLater();
+
+  // A frame later: the browser has then scrolled to the newly focused control.
+  const placeNextFrame = () => requestAnimationFrame(place);
+  document.addEventListener('focusin', placeNextFrame);
+  document.addEventListener('click', (event) => {
+    lastUsedId = event.target.id;
+    placeNextFrame();
+  });
+  window.addEventListener('scroll', placeNextFrame, { passive: true });
+}
+
+/**
+ * Puts the message and the loading indicator at the bottom of the screen, or above the
+ * control in use when one of them would cover that control or, for a vote option, the
+ * day or an option of its date. Both move together: the message takes the indicator's place.
+ * The control in use is the focused one, or the last one clicked when nothing has focus.
+ */
+function placeVoteStatus(lastUsedId) {
+  const bars = [...document.querySelectorAll('#vote-status, #vote-saving')];
+  for (const bar of bars) bar.style.translate = '';
+  const focused = document.activeElement;
+  const inUse = focused === document.body ? document.getElementById(lastUsedId) : focused;
+  if (!inUse?.matches('main *')) return;
+
+  const group = inUse.closest('fieldset');
+  const boxes = bars.map((bar) => bar.getBoundingClientRect());
+  const isCovered = (element) => {
+    const { top, bottom, left, right } = element.getBoundingClientRect();
+    return boxes.some(
+      (box) => box.top < bottom && box.bottom > top && box.left < right && box.right > left,
+    );
+  };
+  if (![inUse, ...(group?.querySelectorAll('legend, label') ?? [])].some(isCovered)) return;
+
+  const { top } = (group ?? inUse).getBoundingClientRect();
+  bars.forEach((bar, index) => {
+    bar.style.translate = `0 ${top - boxes[index].bottom - FOCUS_RING_ROOM_PX}px`;
   });
 }
 

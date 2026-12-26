@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type AppLocale, AppLocales } from './config';
 import { defaultLocale, type TranslationKeys, translations } from './constants';
 import { getTranslation } from './functions';
@@ -257,10 +257,6 @@ describe('translations registry', () => {
   });
 
   describe('parameter values', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it.each(['A$&B', 'A$1B', 'A$$B', 'A$`B', "A$'B", 'A<%= it.guestTeam %>B', '<b>A & B</b>'])(
       'inserts %s character for character',
       (homeTeam) => {

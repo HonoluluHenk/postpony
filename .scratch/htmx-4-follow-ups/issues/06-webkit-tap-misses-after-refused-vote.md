@@ -18,3 +18,6 @@ Status: needs-triage
 - [ ] Checked once in Safari on a real iPhone.
 
 ## Comments
+
+- 2026-12-26, from the UX review of ticket 04: Chromium has the shift too, but only at the top of the page (92 px at 390 px width, 68 px at 1280 px); on a scrolled page it does not move. A second tap at the same place hit a gap, a heading or the card above, not a wrong option. The message of ticket 04 uses the same container, so the shift now also comes after a lost connection, and the options move back up when the next save removes the message.
+- 2026-12-26, same review: on a scrolled vote page an error message covers the "Set all" bar. Ticket 04 moves the bar only after a failed "Set all" without an answer; an error from the server still covers it.
