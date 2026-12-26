@@ -1,3 +1,4 @@
+import { E2E_COMMIT } from './fixed-version';
 import type { APIResponse, Page } from '@playwright/test';
 import { isoToLocaleTokens } from './pages/locale-tokens';
 
@@ -93,6 +94,7 @@ export async function seedSession(
   const htmx = {
     ...form,
     'HX-Request': 'true',
+    'PostPony-Build': E2E_COMMIT,
     'HX-Current-URL': new URL(editUrl, created.url()).href,
   };
   for (const date of dates) {

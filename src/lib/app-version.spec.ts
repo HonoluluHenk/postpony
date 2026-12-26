@@ -13,6 +13,7 @@ describe('appVersion', () => {
     expect(appVersion({ version: '1.1.0', commit })).toEqual({
       label: 'v1.1.0',
       url: `${REPOSITORY}/releases/tag/v1.1.0`,
+      build: commit || '1.1.0',
     });
   });
 
@@ -20,6 +21,7 @@ describe('appVersion', () => {
     expect(appVersion({ version: '1.1.0-dev', commit: COMMIT })).toEqual({
       label: 'v1.1.0-dev (878b182)',
       url: `${REPOSITORY}/commit/${COMMIT}`,
+      build: COMMIT,
     });
   });
 
@@ -32,6 +34,7 @@ describe('appVersion', () => {
     expect(appVersion({ version: '1.1.0-dev', commit })).toEqual({
       label: 'v1.1.0-dev',
       url: REPOSITORY,
+      build: '1.1.0-dev',
     });
   });
 

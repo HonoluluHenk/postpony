@@ -1,7 +1,9 @@
-/** The htmx request headers the server reads. */
+/** The request headers of an htmx request the server reads; `Build` is our own. */
 export const HxRequestHeader = {
   Request: 'HX-Request',
   CurrentUrl: 'HX-Current-URL',
+  /** The build of the page that sends the request (`AppVersion.build`). */
+  Build: 'PostPony-Build',
 } as const;
 
 export type HxRequestHeader = (typeof HxRequestHeader)[keyof typeof HxRequestHeader];

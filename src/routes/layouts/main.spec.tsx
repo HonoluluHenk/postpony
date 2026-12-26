@@ -96,6 +96,14 @@ describe('Layout page shell', () => {
     expect(html).toContain('\u00a9 2031 PostPony');
   });
 
+  it('has every htmx request name the build of the page', () => {
+    const { appVersion: version } = baseProps();
+
+    expect(renderToString(Layout(baseProps()))).toContain(
+      `hx-headers:inherited="{&quot;PostPony-Build&quot;:&quot;${version.build}&quot;}"`,
+    );
+  });
+
   it.each([
     ['en-US', 'v1.1.0-dev (878b182) on GitHub'],
     ['de-CH', 'v1.1.0-dev (878b182) auf GitHub'],
@@ -110,6 +118,7 @@ describe('Layout page shell', () => {
           appVersion: {
             label: 'v1.1.0-dev (878b182)',
             url: 'https://github.com/o/r/commit/878b182',
+            build: '878b182',
           },
         }),
       );

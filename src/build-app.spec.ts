@@ -14,6 +14,9 @@ import type { TranslationKeys } from './locales';
 
 type TestApp = ReturnType<typeof buildApp>;
 
+/** What htmx sends from a page of the running build. */
+const HTMX = { 'HX-Request': 'true', 'PostPony-Build': packageVersion };
+
 // Routes like /create/scrape scrape click-tt.ch: serve its pages from the fixtures, never the network.
 function newApp(): TestApp {
   return buildApp(new SqliteSessionStore(':memory:'), {
@@ -303,7 +306,7 @@ describe('buildApp error handling', () => {
       throw new AppError('nope', 409);
     });
 
-    const res = await app.request('/boom-apperror', { headers: { 'HX-Request': 'true' } });
+    const res = await app.request('/boom-apperror', { headers: HTMX });
 
     await expectRetargetedAlert(res, 409, 'nope');
   });
@@ -314,7 +317,7 @@ describe('buildApp error handling', () => {
     });
 
     const res = await app.request('/boom-conflict', {
-      headers: { 'HX-Request': 'true', 'Accept-Language': 'en-US' },
+      headers: { ...HTMX, 'Accept-Language': 'en-US' },
     });
 
     // The raw internal message never reaches the UI.
@@ -330,7 +333,7 @@ describe('buildApp error handling', () => {
       throw new StateError('Session not found');
     });
 
-    const res = await app.request('/boom-state', { headers: { 'HX-Request': 'true' } });
+    const res = await app.request('/boom-state', { headers: HTMX });
 
     await expectRetargetedAlert(res, 404, 'Session not found');
   });
@@ -340,7 +343,7 @@ describe('buildApp error handling', () => {
       throw new Error('kaboom');
     });
 
-    const res = await app.request('/boom-500', { headers: { 'HX-Request': 'true' } });
+    const res = await app.request('/boom-500', { headers: HTMX });
 
     await expectRetargetedAlert(res, 500, 'kaboom');
   });

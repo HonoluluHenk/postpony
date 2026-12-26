@@ -3,6 +3,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import { raw } from 'hono/utils/html';
 import type { HtmxConfig } from 'htmx.org';
 import type { ViewContext } from '../../app';
+import { HxRequestHeader } from '../../lib/hx-headers';
 import {
   ErrorContainer,
   ErrorContainerPartial,
@@ -70,6 +71,9 @@ export function Layout(props: LayoutProps): JSX.Element {
             hx-boost:inherited="true"
             hx-target:inherited="#main-content"
             hx-swap:inherited="outerHTML"
+            hx-headers:inherited={JSON.stringify({
+              [HxRequestHeader.Build]: props.appVersion.build,
+            })}
           >
             <header class="site-header">
               <div class="site-header__inner">

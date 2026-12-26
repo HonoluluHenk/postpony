@@ -11,6 +11,7 @@ import { AppError, ClickTTError, ConflictError } from './lib/errors';
 import { factory, handleAppRequest } from './lib/hono-factory';
 import { logger } from './lib/logger';
 import { languageMiddleware } from './lib/middleware/language';
+import { stalePageMiddleware } from './lib/middleware/stale-page';
 import type { SessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
 import createRouter from './routes/create/router';
@@ -94,6 +95,7 @@ export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = 
     c.set('appVersion', runningVersion);
     await next();
   });
+  app.use('*', stalePageMiddleware);
   // ponytail: co-located client-side spec files live under the served asset root
   // but must never be served to visitors. Upgrade: move specs out of src/public.
   app.use('/assets/*', async (c, next) => {

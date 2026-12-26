@@ -68,6 +68,20 @@ Content for a region outside the main swap target travels in `<hx-partial>`. One
 typed component, `HxPartial`, writes the tag; its target is a closed set of ids.
 A full page never contains the tag.
 
+### Tabs open during a deploy
+
+A tab keeps its scripts until it loads anew, and may not understand the answers of a newer
+server. A tab with htmx 1.9 added the `<hx-partial>` regions of every new sort order to the
+page instead of replacing them (measured). So every htmx request names the build of its
+page in the header `PostPony-Build` (`hx-headers:inherited` on the page container).
+`stalePageMiddleware` compares it with the running build. When they differ, a GET answers
+`HX-Redirect` with the requested address, and a change is carried out and answers
+`HX-Refresh`. htmx 1.9 understands both headers. A request without the header comes from
+before this check and counts as old.
+
+Accepted costs: after every deploy each open tab reloads once, on its next request. Text
+typed and not sent is lost then, and so is the message of a change refused in that answer.
+
 ### Vote form
 
 The vote form saves through `hx-trigger="change delay:400ms, submit"`. The options
@@ -156,6 +170,10 @@ Known limits, open in `.scratch/htmx-4-follow-ups/`:
 - **`hx-status:4xx` on the layout** for thrown errors. Rejected: it overrides the
   response headers and cannot tell a thrown error from a refused change; 8 of 220
   e2e tests failed. Keeping it would move every refusal from 400 to 422.
+- **A cookie for the build of the page.** Rejected: all tabs share it, so one new tab
+  makes the old ones look current.
+- **A number raised by hand for incompatible changes.** Rejected: fewer reloads, but
+  forgetting it brings the fault back.
 - **`hx-swap-oob`** for second regions. It still works in htmx 4. Rejected: the
   htmx 4 guidance prefers `<hx-partial>`, and the code shall use one form.
 - **`hx-sync` with `queue last` or `drop`** on the vote form. Rejected: `queue
