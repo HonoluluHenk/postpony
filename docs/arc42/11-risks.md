@@ -14,7 +14,7 @@ The system is single-club by design (`DEFAULT_CLUB_ID`). `club_id` is retained a
 
 ### R3 — Resolved: no CI (verify gate was manual)
 
-Historical: `.github/workflows` did not exist; coverage was machine-enforced (vitest `thresholds`, §02.2) but the full `npm run verify` gate only ran locally, so regressions could be caught late. Resolved by the GitHub Actions gate (ADR-0028, §7.5): every push/PR/dispatch now runs lint → test → build → e2e as the `unit` and `e2e` checks. Kept here as history, per the R1/R2 pattern.
+Historical: `.github/workflows` did not exist; coverage was machine-enforced (vitest `thresholds`, §02.2) but the full `npm run verify` gate only ran locally, so regressions could be caught late. Resolved by the GitHub Actions gate (ADR-0038, §7.5): every push/PR/dispatch now runs lint → test → build → e2e as the `unit` and `e2e` checks. Kept here as history, per the R1/R2 pattern.
 
 ### R4 — Scrape coupling to a third-party site
 

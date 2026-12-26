@@ -22,7 +22,7 @@ A web app for postponing sports matches. SSR (Hono + JSX + HTMX), no SPA framewo
 * **Worktree per change**: the main checkout stays untouched. Make every change in a new worktree under `worktrees/` on its own branch (setup: `app-setup-worktree` skill), switch your working directory to it, commit there, rebase onto `main`, then fast-forward `main` to it (`git merge --ff-only`), then remove the worktree and its branch (`git worktree remove`, `git branch -d`). Exception: the `GLOSSARY.md` and `docs/adr/` edits of an OpenSpec grill go on `main` directly as one docs-only commit, so every other task sees them at once.
 * **Integration branch**: fast-forward a ticket into it; when `main` moved, merge `main` into the integration branch first.
 * **Quality gates narrow to wide**: run the spec file covering the change and lint on the changed files first (`npx vitest run <path>`, `npx eslint <file>`, `npx prettier --check <file>`); widen to the feature folder, then the full `npm run verify` once green. Stop at the first red and fix it. The full gate runs once, before finishing.
-* **Edit with the edit tools**: change files with your file-edit tools (Claude Code: `Edit`, `Write`): a missing or ambiguous match fails loudly, and the user sees the diff. A shell script (Python, `sed -i`, heredoc) edits files only to apply one mechanical change across many files; it asserts the match count of each replacement (`assert s.count(old) == 1`).
+* **Scripted edits assert**: a shell script (Python, `sed -i`) that edits files asserts the match count of each replacement (`assert s.count(old) == 1`).
 * **Stop what you start**: start servers through their npm script (table below) as `setsid npm run <script> &`; that PID heads a process group. Stop it with `kill -- -<PID>`: killing the npm PID alone leaves the server running. `npm run dev`/`dev:live` also write the watcher's PID to `.dev-server.pid`: before `git worktree remove`, run `kill $(cat .dev-server.pid)` if the file exists. Stop the worktree's CodeGraph daemon there too (`app-setup-worktree` skill, *Teardown*). Done when the port no longer listens (`ss -ltn`). Never kill by name. This applies to subagents too.
 * **Stuck on a bug**: after two refuted hypotheses or two fixes that left the symptom red, hand it to the `app-debug-hard-problems` agent.
 * When writing instructions for users, be informal (esp. in german: use "du" instead of "sie").
@@ -153,17 +153,10 @@ The rules for pages, views and UI text live in `docs/ux-guidelines.md`. Apply th
 
 ### Architecture docs
 
-Architecture documentation lives in `docs/arc42/` (12 sections + index). When you change code, update the matching arc42 sections — see the `app-arc42-docs` skill for the change→section mapping and who bumps the "last verified" line.
+Architecture documentation lives in `docs/arc42/` (12 sections + index). When you change code, update the matching arc42 sections — see the `app-arc42-docs` skill for the change→section mapping.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 
-In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
-
-- **MCP tool** (when available): `codegraph_codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
-- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
-
-If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
-
-OpenCode puts the MCP server's key in front of each tool's name, so it lists this tool as `codegraph_codegraph_explore` where other agents list `codegraph_explore`; if the server is registered under another key, that key replaces the first `codegraph_`.
+Where is X, who calls it, how does it work: ask the `codegraph_explore` MCP tool (OpenCode lists it as `codegraph_codegraph_explore`) with `projectPath` = your checkout, or run `codegraph explore "<names or question>"`. One call returns the source and the call paths.
 <!-- CODEGRAPH_END -->

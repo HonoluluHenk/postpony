@@ -1,7 +1,7 @@
 # ADR 0032: cf CLI and Vite Worker build
 
 ## Status
-Accepted. Amends [ADR 0018](0018-cloudflare-workers-deployment.md) and [ADR 0028](0028-ci-cd-pipeline.md) (tooling only; the Workers + Turso deployment stands).
+Accepted. Amends [ADR 0018](0018-cloudflare-workers-deployment.md) and [ADR 0038](0038-ci-cd-pipeline.md) (tooling only; the Workers + Turso deployment stands).
 
 ## Context
 The Worker was built and deployed with Wrangler (`wrangler.jsonc`, esbuild). Cloudflare now recommends its `cf` CLI 1.0 for existing projects, with a typed `cloudflare.config.ts`. `cf migrate` detects Hono and always selects the Vite bundler (`@cloudflare/vite-plugin`); there is no flag to keep esbuild short of the experimental `wrangler.config.ts`. Our `vite.config.ts` already built the Node server.

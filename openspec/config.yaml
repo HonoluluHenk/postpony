@@ -102,8 +102,7 @@ operations:
       - "Summarize the archive outcome before finishing."
       - "Set the status of the change's Proposed ADRs to Accepted."
       - "When the change touched code, update the matching docs/arc42 sections
-        and bump the \"last verified against commit\" line in
-        docs/arc42/README.md (app-arc42-docs skill). Add ADR references to
+        (app-arc42-docs skill). Add ADR references to
         specs/ when a capability spec already encodes the decision."
 
 lifecycle:

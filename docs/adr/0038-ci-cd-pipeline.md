@@ -1,4 +1,4 @@
-# ADR 0028: GitHub Actions Verify Gate + Tag-Driven Workers Deploy
+# ADR 0038: GitHub Actions Verify Gate + Tag-Driven Workers Deploy
 
 We will gate every push/PR with a GitHub Actions **Verify Gate** (lint → test → build → e2e, unit and e2e in parallel) and deploy PostPony to Cloudflare Workers in two stages keyed to releases: `deploy-staging` fires on every `main` merge (and `workflow_dispatch`), while `deploy-prod` fires **only on a `v*` tag push** whose name matches the `package.json` version at that commit. A `npm run release` script scripts the bump → tag → next-`-dev` cycle. This re-selects GitHub Actions for the Worker path after ADR-0010 was superseded by ADR-0018.
 

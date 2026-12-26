@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-19). Amends ADR-0028: the `e2e` job no longer provisions the runner (mise, `npm ci`, Playwright install, `scripts/create-certs.sh`).
+Accepted (2026-12-19). Amends ADR-0038: the `e2e` job no longer provisions the runner (mise, `npm ci`, Playwright install, `scripts/create-certs.sh`).
 
 ## Context
 
@@ -10,7 +10,7 @@ Playwright (ADR-0005) runs behavioral, accessibility and screenshot tests. Scree
 
 ## Decision
 
-**All Playwright tests run in one HTTPS container recipe.** `npm run e2e`, `npm run e2e-baseline` and the CI `e2e` job (ADR-0028) all call `scripts/docker-e2e.sh`. The script builds `Dockerfile.e2e` and runs the suite in it against the mounted workspace. The container sets HTTPS, click-tt fixtures, `TZ=UTC`, a throwaway SQLite database and `E2E_IGNORE_HTTPS_ERRORS=false` explicitly, so a developer's `.env` cannot change them.
+**All Playwright tests run in one HTTPS container recipe.** `npm run e2e`, `npm run e2e-baseline` and the CI `e2e` job (ADR-0038) all call `scripts/docker-e2e.sh`. The script builds `Dockerfile.e2e` and runs the suite in it against the mounted workspace. The container sets HTTPS, click-tt fixtures, `TZ=UTC`, a throwaway SQLite database and `E2E_IGNORE_HTTPS_ERRORS=false` explicitly, so a developer's `.env` cannot change them.
 
 **Certificate trust is test-only.** The image build generates an mkcert CA and a `game-scheduler.localhost` certificate under `/opt/postpony-e2e-certs`. It trusts the CA for the system, for Chromium (NSS database) and for Node (`NODE_EXTRA_CA_CERTS`). The server finds the certificate through `APP_TLS_CERT_DIR`. No key is written to the workspace, `developer-local-settings/` is kept out of the build context, and production never uses these certificates (Cloudflare terminates TLS there, ADR-0018).
 
@@ -30,6 +30,6 @@ Playwright (ADR-0005) runs behavioral, accessibility and screenshot tests. Scree
 ## Alternatives considered
 
 - **Pin the base image by digest.** Local and CI would get the same base until someone bumps it, and every visual failure would point at the code. Rejected for now: someone has to bump it by hand or with a bot, and OS updates wait until they do. A floating base that fails loudly was judged the smaller cost. If drift failures turn out to be frequent, revisit this.
-- **Publish one shared image to a registry.** Local and CI would run identical bits. Rejected: the gate jobs would need registry credentials (they use no secrets today, ADR-0028) and a pipeline to publish the image.
-- **Run Playwright on the host, as ADR-0028 did.** No Docker needed, but baselines depend on the machine, every host and runner needs mkcert certificates, and TLS errors are ignored. Kept only as the `:host` escape hatch.
+- **Publish one shared image to a registry.** Local and CI would run identical bits. Rejected: the gate jobs would need registry credentials (they use no secrets today, ADR-0038) and a pipeline to publish the image.
+- **Run Playwright on the host, as ADR-0038 did.** No Docker needed, but baselines depend on the machine, every host and runner needs mkcert certificates, and TLS errors are ignored. Kept only as the `:host` escape hatch.
 - **Use the container in CI only.** Developers would make baselines on their hosts that CI then rejects, so baselines could not be reproduced locally.

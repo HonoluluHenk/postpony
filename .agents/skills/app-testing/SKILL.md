@@ -31,7 +31,7 @@ Red means broken, every time. A flaky test teaches everyone to re-run and ignore
 - **Fix the cause, never mask it.** Retries, sleeps, wider timeouts, looser assertions, `.skip` and deletion hide the defect. Usual causes: shared state, the real clock, network, randomness, an unawaited promise, order dependence.
 - **Determinism at the source**: fixed clock and ids through the seams (`CODING_STANDARDS.md`, *Seams*); fixed test data; no expectation derived from the real `now()` or a random value.
 - **Await the condition, never time.** Auto-retrying assertions (`expect(locator)`, `expect.element()`) and explicit signals (`await`, `page.waitForURL`, `waitForIdle` from `e2e-tests/wait-for-idle.ts` before screenshots). `page.waitForTimeout`/`setTimeout` in a test is a defect.
-- **One run is conclusive.** Prove a new or changed test by running it alone and in the full suite (`npx vitest run --sequence.shuffle` for unit tests). Sole exception: a test whose subject is a race (the optimistic lock in `SessionStore.save`); there repetition is the method (`--repeat-each n`) and every iteration must pass.
+- **One run is conclusive.** Prove a new or changed test by running it alone and in the full suite (`npx vitest run` shuffles the unit tests and prints the seed; `--sequence.seed=<seed>` repeats an order). Sole exception: a test whose subject is a race (the optimistic lock in `SessionStore.save`); there repetition is the method (`--repeat-each n`) and every iteration must pass.
 - **Cause unknown**: a test that fails intermittently, or in the full suite but passes isolated, goes to the `app-debug-hard-problems` agent.
 
 ## Offline tests

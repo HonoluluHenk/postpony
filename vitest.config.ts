@@ -4,6 +4,9 @@ import { playwright } from '@vitest/browser-playwright';
 
 export default defineConfig({
   test: {
+    // A test that needs another one to run first fails. The run prints its seed: repeat it
+    // with `--sequence.seed=<seed>`.
+    sequence: { shuffle: { files: true, tests: true } },
     coverage: {
       enabled: true,
       provider: 'v8',

@@ -44,8 +44,8 @@ Use this skill whenever you need to:
 | `npm run e2e:host`              | `playwright test`                                                        | Run Playwright directly on the host; explicit debugging escape hatch.                                                                                                                                                                                                 |
 | `npm run e2e-baseline`          | `E2E_PULL=true ./scripts/docker-e2e.sh npm run e2e-baseline:host --`     | Regenerate screenshot baselines through the canonical E2E container; local maintenance only.                                                                                                                                                                          |
 | `npm run e2e-baseline:host`     | `playwright test --update-snapshots=all`                                 | Regenerate baselines directly on the host; explicit debugging escape hatch.                                                                                                                                                                                           |
-| `npm run verify:fast`           | `run-p -l --continue-on-error lint:* test build`                         | Everything in the gate except e2e, in parallel. One failure does not stop the others; the exit code is non-zero if any failed. The gate for subagents.  |
-| `npm run verify`                | `run-s -l verify:fast e2e`                                                     | Full verification pipeline. Run this before submitting any change.                                                                                                                                                                                                    |
+| `npm run verify:fast`           | `node scripts/gate-summary.mjs run-p -l --continue-on-error lint:* test build`                         | Everything in the gate except e2e, in parallel. One failure does not stop the others; the exit code is non-zero if any failed. The gate for subagents.  |
+| `npm run verify`                | `node scripts/gate-summary.mjs run-s -l verify:fast e2e`                                                     | Full verification pipeline. Run this before submitting any change.                                                                                                                                                                                                    |
 | `npm run db:migrate`            | `tsx --env-file-if-exists=.env scripts/run-migration.ts`                 | Apply the SQLite/Turso schema migration to `APP_DB_URL`.                                                                                                                                                                                                              |
 | `npm run db:import-dry-run` | `tsx --env-file-if-exists=.env scripts/import-dry-run.ts` | Check that every Postponement still stored as a blob (`sessions`) in `APP_DB_URL` can move into the tables: imports each into an in-memory database, prints ids with repairs and failures plus a summary, exits 1 on a failure. Only reads from `APP_DB_URL`. Before a release, run it against a copy of the production database. |
 | `npm run db-backup:backup-prod` / `:backup-staging` | `scripts/db-backup.sh backup <prod\|staging>` | Dump the deployed Turso DB to `developer-local-settings/db-backup/<prod\|staging>/<db>-<timestamp>.sql` in the main checkout, and check that the dump loads. Needs `turso auth login`. |
@@ -95,8 +95,10 @@ Use this skill whenever you need to:
   `eslint.config.js`. Warnings-as-errors is enforced by the script's `--max-warnings 0`, so any violation fails it.
 - Unused identifiers prefixed with `_` are ignored.
 - `npm run lint:skills` checks that every `.agents/skills/<name>` is linked as `.claude/skills/<name>` (Claude Code only sees linked skills).
+- `npm run lint:adr` fails when two ADRs share a number.
+- `npm run lint:openspec` runs `openspec validate --specs --strict` (OpenSpec comes from mise).
 - `npm run lint:format` runs `prettier --check .` and names every unformatted file; `npm run format` fixes them. For a narrow check run `npx prettier --check <file>`. Prettier is pinned to an exact version, so a release never turns the gate red without a code change.
-- Running `npm run lint` alone covers all five; `npm run verify` also relies on it.
+- Running `npm run lint` alone covers all of them; `npm run verify` also relies on it.
 
 ### Build and run
 
@@ -120,7 +122,9 @@ Always run:
 npm run verify
 ```
 
-This runs `verify:fast` (`lint:*`, `test` and `build` in parallel), then `e2e` alone, since that suite uses every core (the `lint:*` glob matches `lint:skills` + `lint:source` + `lint:e2e` + `lint:eslint` + `lint:format`). Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
+This runs `verify:fast` (`lint:*`, `test` and `build` in parallel), then `e2e` alone, since that suite uses every core. Treat any failure as blocking — never weaken assertions or skip tests to make it pass.
+
+Both gates end with the results: `gate GREEN` or `gate RED`, specs, coverage, e2e and the failed scripts. Read those last lines instead of searching the log. The e2e server logs to `e2e-server.log`.
 
 Run gate commands (`lint`, `test`, `verify:fast`, `e2e`, `verify`) unpiped, or under `set -o pipefail`: piping through `tail`/`grep` replaces their exit code with the pipe's.
 

@@ -96,7 +96,8 @@ export default defineConfig({
       APP_PASSWORD_HASH_ITERATIONS: '1000',
     },
     ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
-    command: 'npm run start',
+    // The server's own log would bury the test results.
+    command: 'npm run start > e2e-server.log',
     url: E2E_BASE_URL,
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },

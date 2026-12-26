@@ -34,6 +34,8 @@ Screenshot testing is a natural extension of this decision, not a new architectu
 * Baselines are committed to git. After an intentional visual change, `npm run e2e-baseline` rebuilds the app and regenerates all screenshots with Playwright's `--update-snapshots all`; developers review the image diff before committing.
 * Screenshot assertions are **co-located** with existing behavioural tests (e.g. `postponement-editing.e2e.ts`), not kept in a separate directory.
 
+**Chromium only** (2026-12-26, decided by the maintainer): the suite, `npm run verify` and CI run in Chromium. WebKit and Firefox are not tested automatically and get no committed config or npm script. Known cost: faults that only WebKit (every iPhone) shows are found by hand, such as the open ones in `.scratch/htmx-4-follow-ups/`. A ticket that needs another browser runs its tests there once with a temporary Playwright config.
+
 ## See also
 
 - [ADR-0020: Vitest Browser Mode for client-side testing](0020-vitest-browser-mode-client-testing.md)
