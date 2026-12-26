@@ -1092,6 +1092,28 @@
     }
   }
 
+  /* At 320 px "No limit" and the time beside its picker button need room from
+     everywhere: narrower columns, less field padding, no letter-spacing. */
+  @media (max-width: 399px) {
+    .generate-time-head,
+    .generate-time-row {
+      grid-template-columns: 1.5rem minmax(0, 1.125fr) minmax(0, 1fr);
+    }
+
+    .generate-time-row {
+      .field.small > input {
+        padding-inline: var(--space-2) 2.25rem;
+        letter-spacing: 0;
+      }
+
+      .field:has(> select) > select {
+        padding-inline: var(--space-2) 1.75rem;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+    }
+  }
+
   .generate-row-error {
     grid-column: 2 / -1;
     margin: 0;
@@ -1523,6 +1545,14 @@
       > .field {
         flex-basis: 100%;
       }
+    }
+  }
+
+  /* The German label ends before the calendar button at 320 px. */
+  @media (max-width: 399px) {
+    .add-date-form .field > input:placeholder-shown:not(:focus) ~ label {
+      font-size: var(--font-size-sm);
+      letter-spacing: 0;
     }
   }
 

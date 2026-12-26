@@ -157,7 +157,7 @@
   "proposed_dates_generate_time_picker_label": "Uhrzeit-Picker öffnen (<%= it.weekday %>)",
   "proposed_dates_generate_time_invalid": "Gib eine gültige Uhrzeit ein",
   "proposed_dates_generate_time_row_label": "Uhrzeit (<%= it.weekday %>)",
-  "proposed_dates_generate_venue_limit_header": "Hallenbelegungslimit",
+  "proposed_dates_generate_venue_limit_header": "Hallen\u00adbelegungs\u00adlimit",
   "proposed_dates_generate_venue_limit_label": "Hallenbelegungslimit (<%= it.weekday %>)",
   "proposed_dates_generate_venue_limit_no_limit": "Kein Limit",
   "proposed_dates_management": "Vorgeschlagene Termine",

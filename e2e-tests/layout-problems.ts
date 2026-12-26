@@ -185,10 +185,31 @@ export async function layoutProblems(page: Page): Promise<readonly string[]> {
       );
     }
 
+    /**
+     * How much wider the shown placeholder of an empty field is than its room. The browser
+     * does not count a placeholder as content, so it is measured on a canvas.
+     */
+    function hiddenPlaceholder(field: Element): number {
+      const context = document.createElement('canvas').getContext('2d');
+      if (!(field instanceof HTMLInputElement) || field.value !== '' || context === null) {
+        return 0;
+      }
+      // Behind the label of a floating-label field the placeholder is transparent.
+      if (getComputedStyle(field, '::placeholder').color === 'rgba(0, 0, 0, 0)') {
+        return 0;
+      }
+      const style = getComputedStyle(field);
+      // `style.font` is empty as soon as one font feature is set.
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+      const room = field.clientWidth - px(style.paddingLeft) - px(style.paddingRight);
+      return Math.ceil(context.measureText(field.placeholder).width - room);
+    }
+
     /** A field paints its own text, which has no box: ask whether the field would scroll. */
     function checkFieldText(field: Element): void {
       const hidden = {
-        width: field.scrollWidth - field.clientWidth,
+        width: Math.max(field.scrollWidth - field.clientWidth, hiddenPlaceholder(field)),
         height: field.scrollHeight - field.clientHeight,
       };
       if (getComputedStyle(field).textOverflow === 'ellipsis') {

@@ -249,7 +249,8 @@
     /* Not centred: the version may wrap under the logo, and the language
        select stays on the logo's row. */
     align-items: flex-start;
-    gap: var(--space-4);
+    /* A wider column gap would push the language select off the logo's row at 320 px. */
+    gap: var(--space-4) var(--space-3);
     padding-block-start: var(--space-3);
 
     &::after {

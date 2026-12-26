@@ -140,7 +140,8 @@ describe('translations registry', () => {
         'Venue occupancy limit',
       );
       expect(getTranslation('de-CH', 'proposed_dates_generate_venue_limit_header')).toBe(
-        'Hallenbelegungslimit',
+        // Soft hyphens: the column header breaks at its syllables on a phone.
+        'Hallen\u00adbelegungs\u00adlimit',
       );
       expect(getTranslation('en-US', 'proposed_dates_generate_venue_limit_no_limit')).toBe(
         'No limit',
