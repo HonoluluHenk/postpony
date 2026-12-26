@@ -1448,6 +1448,26 @@
         text-wrap: balance;
       }
     }
+
+    /* The German headings need every pixel of the card at 320 px. */
+    @media (max-width: 399px) {
+      th,
+      td {
+        padding-inline: var(--space-1);
+
+        &:first-child {
+          padding-inline-start: 0;
+        }
+
+        &:last-child {
+          padding-inline-end: 0;
+        }
+      }
+
+      th {
+        letter-spacing: 0;
+      }
+    }
   }
 
   /* ------------------------------------------------------------------
