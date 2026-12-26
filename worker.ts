@@ -1,4 +1,5 @@
 import { buildApp } from './src/build-app';
+import { appVersion } from './src/lib/app-version';
 import { SqliteSessionStore } from './src/lib/session-store';
 import type { SessionStore } from './src/lib/session-store';
 
@@ -11,6 +12,8 @@ export interface Env {
   TURSO_DB_URL: string;
   /** Turso auth token — a Worker secret, uploaded by `cf deploy --secrets-file` in CI. */
   TURSO_DB_AUTH_TOKEN: string;
+  /** Full hash of the built commit; empty when git failed at build time. */
+  APP_COMMIT: string;
 }
 
 // ponytail: a single app instance is reused across requests. The store is
@@ -23,7 +26,7 @@ async function getApp(env: Env): Promise<ReturnType<typeof buildApp>> {
   if (!app || !store) {
     store = new SqliteSessionStore(env.TURSO_DB_URL, env.TURSO_DB_AUTH_TOKEN || undefined);
     await store.migrate();
-    app = buildApp(store);
+    app = buildApp(store, { appVersion: appVersion({ commit: env.APP_COMMIT }) });
   }
   return app;
 }
