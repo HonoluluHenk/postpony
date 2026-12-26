@@ -60,7 +60,11 @@ export function Layout(props: LayoutProps): JSX.Element {
           <link rel="stylesheet" href="/assets/css/style.css" />
           <link rel="stylesheet" href="/assets/css/schedule.css" />
         </head>
-        <body class="light">
+        {/* On the body: htmx sends from there when a request has no element of its own. */}
+        <body
+          class="light"
+          hx-headers:inherited={JSON.stringify({ [HxRequestHeader.Build]: props.appVersion.build })}
+        >
           <a href="#main-content" class="skip-link">
             {props.t('skip_to_main')}
           </a>
@@ -71,9 +75,6 @@ export function Layout(props: LayoutProps): JSX.Element {
             hx-boost:inherited="true"
             hx-target:inherited="#main-content"
             hx-swap:inherited="outerHTML"
-            hx-headers:inherited={JSON.stringify({
-              [HxRequestHeader.Build]: props.appVersion.build,
-            })}
           >
             <header class="site-header">
               <div class="site-header__inner">

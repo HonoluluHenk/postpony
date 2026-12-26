@@ -73,7 +73,7 @@ A full page never contains the tag.
 A tab keeps its scripts until it loads anew, and may not understand the answers of a newer
 server. A tab with htmx 1.9 added the `<hx-partial>` regions of every new sort order to the
 page instead of replacing them (measured). So every htmx request names the build of its
-page in the header `PostPony-Build` (`hx-headers:inherited` on the page container).
+page in the header `PostPony-Build` (`hx-headers:inherited` on the body).
 `stalePageMiddleware` compares it with the running build. When they differ, a GET answers
 `HX-Redirect` with the requested address, and a change is carried out and answers
 `HX-Refresh`. htmx 1.9 understands both headers. A request without the header comes from
