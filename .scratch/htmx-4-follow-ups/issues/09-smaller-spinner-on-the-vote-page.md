@@ -14,7 +14,7 @@ Status: done
 
 **Blocked by:** `08-votes-saved-moves-the-options.md`
 
-- [x] While a Vote or "Set all" saves, the page is not faded and the indicator covers no vote option that is in use, at 320, 390 and 1280 px.
+- [ ] While a Vote or "Set all" saves, the page is not faded and the indicator covers no vote option that is in use, at 320, 390 and 1280 px.
 - [x] The indicator moves nothing in the page when it comes and goes.
 - [x] It goes away however the save ends: saved, refused, connection lost, timeout. When a newer choice replaces a running save, it stays until the newer one ends.
 - [x] A link followed from the vote page, and every action on other pages, show the present spinner.
@@ -29,3 +29,4 @@ Status: done
 - After the UX review it shows only when a save takes longer than 300 ms, because it flashed on fast saves. It goes away 400 ms after a save that fails. The same 400 ms cover the gap known from ticket 03: an e2e test looks at every frame and is red without them.
 - For ticket 04: after a failed save "Saving…" stands beside the error for up to 400 ms.
 - Not checked: a real screen reader, Firefox, WebKit, a touch device.
+- 2026-12-26, code review: the box on "covers no vote option that is in use" is open again: not checked on a real Safari. Safari on Apple platforms is known not to focus a tapped radio or button, and the bar went by the focused control only. It now falls back to the control last clicked; a test simulates that in Chromium by clicking without focus. Close the box after a look on an iPhone or a Mac.
