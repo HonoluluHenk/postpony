@@ -116,9 +116,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
-    /* The generator's From/To/Venue row stacks via a container query when the
-       column is narrower than the row it would force. */
-    container-type: inline-size;
   }
 
   /* BeerCSS gives buttons a side margin; in the column every block starts on its left edge. */
@@ -1111,10 +1108,10 @@
     border-radius: var(--radius-xs);
   }
 
-  /* Every opponent action swaps the whole view. Scroll anchoring would then follow
-     what is left on the page below it, to the bottom, away from the control used
+  /* Every action on a captain page swaps the whole grid. Scroll anchoring would then
+     follow what is left on the page below it, to the bottom, away from the control used
      and its result. */
-  #opponent-view {
+  .edit-grid {
     overflow-anchor: none;
   }
 
@@ -1481,8 +1478,9 @@
 
   /* The From/To/Venue generator grid is 3 columns wide (~504px). Stack the
      fields full-width whenever the edit column is too narrow for the row
-     (container query on .edit-grid). */
-  @container (max-width: 599px) {
+     (599px and the page's gutters). Not a container query: WebKit scrolls the
+     page to the top when a swap replaces content inside a size container. */
+  @media (max-width: 639px) {
     .generate-controls {
       grid-template-columns: 1fr;
       /* Room for the floating label on the next field's top border. */
