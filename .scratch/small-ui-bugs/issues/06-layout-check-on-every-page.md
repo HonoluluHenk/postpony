@@ -35,11 +35,36 @@ English stays at 320 px because German is not always the worst case: ticket 04 s
 
 **Blocked by:** htmx 4 on `main` (`.scratch/htmx-4/`, decided with the user, 2026-12-26). Its ticket 02 changes the "Set all" bar.
 
-- [ ] The matcher fails on the state before each of the fixes for tickets 02, 03, 04 and 05, and with the clip moved back to `main` (the focus ring bug).
-- [ ] The spec covers every page and status listed above and passes.
-- [ ] The bar test fails before the fix for ticket 01 and passes after it.
-- [ ] The sideways-scroll assertions that the matcher replaces are removed.
+- [x] The matcher fails on the state before each of the fixes for tickets 02, 03, 04 and 05, and with the clip moved back to `main` (the focus ring bug).
+- [x] The spec covers every page and status listed above and passes.
+- [x] The bar test fails before the fix for ticket 01 and passes after it.
+- [x] The sideways-scroll assertions that the matcher replaces are removed.
 - [ ] The guidelines, the `ux-reviewer` agent and the specs name 320 px.
 - [ ] The e2e run time before and after is noted in the comments.
 
 ## Comments
+
+- 2026-12-26: the matcher is `toFitTheLayout` (`e2e-tests/layout-problems.ts`), the spec `e2e-tests/layout.e2e.ts`. It failed on tickets 02 to 05 (messages in their comments), the bar test on 01. With the clip moved back to `main` it named 12 cut focus rings on the Organizer page at 390 px.
+- 640 px is right for the tablet width: the generator shows its three columns there. The long team name failed at 640 px too.
+- The bar test compares pictures with the dates visible and hidden, not the topmost element as planned: a date behind the label is visible although the bar is topmost there.
+- The check found more than the tickets, all fixed on this branch at 320 px: the header "Hallenbelegungslimit" ran out of the page, "Kein Limit" was cut in its select, the English time "hh:mm am" was cut by 23 px in its field, and the label "Vorgeschlagenes Datum & Uhrzeit" ran under the calendar icon. The UX review found one more: the language select dropped off the logo's row.
+- `phoneSmall` in `viewports.ts` is 320 px now; the header test covers a development and a release version there.
+- A chip test opens every popup of both captain pages at 320 px in German.
+- Not covered: enlarged text on most pages, form errors, open pickers, overlaps between two elements.
+- Known and older than this branch: when the "Vorgeschlagenes Datum & Uhrzeit" field has the focus at 320 px, its top border runs through the end of the small label.
+
+Removed sideways-scroll assertions and what covers them now:
+
+| Removed from | Covered by |
+|---|---|
+| `responsive.e2e.ts`: "Edit page has no horizontal overflow" (4 tests, with an axe scan each) | `layout.e2e.ts`, Organizer Voting; the axe scans in `viewport-smoke.e2e.ts` at the same four widths |
+| `responsive.e2e.ts`: phone layout, vote-dot count, invitation row | `layout.e2e.ts`, Organizer Voting |
+| `responsive.e2e.ts`: German clash chip on the opponent page | `layout.e2e.ts`, Opponent Voting and the chip popups |
+| `responsive.e2e.ts`: German all-clear chip beside "not checked"; enlarged header text | `toFitTheLayout` in the same test |
+| `responsive.e2e.ts`: left edge of start and Organizer page; version in the header | `layout.e2e.ts`, start page and Organizer Voting; `expectHeaderRow` for the release version |
+| `organizer-page.e2e.ts` (Draft, Voting, Confirmed), `organizer-add-dates.e2e.ts`, `organizer-workflow-guidance.e2e.ts`, `proposed-date-generator.e2e.ts` | `layout.e2e.ts`, Organizer Draft, Voting with "Add dates" open, Confirmed |
+| `organizer-votes-and-players.e2e.ts`: votes tables on a phone | `toFitTheLayout` in the same test |
+| `opponent-captain.e2e.ts`: look of the page | `layout.e2e.ts`, Opponent Captain Voting |
+| `scraping-flow.e2e.ts`: matches on a phone | `layout.e2e.ts`, wizard |
+
+The German test "Select stays on the teams' line" moved from 360 to 390 px: at 320 px Select takes a line of its own, which the layout check accepts.

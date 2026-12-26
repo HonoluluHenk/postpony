@@ -78,11 +78,7 @@ test.describe('Organizer page: votes and players', () => {
       await expect(opponent.getByRole('cell', { name: 'No', exact: true })).toHaveCount(1);
 
       if (width === 'phone') {
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-          ),
-        ).toBe(true);
+        await expect(page).toFitTheLayout();
         // The whole table fits the column: no sideways scrolling inside it either.
         expect(
           await own.evaluate((table) => table.getBoundingClientRect().right <= window.innerWidth),

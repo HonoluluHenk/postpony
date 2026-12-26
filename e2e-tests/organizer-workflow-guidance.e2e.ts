@@ -40,13 +40,6 @@ test.describe('Organizer workflow guidance', () => {
       firstDate.getByRole('button', { name: 'Confirm date · Mo, Feb 1, 2027, 8:00 PM' }),
     ).toHaveAccessibleName('Confirm date · Mo, Feb 1, 2027, 8:00 PM');
 
-    // Twenty dates in one column never scroll sideways.
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
-
     await expect(editPage.bookmarkReminder).toBeVisible();
 
     await expect(editPage.bookmarkCopyButton).toBeVisible();

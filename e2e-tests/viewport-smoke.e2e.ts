@@ -33,7 +33,7 @@ test.describe('Vote page viewport smoke', () => {
     await expect(page).toBeAccessible();
   });
 
-  test('set-all row wraps and every radio label is a 44px target on a 360px phone', async ({
+  test('set-all row wraps and every radio label is a 44px target on the smallest phone', async ({
     page,
   }) => {
     await setViewport(page, 'phoneSmall');
@@ -61,7 +61,7 @@ test.describe('Vote page viewport smoke', () => {
     }
   });
 
-  test('longer German radio labels stay inside a 360px phone', async ({ page }) => {
+  test('longer German radio labels stay inside the smallest phone', async ({ page }) => {
     await setViewport(page, 'phoneSmall');
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);

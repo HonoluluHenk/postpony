@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { isoToLocaleDateTokens } from './pages/locale-tokens';
-import { setViewport, viewports } from './viewports';
+import { setViewport } from './viewports';
 
 // The session's anchor is the scraped fixture match (14.01.2027, the
 // createSession default), so its Planning Window reaches from the half-year
@@ -233,10 +233,6 @@ test.describe('Proposed Date Generator', () => {
       expect(row.limitTop).toBe(row.timeTop);
       expect(row.limitLeft).toBeGreaterThan(row.timeRight);
     }
-    // Fits 390 px without horizontal scrolling.
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      viewports.phone.width,
-    );
 
     // Generate through the grid, one row with a venue limit.
     await editPage.generateTimeInput(5).fill('08:00 pm');

@@ -75,11 +75,6 @@ async function expectSingleColumnPage(
     }
   }
 
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
   await expectNoSkippedHeadings(page);
 }
 

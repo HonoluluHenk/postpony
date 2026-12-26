@@ -365,10 +365,6 @@ test.describe('Opponent Captain', () => {
           .evaluate((el) => getComputedStyle(el).fontFamily),
       ).toBe(organizerDateFont);
       expect(organizerDateFont).toContain('Condensed');
-      // Nothing scrolls sideways.
-      await expect
-        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-        .toBe(true);
       await expect(page).toBeAccessible();
     });
   }

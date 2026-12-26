@@ -5,7 +5,7 @@
 Blocked by: none
 
 - [x] 1.1 A matcher, a spec for every page and Status, and a test for the pinned "Set all" — verify: e2e `layout.e2e.ts` fails on tickets 01 to 05
-- [ ] 1.2 The spec opens a chip's popup at 320 px — verify: e2e `layout.e2e.ts`
+- [x] 1.2 The spec opens a chip's popup at 320 px — verify: e2e `layout.e2e.ts`
 
 ## 2. The fixes
 
@@ -22,7 +22,7 @@ Blocked by: 1
 
 Blocked by: 2
 
-- [ ] 3.1 Remove the sideways-scroll assertions the matcher replaces — verify: `npm run lint`
-- [ ] 3.2 The guidelines and the `ux-reviewer` agent name 320 px, "Tab through the page" and "scroll halfway" — verify: read
+- [x] 3.1 Remove the sideways-scroll assertions the matcher replaces — verify: `npm run lint`
+- [x] 3.2 The guidelines and the `ux-reviewer` agent name 320 px, "Tab through the page" and "scroll halfway" — verify: read
 - [ ] 3.3 UX review of the built pages — verify: no open finding
 - [ ] 3.4 `npm run verify` is green

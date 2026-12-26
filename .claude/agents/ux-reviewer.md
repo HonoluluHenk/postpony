@@ -14,7 +14,10 @@ The caller names what to review:
 
 1. Read `docs/ux-guidelines.md` in full. It is the standard; judge against it, not against taste.
 2. Start the app (`npm run dev`, see the `app-npm-scripts` skill) unless the caller gave a running URL. For Organizer, Opponent Captain and Participant pages, create a Postponement first and bring it into each state under review: Draft, Voting with votes, Confirmed.
-3. Screenshot each page and state at 390 px and 1280 px wide with `node scripts/screenshot.mjs <url> <out-dir> [name]` and look at the screenshots. Read the rendered text in English and in German.
+3. Screenshot each page and state at 390 px and 1280 px wide with `node scripts/screenshot.mjs <url> <out-dir> [name]` and look at the screenshots. Read the rendered text in English and in German. Then use the page in the browser, in German and English at 320 px (the smallest supported width) and at 390 px and 1280 px:
+   - **Tab through the page:** every focus ring is whole, every tooltip is readable.
+   - **Scroll halfway:** nothing shows through or around what is pinned.
+   - At 320 px, nothing is cut off or runs over its card.
 4. Walk the guidelines' checklist for each page, state and width. Then go beyond it: run the removal test on every heading, helper line and paragraph, and count the filled buttons.
 5. Run the done gate from the `app-ux-guidelines` skill (Design Slop Cop) on each page.
 6. Stop the server you started.

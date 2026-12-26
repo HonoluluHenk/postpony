@@ -3,7 +3,7 @@ import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { E2E_VERSION_LABEL } from './fixed-version';
 import { EditPage, OpponentPage, StartPage } from './pages';
-import { setViewport, viewportNames } from './viewports';
+import { setViewport } from './viewports';
 
 const PHONE_VIEWPORT = { width: 375, height: 667 };
 
@@ -54,19 +54,12 @@ async function expectNotHorizontallyTruncated(locator: Locator): Promise<void> {
 }
 
 test.describe('Responsive Layout', () => {
-  test('phone viewport: no horizontal overflow, wrapped header, vote dots, reachable invite links', async ({
-    page,
-  }) => {
+  test('phone viewport: wrapped header, vote dots, reachable invite links', async ({ page }) => {
     await page.setViewportSize(PHONE_VIEWPORT);
     const { editPage, session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await page.evaluate(() => {
       window.scrollTo(0, 0);
     });
-
-    // No horizontal page overflow: nothing is clipped at the page edge.
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
 
     // Header reflows below 600px: the page title wraps onto its own line
     // instead of being clipped between the logo and the language buttons.
@@ -101,23 +94,6 @@ test.describe('Responsive Layout', () => {
   });
 });
 
-// The edit page renders the redesigned week rail + sticky sidebar at every
-// breakpoint; nothing may push the page wider than the viewport.
-test.describe('Edit page horizontal overflow', () => {
-  for (const name of viewportNames) {
-    test(`edit page has no horizontal overflow at the ${name} viewport`, async ({ page }) => {
-      await setViewport(page, name);
-      await EditPage.createSession(page, ['2027-01-14T20:00', '2027-01-21T18:30']);
-
-      await expect
-        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-        .toBe(true);
-
-      await expect(page).toBeAccessible();
-    });
-  }
-});
-
 // The vote-dot count is the inline "N/M voted" indicator in each date row. On a
 // phone it must stay fully inside the viewport — a horizontal cut-off here means
 // the rail overflows the layout.
@@ -131,12 +107,6 @@ test.describe('Vote-dot count on phone', () => {
     const count = editPage.voteDotCount(0);
     await expect(count).toBeVisible();
     await expectFullyInViewport(count);
-
-    // No horizontal page overflow, so the count stays on-screen without any
-    // horizontal scrolling.
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
   });
 });
 
@@ -201,7 +171,6 @@ test("the Opponent page's German clash chip and its popup fit the phone viewport
   await chip.click();
   await expect(clashRow.getByText('gegen Solothurn, Zeit noch offen')).toBeVisible();
   await expectFullyInViewport(page.locator('.chip-details:popover-open'));
-  await expectNoHorizontalOverflow(page);
   await page.keyboard.press('Escape');
 
   await expect(page).toBeAccessible();
@@ -224,7 +193,7 @@ test('the Organizer\'s German all-clear chip fits its row beside the "not checke
   await expect(notChecked).toBeVisible();
   await expectFullyWithin(row, clean);
   await expectFullyWithin(row, notChecked);
-  await expectNoHorizontalOverflow(page);
+  await expect(page).toFitTheLayout();
 
   await expect(page).toBeAccessible();
 });
@@ -234,7 +203,7 @@ test('the Organizer\'s German all-clear chip fits its row beside the "not checke
 // the copy icon drop onto its own line, so the invariant is reachability + no
 // horizontal overflow rather than a shared vertical band.
 test.describe('Invitation link row on phone', () => {
-  test('copy buttons stay reachable and nothing overflows the viewport', async ({ page }) => {
+  test('copy buttons stay reachable', async ({ page }) => {
     await setViewport(page, 'phone');
     const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
@@ -245,12 +214,6 @@ test.describe('Invitation link row on phone', () => {
       await expectFullyInViewport(copyBtn);
       await expect(copyBtn).toBeEnabled();
     }
-
-    // No horizontal page overflow: the nowrap link row must not push the
-    // copy button (or the page) past the viewport edge.
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
   });
 });
 
@@ -278,12 +241,6 @@ async function expectOneLeftEdge(page: Page, title: Locator, firstContent: Locat
   expect(languageSelect.right).toBeCloseTo(main.right, 0);
 }
 
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-    .toBe(true);
-}
-
 test.describe('One left edge', () => {
   test('start page: header, title, action and footer share the content column', async ({
     page,
@@ -292,9 +249,6 @@ test.describe('One left edge', () => {
     const startPage = await new StartPage(page).goto();
 
     await expectOneLeftEdge(page, startPage.heading, startPage.scrapeLink);
-
-    await setViewport(page, 'phone');
-    await expectNoHorizontalOverflow(page);
   });
 
   test('organizer page: header, title, content and footer share the content column', async ({
@@ -304,9 +258,6 @@ test.describe('One left edge', () => {
     const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
     await expectOneLeftEdge(page, editPage.heading, editPage.bookmarkReminder);
-
-    await setViewport(page, 'phone');
-    await expectNoHorizontalOverflow(page);
   });
 });
 
@@ -351,7 +302,6 @@ test.describe('Version in the header row', () => {
       await expect(startPage.headerVersion).toHaveText(E2E_VERSION_LABEL);
       await expectHeaderRow(startPage, development);
       await expectNotHorizontallyTruncated(startPage.headerVersion);
-      await expectNoHorizontalOverflow(page);
 
       // A release's text is shorter, so a phone lays it out differently.
       await startPage.headerVersion.evaluate((el) => {
@@ -360,7 +310,6 @@ test.describe('Version in the header row', () => {
       await expect(startPage.headerVersion).toHaveText('v1.1.0');
       await expectHeaderRow(startPage, release);
       await expectNotHorizontallyTruncated(startPage.headerVersion);
-      await expectNoHorizontalOverflow(page);
     });
   }
 
@@ -382,6 +331,6 @@ test.describe('Version in the header row', () => {
         expect(apart).toBe(true);
       }
     }).toPass({ timeout: 5000 });
-    await expectNoHorizontalOverflow(page);
+    await expect(page).toFitTheLayout();
   });
 });

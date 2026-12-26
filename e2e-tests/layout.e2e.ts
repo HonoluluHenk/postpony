@@ -135,6 +135,29 @@ test.describe('Nothing is cut off, from the smallest phone to the desktop', () =
   });
 });
 
+test('every chip popup of both captain pages is fully on the smallest screen, in German', async ({
+  page,
+}) => {
+  const { session } = await EditPage.createSession(page, DATES);
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const href of [session.editUrl, session.opponentCaptainHref]) {
+    const url = new URL(href, page.url());
+    url.searchParams.set('lang', 'de-CH');
+    await page.goto(url.href);
+    await waitForIdle(page);
+    const chips = page.locator('main button[popovertarget]:visible');
+    await expect(chips).not.toHaveCount(0);
+    for (const chip of await chips.all()) {
+      await chip.click();
+      const popup = page.locator('.chip-details:popover-open');
+      await expect(popup).toHaveCount(1);
+      await expect(popup).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await expect(popup).toHaveCount(0);
+    }
+  }
+});
+
 /**
  * How many pixels of two equally large PNG pictures (base64) visibly differ; the browser
  * decodes them. Visibly: a colour channel by more than 8 of 255. The white of a date's card

@@ -13,6 +13,7 @@ The rules for every page, view and piece of UI text. Decided on 2026-12-19; the 
 ## Layout
 
 - **Phone first.** One column, designed at 390 px, centred at about 46rem on wider screens. No sidebar.
+- **320 px is the smallest supported width** (user decision, 2026-12-26; WCAG 2.2 AA, reflow). From there on, nothing is cut off or runs over its card, open tooltips and popups included. German is usually the tightest text, not always: look at English too.
 - **One left edge.** The site header and footer sit in the page's content column: logo, page title, content and footer start on the same left edge, and the language select ends on the content's right edge. The header's page title takes its own line under the logo. One page-width token sets the column for every page; a page that needs a wider column widens header, content and footer together.
 - **Order follows the task.** If a page needs numbered instructions to be usable, reorder the page.
 - **Show what the current state needs.** A page whose content depends on a status renders only what that status can use. Hide what is not usable yet, such as sharing links before a date exists.
@@ -78,7 +79,7 @@ A chip is a short text on a button that opens its details in a small popup (user
 
 - **No details, no chip.** A text with nothing more to say is plain text and does not look like a chip.
 - **The text makes sense without the popup**: "Venue limit reached: 2 matches", not "Venue". A chip that repeats per row names its date for assistive tech.
-- **The popup closes** on Escape, on a click outside and when another chip opens, works without JavaScript, and stays fully on screen from 360 px.
+- **The popup closes** on Escape, on a click outside and when another chip opens, works without JavaScript, and stays fully on screen from 320 px.
 - **"Not checked" names the next step only where it helps**: the button it points to is on the page and can deliver the result.
 
 ## Page patterns
@@ -99,6 +100,10 @@ Built on the Organizer page; reuse them when another page needs the same job don
 A page is done when all of these hold. How to run them is in the `app-ux-guidelines` skill.
 
 - Looked at in a browser at 390 px and 1280 px, with every item of the checklist below passing.
+- Looked at in German and English at 320 px for cut content.
+- **Tab through the page** once: every control shows its whole focus ring, and its tooltip is readable.
+- **Scroll halfway**: whatever is pinned covers the content under it.
+- The layout check passes (`e2e-tests/layout.e2e.ts`): a new page or state gets its test there.
 - Screenshot baseline per page and state at both widths.
 - The axe matcher passes.
 - The locale test passes (no exclamation marks, no formal German address).
@@ -117,6 +122,6 @@ A page is done when all of these hold. How to run them is in the `app-ux-guideli
 9. Every chip opens details; a text without details is plain text. Check chips only for exceptions and "not checked" (and the neutral "No other matches" chip for a checked and clear team schedule).
 10. Colour only where it means something; surfaces neutral.
 11. No pill shapes; one field style; visible focus ring.
-12. No horizontal scrolling at 390 px.
+12. No horizontal scrolling and nothing cut off from 320 px.
 13. Swap test: with another product's name on it, would the page still fit? If yes, the Proposed Date row or the vote dots are not doing their job.
 14. Every text points only at sections, links and labels shown in the state where it appears.

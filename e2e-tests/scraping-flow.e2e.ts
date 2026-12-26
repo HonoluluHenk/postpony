@@ -346,17 +346,12 @@ test.describe('Scraping Flow', () => {
     await expect(
       page.getByRole('button', { name: 'Select Ostermundigen – Thun, Th 14.01.2027', exact: true }),
     ).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
     await expect(page).toBeAccessible();
     await expect(page).toHaveScreenshot('scrape-matches-phone.png', { fullPage: true });
   });
 
-  test("phone, German at 360 px: Select stays on the teams' line", async ({ page }) => {
-    await setViewport(page, 'phoneSmall');
+  test("phone, German: Select stays on the teams' line", async ({ page }) => {
+    await setViewport(page, 'phone');
     await scrapePage.pickLeague('MTTV 2026/27');
     await scrapePage.pickGroup('O40 1. Liga');
     await scrapePage.pickTeam('Ostermundigen');

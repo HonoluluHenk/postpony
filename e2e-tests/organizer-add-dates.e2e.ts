@@ -81,11 +81,6 @@ test.describe('Voting: sharing row and "Add dates"', () => {
       page.getByRole('heading', { name: 'Add one date', exact: true, level: 3 }),
     ).toBeVisible();
     expect(await top(editPage.addProposedDateButton)).toBeLessThan(await top(firstRow));
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
     await expect(page).toBeAccessible();
 
     // Enter on the button again closes them.

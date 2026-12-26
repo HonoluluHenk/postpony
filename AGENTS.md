@@ -94,7 +94,7 @@ src/
     vendor/           — BeerCSS (Material 3) in @layer vendor
 e2e-tests/
   pages/              — Page Object Model classes (StartPage, ScrapePage, EditPage, JoinPage, OpponentPage)
-  fixtures.ts         — Custom Playwright test and `toBeAccessible` axe matcher
+  fixtures.ts         — Custom Playwright test, `toBeAccessible` axe matcher, `toFitTheLayout` layout matcher
 docs/adr/             — ADRs
 ```
 
