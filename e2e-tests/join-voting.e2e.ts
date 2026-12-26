@@ -871,24 +871,54 @@ async function openPoll(page: Page): Promise<JoinPage> {
   return joinPage;
 }
 
-/**
- * A slow network: the server handles each save at once, its answer arrives a second
- * later. That is longer than a choice waits before it is sent (400 ms).
- */
-async function delaySaveAnswers(page: Page): Promise<void> {
+function isSave(request: Request): boolean {
+  return request.method() === 'POST';
+}
+
+interface HeldAnswers {
+  /** Resolves when the server has handled the first save: a later save cannot collide with it. */
+  readonly firstStored: Promise<undefined>;
+  readonly release: () => void;
+}
+
+/** Holds back the answers to the first saves (`count`); the server handles each save at once. */
+async function holdFirstAnswers(page: Page, count = 1): Promise<HeldAnswers> {
+  const firstStored = Promise.withResolvers<undefined>();
+  const released = Promise.withResolvers<undefined>();
+  let held = 0;
   await page.route('**/vote?*', async (route) => {
-    if (route.request().method() !== 'POST') {
+    if (!isSave(route.request()) || held === count) {
       await route.fallback();
       return;
     }
+    held += 1;
     const response = await route.fetch();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    firstStored.resolve(undefined);
+    await released.promise;
     await route.fulfill({ response });
   });
+  return {
+    firstStored: firstStored.promise,
+    release: (): void => {
+      released.resolve(undefined);
+    },
+  };
 }
 
-function isSave(request: Request): boolean {
-  return request.method() === 'POST';
+/** Resolves when a choice has waited out its delay and htmx would send it now. */
+async function waitForChoiceDue(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        document.addEventListener('htmx:config:request', (event) => {
+          if (event.target instanceof Element && event.target.id === 'vote-form') resolve();
+        });
+      }),
+  );
+}
+
+function option(joinPage: JoinPage, dateIndex: number, name: string): Locator {
+  return joinPage.voteGroup(dateIndex).getByRole('radio', { name, exact: true });
 }
 
 function setAllButton(joinPage: JoinPage, name: string): Locator {
@@ -949,26 +979,38 @@ test.describe('"Set all" beside the single choices', () => {
     page,
   }) => {
     const joinPage = await openPoll(page);
-    await delaySaveAnswers(page);
+    await joinPage.castVote(0, 'Yes');
+    await joinPage.castVote(1, 'IfNecessary');
+    const answers = await holdFirstAnswers(page);
 
-    const sent = page.waitForRequest(isSave);
     await setAllButton(joinPage, 'Set all: No').click();
-    await sent;
-    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click({ force: true });
+    await answers.firstStored;
+    await expect(option(joinPage, 0, 'If necessary')).toBeDisabled();
+    await joinPage.voteGroup(0).getByText('If necessary', { exact: true }).click({ force: true });
+    await expect(option(joinPage, 0, 'Yes')).toBeChecked();
+    answers.release();
 
+    for (const index of [0, 1]) {
+      await expect(option(joinPage, index, 'No')).toBeChecked();
+    }
     await expectScreenShowsWhatIsSaved(page, joinPage);
+    for (const index of [0, 1]) {
+      await expect(option(joinPage, index, 'No')).toBeChecked();
+    }
   });
 
   test('"Set all" chosen while a choice is saving: the screen shows what is saved', async ({
     page,
   }) => {
     const joinPage = await openPoll(page);
-    await delaySaveAnswers(page);
+    const answers = await holdFirstAnswers(page);
 
-    const sent = page.waitForRequest(isSave);
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
-    await sent;
+    await answers.firstStored;
+    const setAllSent = page.waitForRequest(isSave);
     await setAllButton(joinPage, 'Set all: No').click({ force: true });
+    await setAllSent;
+    answers.release();
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
     for (const index of [0, 1]) {
@@ -978,12 +1020,14 @@ test.describe('"Set all" beside the single choices', () => {
 
   test('a second "Set all" while the first is saving wins', async ({ page }) => {
     const joinPage = await openPoll(page);
-    await delaySaveAnswers(page);
+    const answers = await holdFirstAnswers(page);
 
-    const sent = page.waitForRequest(isSave);
     await setAllButton(joinPage, 'Set all: Yes').click();
-    await sent;
+    await answers.firstStored;
+    const secondSent = page.waitForRequest(isSave);
     await setAllButton(joinPage, 'Set all: No').click();
+    await secondSent;
+    answers.release();
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
     for (const index of [0, 1]) {
@@ -996,15 +1040,15 @@ test.describe('"Set all" beside the single choices', () => {
   for (const slow of ['request', 'answer'] as const) {
     test(`"Set all" right after a choice wins, on a slow ${slow}`, async ({ page }) => {
       const joinPage = await openPoll(page);
+      const choiceDue = waitForChoiceDue(page);
       await page.route('**/vote?*', async (route) => {
         if (!route.request().postData()?.includes('setAll')) {
           await route.fallback();
           return;
         }
-        const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000));
-        if (slow === 'request') await wait();
+        if (slow === 'request') await choiceDue;
         const response = await route.fetch();
-        if (slow === 'answer') await wait();
+        if (slow === 'answer') await choiceDue;
         await route.fulfill({ response });
       });
 
@@ -1024,41 +1068,19 @@ test.describe('"Set all" beside the single choices', () => {
 });
 
 test.describe('Saving single choices', () => {
-  /** Holds back the answer to the first save; the server handles that save at once. */
-  async function holdFirstAnswer(page: Page): Promise<() => void> {
-    const released = Promise.withResolvers<undefined>();
-    let isFirst = true;
-    await page.route('**/vote?*', async (route) => {
-      if (!isSave(route.request()) || !isFirst) {
-        await route.fallback();
-        return;
-      }
-      isFirst = false;
-      const response = await route.fetch();
-      await released.promise;
-      await route.fulfill({ response });
-    });
-    return () => {
-      released.resolve(undefined);
-    };
-  }
-
-  function option(joinPage: JoinPage, dateIndex: number, name: string): Locator {
-    return joinPage.voteGroup(dateIndex).getByRole('radio', { name, exact: true });
-  }
-
   test('a choice made while a save is running replaces it: saved and shown', async ({ page }) => {
     const joinPage = await openPoll(page);
-    await delaySaveAnswers(page);
+    const answers = await holdFirstAnswers(page, 2);
 
-    const first = page.waitForRequest(isSave);
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
-    await first;
+    await answers.firstStored;
+    // The second save leaves while the first is still unanswered: it does not queue behind it.
     const second = page.waitForRequest(isSave);
     await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
     await second;
     await expect(joinPage.spinner).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeHidden();
+    answers.release();
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
     await expect(joinPage.spinner).toBeHidden();
@@ -1069,14 +1091,13 @@ test.describe('Saving single choices', () => {
     page,
   }) => {
     const joinPage = await openPoll(page);
-    const releaseAnswer = await holdFirstAnswer(page);
+    const answers = await holdFirstAnswers(page);
 
-    const first = page.waitForRequest(isSave);
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
-    await first;
+    await answers.firstStored;
     const second = page.waitForRequest(isSave);
     await joinPage.voteGroup(1).getByText('No', { exact: true }).click();
-    releaseAnswer();
+    answers.release();
     await second;
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
@@ -1144,14 +1165,13 @@ test.describe('Saving single choices', () => {
   for (const { name, control } of NEXT_CONTROLS) {
     test(`moving on to ${name} while a choice is saved keeps focus there`, async ({ page }) => {
       const joinPage = await openPoll(page);
-      const releaseAnswer = await holdFirstAnswer(page);
+      const answers = await holdFirstAnswers(page);
 
-      const sent = page.waitForRequest(isSave);
       await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
       await control(joinPage).focus();
-      await sent;
+      await answers.firstStored;
       const saved = joinPage.waitForVoteSave();
-      releaseAnswer();
+      answers.release();
       await saved;
 
       await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
@@ -1163,18 +1183,17 @@ test.describe('Saving single choices', () => {
     page,
   }) => {
     const joinPage = await openPoll(page);
-    const releaseAnswer = await holdFirstAnswer(page);
+    const answers = await holdFirstAnswers(page);
     const tooltip = joinPage.voteGroup(0).getByRole('tooltip', { name: 'Yes, I have time' });
 
-    const sent = page.waitForRequest(isSave);
     await option(joinPage, 0, 'Yes').focus();
     await page.keyboard.press('Space');
-    await sent;
+    await answers.firstStored;
     await expect(tooltip).toHaveCSS('opacity', '1');
     await page.keyboard.press('Escape');
     await expect(tooltip).toBeHidden();
     const saved = joinPage.waitForVoteSave();
-    releaseAnswer();
+    answers.release();
     await saved;
 
     await expect(option(joinPage, 0, 'Yes')).toBeFocused();

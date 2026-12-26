@@ -2,15 +2,24 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, StartPage } from './pages';
 
-/**
- * Clicks the header logo, a link htmx follows without a page load. The marker on
- * `window` survives only while no page loads: it proves that htmx pushed the entry.
- */
-async function followLogoWithoutPageLoad(page: Page): Promise<StartPage> {
-  const startPage = new StartPage(page);
+/** Marks the loaded document. The marker on `window` survives only while no page loads. */
+async function markDocument(page: Page): Promise<void> {
   await page.evaluate(() => {
     Object.assign(window, { samePage: true });
   });
+}
+
+/** Takes a history step and waits until it has loaded a new document from the server. */
+async function stepWithPageLoad(page: Page, step: 'goBack' | 'goForward'): Promise<void> {
+  await markDocument(page);
+  await page[step]();
+  await page.waitForFunction(() => !('samePage' in window));
+}
+
+/** Clicks the header logo, a link htmx follows without a page load: htmx pushed the entry. */
+async function followLogoWithoutPageLoad(page: Page): Promise<StartPage> {
+  const startPage = new StartPage(page);
+  await markDocument(page);
   await startPage.logoLink.click();
   await expect(startPage.scrapeLink).toBeVisible();
   await expect(page).toHaveURL('/');
@@ -42,23 +51,23 @@ test.describe('Back and forward', () => {
     await expect(page).toHaveURL(/sort=availability/);
     const startPage = await followLogoWithoutPageLoad(page);
 
-    await page.goBack();
+    await stepWithPageLoad(page, 'goBack');
     await expect(editPage.heading).toHaveText('Ostermundigen vs Thun');
     await expectFullPage(page);
     await expect(editPage.proposedDateRows).toHaveCount(2);
     await expect(editPage.sortRadio('Availability')).toBeChecked();
 
-    await page.goBack();
+    await stepWithPageLoad(page, 'goBack');
     await expect(page).not.toHaveURL(/sort=availability/);
     await expect(editPage.sortRadio('Date')).toBeChecked();
     await expectFullPage(page);
 
-    await page.goForward();
+    await stepWithPageLoad(page, 'goForward');
     await expect(page).toHaveURL(/sort=availability/);
     await expect(editPage.sortRadio('Availability')).toBeChecked();
     await expectFullPage(page);
 
-    await page.goForward();
+    await stepWithPageLoad(page, 'goForward');
     await expect(startPage.scrapeLink).toBeVisible();
     await expectFullPage(page);
   });
@@ -70,13 +79,13 @@ test.describe('Back and forward', () => {
     await joinPage.castVote(0, 'Yes');
     const startPage = await followLogoWithoutPageLoad(page);
 
-    await page.goBack();
+    await stepWithPageLoad(page, 'goBack');
     await expect(joinPage.heading).toHaveText('Ostermundigen vs Thun');
     await expect(joinPage.voteHeading).toBeVisible();
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
     await expectFullPage(page);
 
-    await page.goForward();
+    await stepWithPageLoad(page, 'goForward');
     await expect(startPage.scrapeLink).toBeVisible();
     await expectFullPage(page);
   });
