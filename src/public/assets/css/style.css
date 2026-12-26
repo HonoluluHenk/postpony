@@ -255,6 +255,12 @@
     flex: 0 0 auto;
   }
 
+  .site-header__version {
+    color: var(--ink-soft);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+
   .site-header__title {
     flex: 1 1 100%;
     order: 3;

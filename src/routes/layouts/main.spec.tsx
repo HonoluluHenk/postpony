@@ -95,6 +95,34 @@ describe('Layout page shell', () => {
 
     expect(html).toContain('\u00a9 2031 PostPony');
   });
+
+  it.each([
+    ['en-US', 'v1.1.0-dev (878b182) on GitHub'],
+    ['de-CH', 'v1.1.0-dev (878b182) auf GitHub'],
+  ] as const)(
+    'shows the version as text in the header and as a link in the footer (%s)',
+    (locale, linkName) => {
+      const html = renderToString(
+        Layout({
+          ...baseProps(),
+          locale,
+          t: (key, params) => getTranslation(locale, key, params),
+          appVersion: {
+            label: 'v1.1.0-dev (878b182)',
+            url: 'https://github.com/o/r/commit/878b182',
+          },
+        }),
+      );
+
+      const header = /<header.*<\/header>/s.exec(html)?.[0];
+      expect(header).toContain('>v1.1.0-dev (878b182)</span>');
+      expect(header).not.toContain('github.com');
+      // No boost: the link leaves the site. No referrer: page addresses hold passwords.
+      expect(/<footer.*<\/footer>/s.exec(html)?.[0]).toContain(
+        `<a href="https://github.com/o/r/commit/878b182" aria-label="${linkName}" hx-boost="false" rel="noreferrer">v1.1.0-dev (878b182)</a>`,
+      );
+    },
+  );
 });
 
 describe('pageLayout', () => {

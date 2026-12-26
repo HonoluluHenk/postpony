@@ -76,6 +76,7 @@ export function Layout(props: LayoutProps): JSX.Element {
                 <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
                   <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155" />
                 </a>
+                <span class="site-header__version">{props.appVersion.label}</span>
                 <SiteTitle headingTitle={props.headingTitle ?? props.title} />
                 <nav class="site-header__lang" aria-label={props.t('language_selection')}>
                   <form class="no-margin">
@@ -102,7 +103,18 @@ export function Layout(props: LayoutProps): JSX.Element {
               <article>{props.children}</article>
             </main>
             <footer>
-              <p>&copy; {props.year} PostPony</p>
+              <p>
+                &copy; {props.year} PostPony{' '}
+                {/* Page addresses hold passwords: GitHub gets no referrer. */}
+                <a
+                  href={props.appVersion.url}
+                  aria-label={props.t('version_link_label', { version: props.appVersion.label })}
+                  hx-boost="false"
+                  rel="noreferrer"
+                >
+                  {props.appVersion.label}
+                </a>
+              </p>
             </footer>
           </div>
           <NoAnswerTemplates t={props.t} />

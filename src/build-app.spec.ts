@@ -3,6 +3,8 @@ import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it } from 'vitest';
 import { Temporal } from '@js-temporal/polyfill';
 import { buildApp, classifyError } from './build-app';
+import { version as packageVersion } from '../package.json';
+import { appVersion } from './lib/app-version';
 import { fixturePageSource } from './lib/click-tt-fixture-source';
 import { fixedClock } from './lib/clock';
 import { AppError, ClickTTError, ConflictError, StateError } from './lib/errors';
@@ -17,6 +19,13 @@ function newApp(): TestApp {
   return buildApp(new SqliteSessionStore(':memory:'), {
     pageSource: fixturePageSource(join(__dirname, 'lib/__fixtures__')),
   });
+}
+
+async function expectVersion(res: Response, status: number, label: string): Promise<void> {
+  expect(res.status).toBe(status);
+  const html = await res.text();
+  expect(/<header.*<\/header>/s.exec(html)?.[0]).toContain(`>${label}</span>`);
+  expect(/<footer.*<\/footer>/s.exec(html)?.[0]).toContain(`>${label}</a>`);
 }
 
 class RecordingStore implements SessionStore {
@@ -101,6 +110,17 @@ describe('buildApp seam', () => {
 
     expect(res.status).toBe(400);
     expect(await res.text()).toContain('Bad clock');
+  });
+
+  it.each([
+    ['start page', '/', 200],
+    ['error page of an unknown Postponement', '/edit/does-not-exist', 404],
+  ])('shows the version in header and footer of the %s', async (_page, path, status) => {
+    const store = new SqliteSessionStore(':memory:');
+    const release = buildApp(store, { appVersion: appVersion({ version: '9.8.7' }) });
+
+    await expectVersion(await release.request(path), status, 'v9.8.7');
+    await expectVersion(await buildApp(store).request(path), status, `v${packageVersion}`);
   });
 
   it('never serves client-side spec files from the asset root', async () => {
