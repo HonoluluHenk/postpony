@@ -8,10 +8,12 @@ export interface Box {
   readonly height: number;
 }
 
-/** Where the element is on the screen; an element without a box fails the test. */
+/** The element's bounding box; throws when it is not rendered. */
 export async function boxOf(locator: Locator): Promise<Box> {
   const box = await locator.boundingBox();
-  if (!box) throw new Error('the element has no box');
+  if (!box) {
+    throw new Error(`no bounding box: ${locator.toString()}`);
+  }
   return box;
 }
 

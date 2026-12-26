@@ -230,7 +230,7 @@
   "venue_occupancy_your_limit": "Dein Hallenbelegungslimit: <%= it.limit %>",
   "venue_unknown": "Halle <%= it.number %>",
   "vote_action_label": "Abstimmen",
-  "vote_availability_heading": "Deine Verfügbarkeit",
+  "vote_availability_heading": "Verfügbarkeit von <%= it.name %>",
   "vote_dots_text": "<%= it.yes %> Ja, <%= it.ifNecessary %> Notfalls, <%= it.no %> Nein",
   "vote_if_necessary": "Notfalls",
   "vote_if_necessary_tooltip": "Falls sonst niemand kann",

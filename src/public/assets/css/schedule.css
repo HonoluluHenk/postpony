@@ -171,13 +171,18 @@
     }
   }
 
-  /* "Proposed dates" with its "Add dates" toggle on the same line. */
+  /* A heading with its action on the same line, under it where both don't fit. */
   .rail-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
+
+    /* A long Player name wraps; one without spaces breaks mid-word. */
+    > h2 {
+      overflow-wrap: anywhere;
+    }
   }
 
   .add-dates-toggle {
@@ -1144,10 +1149,17 @@
   /* ------------------------------------------------------------------
      Vote page: horizontal Yes/Maybe/No row per date + sticky Set-all bar.
      ------------------------------------------------------------------ */
+  /* The Participant's name with Switch Participant, clear of the page head and the vote region. */
+  .vote-head {
+    margin-block: var(--space-4);
+  }
+
   #vote-region {
     /* A save replaces the region. Chromium would then scroll to keep the content
        below it in place, and jump to the end of the page. */
     overflow-anchor: none;
+    /* The last block of the page: clear of the footer's hairline. */
+    margin-block-end: var(--space-5);
 
     /* The calendar-export button on its own row sits flush with the cards. */
     > a.button {

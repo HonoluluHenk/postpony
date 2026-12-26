@@ -184,7 +184,7 @@ describe('renderVoteStep', () => {
     );
   });
 
-  test('names the match in the page heading and leads the section with "Your availability"', async () => {
+  test('names the match in the page heading and leads the section with whose availability it is', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
@@ -205,7 +205,7 @@ describe('renderVoteStep', () => {
     // the join head's <h1> names the match…
     expect(body).toContain('<header class="edit-head"><h1>Home Team vs Guest Team</h1>');
     // …and the in-article heading is a distinct informant, not a duplicate.
-    expect(body).toContain('<h2>Your availability</h2>');
+    expect(body).toContain('<h2>Availability of Alice</h2>');
   });
 
   test('shows a team name in the match-up as typed, escaped once', async () => {
@@ -219,7 +219,7 @@ describe('renderVoteStep', () => {
     expect(await response.text()).toContain('<h1>A$&amp;B &lt;1&gt; vs Guest Team</h1>');
   });
 
-  test('leads the German vote section with "Deine Verfügbarkeit" under the match title', async () => {
+  test('names the Participant in the German section heading under the match title', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
@@ -238,7 +238,20 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body).toContain('<header class="edit-head"><h1>Home Team gegen Guest Team</h1>');
-    expect(body).toContain('<h2>Deine Verfügbarkeit</h2>');
+    expect(body).toContain('<h2>Verfügbarkeit von Alice</h2>');
+  });
+
+  test('shows the Participant name in the heading as typed, escaped once', async () => {
+    const player = aPlayer({ name: 'A$&B <b>1</b>' });
+    const session = aSession({ status: 'Voting', players: [player] });
+    const app = createApp();
+    await app.store.create(session);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+
+    expect(await response.text()).toContain(
+      '<h2>Availability of A$&amp;B &lt;b&gt;1&lt;/b&gt;</h2>',
+    );
   });
 
   test('renders the set-all button group above the date fieldsets', async () => {
@@ -651,7 +664,7 @@ describe('renderVoteStep', () => {
     expect(body).not.toContain('/join/test-session/home/calendar.ics');
   });
 
-  test('renders the switch-participant link below the vote region on a full page', async () => {
+  test('places the one switch-participant link between the heading and the vote region', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
@@ -672,11 +685,28 @@ describe('renderVoteStep', () => {
     expect(body).toContain('Not you? Vote as someone else');
     expect(body).toContain('href="/join/test-session/home?token=token"');
     expect(body).toContain("removeItem('postpony-player-test-session-home')");
-    // The link sits outside #vote-region, so an HTMX vote save never replaces it.
-    expect(body.indexOf('id="vote-region"')).toBeLessThan(body.indexOf('id="switch-participant"'));
+    // Heading and link sit outside #vote-region, so an HTMX vote save never replaces them.
+    const link = body.indexOf('Not you? Vote as someone else');
+    expect(link).toBeGreaterThan(body.indexOf('<h2>Availability of Alice</h2>'));
+    expect(link).toBeLessThan(body.indexOf('id="vote-region"'));
+    expect(body.match(/Not you\? Vote as someone else/g)).toHaveLength(1);
   });
 
-  test('omits the switch-participant link from the HTMX vote-region partial', async () => {
+  test('names the Participant and offers the switch when the poll holds no date', async () => {
+    const player = aPlayer({ name: 'Alice' });
+    const session = aSession({ status: 'Voting', players: [player], proposedDates: [] });
+    const app = createApp();
+    await app.store.create(session);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+    const body = await response.text();
+
+    expect(body).toContain('No dates have been proposed yet');
+    expect(body).toContain('<h2>Availability of Alice</h2>');
+    expect(body).toContain('Not you? Vote as someone else');
+  });
+
+  test('omits the heading and the switch-participant link from the HTMX vote-region partial', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Voting',
@@ -694,10 +724,12 @@ describe('renderVoteStep', () => {
     });
     const body = await response.text();
 
+    expect(body).toContain('id="vote-region"');
+    expect(body).not.toContain('Alice');
     expect(body).not.toContain('Not you? Vote as someone else');
   });
 
-  test('renders no switch-participant link once the session is Confirmed', async () => {
+  test('names no Participant and renders no switch-participant link once the session is Confirmed', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({
       status: 'Confirmed',
@@ -717,6 +749,7 @@ describe('renderVoteStep', () => {
     const body = await response.text();
 
     expect(body).toContain('Voting is closed');
+    expect(body).not.toContain('Alice');
     expect(body).not.toContain('Not you? Vote as someone else');
   });
 });
@@ -733,6 +766,7 @@ describe('renderVoteStep removal test', () => {
         'calendar file (.ics) and import',
         '<legend>Set all:',
       ],
+      ['Availability of Alice', 'Not you? Vote as someone else'],
     ],
     [
       'de-CH',
@@ -744,10 +778,11 @@ describe('renderVoteStep removal test', () => {
         'Lade die Kalenderdatei',
         'umstellen:</legend>',
       ],
+      ['Verfügbarkeit von Alice', 'Nicht du? Als jemand anderes abstimmen'],
     ],
   ] as const)(
-    '%s: no intro, glossary or hint text, and the set-all legend ends without a colon',
-    async (locale, gone) => {
+    '%s: no intro, glossary or hint text, only Switch Participant between the heading and the vote region, and the set-all legend ends without a colon',
+    async (locale, gone, between) => {
       const player = aPlayer({ id: 'player-1', name: 'Alice' });
       const session = aSession({
         status: 'Voting',
@@ -767,8 +802,9 @@ describe('renderVoteStep removal test', () => {
       for (const text of gone) {
         expect(body).not.toContain(text);
       }
-      // The vote form follows the section heading directly.
-      expect(body).toMatch(/<\/h2><\/header><div id="vote-region">/);
+      // Only the switch-participant control stands between the heading and the vote region.
+      const heading = body.slice(body.indexOf('<h2>'), body.indexOf('<div id="vote-region">'));
+      expect(texts(heading.replaceAll(/<script>.*?<\/script>/gs, ''))).toEqual(between);
     },
   );
 });

@@ -30,8 +30,17 @@ export class JoinPage {
     return this.page.getByRole('heading', { level: 1 });
   }
 
+  /** The vote view's heading, whoever it names. */
   get voteHeading(): Locator {
-    return this.page.getByRole('heading', { name: 'Your availability', level: 2 });
+    return this.page.getByRole('heading', { name: /^Availability of /, level: 2 });
+  }
+
+  voteHeadingOf(name: string): Locator {
+    return this.page.getByRole('heading', {
+      name: `Availability of ${name}`,
+      level: 2,
+      exact: true,
+    });
   }
 
   get confirmedInfo(): Locator {
@@ -103,6 +112,15 @@ export class JoinPage {
 
   async identify(name: string): Promise<void> {
     await this.playerNameInput.fill(name);
+    await this.continueButton.click();
+  }
+
+  /** Joins as a Player of the name list. beer.css hides the native radio: click its label text. */
+  async pick(name: string): Promise<void> {
+    await this.page
+      .getByRole('group', { name: 'Select your name' })
+      .getByText(name, { exact: true })
+      .click();
     await this.continueButton.click();
   }
 

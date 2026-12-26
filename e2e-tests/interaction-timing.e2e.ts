@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { HtmxConfig } from 'htmx.org';
-import { boxOf } from './boxes';
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage } from './pages';
 

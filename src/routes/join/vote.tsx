@@ -32,6 +32,8 @@ export interface VotePageProps extends ViewContext {
   team: Team;
   token: string;
   playerId: string;
+  /** The Participant the heading names: the stored roster name, not what the visitor typed. */
+  playerName: string;
   planningWindowEnded: boolean;
   proposedDates: readonly VotePageDate[];
   venues: readonly Venue[];
@@ -295,9 +297,15 @@ export function VoteSaveAnswer(props: VotePageProps): JSX.Element {
 export function VotePage(props: VotePageProps): JSX.Element {
   const content = (
     <>
-      <header>
-        <h2>{props.t('vote_availability_heading')}</h2>
-      </header>
+      <div class="rail-head vote-head">
+        <h2>{props.t('vote_availability_heading', { name: props.playerName })}</h2>
+        <SwitchParticipantLink
+          sessionId={props.sessionId}
+          team={props.team}
+          token={props.token}
+          t={props.t}
+        />
+      </div>
 
       <VoteRegion {...props} />
 
@@ -312,13 +320,6 @@ export function VotePage(props: VotePageProps): JSX.Element {
           {props.t('vote_saving')}
         </p>
       </div>
-
-      <SwitchParticipantLink
-        sessionId={props.sessionId}
-        team={props.team}
-        token={props.token}
-        t={props.t}
-      />
 
       {/* ponytail: sessionId/team/playerId are generated or validated server-side, so
        raw() interpolation cannot carry user-typed markup; upgrade to a data
