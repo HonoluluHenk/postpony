@@ -8,6 +8,7 @@ import {
   type Page,
   test as base,
 } from '@playwright/test';
+import { layoutProblems } from './layout-problems';
 
 /** Matches every URL outside `origin`. A regex, unlike a predicate, leaves app requests uninterrupted. */
 function outside(origin: string): RegExp {
@@ -61,6 +62,20 @@ export const test = base.extend<Fixtures>({
 });
 
 export const expect = baseExpect.extend({
+  /** Nothing is cut off and nothing sticks out, focus rings and closed tooltips included. */
+  toFitTheLayout: async function (
+    this: ExpectMatcherState,
+    page: Page,
+  ): Promise<MatcherReturnType> {
+    const problems = await layoutProblems(page);
+    return {
+      pass: problems.length === 0,
+      message: () =>
+        `Expected the page ${
+          this.isNot ? 'not ' : ''
+        }to fit its layout at ${String(page.viewportSize()?.width)} px. Problems found:\n${problems.join('\n')}`,
+    };
+  },
   toBeAccessible: async function (
     this: ExpectMatcherState,
     page: Page,

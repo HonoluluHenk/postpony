@@ -26,6 +26,8 @@ export interface CreateSessionOptions {
   today?: string;
   /** The fixture Match to postpone, by its date (`dd.mm.yyyy`); default 14.01.2027. */
   match?: string;
+  /** Another name for the guest (opponent) team; default the fixture's. */
+  guestTeam?: string;
 }
 
 function isDateList(value: readonly string[] | CreateSessionOptions): value is readonly string[] {
@@ -74,6 +76,7 @@ export class EditPage {
       SCRAPE_MATCHES_URL,
       options.match ?? SCRAPE_MATCH,
       dates,
+      options.guestTeam,
     );
     return dates.length > 0 ? { session: await editPage.readSession(), editPage } : { editPage };
   }
@@ -83,9 +86,10 @@ export class EditPage {
     matchesUrl: string,
     match: string,
     dates: readonly string[],
+    guestTeam?: string,
   ): Promise<EditPage> {
     const editPage = await new EditPage(page).goto(
-      await seedSession(page, matchesUrl, match, dates),
+      await seedSession(page, matchesUrl, match, dates, guestTeam),
     );
     await expect(editPage.proposedDateRows).toHaveCount(dates.length);
     return editPage;

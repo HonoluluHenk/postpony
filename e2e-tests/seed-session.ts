@@ -57,12 +57,14 @@ function urlEncoded(fields: FormSubmission['fields']): string {
  * @param matchesUrl the wizard's Matches step for the team
  * @param matchDate the Match to postpone, by its click-tt date (`dd.mm.yyyy`)
  * @param dates the Proposed Dates to add, ISO (`YYYY-MM-DDTHH:mm`)
+ * @param guestTeam another name for the guest team, such as a long one no fixture has
  */
 export async function seedSession(
   page: Page,
   matchesUrl: string,
   matchDate: string,
   dates: readonly string[],
+  guestTeam?: string,
 ): Promise<string> {
   // Raw requests carry no Accept-Language; send the browser's, so the server
   // resolves the same locale as for a click.
@@ -80,7 +82,12 @@ export async function seedSession(
   );
   const created = await page.request.post(match.target, {
     headers: form,
-    data: urlEncoded(match.fields),
+    data: urlEncoded(
+      match.fields.map(([name, value]) => [
+        name,
+        name === 'guestTeam' ? (guestTeam ?? value) : value,
+      ]),
+    ),
     maxRedirects: 0,
   });
   const editUrl = created.headers()['location'];
