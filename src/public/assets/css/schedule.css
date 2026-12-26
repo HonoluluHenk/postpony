@@ -1255,6 +1255,14 @@
       visibility: hidden;
       opacity: 0;
     }
+
+    /* On touch a tooltip stays open after the tap and can lie over the next option (320 px):
+       taps go through it. Not for a mouse, whose user may move onto the tooltip (WCAG 1.4.13). */
+    @media (pointer: coarse) {
+      > .tooltip {
+        pointer-events: none;
+      }
+    }
   }
 
   /* No-JS save: buffer the fallback submit control below the date list. It

@@ -327,6 +327,37 @@ test.describe('Join and Voting', () => {
     await expect(page).toBeAccessible();
   });
 
+  test('320 px, touch: a tap on "No" right after "Yes" goes through the open tooltip', async ({
+    newContext,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const context = await newContext({
+      viewport: { width: 320, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const touchPage = await context.newPage();
+    const joinPage = await new JoinPage(touchPage).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await touchPage.waitForLoadState('load');
+    // At a point, like a finger: `tap()` would wait until nothing covers the option.
+    const tap = async (vote: string): Promise<void> => {
+      const box = await boxOf(joinPage.voteGroup(0).getByText(vote, { exact: true }));
+      await touchPage.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    await tap('Yes');
+    await expect(touchPage.getByRole('tooltip', { name: 'Yes, I have time' })).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await tap('No');
+
+    await expect(joinPage.voteRadio('No')).toBeChecked();
+    await expect(joinPage.savedMessage).toBeVisible();
+  });
+
   test("keyboard focus reveals a date choice's tooltip", async ({ page }) => {
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
