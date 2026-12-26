@@ -178,6 +178,11 @@ describe('initDisclosureButtons', () => {
 describe('initClipboard', () => {
   let descriptor;
 
+  // Delegated on `document`: wired once, or every test would stack listeners.
+  beforeAll(() => {
+    initClipboard();
+  });
+
   beforeEach(() => {
     descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     Object.defineProperty(navigator, 'clipboard', {
@@ -185,7 +190,6 @@ describe('initClipboard', () => {
       configurable: true,
     });
     vi.useFakeTimers();
-    initClipboard();
   });
 
   afterEach(() => {
@@ -1988,6 +1992,10 @@ describe('additional branch coverage', () => {
   describe('initDeleteDialogs without dialog APIs', () => {
     beforeAll(() => {
       initDeleteDialogs();
+    });
+
+    afterEach(() => {
+      document.body.innerHTML = '';
     });
 
     it('does nothing when the target lacks showModal or close', () => {
