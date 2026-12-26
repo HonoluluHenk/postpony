@@ -137,6 +137,8 @@ Decided by the maintainer on 2026-12-25, after the review. Every element that an
 
 The history setting is `reload`: a back or forward step over an entry that htmx pushed reloads the page from the server. htmx 4 keeps no snapshots. Its default, fetching the page and swapping the whole body, is not used: the server answers every HTMX request with a partial, and BeerCSS and the date pickers would have to survive a body swap.
 
+> Note (2026-12-26): the first reason is wrong. In htmx 4.0.2 the history request carries no `HX-Request` header, so the server answers it with the full page (measured). The setting stays, for the second reason, which is not tested.
+
 The listeners for the old history events go away. What they did for the sort radios still happens after such a reload.
 
 A forward step after such a reload is a normal page load of a URL that htmx last fetched as a partial, and the server sends neither `Vary` nor `Cache-Control` (*Read from the source* 7). The new back-button tests therefore also step forward again. If a browser then shows a fragment, the server adds `Vary: HX-Request` to its HTML answers. Without a red test nothing is added.

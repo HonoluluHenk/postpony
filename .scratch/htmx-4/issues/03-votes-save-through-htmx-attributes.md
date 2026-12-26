@@ -14,7 +14,8 @@ Status: done
 - [x] A choice made while a save is running ends saved and shown: the newer request replaces the running one. The spinner stays until the newer save ends.
 - [x] The two tests of ticket 02 for "Set all" and a single choice on a delayed answer still pass, now with the vote form on htmx attributes.
 - [x] A tooltip dismissed with Escape stays dismissed on the option that keeps focus across a save, as today.
-- [x] Tests: one e2e test covers a choice made during a delayed save. The existing voting e2e tests pass unchanged. The helper has its cases in the browser specs; specs of deleted code are deleted with it.
+- [x] Tests: one e2e test covers a choice made during a delayed save. The helper has its cases in the browser specs; specs of deleted code are deleted with it.
+- [ ] The existing voting e2e tests pass unchanged. Not met: see *Comments*, one test got a stricter end and the helpers moved.
 - [x] The `ux-reviewer` agent has reviewed the vote view.
 - [x] `npm run verify` passes; coverage stays at or above 95% for all metrics.
 

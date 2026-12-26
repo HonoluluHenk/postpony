@@ -37,8 +37,12 @@ and carries a `// ponytail:` comment.
 
 Back and Forward over an entry that htmx pushed reload the page from the server.
 htmx keeps no snapshots, so no old Votes show and no password stays in the
-browser's storage. htmx's default asks for the page as an htmx request, which the
-server answers with a fragment.
+browser's storage.
+
+htmx's default fetches the page and swaps the whole body. BeerCSS and the date
+pickers would have to survive that swap; this was not tested. The default would not
+bring a fragment: in htmx 4.0.2 its history request carries no `HX-Request` header,
+so the server answers with the full page (measured).
 
 ### Error answers
 

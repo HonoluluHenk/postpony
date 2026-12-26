@@ -12,7 +12,8 @@ export const HEADING_IN_CONTENT = Symbol('heading-in-content');
 /**
  * Read by htmx when its script runs, so it stands before the script in the head.
  * `reload`: Back and Forward load the page from the server. htmx's default would
- * ask for it as an htmx request, which the server answers with a fragment.
+ * fetch the page and swap the whole body, which BeerCSS and the date pickers would
+ * have to survive (not tested).
  */
 const HTMX_CONFIG = {
   defaultSwap: 'outerHTML',

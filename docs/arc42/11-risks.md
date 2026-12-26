@@ -63,6 +63,7 @@ The home-club meetings scrape can be inapplicable or fail independently of the t
 | A change that gets no answer shows nothing | After a lost connection or the 60-second timeout the spinner goes away and no message says that the change was not saved | open, `.scratch/htmx-4-follow-ups/issues/04-failed-save-shows-no-error.md` |
 | Back, then Forward while a page still loads | The URL can change while the old page stays: htmx listens for these steps only from `DOMContentLoaded` | open, `.scratch/htmx-4-follow-ups/issues/02-back-forward-during-page-load-keeps-old-page.md` |
 | WebKit: the tap after a refused Vote misses | The error message pushes the vote options down, and WebKit corrects the scroll position only at the next press | open, `.scratch/htmx-4-follow-ups/issues/06-webkit-tap-misses-after-refused-vote.md` |
+| A Vote is lost when a link follows at once | A choice followed within 400 ms by a link that htmx swaps in, such as the header logo: the form goes away with its waiting save, and `pagehide` does not fire. Read from the code, not proved | open, `.scratch/htmx-4-follow-ups/issues/07-vote-lost-when-following-a-link-at-once.md` |
 | e2e fixture season ends | The default e2e match (14.01.2027) leaves its Planning Window on 11.02.2027; from then on the add forms are hidden and the e2e suite fails. Refresh the fixtures (`app-update-test-fixtures` skill) before then | open, ticket 23 |
 
 ## 11.3 Known ceilings (ponytail markers)

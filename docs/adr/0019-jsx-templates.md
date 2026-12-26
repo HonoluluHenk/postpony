@@ -24,6 +24,8 @@ PostPony uses **Hono JSX** (`hono/jsx`) for all server-side HTML rendering. Temp
 - **No template engine dependency**: Eta is removed from the project. No `.eta` files, no in-memory compiler, no template-source config knob.
 - **Partial vs full-page rendering** is handled by the `pageLayout(view, content, title?)` helper in `src/routes/layouts/main.tsx`, which branches on `view.isPartial` to return either a `PartialLayout` (HTMX fragment with OOB error container) or the full `Layout` (complete HTML document).
 
+  > Note (2026-12-26): the error container of a fragment now travels in an `<hx-partial>`, not out of band (ADR-0036).
+
 This **supersedes ADR-0008** for PostPony's rendering strategy.
 
 ## Rationale
