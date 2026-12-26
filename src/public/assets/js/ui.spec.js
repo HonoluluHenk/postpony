@@ -18,8 +18,8 @@ import {
   initRequestSpinner,
   initSortRadios,
   initThemeColor,
-  initUnsavedChoice,
-  initWaitingChoice,
+  initSaveVoteOnLeaveAndStart,
+  initNewestVoteWins,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -581,14 +581,14 @@ function lockOptions(form) {
   });
 }
 
-describe('initUnsavedChoice', () => {
+describe('initSaveVoteOnLeaveAndStart', () => {
   let form;
   let beacon;
   let submit;
 
   // Delegated on `window` and `document`: wired once, or every test would stack listeners.
   beforeAll(() => {
-    initUnsavedChoice();
+    initSaveVoteOnLeaveAndStart();
   });
 
   beforeEach(() => {
@@ -618,6 +618,67 @@ describe('initUnsavedChoice', () => {
     const [url, body] = beacon.mock.calls[0];
     expect(url).toBe(form.action);
     expect(body.toString()).toBe('vote-date-1=Yes&vote-date-2=No');
+  });
+
+  /** The vote form sends its present choices, as htmx reports it. */
+  function sendSave() {
+    const ctx = {
+      sourceElement: form,
+      status: 'issuing',
+      request: { body: new URLSearchParams(new FormData(form)) },
+    };
+    form.dispatchEvent(new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx } }));
+    return ctx;
+  }
+
+  function beaconBodies() {
+    return beacon.mock.calls.map(([, body]) => body.toString());
+  }
+
+  it('sends the rendered choice on leave when the last save sent another one', () => {
+    choose(form, 'date-1', 'No');
+    sendSave();
+    choose(form, 'date-1', 'Yes');
+    leave();
+
+    expect(beaconBodies()).toEqual(['vote-date-1=Yes']);
+  });
+
+  it('sends it also when the answer to that save has arrived and was not shown', () => {
+    choose(form, 'date-1', 'No');
+    Object.assign(sendSave(), { status: 'swapped', response: { status: 200 } });
+    choose(form, 'date-1', 'Yes');
+    leave();
+
+    expect(beaconBodies()).toEqual(['vote-date-1=Yes']);
+  });
+
+  it('sends nothing on leave when the last save sent the present choices', () => {
+    choose(form, 'date-1', 'No');
+    sendSave();
+    leave();
+
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['was refused', { status: 'swapped', response: { status: 409 } }],
+    ['was lost', { status: 'error: TypeError: Failed to fetch' }],
+  ])('sends the present choices on leave when their save %s', (_, outcome) => {
+    choose(form, 'date-1', 'No');
+    Object.assign(sendSave(), outcome);
+    leave();
+
+    expect(beaconBodies()).toEqual(['vote-date-1=No']);
+  });
+
+  it('compares a form that came with a save with its own rendering', () => {
+    choose(form, 'date-1', 'No');
+    sendSave();
+    form = mountVoteForm();
+    leave();
+
+    expect(beacon).not.toHaveBeenCalled();
   });
 
   it('sends nothing on leave when the choices are the ones the server rendered', () => {
@@ -657,11 +718,11 @@ describe('initUnsavedChoice', () => {
   });
 });
 
-describe('initWaitingChoice', () => {
+describe('initNewestVoteWins', () => {
   let form;
 
   beforeAll(() => {
-    initWaitingChoice();
+    initNewestVoteWins();
   });
 
   beforeEach(() => {

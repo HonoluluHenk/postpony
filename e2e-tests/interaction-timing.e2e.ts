@@ -35,6 +35,67 @@ test.describe('Acting faster than the page', () => {
     }).toPass();
   });
 
+  test('going back to the saved Vote and leaving at once overrules the choice still being saved', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await joinPage.castVote(0, 'Yes');
+    const voteUrl = page.url();
+    // The server has handled the save of "No"; its answer never arrives.
+    const stored = Promise.withResolvers<undefined>();
+    await page.route(
+      '**/vote?*',
+      async (route) => {
+        await route.fetch();
+        stored.resolve(undefined);
+      },
+      { times: 1 },
+    );
+
+    await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
+    await stored.promise;
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await page.goto('/');
+
+    // The Vote is sent while the page goes away, so it may arrive after the next page.
+    await expect(async () => {
+      await page.goto(voteUrl);
+      await expect(joinPage.voteRadio('Yes')).toBeChecked({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+  });
+
+  test('a Vote is saved when the Player leaves before its save has reached the server', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await page.waitForLoadState('load');
+    const voteUrl = page.url();
+    const left = Promise.withResolvers<undefined>();
+    await page.route(
+      '**/vote?*',
+      async (route) => {
+        await left.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    const sent = page.waitForRequest((request) => request.method() === 'POST');
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await sent;
+    await page.goto('/');
+    left.resolve(undefined);
+
+    await expect(async () => {
+      await page.goto(voteUrl);
+      await expect(joinPage.voteRadio('Yes')).toBeChecked({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+  });
+
   test('a Vote chosen before the script has loaded is saved', async ({ page }) => {
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     const joinPage = await new JoinPage(page).goto(session.homeHref);

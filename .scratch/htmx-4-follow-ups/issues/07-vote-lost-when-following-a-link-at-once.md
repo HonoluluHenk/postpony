@@ -6,7 +6,7 @@ Status: needs-triage
 
 **Not proved yet:** Read from the code while working on `.scratch/htmx-4/issues/03-votes-save-through-htmx-attributes.md`, 2026-12-26. Nobody has run it. The first step is a test that shows the loss. By the same reading, the fault is older than the htmx 4 migration.
 
-**Cause (from the code):** The vote form waits 400 ms before it saves (`hx-trigger="change delay:400ms, submit"` in `src/routes/join/vote.tsx`). htmx follows a boosted link by swapping the page content. The form goes away and its waiting save with it. The helper for this case, `initUnsavedChoice` (`src/public/assets/js/ui.js`), sends the choice only on `pagehide`, and a swap does not fire that event.
+**Cause (from the code):** The vote form waits 400 ms before it saves (`hx-trigger="change delay:400ms, submit"` in `src/routes/join/vote.tsx`). htmx follows a boosted link by swapping the page content. The form goes away and its waiting save with it. The helper for this case, `initSaveVoteOnLeaveAndStart` (`src/public/assets/js/ui.js`), sends the choice only on `pagehide`, and a swap does not fire that event.
 
 **Blocked by:** None. `.scratch/htmx-4/issues/04-docs-and-project-guidance.md` writes the ADR on the vote form: update it if the behaviour it describes changes.
 

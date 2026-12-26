@@ -398,21 +398,46 @@ export function initDisclosureButtons() {
   });
 }
 
+/** The choices of the vote form in the form a save sends them. */
+function chosenVotes(form) {
+  return new URLSearchParams(new FormData(form)).toString();
+}
+
 /**
  * Saves the choice on the vote form that htmx cannot know about. htmx saves every
  * change by itself (`hx-trigger` in vote.tsx); it misses a choice still waiting in
  * the trigger delay when the page goes away, and one made before it wired the form.
  */
-export function initUnsavedChoice() {
-  // The form whose choices differ from the server's rendering. "Set all" locks the
-  // options while it saves and wins over them.
-  const unsavedForm = () =>
-    [...document.querySelectorAll('#vote-form input[type="radio"]:enabled')].find(
-      (radio) => radio.checked !== radio.defaultChecked,
-    )?.form;
+export function initSaveVoteOnLeaveAndStart() {
+  // The htmx context of the newest save the vote form has sent.
+  let lastSave;
+  document.addEventListener('htmx:before:request', (event) => {
+    if (event.target.id === 'vote-form') lastSave = event.detail.ctx;
+  });
+
+  // Whether the server lacks the form's choices. Once the form has sent a save, that
+  // save counts, not the rendering: the server may hold it although its answer is
+  // still running, was not shown or got lost.
+  const isUnsaved = (form) => {
+    if (lastSave?.sourceElement !== form) {
+      return [...form.querySelectorAll('input[type="radio"]')].some(
+        (radio) => radio.checked !== radio.defaultChecked,
+      );
+    }
+    const { status, response, request } = lastSave;
+    const failed = status.startsWith('error') || response?.status >= 400;
+    return failed || chosenVotes(form) !== request.body.toString();
+  };
+
+  // "Set all" locks the options while it saves and wins over them.
+  const unsavedForm = () => {
+    const form = document.querySelector('#vote-form:has(input[type="radio"]:enabled)');
+    return form && isUnsaved(form) ? form : undefined;
+  };
 
   // ponytail: htmx 4 has no hook for a save still waiting in a trigger delay. A
   // beacon outlives the page; it is the form's native POST, nobody reads the answer.
+  // Upgrade: delete this once htmx can send a waiting trigger at once.
   window.addEventListener('pagehide', () => {
     const form = unsavedForm();
     if (form) navigator.sendBeacon(form.action, new URLSearchParams(new FormData(form)));
@@ -425,24 +450,26 @@ export function initUnsavedChoice() {
 }
 
 /**
- * Keeps a choice still waiting in the vote form's trigger delay from being lost to
- * the answer of an earlier save, and from overtaking a "Set all" sent after it.
+ * Makes the newest action on the vote page win: the answer to an earlier save does
+ * not drop a choice still waiting in the vote form's trigger delay, and that choice
+ * does not overtake a "Set all" sent after it.
  * Delegated on `document`, so a swapped-in form works too.
  */
-export function initWaitingChoice() {
+export function initNewestVoteWins() {
   // ponytail: htmx 4 drops a waiting trigger with the form that a swap replaces, and has
   // no attribute against it. The answer to an older save is not shown: the waiting
-  // choice sends the whole form and brings the newer page.
+  // choice sends the whole form and brings the newer page. Upgrade: delete this once
+  // a waiting trigger survives the swap of its element.
   document.addEventListener('htmx:before:swap', (event) => {
     const { sourceElement: form, target, request } = event.detail.ctx;
     // An error answer goes to the error container and leaves the form in place.
     if (form.id !== 'vote-form' || target.id !== 'vote-region') return;
-    const chosen = new URLSearchParams(new FormData(form)).toString();
-    if (chosen !== request.body.toString()) event.preventDefault();
+    if (chosenVotes(form) !== request.body.toString()) event.preventDefault();
   });
 
   // ponytail: htmx 4 has no attribute that cancels a waiting trigger from outside. "Set
   // all" locks the options while it saves (hx-disable); a locked form sends nothing.
+  // Upgrade: a trigger filter on the form, once htmx checks it after the delay.
   document.addEventListener('htmx:config:request', (event) => {
     if (event.target.matches('#vote-form:has(input:disabled)')) event.preventDefault();
   });

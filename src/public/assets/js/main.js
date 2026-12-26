@@ -9,8 +9,8 @@ import {
   initDisclosureButtons,
   initFocusManagement,
   initSortRadios,
-  initUnsavedChoice,
-  initWaitingChoice,
+  initSaveVoteOnLeaveAndStart,
+  initNewestVoteWins,
   initGeneratorTimePickers,
   initGeneratorDatePickers,
   initProposedDateTimePicker,
@@ -31,8 +31,8 @@ initRequestSpinner(spinner);
 initFocusManagement();
 
 // Before DOMContentLoaded: a Vote chosen before htmx was ready is saved then.
-initUnsavedChoice();
-initWaitingChoice();
+initSaveVoteOnLeaveAndStart();
+initNewestVoteWins();
 
 // Delegated on document too: an "Add dates" click right after the page appears
 // must not depend on the load event having run.

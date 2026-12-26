@@ -68,11 +68,20 @@ whichever form sent it.
 
 Two small helpers in `ui.js` cover what no attribute can:
 
-- `initWaitingChoice` does not show the answer to an older save while a newer
-  choice waits in the 400 ms delay; the swap would drop the waiting trigger and
-  lose the choice. It also sends nothing from a form whose options are locked.
-- `initUnsavedChoice` sends a choice that differs from the server's rendering as a
-  beacon when the page goes away, and submits one made before htmx was ready.
+- `initNewestVoteWins` makes the newest action win. It does not show the answer to
+  an older save while a newer choice waits in the 400 ms delay; the swap would drop
+  the waiting trigger and lose the choice. It also sends nothing from a form whose
+  options are locked.
+- `initSaveVoteOnLeaveAndStart` sends an unsaved choice as a beacon when the page
+  goes away, and submits one made before htmx was ready. A choice is unsaved when it
+  differs from the last save the form sent, or when that save was refused or lost.
+  Before the first save it is compared with the server's rendering. The rendering
+  alone is not enough: a Participant who goes back to the rendered choice while
+  another one is being saved would leave the other one on the server.
+
+A save still running when the page goes away is not sent again, so the form sets
+`keepalive` on its requests (`hx-config`): without it the browser drops the request
+with the page and the Vote is lost (red e2e test).
 
 ### "Set all"
 
@@ -95,6 +104,12 @@ Accepted cases on the vote page:
 - A replaced save may already have reached the server. The newer save, a choice or
   a "Set all", can then lose the optimistic-lock race (ADR-0028) and show the
   "reload" message. It needs two saves within one network round trip.
+- A beacon can overrule a save that is still running. Normally the server has stored
+  that save, and the beacon wins. When the server handles both at the same time, the
+  optimistic lock refuses the one that ends second. When the save arrives after the
+  beacon, the save wins. In both cases the older choice can stay, and nobody is told,
+  because the page is gone. It needs a change of mind and a page leave within 400 ms
+  while a save is running.
 - After a failed save the unsaved choice is still selected. A reload sends it as a
   beacon, and the server can render the page first: the page then shows the old
   Vote until the next load.
