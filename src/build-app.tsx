@@ -1,6 +1,7 @@
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { App } from './app';
+import { clickTT } from './lib/click-tt-scraper';
 import { type AppClock, serverClock } from './lib/clock';
 import { aiTxt, isBotUserAgent, isCrawlerAllowedPath, robotsTxt } from './lib/crawl-policy';
 import { AppError, ClickTTError, ConflictError } from './lib/errors';
@@ -67,6 +68,7 @@ export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = 
   app.use('*', languageMiddleware);
   app.use('*', async (c, next) => {
     c.set('sessionStore', sessionStore);
+    c.set('clickTT', clickTT);
     c.set('clock', clockFor ? clockFor(c.req.raw) : serverClock);
     await next();
   });
@@ -113,7 +115,7 @@ export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = 
   app.onError((err, c): Response => {
     // The error page needs no request clock, and that clock may be the very
     // thing that failed to parse.
-    const app = App.create(c, sessionStore, serverClock);
+    const app = App.create(c, sessionStore, clickTT, serverClock);
     const { status, message, logMessage } = classifyError(err, (key) => app.t(key));
 
     if (status >= 500) {

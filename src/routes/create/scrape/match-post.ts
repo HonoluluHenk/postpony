@@ -1,11 +1,6 @@
 import * as v from 'valibot';
 import type { App } from '../../../app';
-import {
-  fetchClubId,
-  fetchPlayers,
-  fetchVenues,
-  type PlayerOnTeam,
-} from '../../../lib/click-tt-scraper';
+import type { PlayerOnTeam } from '../../../lib/click-tt-scraper';
 import { generateId, generateRandomPassword, hashPassword } from '../../../lib/crypto-utils';
 import { HxResponseHeader } from '../../../lib/hx-headers';
 import type { ClickTtTeamIdentity, Player, Venue } from '../../../lib/models';
@@ -78,21 +73,21 @@ export const handleScrapeMatchPost = async (app: App): Promise<Response> => {
   try {
     [opponentPlayers, homeClub] = await Promise.all([
       m.opponentTeamtable
-        ? fetchPlayers(m.championship, m.group, m.opponentTeamtable)
+        ? app.clickTT.fetchPlayers(m.championship, m.group, m.opponentTeamtable)
         : Promise.resolve<PlayerOnTeam[]>([]),
       (async (): Promise<{
         clubId?: string;
         venues: Venue[];
       }> => {
         const clubId = m.teamtable
-          ? await fetchClubId(m.championship, m.group, m.teamtable, {
+          ? await app.clickTT.fetchClubId(m.championship, m.group, m.teamtable, {
               date: m.date,
               ...(m.time === undefined ? {} : { time: m.time }),
               homeTeam: m.homeTeam,
               guestTeam: m.guestTeam,
             })
           : undefined;
-        return clubId ? { clubId, venues: await fetchVenues(clubId) } : { venues: [] };
+        return clubId ? { clubId, venues: await app.clickTT.fetchVenues(clubId) } : { venues: [] };
       })(),
     ]);
   } catch (err) {

@@ -69,6 +69,55 @@ export interface Match {
   venueNumber?: number | undefined;
 }
 
+/** Identity of a click-tt match, enough to locate its row on a team page. */
+export type MatchIdentity = Pick<Match, 'date' | 'time' | 'homeTeam' | 'guestTeam'>;
+
+/**
+ * click-tt as the app sees it. Handlers reach it through `app.clickTT` only; specs
+ * pass a fake (`src/lib/__test-utils__/click-tt.ts`). ADR-0036.
+ */
+export interface ClickTT {
+  /** Every championship (league) on the start page. */
+  readonly fetchLeagues: () => Promise<League[]>;
+  /** Every group of a championship. */
+  readonly fetchGroups: (
+    championship: string,
+    preferredLanguage?: ClickTTLanguage,
+  ) => Promise<Group[]>;
+  /** Every team of a group, with the `teamtable` id of its team page. */
+  readonly fetchTeams: (
+    championship: string,
+    group: string,
+    preferredLanguage?: ClickTTLanguage,
+  ) => Promise<Team[]>;
+  /** A team's complete schedule. */
+  readonly fetchMatches: (
+    championship: string,
+    group: string,
+    teamtable: string,
+    preferredLanguage?: ClickTTLanguage,
+  ) => Promise<Match[]>;
+  /** A team's roster; empty when its page lists none. */
+  readonly fetchPlayers: (
+    championship: string,
+    group: string,
+    teamtable: string,
+    preferredLanguage?: ClickTTLanguage,
+  ) => Promise<PlayerOnTeam[]>;
+  /** The home team's club id for one Match of a team; undefined when its row links no club. */
+  readonly fetchClubId: (
+    championship: string,
+    group: string,
+    teamtable: string,
+    identity: MatchIdentity,
+    preferredLanguage?: ClickTTLanguage,
+  ) => Promise<string | undefined>;
+  /** A club's venues, by venue number. */
+  readonly fetchVenues: (clubId: string) => Promise<Venue[]>;
+  /** A club's home Matches in a date range (`DD.MM.YYYY`). */
+  readonly fetchClubMeetings: (clubId: string, from: string, to: string) => Promise<Match[]>;
+}
+
 /**
  * Fills `{placeholder}` tokens in a URL template with URL-encoded values.
  */
@@ -182,7 +231,7 @@ function unreadablePage(url: string, page: HTMLElement): ClickTTError {
  * Scrapes the click-tt.ch start page and returns every championship (league)
  * the user can drill down into.
  */
-export async function fetchLeagues(): Promise<League[]> {
+async function fetchLeagues(): Promise<League[]> {
   const root = await fetchHtml(START_URL);
   const links = root.querySelectorAll('a[href*="leaguePage"]');
   const seen = new Set<string>();
@@ -210,7 +259,7 @@ export async function fetchLeagues(): Promise<League[]> {
  * Scrapes a league page and returns every group (e.g. "HE 2. Liga Gr. 1")
  * of the given championship.
  */
-export async function fetchGroups(
+async function fetchGroups(
   championship: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<Group[]> {
@@ -288,7 +337,7 @@ function postponedOf(cell: HTMLElement): boolean {
  * Scrapes a plain group page and returns every team of the group together with
  * the `teamtable` id needed to open its team page.
  */
-export async function fetchTeams(
+async function fetchTeams(
   championship: string,
   group: string,
   preferredLanguage: ClickTTLanguage = 'German',
@@ -323,7 +372,7 @@ export async function fetchTeams(
  *
  * Throws a `ClickTTError` for a page without any result table: not a team page.
  */
-export async function fetchMatches(
+async function fetchMatches(
   championship: string,
   group: string,
   teamtable: string,
@@ -384,7 +433,7 @@ export async function fetchMatches(
  * for rank, name, classification, and statistics. Returns an empty array when
  * the page does not include a roster table.
  */
-export async function fetchPlayers(
+async function fetchPlayers(
   championship: string,
   group: string,
   teamtable: string,
@@ -427,9 +476,6 @@ export async function fetchPlayers(
   }
   return [];
 }
-
-/** Identity of a click-tt match, enough to locate its row on a team page. */
-export type MatchIdentity = Pick<Match, 'date' | 'time' | 'homeTeam' | 'guestTeam'>;
 
 /**
  * Extracts the home team's club ID for a given match from a team page
@@ -478,7 +524,7 @@ export function extractClubId(root: HTMLElement, identity: MatchIdentity): strin
  * or undefined when the row has no club link. Thin seam over `extractClubId`
  * so callers never touch the raw page HTML.
  */
-export async function fetchClubId(
+async function fetchClubId(
   championship: string,
   group: string,
   teamtable: string,
@@ -531,7 +577,7 @@ function parseVenueAddress(line: string): {
  * one number the first is kept. Returns an empty
  * array when the page lists no venues.
  */
-export async function fetchVenues(clubId: string): Promise<Venue[]> {
+async function fetchVenues(clubId: string): Promise<Venue[]> {
   const root = await fetchHtml(buildUrl(CLUB_URL, { club: clubId }));
 
   const venues: Venue[] = [];
@@ -610,11 +656,7 @@ function isClubHomeMeeting(ortCell: HTMLElement, clubId: string): boolean {
  *
  * Throws a `ClickTTError` for a page that shows neither a schedule nor click-tt's empty search result.
  */
-export async function fetchClubMeetings(
-  clubId: string,
-  from: string,
-  to: string,
-): Promise<Match[]> {
+async function fetchClubMeetings(clubId: string, from: string, to: string): Promise<Match[]> {
   const url = buildUrl(CLUB_MEETINGS_URL, { club: clubId, from, to });
   const root = await fetchHtml(url);
 
@@ -687,3 +729,15 @@ export async function fetchClubMeetings(
   }
   return matches;
 }
+
+/** The real click-tt: scrapes click-tt.ch, or reads the fixtures in Fixture Mode. */
+export const clickTT: ClickTT = {
+  fetchLeagues,
+  fetchGroups,
+  fetchTeams,
+  fetchMatches,
+  fetchPlayers,
+  fetchClubId,
+  fetchVenues,
+  fetchClubMeetings,
+};

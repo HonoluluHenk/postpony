@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { aCheckableSession, aProposedDate } from '../../../lib/__test-utils__/builders';
+import { fakeClickTT } from '../../../lib/__test-utils__/click-tt';
 import { expectAnnounced } from '../../../lib/__test-utils__/expect-announced';
-import { fetchClubMeetings, fetchMatches } from '../../../lib/click-tt-scraper';
 import { ClickTTError } from '../../../lib/errors';
 import type { Postponement } from '../../../lib/models';
 import {
@@ -12,23 +12,6 @@ import {
 } from './__test-utils__/edit-app';
 import { handleEditGet } from './edit-id-get';
 import { handleRefreshClashesPost } from './refresh-clashes-post';
-
-vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../lib/click-tt-scraper')>();
-  return {
-    ...actual,
-    fetchMatches: vi.fn(),
-    fetchClubMeetings: vi.fn(),
-  };
-});
-
-const mockFetchMatches = vi.mocked(fetchMatches);
-const mockFetchClubMeetings = vi.mocked(fetchClubMeetings);
-
-beforeEach(() => {
-  mockFetchMatches.mockReset();
-  mockFetchClubMeetings.mockReset();
-});
 
 // Every outcome of the check itself: src/lib/schedule-check.spec.ts.
 describe('handleRefreshClashesPost', () => {
@@ -51,17 +34,23 @@ describe('handleRefreshClashesPost', () => {
 
   // Spec review 1: a stale Voting tab must not re-check (and close dates of) a Confirmed Postponement.
   test('rejects a re-check while Confirmed without scraping', async () => {
-    await expectConfirmedChangeRejected(handleRefreshClashesPost, {});
-    expect(mockFetchMatches).not.toHaveBeenCalled();
+    const clickTT = fakeClickTT();
+    await expectConfirmedChangeRejected(handleRefreshClashesPost, { clickTT });
+    expect(clickTT.fetchMatches).not.toHaveBeenCalled();
   });
 
   test('a successful re-check saves once, announces the refresh and the kept counts, and names the Check Time', async () => {
     const session = checkedSession();
-    mockFetchMatches.mockResolvedValue([
+    const clickTT = fakeClickTT();
+    clickTT.fetchMatches.mockResolvedValue([
       { day: 'Mo', date: '01.09.2025', time: '19:00', homeTeam: 'Home Team', guestTeam: 'Port' },
     ]);
-    mockFetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
-    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+    clickTT.fetchClubMeetings.mockRejectedValue(new ClickTTError('click-tt is down'));
+    const app = editApp({
+      params: { id: session.id },
+      headers: { 'HX-Request': 'true' },
+      clickTT,
+    });
     await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 
@@ -90,9 +79,14 @@ describe('handleRefreshClashesPost', () => {
 
   test('a failed re-check keeps the previous results, saves nothing and says so instead of "refreshed"', async () => {
     const session = checkedSession();
-    mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-    mockFetchClubMeetings.mockResolvedValue([]);
-    const app = editApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+    const clickTT = fakeClickTT();
+    clickTT.fetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
+    clickTT.fetchClubMeetings.mockResolvedValue([]);
+    const app = editApp({
+      params: { id: session.id },
+      headers: { 'HX-Request': 'true' },
+      clickTT,
+    });
     await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 

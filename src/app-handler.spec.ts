@@ -1,6 +1,7 @@
 // app-handler.spec.ts
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { fakeClickTT } from './lib/__test-utils__/click-tt';
 import { serverClock } from './lib/clock';
 import { AppError } from './lib/errors';
 import { SqliteSessionStore } from './lib/session-store';
@@ -16,7 +17,12 @@ const mockContext = {
 
 describe('App.requireParam', () => {
   function createApp(mockedContext: any): App {
-    return App.create(mockedContext, new SqliteSessionStore(':memory:'), serverClock);
+    return App.create(
+      mockedContext,
+      new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
+      serverClock,
+    );
   }
 
   beforeEach(() => {

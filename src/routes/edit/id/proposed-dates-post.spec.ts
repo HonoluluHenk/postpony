@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { aCheckableSession, aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
+import { fakeClickTT } from '../../../lib/__test-utils__/click-tt';
 import { expectAnnounced } from '../../../lib/__test-utils__/expect-announced';
-import { fetchClubMeetings, fetchMatches, type Match } from '../../../lib/click-tt-scraper';
+import type { Match } from '../../../lib/click-tt-scraper';
 import { ClickTTError } from '../../../lib/errors';
 import type { Postponement } from '../../../lib/models';
 import { generateProposedDates } from '../../../lib/proposed-dates-generator';
@@ -17,18 +18,6 @@ import {
 } from './__test-utils__/edit-app';
 import { handleEditGet } from './edit-id-get';
 import { handleEditProposedDatesPost } from './proposed-dates-post';
-
-vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../lib/click-tt-scraper')>();
-  return {
-    ...actual,
-    fetchMatches: vi.fn(),
-    fetchClubMeetings: vi.fn(),
-  };
-});
-
-const mockFetchMatches = vi.mocked(fetchMatches);
-const mockFetchClubMeetings = vi.mocked(fetchClubMeetings);
 
 // The default To without an original match: today+4w.
 const TO_TOKEN_TODAY = '09/22/2026';
@@ -60,11 +49,6 @@ async function expectConfirmedDateCreationRejected(body: Record<string, unknown>
 
 const CHECK_FAILED_ALERT =
   'role="alert">Schedule check failed. Try again with &quot;Refresh schedule check&quot;.</p>';
-
-beforeEach(() => {
-  mockFetchMatches.mockReset();
-  mockFetchClubMeetings.mockReset();
-});
 
 describe('handleEditProposedDatesPost', () => {
   test('adds a proposed date to the session', async () => {
@@ -1067,23 +1051,27 @@ describe('handleEditProposedDatesPost', () => {
           },
           aCheckableSession,
         );
-        mockFetchMatches.mockResolvedValue([homeMatch('01.09.2026'), homeMatch('08.09.2026')]);
-        mockFetchClubMeetings.mockResolvedValue([]);
+        const clickTT = fakeClickTT();
+        clickTT.fetchMatches.mockResolvedValue([homeMatch('01.09.2026'), homeMatch('08.09.2026')]);
+        clickTT.fetchClubMeetings.mockResolvedValue([]);
         const app = editApp({
           params: { id: session.id },
           headers: { 'HX-Request': 'true' },
           body,
+          clickTT,
         });
         await app.store.create(session);
         const saveSpy = vi.spyOn(app.store, 'save');
 
         const html = await (await handleEditProposedDatesPost(app)).text();
 
-        expect(mockFetchMatches.mock.calls).toEqual([
+        expect(clickTT.fetchMatches.mock.calls).toEqual([
           ['MTTV 26/27', '219397', '1732195'],
           ['MTTV 26/27', '219397', '1732193'],
         ]);
-        expect(mockFetchClubMeetings.mock.calls).toEqual([['33282', '01.07.2026', '30.06.2027']]);
+        expect(clickTT.fetchClubMeetings.mock.calls).toEqual([
+          ['33282', '01.07.2026', '30.06.2027'],
+        ]);
         const stored = (await app.store.get(session.id))?.session;
         expect(stored?.proposedDates.map((pd) => pd.votable)).toEqual([true, ...addedVotable]);
         expect(stored?.checkTimes).toEqual({
@@ -1105,9 +1093,10 @@ describe('handleEditProposedDatesPost', () => {
       '%s: a failed check saves the dates and is reported once',
       async (_form, body, headers, addedCount, announcement) => {
         const session = seedSession({}, aCheckableSession);
-        mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-        mockFetchClubMeetings.mockResolvedValue([]);
-        const app = editApp({ params: { id: session.id }, headers, body });
+        const clickTT = fakeClickTT();
+        clickTT.fetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
+        clickTT.fetchClubMeetings.mockResolvedValue([]);
+        const app = editApp({ params: { id: session.id }, headers, body, clickTT });
         await app.store.create(session);
 
         const html = await (await handleEditProposedDatesPost(app)).text();

@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { aCheckableSession, aProposedDate } from '../../lib/__test-utils__/builders';
+import { fakeClickTT } from '../../lib/__test-utils__/click-tt';
 import { zurichClockAt } from '../../lib/__test-utils__/clock';
 import { expectAnnounced } from '../../lib/__test-utils__/expect-announced';
-import { fetchClubMeetings, fetchMatches } from '../../lib/click-tt-scraper';
 import { ClickTTError } from '../../lib/errors';
 import type { Postponement } from '../../lib/models';
 import {
@@ -13,25 +13,8 @@ import {
 import { handleOpponentGet } from './opponent-get';
 import { handleOpponentRefreshPost } from './refresh-clashes-post';
 
-vi.mock('../../lib/click-tt-scraper', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../lib/click-tt-scraper')>();
-  return {
-    ...actual,
-    fetchMatches: vi.fn(),
-    fetchClubMeetings: vi.fn(),
-  };
-});
-
-const mockFetchMatches = vi.mocked(fetchMatches);
-const mockFetchClubMeetings = vi.mocked(fetchClubMeetings);
-
 // Every outcome of the check itself: src/lib/schedule-check.spec.ts.
 describe('handleOpponentRefreshPost', () => {
-  beforeEach(() => {
-    mockFetchMatches.mockReset();
-    mockFetchClubMeetings.mockReset();
-  });
-
   function checkedSession(): Postponement {
     return aCheckableSession({
       opponentCaptainPasswordHash: opponentPasswordHash,
@@ -49,13 +32,15 @@ describe('handleOpponentRefreshPost', () => {
 
   // Ticket 27: a stale Voting tab must not re-check (and so change) a Confirmed Postponement.
   test('rejects the re-check while Confirmed without scraping', async () => {
-    await expectOpponentConfirmedRejected(handleOpponentRefreshPost, {});
-    expect(mockFetchMatches).not.toHaveBeenCalled();
+    const clickTT = fakeClickTT();
+    await expectOpponentConfirmedRejected(handleOpponentRefreshPost, {}, { clickTT });
+    expect(clickTT.fetchMatches).not.toHaveBeenCalled();
   });
 
   test('a successful re-check fetches only the opponent side, saves once, announces the refresh and names the Check Time', async () => {
     const session = checkedSession();
-    mockFetchMatches.mockResolvedValue([
+    const clickTT = fakeClickTT();
+    clickTT.fetchMatches.mockResolvedValue([
       {
         day: 'Mo',
         date: '01.09.2025',
@@ -68,6 +53,7 @@ describe('handleOpponentRefreshPost', () => {
       params: { id: session.id },
       headers: { 'HX-Request': 'true' },
       clock: zurichClockAt('2026-12-22T14:05'),
+      clickTT,
     });
     await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
@@ -75,8 +61,8 @@ describe('handleOpponentRefreshPost', () => {
     const response = await handleOpponentRefreshPost(app);
     const html = await response.text();
 
-    expect(mockFetchMatches).toHaveBeenCalledTimes(1);
-    expect(mockFetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
+    expect(clickTT.fetchMatches).toHaveBeenCalledTimes(1);
+    expect(clickTT.fetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732193');
     const stored = (await app.store.get(session.id))?.session;
     expect(stored?.proposedDates[0]?.clashes?.home).toEqual([
       { opponent: 'Old Home Opp', start: '2025-09-01T08:00' },
@@ -103,8 +89,13 @@ describe('handleOpponentRefreshPost', () => {
 
   test('a failed refresh keeps the previous snapshot and renders the warning without a write', async () => {
     const session = checkedSession();
-    mockFetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
-    const app = opponentApp({ params: { id: session.id }, headers: { 'HX-Request': 'true' } });
+    const clickTT = fakeClickTT();
+    clickTT.fetchMatches.mockRejectedValue(new ClickTTError('click-tt is down'));
+    const app = opponentApp({
+      params: { id: session.id },
+      headers: { 'HX-Request': 'true' },
+      clickTT,
+    });
     await app.store.create(session);
     const saveSpy = vi.spyOn(app.store, 'save');
 

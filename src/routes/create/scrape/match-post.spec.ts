@@ -2,22 +2,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../../app';
 import { aPlayer, aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
 import type { AppClock } from '../../../lib/clock';
+import { type FakeClickTT, fakeClickTT } from '../../../lib/__test-utils__/click-tt';
 import { zurichClockAt } from '../../../lib/__test-utils__/clock';
 import {
   createApp as createMockApp,
   type MockOptions,
 } from '../../../lib/__test-utils__/create-app';
-import { fetchClubId, fetchPlayers, fetchVenues } from '../../../lib/click-tt-scraper';
 import { hashPassword, comparePassword } from '../../../lib/crypto-utils';
 import { ClickTTError } from '../../../lib/errors';
 import { DEFAULT_CLUB_ID, type Postponement } from '../../../lib/models';
 import { handleScrapeMatchPost } from './match-post';
-
-vi.mock('../../../lib/click-tt-scraper', () => ({
-  fetchPlayers: vi.fn(() => []),
-  fetchClubId: vi.fn(() => undefined),
-  fetchVenues: vi.fn(() => []),
-}));
 
 const MATCH = {
   date: '29.08.2026',
@@ -41,19 +35,30 @@ async function storedSession(app: App): Promise<Postponement | undefined> {
 }
 
 let clock: AppClock;
+let clickTT: FakeClickTT;
+
+/** click-tt has nothing: no players, no club id, no venues. */
+function clickTTWithNothing(): FakeClickTT {
+  const fake = fakeClickTT();
+  fake.fetchPlayers.mockResolvedValue([]);
+  fake.fetchClubId.mockResolvedValue(undefined);
+  fake.fetchVenues.mockResolvedValue([]);
+  return fake;
+}
 
 /** Pins the request clock's today; MATCH (29.08.2026) is in the Selection Window by default. */
 function pinToday(isoDateTime = '2026-08-01T09:00:00'): void {
   clock = zurichClockAt(isoDateTime);
 }
 
-/** The spec's apps read the pinned clock. */
+/** The spec's apps read the pinned clock and ask a click-tt that has nothing. */
 function createApp(options: MockOptions = {}): App {
-  return createMockApp({ clock, ...options });
+  return createMockApp({ clock, clickTT, ...options });
 }
 
 beforeEach(() => {
   pinToday();
+  clickTT = clickTTWithNothing();
 });
 
 afterEach(() => {
@@ -61,10 +66,6 @@ afterEach(() => {
 });
 
 describe('handleScrapeMatchPost refuses a Match outside the Selection Window', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   async function expectRefused(app: App): Promise<void> {
     const create = vi.spyOn(app.store, 'create');
 
@@ -74,9 +75,9 @@ describe('handleScrapeMatchPost refuses a Match outside the Selection Window', (
       status: 409,
     });
     expect(create).not.toHaveBeenCalled();
-    expect(fetchPlayers).not.toHaveBeenCalled();
-    expect(fetchClubId).not.toHaveBeenCalled();
-    expect(fetchVenues).not.toHaveBeenCalled();
+    expect(clickTT.fetchPlayers).not.toHaveBeenCalled();
+    expect(clickTT.fetchClubId).not.toHaveBeenCalled();
+    expect(clickTT.fetchVenues).not.toHaveBeenCalled();
   }
 
   test("yesterday's Match is refused: nothing saved, no scrape called", async () => {
@@ -117,10 +118,6 @@ test('stamps createdAt with the request clock', async () => {
 });
 
 describe('handleScrapeMatchPost', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test('stores organizerTeam "home" when the organizer claims the home side', async () => {
     const app = createApp({ body: { ...MATCH, teamName: 'Thun' } });
 
@@ -259,8 +256,8 @@ describe('handleScrapeMatchPost', () => {
   });
 
   test('stores the scraped venues and home club id when the team page resolves one', async () => {
-    vi.mocked(fetchClubId).mockResolvedValueOnce('33132');
-    vi.mocked(fetchVenues).mockResolvedValueOnce([
+    clickTT.fetchClubId.mockResolvedValueOnce('33132');
+    clickTT.fetchVenues.mockResolvedValueOnce([
       {
         venueNumber: 1,
         name: 'Turnhalle orange',
@@ -274,7 +271,7 @@ describe('handleScrapeMatchPost', () => {
 
     const stored = await storedSession(app);
 
-    expect(fetchClubId).toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-own', {
+    expect(clickTT.fetchClubId).toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-own', {
       date: '29.08.2026',
       time: '16:00',
       homeTeam: 'Thun',
@@ -294,7 +291,7 @@ describe('handleScrapeMatchPost', () => {
   });
 
   test('a match without a time keeps its date alone: no made-up midnight', async () => {
-    vi.mocked(fetchClubId).mockResolvedValueOnce('33132');
+    clickTT.fetchClubId.mockResolvedValueOnce('33132');
     const { time: _time, ...untimed } = MATCH;
     const app = createApp({ body: { ...untimed, teamName: 'Thun', teamtable: 'tt-own' } });
 
@@ -302,7 +299,7 @@ describe('handleScrapeMatchPost', () => {
 
     expect(stored?.originalMatchDateTime).toBe('2026-08-29');
     expect(stored?.name).toBe('Thun vs Ostermundigen – 08/29/2026');
-    expect(fetchClubId).toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-own', {
+    expect(clickTT.fetchClubId).toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-own', {
       date: '29.08.2026',
       homeTeam: 'Thun',
       guestTeam: 'Ostermundigen',
@@ -316,12 +313,12 @@ describe('handleScrapeMatchPost', () => {
   });
 
   test('keeps venues empty and clubId unset when no club id is resolvable', async () => {
-    vi.mocked(fetchClubId).mockResolvedValueOnce(undefined);
+    clickTT.fetchClubId.mockResolvedValueOnce(undefined);
     const app = createApp({ body: { ...MATCH, teamName: 'Thun', teamtable: 'tt-own' } });
 
     const stored = await storedSession(app);
 
-    expect(fetchVenues).not.toHaveBeenCalled();
+    expect(clickTT.fetchVenues).not.toHaveBeenCalled();
     expect(stored?.venues).toEqual([]);
     expect(stored?.clubId).toBe(DEFAULT_CLUB_ID);
   });
@@ -331,13 +328,13 @@ describe('handleScrapeMatchPost', () => {
 
     const stored = await storedSession(app);
 
-    expect(fetchClubId).not.toHaveBeenCalled();
+    expect(clickTT.fetchClubId).not.toHaveBeenCalled();
     expect(stored?.venues).toEqual([]);
     expect(stored?.clubId).toBe(DEFAULT_CLUB_ID);
   });
 
   test('accepts a single-string playerName and mixes in the scraped opponent roster', async () => {
-    vi.mocked(fetchPlayers).mockResolvedValueOnce([{ name: 'Widmer, Hans' }]);
+    clickTT.fetchPlayers.mockResolvedValueOnce([{ name: 'Widmer, Hans' }]);
     const app = createApp({
       body: {
         ...MATCH,
@@ -349,7 +346,7 @@ describe('handleScrapeMatchPost', () => {
 
     const stored = await storedSession(app);
 
-    expect(fetchPlayers).toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-opp');
+    expect(clickTT.fetchPlayers).toHaveBeenCalledWith('MTTV 26/27', '219397', 'tt-opp');
     expect(stored?.players).toMatchObject([
       { name: 'Linder, Christoph', teamId: 'home' },
       { name: 'Widmer, Hans', teamId: 'away' },
@@ -365,7 +362,7 @@ describe('handleScrapeMatchPost', () => {
   });
 
   test('renders a retryable step error when a scrape fails transiently', async () => {
-    vi.mocked(fetchPlayers).mockRejectedValueOnce(new ClickTTError('click-tt.ch returned 503'));
+    clickTT.fetchPlayers.mockRejectedValueOnce(new ClickTTError('click-tt.ch returned 503'));
     const app = createApp({
       body: { ...MATCH, teamName: 'Thun', opponentTeamtable: 'tt-opp' },
       headers: { 'HX-Current-URL': 'https://game-scheduler.localhost:3000/create/scrape/matches' },
@@ -383,7 +380,7 @@ describe('handleScrapeMatchPost', () => {
   });
 
   test('rethrows a non-transient scrape failure instead of showing a retry', async () => {
-    vi.mocked(fetchPlayers).mockRejectedValueOnce(new Error('boom'));
+    clickTT.fetchPlayers.mockRejectedValueOnce(new Error('boom'));
     const app = createApp({ body: { ...MATCH, teamName: 'Thun', opponentTeamtable: 'tt-opp' } });
 
     await expect(handleScrapeMatchPost(app)).rejects.toThrow('boom');

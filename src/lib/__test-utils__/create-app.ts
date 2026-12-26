@@ -1,8 +1,10 @@
 import type { Context } from 'hono';
 import { App } from '../../app';
 import { type AppLocale, LOCALE_KEY } from '../../locales';
+import type { ClickTT } from '../click-tt-scraper';
 import { type AppClock, serverClock } from '../clock';
 import { type SessionStore, SqliteSessionStore } from '../session-store';
+import { fakeClickTT } from './click-tt';
 
 export interface MockOptions {
   params?: Record<string, string>;
@@ -12,6 +14,8 @@ export interface MockOptions {
   locale?: AppLocale;
   url?: string;
   store?: SessionStore;
+  /** click-tt; defaults to a fake without answers, so an unexpected call fails. */
+  clickTT?: ClickTT;
   /** The request clock; defaults to the server clock. */
   clock?: AppClock;
 }
@@ -23,7 +27,7 @@ const DEFAULT_URL = 'https://game-scheduler.localhost:3000/';
  * `SqliteSessionStore` in memory and a minimal Hono context (params, queries, request
  * headers, parsed body, response html/redirect/text/header). The default
  * `en-US` keeps `app.t(...)` returning the real English strings the specs
- * assert on.
+ * assert on. click-tt is a fake that a spec answers (`fakeClickTT`).
  */
 export function createApp(options: MockOptions = {}): App {
   const {
@@ -34,6 +38,7 @@ export function createApp(options: MockOptions = {}): App {
     locale = 'en-US',
     url = DEFAULT_URL,
     store = new SqliteSessionStore(':memory:'),
+    clickTT = fakeClickTT(),
     clock = serverClock,
   } = options;
   const responseHeaders: Record<string, string> = {};
@@ -65,5 +70,5 @@ export function createApp(options: MockOptions = {}): App {
     },
   } as unknown as Context;
 
-  return App.create(context, store, clock);
+  return App.create(context, store, clickTT, clock);
 }

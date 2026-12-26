@@ -10,6 +10,7 @@ import {
   type MockOptions,
 } from '../../../lib/__test-utils__/create-app';
 import { hangUntilAborted } from '../../../lib/__test-utils__/hanging-fetch';
+import { clickTT } from '../../../lib/click-tt-scraper';
 import { ClickTTError } from '../../../lib/errors';
 import { handleScrapeGroupsGet } from './groups-get';
 import { handleScrapeLeaguesGet } from './leagues-get';
@@ -74,9 +75,9 @@ function stubClickTtPage(page = '<html><body></body></html>'): void {
 
 let clock: AppClock = serverClock;
 
-/** The spec's apps read `clock`, which a test pins to a day. */
+/** The spec's apps read `clock`, which a test pins to a day, and scrape the stubbed click-tt pages. */
 function createApp(options: MockOptions = {}): App {
-  return createMockApp({ clock, ...options });
+  return createMockApp({ clock, clickTT, ...options });
 }
 
 beforeEach(() => {

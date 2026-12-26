@@ -2,6 +2,7 @@ import type { App } from '../../app';
 import type { Postponement } from '../../lib/models';
 import {
   type CheckNotice,
+  clickTtSchedules,
   runScheduleCheck,
   type ScheduleCheckReason,
 } from '../../lib/schedule-check';
@@ -19,7 +20,12 @@ export async function recheckSchedule(
   loaded: Postponement,
   reason: RecheckReason,
 ): Promise<CaptainOutcome<{ readonly checkNotice: CheckNotice | undefined }>> {
-  const { session, report } = await runScheduleCheck(loaded, reason, app.clock());
+  const { session, report } = await runScheduleCheck(
+    loaded,
+    reason,
+    app.clock(),
+    clickTtSchedules(app.clickTT),
+  );
   return {
     kind: 'changed',
     session,

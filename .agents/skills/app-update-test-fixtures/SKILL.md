@@ -133,7 +133,7 @@ Never hand-count the HTML. Run the **real scraper** over the new fixtures with a
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test, vi } from 'vitest';
-import { fetchGroups, fetchLeagues, fetchMatches, fetchTeams } from './click-tt-scraper';
+import { clickTT } from './click-tt-scraper';
 
 describe('dump', () => {
     const DIR = join(__dirname, '__fixtures__');
@@ -154,10 +154,10 @@ describe('dump', () => {
     test('dump', async () => {
         // eslint-disable-next-line no-console
         console.log('DUMP', JSON.stringify({
-            leagues: await fetchLeagues(),
-            groups: await fetchGroups('<CHAMP>'),
-            teams: await fetchTeams('<CHAMP>', '<GROUP>'),
-            matches: await fetchMatches('<CHAMP>', '<GROUP>', '<TEAMTABLE>'),
+            leagues: await clickTT.fetchLeagues(),
+            groups: await clickTT.fetchGroups('<CHAMP>'),
+            teams: await clickTT.fetchTeams('<CHAMP>', '<GROUP>'),
+            matches: await clickTT.fetchMatches('<CHAMP>', '<GROUP>', '<TEAMTABLE>'),
         }, null, 2));
     });
 });

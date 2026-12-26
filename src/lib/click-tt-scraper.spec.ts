@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { parse } from 'node-html-parser';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import config from '../config';
-import {
-  E2E_ERROR_MARKER,
-  extractClubId,
+import { clickTT, E2E_ERROR_MARKER, extractClubId, seasonWindow } from './click-tt-scraper';
+import { ClickTTError, ClickTTTimeoutError } from './errors';
+import { hangUntilAborted } from './__test-utils__/hanging-fetch';
+
+const {
   fetchClubId,
   fetchClubMeetings,
   fetchGroups,
@@ -14,10 +16,7 @@ import {
   fetchPlayers,
   fetchTeams,
   fetchVenues,
-  seasonWindow,
-} from './click-tt-scraper';
-import { ClickTTError, ClickTTTimeoutError } from './errors';
-import { hangUntilAborted } from './__test-utils__/hanging-fetch';
+} = clickTT;
 
 describe('click-tt-scraper', () => {
   const FIXTURES_DIR = join(__dirname, '__fixtures__');

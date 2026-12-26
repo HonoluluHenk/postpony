@@ -3,6 +3,7 @@ import type { JSX } from 'hono/jsx/jsx-runtime';
 import { App, type ViewContext } from './app';
 import { Temporal } from '@js-temporal/polyfill';
 import config from './config';
+import { fakeClickTT } from './lib/__test-utils__/click-tt';
 import { fixedClock, serverClock } from './lib/clock';
 import { SqliteSessionStore } from './lib/session-store';
 import { defaultLocale } from './locales';
@@ -23,7 +24,12 @@ function createMockContext(locale = 'en-US', isPartial = false): any {
 
 describe('App.prototype.render JSX seam', () => {
   it('returns synchronous string output from a JSX component', () => {
-    const app = App.create(createMockContext(), new SqliteSessionStore(':memory:'), serverClock);
+    const app = App.create(
+      createMockContext(),
+      new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
+      serverClock,
+    );
 
     function TestComponent(): JSX.Element {
       return <div class="test-box">Hello World</div>;
@@ -38,6 +44,7 @@ describe('App.prototype.render JSX seam', () => {
     const app = App.create(
       createMockContext('de-CH', true),
       new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
       serverClock,
     );
 
@@ -70,7 +77,12 @@ describe('App.prototype.render JSX seam', () => {
   });
 
   it('renders user-supplied markup escaped', () => {
-    const app = App.create(createMockContext(), new SqliteSessionStore(':memory:'), serverClock);
+    const app = App.create(
+      createMockContext(),
+      new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
+      serverClock,
+    );
 
     function UserGreeting(props: { name: string }): JSX.Element {
       return <p>Hello, {props.name}!</p>;
@@ -90,7 +102,7 @@ describe('App.prototype.render JSX seam', () => {
     const context = createMockContext();
     context.get = vi.fn().mockReturnValue(undefined);
 
-    const app = App.create(context, new SqliteSessionStore(':memory:'), serverClock);
+    const app = App.create(context, new SqliteSessionStore(':memory:'), fakeClickTT(), serverClock);
 
     expect(app.locale).toBe(defaultLocale);
   });
@@ -98,7 +110,12 @@ describe('App.prototype.render JSX seam', () => {
   it('prefers the configured base URL over the request origin', () => {
     config.set('base-url', 'https://app.example.test');
     try {
-      const app = App.create(createMockContext(), new SqliteSessionStore(':memory:'), serverClock);
+      const app = App.create(
+        createMockContext(),
+        new SqliteSessionStore(':memory:'),
+        fakeClickTT(),
+        serverClock,
+      );
       expect(app.view.baseUrl).toBe('https://app.example.test');
     } finally {
       config.set('base-url', '');
@@ -108,7 +125,12 @@ describe('App.prototype.render JSX seam', () => {
   it('reads the footer year from the request clock, which it hands to handlers', () => {
     // 23:30 UTC on 31.12.2026 is already 2027 in Zurich.
     const clock = fixedClock(Temporal.Instant.from('2026-12-31T23:30:00Z'));
-    const app = App.create(createMockContext(), new SqliteSessionStore(':memory:'), clock);
+    const app = App.create(
+      createMockContext(),
+      new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
+      clock,
+    );
 
     expect(app.clock()).toBe(clock);
     expect(app.view.year).toBe(2027);

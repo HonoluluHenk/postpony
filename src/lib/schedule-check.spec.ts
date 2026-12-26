@@ -8,13 +8,14 @@ import {
   aProposedDate,
   aSession,
 } from './__test-utils__/builders';
-import type { Match } from './click-tt-scraper';
+import { clickTT, type Match } from './click-tt-scraper';
 import { type AppClock, fixedClock } from './clock';
 import { ClickTTError, ClickTTTimeoutError, ConfirmedLockError } from './errors';
 import { logger } from './logger';
 import { type CheckTimes, DEFAULT_CLUB_ID, type Postponement, type Team } from './models';
 import {
   canCheckVenueOccupancy,
+  clickTtSchedules,
   runScheduleCheck,
   type ScheduleCheckReason,
   type ScheduleSource,
@@ -397,7 +398,7 @@ describe('runScheduleCheck', () => {
         checkTimes: EARLIER_CHECK_TIMES,
       });
 
-      const checked = await runScheduleCheck(session, RECHECK, clock);
+      const checked = await runScheduleCheck(session, RECHECK, clock, clickTtSchedules(clickTT));
 
       expect(checked.session).toBe(session);
       expect(checked.report).toEqual({ fetched: false, notice: 'refresh-failed' });
@@ -416,7 +417,7 @@ describe('runScheduleCheck', () => {
         checkTimes: EARLIER_CHECK_TIMES,
       });
 
-      const checked = await runScheduleCheck(session, RECHECK, clock);
+      const checked = await runScheduleCheck(session, RECHECK, clock, clickTtSchedules(clickTT));
 
       expect(checked.report).toMatchObject({ fetched: true, notice: 'occupancy-kept' });
       expect(checked.session).toMatchObject({
