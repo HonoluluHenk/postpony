@@ -68,6 +68,26 @@ const newContextSyntax = [
       'Open extra contexts with the newContext fixture from e2e-tests/fixtures.ts: it keeps the external-request guard.',
   },
 ];
+// Every test width has a purpose (docs/ux-guidelines.md, *Screen widths*), so sizes come from one file.
+// Not caught: a size that reaches Playwright through a variable (`viewport: size`).
+const viewportSyntax = [
+  {
+    selector: "MemberExpression[property.name='setViewportSize']",
+    message: 'Resize with setViewport(page, name) from e2e-tests/viewports.ts.',
+  },
+  {
+    selector: "Property[key.name='viewport'] > ObjectExpression",
+    message: 'Take the size from viewports.<name> in e2e-tests/viewports.ts.',
+  },
+];
+// Not in `playwright.config.ts`: the project there overrides the preset's viewport.
+const deviceSyntax = [
+  {
+    selector: "MemberExpression[object.name='devices']",
+    message:
+      'A device preset brings its own width: set viewports.<name>, isMobile and hasTouch instead.',
+  },
+];
 const randomImports = ['crypto', 'node:crypto'].map((name) => ({
   name,
   importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
@@ -214,7 +234,27 @@ export default tseslint.config(
       // Partial fixtures and DOM lookups are cast on purpose in tests.
       '@typescript-eslint/consistent-type-assertions': 'off',
       // Repeats the base list: a later rule entry replaces it, it does not merge.
+      'no-restricted-syntax': [
+        'error',
+        ...clockSyntax,
+        ...randomSyntax,
+        ...newContextSyntax,
+        ...viewportSyntax,
+        ...deviceSyntax,
+      ],
+    },
+  },
+  {
+    // The one file with sizes. Repeats the e2e list without the viewport bans.
+    files: ['e2e-tests/viewports.ts'],
+    rules: {
       'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax, ...newContextSyntax],
+    },
+  },
+  {
+    files: ['playwright.config.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax, ...viewportSyntax],
     },
   },
   {
