@@ -906,13 +906,43 @@ async function holdFirstAnswers(page: Page, count = 1): Promise<HeldAnswers> {
   };
 }
 
-/** Resolves when a choice has waited out its delay and htmx would send it now. */
-async function waitForChoiceDue(page: Page): Promise<void> {
+/**
+ * Resolves when a choice has waited out its delay and htmx would send it now. The value
+ * says whether htmx does send it.
+ */
+async function waitForChoiceDue(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        document.addEventListener('htmx:config:request', (event) => {
+          if (event.target instanceof Element && event.target.id === 'vote-form')
+            resolve(!event.defaultPrevented);
+        });
+      }),
+  );
+}
+
+/** Clicks both within the vote form's trigger delay, however busy the machine is. */
+async function clickAtOnce(first: Locator, second: Locator): Promise<void> {
+  await first.evaluate(
+    (element: HTMLElement, next) => {
+      element.click();
+      (next as HTMLElement).click();
+    },
+    await second.elementHandle(),
+  );
+}
+
+/** Resolves when nothing waits in the trigger delay any more after the last choice. */
+async function waitForDelayOver(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        document.addEventListener('htmx:config:request', (event) => {
-          if (event.target instanceof Element && event.target.id === 'vote-form') resolve();
+        let delay: ReturnType<typeof setTimeout>;
+        // htmx has started its own delay by now, so this one ends right after it.
+        document.addEventListener('change', () => {
+          clearTimeout(delay);
+          delay = setTimeout(resolve, 400);
         });
       }),
   );
@@ -1036,6 +1066,28 @@ test.describe('"Set all" beside the single choices', () => {
     }
   });
 
+  test('a choice overruled by a "Set all" that fails stays unsaved until it is picked again', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    const choiceSent = waitForChoiceDue(page);
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    const yes = joinPage.voteGroup(0).getByText('Yes', { exact: true });
+
+    await clickAtOnce(yes, setAllButton(joinPage, 'Set all: No'));
+
+    expect(await choiceSent).toBe(false);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(option(joinPage, 0, 'Yes')).toBeChecked();
+    await expect(option(joinPage, 0, 'Yes')).toBeEnabled();
+
+    await yes.click();
+
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'Yes')).toBeChecked();
+  });
+
   // The choice still waits out its 400 ms when "Set all" is sent. A save that reaches the
   // server late is handled after the choice, a late answer arrives after the choice's.
   for (const slow of ['request', 'answer'] as const) {
@@ -1123,6 +1175,31 @@ test.describe('Saving single choices', () => {
     await saved;
 
     await expect(option(joinPage, 0, 'No')).toBeFocused();
+    await expectScreenShowsWhatIsSaved(page, joinPage);
+    await expect(option(joinPage, 0, 'No')).toBeChecked();
+    expect(saves).toBe(1);
+  });
+
+  test('a failed choice picked again by way of another option is saved once', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const group = joinPage.voteGroup(0);
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await group.getByText('No', { exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    const answers = await holdFirstAnswers(page, 2);
+    let saves = 0;
+    page.on('request', (request) => {
+      if (isSave(request)) saves += 1;
+    });
+    const delayOver = waitForDelayOver(page);
+
+    await clickAtOnce(
+      group.getByText('Yes', { exact: true }),
+      group.getByText('No', { exact: true }),
+    );
+    await delayOver;
+    answers.release();
+
     await expectScreenShowsWhatIsSaved(page, joinPage);
     await expect(option(joinPage, 0, 'No')).toBeChecked();
     expect(saves).toBe(1);

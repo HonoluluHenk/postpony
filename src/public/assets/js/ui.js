@@ -469,8 +469,8 @@ function hasChangedSince(save, form) {
 /**
  * Saves the choice on the vote form that htmx cannot know about. htmx saves every
  * change by itself (`hx-trigger` in vote.tsx); it misses a choice still waiting in
- * the trigger delay when the page goes away, one made before it wired the form, and the
- * selected option picked again after its save failed.
+ * the trigger delay when the page goes away, one made before it wired the form, and an
+ * unsaved option that is picked again.
  */
 export function initSaveVoteOnLeaveAndStart() {
   // The htmx context of the newest save the vote form has sent.
@@ -492,12 +492,13 @@ export function initSaveVoteOnLeaveAndStart() {
     return hasFailed(lastSave) || hasChangedSince(lastSave, form);
   };
 
-  // Picking the selected option again fires no `change`, so htmx would not retry a failed save.
+  // Picking the selected option again fires no `change`, so htmx would not save it after its
+  // save or a "Set all" has failed. It goes through the same trigger as every other choice:
+  // when the browser fires a `change` too, the trigger delay makes one save of both.
   document.addEventListener('click', (event) => {
-    const form = event.target.closest('#vote-form');
-    if (!form || lastSave?.sourceElement !== form || !event.target.matches('[type="radio"]'))
-      return;
-    if (hasFailed(lastSave) && !hasChangedSince(lastSave, form)) form.requestSubmit();
+    const option = event.target;
+    if (!option.matches('#vote-form [type="radio"]') || !isUnsaved(option.form)) return;
+    option.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
   // "Set all" locks the options while it saves and wins over them.
@@ -522,8 +523,8 @@ export function initSaveVoteOnLeaveAndStart() {
 
 /**
  * Makes the newest action on the vote page win: the answer to an earlier save does
- * not drop a choice still waiting in the vote form's trigger delay, and that choice
- * does not overtake a "Set all" sent after it.
+ * not drop a choice still waiting in the vote form's trigger delay, and a "Set all" sent
+ * after that choice overrules it for good, also when the "Set all" fails.
  * Delegated on `document`, so a swapped-in form works too.
  */
 export function initNewestVoteWins() {
@@ -532,17 +533,24 @@ export function initNewestVoteWins() {
   // choice sends the whole form and brings the newer page. Upgrade: delete this once
   // a waiting trigger survives the swap of its element.
   document.addEventListener('htmx:before:swap', (event) => {
-    const { sourceElement: form, target, request } = event.detail.ctx;
+    const save = event.detail.ctx;
+    const { sourceElement: form, target } = save;
     // An error answer goes to the error container and leaves the form in place.
     if (form.id !== 'vote-form' || target.id !== 'vote-region') return;
-    if (chosenVotes(form) !== request.body.toString()) event.preventDefault();
+    if (hasChangedSince(save, form)) event.preventDefault();
   });
 
-  // ponytail: htmx 4 has no attribute that cancels a waiting trigger from outside. "Set
-  // all" locks the options while it saves (hx-disable); a locked form sends nothing.
+  // ponytail: htmx 4 has no attribute that cancels a waiting trigger from outside, so a
+  // choice made before the newest "Set all" is dropped when its delay is over.
   // Upgrade: a trigger filter on the form, once htmx checks it after the delay.
+  let lastSetAllAt = 0;
+  document.addEventListener('htmx:before:request', (event) => {
+    if (event.detail.ctx.sourceElement.id === 'set-all-form') lastSetAllAt = event.timeStamp;
+  });
   document.addEventListener('htmx:config:request', (event) => {
-    if (event.target.matches('#vote-form:has(input:disabled)')) event.preventDefault();
+    const { sourceElement, sourceEvent } = event.detail.ctx;
+    if (sourceElement.id === 'vote-form' && sourceEvent.timeStamp <= lastSetAllAt)
+      event.preventDefault();
   });
 }
 

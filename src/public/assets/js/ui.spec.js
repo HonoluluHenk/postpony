@@ -730,38 +730,61 @@ describe('initSaveVoteOnLeaveAndStart', () => {
     expect(beaconBodies()).toEqual(['vote-date-1=No']);
   });
 
-  /** Picks an option as a user does: the browser selects it and fires `click`. */
-  function pick(date, vote) {
-    form.querySelector(`input[name="vote-${date}"][value="${vote}"]`).click();
+  /**
+   * Picks options as a user does, one right after the other: the browser selects each and
+   * fires `click`, then `change` when the selection is new. Returns how many saves htmx
+   * sends for that with `hx-trigger="change delay:400ms, submit"`.
+   */
+  function savesAfterPicking(date, ...votes) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const save = vi.fn();
+    let delay;
+    form.addEventListener('change', () => {
+      clearTimeout(delay);
+      delay = setTimeout(save, 400);
+    });
+    submit.mockImplementation(() => {
+      clearTimeout(delay);
+      save();
+    });
+    for (const vote of votes) {
+      form.querySelector(`input[name="vote-${date}"][value="${vote}"]`).click();
+    }
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    return save.mock.calls.length;
   }
 
-  it.each([
+  describe.each([
     ['was refused', { status: 'swapped', response: { status: 409 } }],
     ['was lost', { status: 'error: TypeError: Failed to fetch' }],
-  ])('saves the selected option when it is picked again after its save %s', (_, outcome) => {
-    choose(form, 'date-1', 'No');
-    Object.assign(sendSave(), outcome);
-    pick('date-1', 'No');
+  ])('after the save of a choice %s', (_, outcome) => {
+    beforeEach(() => {
+      choose(form, 'date-1', 'No');
+      Object.assign(sendSave(), outcome);
+    });
 
-    expect(submit).toHaveBeenCalledTimes(1);
+    it.each([
+      ['the same option', ['No']],
+      ['another option', ['Yes']],
+      ['another option and then the first one again', ['Yes', 'No']],
+    ])('picking %s saves once', (__, votes) => {
+      expect(savesAfterPicking('date-1', ...votes)).toBe(1);
+    });
   });
 
-  it('leaves another option picked after a lost save to the change trigger', () => {
-    choose(form, 'date-1', 'No');
-    Object.assign(sendSave(), { status: 'error: TypeError: Failed to fetch' });
-    pick('date-1', 'Yes');
+  it('saves a choice that a failed "Set all" left unsaved when it is picked again', () => {
+    choose(form, 'date-2', 'No');
 
-    expect(submit).not.toHaveBeenCalled();
+    expect(savesAfterPicking('date-2', 'No')).toBe(1);
   });
 
   it('sends nothing when the selected option of a stored or running save is picked again', () => {
-    pick('date-1', 'Yes');
+    expect(savesAfterPicking('date-1', 'Yes')).toBe(0);
     const save = sendSave();
-    pick('date-1', 'Yes');
+    expect(savesAfterPicking('date-1', 'Yes')).toBe(0);
     Object.assign(save, { status: 'swapped', response: { status: 200 } });
-    pick('date-1', 'Yes');
-
-    expect(submit).not.toHaveBeenCalled();
+    expect(savesAfterPicking('date-1', 'Yes')).toBe(0);
   });
 
   it('compares a form that came with a save with its own rendering', () => {
@@ -1174,14 +1197,38 @@ describe('initNewestVoteWins', () => {
     expect(fire('htmx:before:swap', other)).toBe(true);
   });
 
+  /** Whether htmx sends the save that `change` asked for, once its trigger delay is over. */
+  function isSent(change) {
+    return fire('htmx:config:request', { sourceElement: form, sourceEvent: change });
+  }
+
+  /** "Set all" is sent. Whether it still runs or has failed makes no difference afterwards. */
+  function sendSetAll() {
+    const sourceElement = document.createElement('form');
+    sourceElement.id = 'set-all-form';
+    form.before(sourceElement);
+    sourceElement.dispatchEvent(
+      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: { sourceElement } } }),
+    );
+  }
+
   it('sends a choice', () => {
-    expect(fire('htmx:config:request')).toBe(true);
+    expect(isSent(new Event('change'))).toBe(true);
   });
 
-  it('sends no choice while "Set all" is saving', () => {
-    lockOptions(form);
+  it('never sends a choice that was still waiting when "Set all" was sent', () => {
+    const waiting = new Event('change');
+    sendSetAll();
 
-    expect(fire('htmx:config:request')).toBe(false);
+    expect(isSent(waiting)).toBe(false);
+  });
+
+  it('sends a choice made after "Set all"', async () => {
+    sendSetAll();
+    // The browser's event clock has moved on.
+    await new Promise(requestAnimationFrame);
+
+    expect(isSent(new Event('change'))).toBe(true);
   });
 });
 

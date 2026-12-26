@@ -80,11 +80,12 @@ Two small helpers in `ui.js` cover what no attribute can:
 
 - `initNewestVoteWins` makes the newest action win. It does not show the answer to
   an older save while a newer choice waits in the 400 ms delay; the swap would drop
-  the waiting trigger and lose the choice. It also sends nothing from a form whose
-  options are locked.
+  the waiting trigger and lose the choice. A choice still waiting when "Set all" is
+  sent is never sent by its own trigger, also when the "Set all" fails.
 - `initSaveVoteOnLeaveAndStart` sends an unsaved choice as a beacon when the page
-  goes away, and submits one made before htmx was ready, or one picked again after its
-  save failed (no `change` event fires then). A choice is unsaved when it
+  goes away, and submits one made before htmx was ready. A click on an unsaved option
+  that is already selected fires no `change` event, so the helper fires one: the retry
+  waits in the same trigger as every other choice. A choice is unsaved when it
   differs from the last save the form sent, or when that save was refused or lost.
   Before the first save it is compared with the server's rendering. The rendering
   alone is not enough: a Participant who goes back to the rendered choice while
@@ -131,8 +132,8 @@ Accepted cases on the vote page:
 - After a failed save the unsaved choice is still selected. A reload sends it as a
   beacon, and the server can render the page first: the page then shows the old
   Vote until the next load.
-- When "Set all" fails, a choice it dropped stays selected but unsaved until the
-  next change, or until the page is left.
+- When "Set all" fails, a choice it dropped stays selected but unsaved until it is
+  picked again, until the next change, or until the page is left.
 
 Known limits, open in `.scratch/htmx-4-follow-ups/`:
 

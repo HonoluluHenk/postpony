@@ -325,6 +325,11 @@ When a change gets no answer within 60 seconds or cannot reach the server, the p
 - **WHEN** a Participant chooses "Set all: No" on a scrolled page and the connection is lost
 - **THEN** the alert is in view and covers none of the "Set all" buttons
 
+#### Scenario: A choice overruled by a "Set all" that fails
+
+- **WHEN** a Participant selects a vote option, chooses "Set all: No" right after it, and the connection is lost
+- **THEN** the alert stays, the option is still selected, and it is saved only when the Participant chooses it again, changes another Vote or leaves the page
+
 #### Scenario: Trying again
 
 - **WHEN** the Participant chooses the same or another option after that, and the save succeeds
