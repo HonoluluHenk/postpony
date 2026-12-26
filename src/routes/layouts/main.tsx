@@ -73,10 +73,12 @@ export function Layout(props: LayoutProps): JSX.Element {
           >
             <header class="site-header">
               <div class="site-header__inner">
-                <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
-                  <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155" />
-                </a>
-                <span class="site-header__version">{props.appVersion.label}</span>
+                <div class="site-header__brand">
+                  <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
+                    <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155" />
+                  </a>
+                  <span class="site-header__version">{props.appVersion.label}</span>
+                </div>
                 <SiteTitle headingTitle={props.headingTitle ?? props.title} />
                 <nav class="site-header__lang" aria-label={props.t('language_selection')}>
                   <form class="no-margin">
