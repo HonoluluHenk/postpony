@@ -6,6 +6,7 @@ import path from 'path';
 import config from './config';
 import { buildApp } from './build-app';
 import { loadDotEnv } from './config';
+import { fixturePageSource } from './lib/click-tt-fixture-source';
 import { logger } from './lib/logger';
 import { SqliteSessionStore } from './lib/session-store';
 import { testClockFor } from './test-clock';
@@ -28,7 +29,12 @@ await sessionStore.migrate();
 
 // The e2e test clock is Node-only and off unless APP_TEST_CLOCK (with fixtures) asks for it.
 const testClock = config.get('test-clock');
-const app = buildApp(sessionStore, testClock ? { clockFor: testClockFor } : {});
+// Fixture Mode is Node-only too: with a fixtures directory, click-tt's pages come from its files.
+const fixturesDir = config.get('click-tt-fixtures-dir');
+const app = buildApp(sessionStore, {
+  ...(testClock ? { clockFor: testClockFor } : {}),
+  ...(fixturesDir ? { pageSource: fixturePageSource(fixturesDir) } : {}),
+});
 
 // Resolve absolute paths to avoid CWD differences between dev and test runners
 const publicDir = path.resolve(process.cwd(), 'src/public');

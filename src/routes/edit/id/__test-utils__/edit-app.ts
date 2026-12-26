@@ -49,7 +49,7 @@ export function seedSession(
 // A stale tab or a hand-made request must not change a Confirmed Postponement.
 export async function expectConfirmedChangeRejected(
   handler: (app: App) => Promise<Response>,
-  options: Pick<MockOptions, 'body' | 'queries' | 'locale'>,
+  options: Pick<MockOptions, 'body' | 'queries' | 'locale' | 'clickTT'>,
   {
     players = [],
     message = 'Reopen the postponement to change proposed dates or players.',

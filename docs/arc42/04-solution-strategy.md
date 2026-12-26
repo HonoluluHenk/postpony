@@ -16,6 +16,6 @@ The system is a server-rendered, hypermedia-driven web app with a deliberately s
 
 6. **Scrape-only creation.** The click-tt scrape wizard is the only way to create a postponement (ADR-0024). The Match and team identities are bound permanently; there is no manual match entry.
 
-7. **Offline-deterministic integration tests.** The scraper reads local HTML fixtures when `APP_CLICK_TT_FIXTURES_DIR` is set; e2e always runs against fixtures.
+7. **Offline-deterministic integration tests.** The scraper runs over a page source chosen at start-up (ADR-0036): when `APP_CLICK_TT_FIXTURES_DIR` is set, the Node entry passes the fixture source, which reads local HTML fixtures; e2e always runs against fixtures.
 
 For the detailed cross-cutting techniques (validation, i18n, HTMX partials, error handling, security), see §8.

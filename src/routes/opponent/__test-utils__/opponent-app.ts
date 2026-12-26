@@ -31,6 +31,7 @@ export const OPPONENT_CONFIRMED_MESSAGE =
 export async function expectOpponentConfirmedRejected(
   handler: (app: App) => Promise<Response>,
   queries: Record<string, string>,
+  options: Pick<MockOptions, 'clickTT'> = {},
 ): Promise<void> {
   const session = seedSession({
     status: 'Confirmed',
@@ -43,6 +44,7 @@ export async function expectOpponentConfirmedRejected(
     params: { id: session.id },
     queries,
     headers: { 'HX-Request': 'true' },
+    ...options,
   });
   await app.store.create(session);
   const saveSpy = vi.spyOn(app.store, 'save');

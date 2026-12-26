@@ -73,6 +73,16 @@ const randomImports = ['crypto', 'node:crypto'].map((name) => ({
   importNames: ['randomUUID', 'getRandomValues', 'webcrypto'],
   message: RANDOM_MESSAGE,
 }));
+const testClockImport = {
+  group: ['**/test-clock', '**/test-clock.ts'],
+  message:
+    'The e2e test clock is Node-only: only src/index.ts may import src/test-clock.ts (ADR-0034).',
+};
+const fixtureSourceImport = {
+  group: ['**/click-tt-fixture-source', '**/click-tt-fixture-source.*'],
+  message:
+    'The fixture source is Node-only: only src/index.ts and specs may import src/lib/click-tt-fixture-source.ts (ADR-0036).',
+};
 
 export default tseslint.config(
   {
@@ -239,25 +249,26 @@ export default tseslint.config(
     },
   },
   {
-    // Production fence for the e2e test clock (ADR-0034): only the Node entry may wire it, so
-    // the Worker bundle (worker.ts and everything it imports) can never contain it. Repeats the
+    // Production fence for the two Node-only test switches: the e2e test clock (ADR-0034) and
+    // the fixture source of Fixture Mode (ADR-0036). Only the Node entry may wire them, so the
+    // Worker bundle (worker.ts and everything it imports) can never contain them. Repeats the
     // random imports: a later rule entry replaces the base list, it does not merge.
     files: ['src/**/*.ts', 'src/**/*.tsx', 'worker.ts'],
-    ignores: ['src/index.ts', 'src/test-clock.spec.ts'],
+    ignores: ['src/index.ts', '**/*.spec.ts', '**/*.spec.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          paths: randomImports,
-          patterns: [
-            {
-              group: ['**/test-clock', '**/test-clock.ts'],
-              message:
-                'The e2e test clock is Node-only: only src/index.ts may import src/test-clock.ts (ADR-0034).',
-            },
-          ],
-        },
+        { paths: randomImports, patterns: [testClockImport, fixtureSourceImport] },
       ],
+    },
+  },
+  {
+    // Specs may pass the fixture source to the built app or to the port. The test clock stays
+    // fenced: only its own spec imports it.
+    files: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
+    ignores: ['src/test-clock.spec.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: randomImports, patterns: [testClockImport] }],
     },
   },
   {

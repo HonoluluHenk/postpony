@@ -1,5 +1,4 @@
 import type { App } from '../../../app';
-import { fetchTeams } from '../../../lib/click-tt-scraper';
 import { ScrapeTeamsPage } from './teams';
 import { renderScrapeStepError } from './scrape-step-error';
 
@@ -16,7 +15,7 @@ export const handleScrapeTeamsGet = async (app: App): Promise<Response> => {
   const groupName = app.query('groupName') ?? '';
 
   try {
-    const teams = await fetchTeams(championship, group);
+    const teams = await app.clickTT.fetchTeams(championship, group);
 
     const html = app.render(
       <ScrapeTeamsPage

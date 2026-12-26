@@ -20,13 +20,13 @@ This section records only the quality goals that are **evidenced** by code and A
 
 - **Goal:** one codebase runs identically on Node (dev) and Cloudflare Workers (prod).
 - **Scenario:** any change must not introduce a Node-only static import that breaks the Worker bundle.
-- **Enforced by:** `worker.ts` + `src/index.ts` sharing `buildApp`; dynamic imports for Node-only modules (`pino` external in `vite.config.ts`); `npm run worker:build` + `cf deploy --prebuilt --dry-run` in CI; `npm run worker:smoke` runs the built Worker against a local DB before every deploy.
+- **Enforced by:** `worker.ts` + `src/index.ts` sharing `buildApp`; dynamic imports for Node-only modules (`pino` external in `vite.config.ts`); the Node-only test switches (e2e test clock, fixture page source) are imported by `src/index.ts` only, which lint and `npm run worker:smoke` check; `npm run worker:build` + `cf deploy --prebuilt --dry-run` in CI; `npm run worker:smoke` runs the built Worker against a local DB before every deploy.
 
 ### Deterministic e2e
 
 - **Goal:** integration tests are offline and reproducible.
 - **Scenario:** a full e2e run passes with no network access to click-tt.ch.
-- **Enforced by:** the scraper fixture seam (`APP_CLICK_TT_FIXTURES_DIR`), always set in the Playwright webServer env; the canonical E2E container (ADR-0031), one recipe for Node, Chromium, TLS trust, timezone and database in local runs and CI.
+- **Enforced by:** the fixture page source (Fixture Mode, ADR-0036), which the Node entry wires when `APP_CLICK_TT_FIXTURES_DIR` is set, as it always is in the Playwright webServer env; the canonical E2E container (ADR-0031), one recipe for Node, Chromium, TLS trust, timezone and database in local runs and CI.
 
 ### Code coverage
 

@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
 import { aProposedDate, aSession } from '../../../lib/__test-utils__/builders';
+import { fakeClickTT } from '../../../lib/__test-utils__/click-tt';
 import type { MockOptions } from '../../../lib/__test-utils__/create-app';
 import { expectAnnounced } from '../../../lib/__test-utils__/expect-announced';
-import { fetchClubMeetings, fetchMatches } from '../../../lib/click-tt-scraper';
 import { editApp, seedSession } from './__test-utils__/edit-app';
 import { handleConfirmDatePost } from './confirm-date-post';
 import { handleEditPlayersPost } from './players-post';
@@ -12,23 +12,6 @@ import { handleProposedDateVisibilityPost } from './proposed-date-visibility-pos
 import { handleEditProposedDatesPost } from './proposed-dates-post';
 import { handleRefreshClashesPost } from './refresh-clashes-post';
 import { handleReopenPost } from './reopen-post';
-
-vi.mock('../../../lib/click-tt-scraper', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../lib/click-tt-scraper')>();
-  return {
-    ...actual,
-    fetchMatches: vi.fn(),
-    fetchClubMeetings: vi.fn(),
-  };
-});
-
-const mockFetchMatches = vi.mocked(fetchMatches);
-const mockFetchClubMeetings = vi.mocked(fetchClubMeetings);
-
-beforeEach(() => {
-  mockFetchMatches.mockReset();
-  mockFetchClubMeetings.mockReset();
-});
 
 describe('the answer to a change', () => {
   interface ChangeCase {
@@ -105,9 +88,10 @@ describe('the answer to a change', () => {
       ['an HTMX request with the partial', { 'HX-Request': 'true' }, false],
       ['a plain request with the full page', {}, true],
     ])('saves once and answers %s', async (_case, headers, fullPage) => {
-      mockFetchMatches.mockResolvedValue([]);
+      const clickTT = fakeClickTT();
+      clickTT.fetchMatches.mockResolvedValue([]);
       const session = seedSession(overrides);
-      const app = editApp({ params: { id: session.id }, headers, ...request });
+      const app = editApp({ params: { id: session.id }, headers, clickTT, ...request });
       await app.store.create(session);
       const saveSpy = vi.spyOn(app.store, 'save');
 

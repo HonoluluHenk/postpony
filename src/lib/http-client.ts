@@ -1,7 +1,7 @@
 /**
  * A non-ok HTTP status from an outbound request. Neutral on purpose: it says
  * nothing about which service failed or how the user sees it, so the caller's
- * adapter translates it (the scraper rethrows it as `ClickTTError`). Not an
+ * adapter translates it (the click-tt HTTP page source rethrows it as `ClickTTError`). Not an
  * `AppError`: it carries no response status of ours and never reaches the user.
  */
 export class HttpStatusError extends Error {

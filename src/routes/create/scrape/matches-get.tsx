@@ -1,5 +1,4 @@
 import type { App } from '../../../app';
-import { fetchMatches, fetchPlayers, fetchTeams } from '../../../lib/click-tt-scraper';
 import { ScrapeMatchesPage } from './matches';
 import { renderScrapeStepError } from './scrape-step-error';
 import { isInSelectionWindow } from './selection-window';
@@ -23,9 +22,9 @@ export const handleScrapeMatchesGet = async (app: App): Promise<Response> => {
 
   try {
     const [matches, players, teams] = await Promise.all([
-      fetchMatches(championship, group, teamtable),
-      fetchPlayers(championship, group, teamtable),
-      fetchTeams(championship, group),
+      app.clickTT.fetchMatches(championship, group, teamtable),
+      app.clickTT.fetchPlayers(championship, group, teamtable),
+      app.clickTT.fetchTeams(championship, group),
     ]);
 
     const teamtableByName: Record<string, string> = {};

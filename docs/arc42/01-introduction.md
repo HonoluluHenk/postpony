@@ -42,8 +42,8 @@ The quality goals are derived from the code and ADRs, not from a separately-nego
 |-----------------------------|------------------------------------------------|-----------------------------------------------------------|
 | Accessibility (WCAG 2.2 AA) | top-level product requirement                  | ADR-0004; axe enforced in e2e (`e2e-tests/fixtures.ts`)   |
 | Testability                 | domain logic must be unit-testable without I/O | `newId`/`now` seam, `FakePostponementRules`               |
-| Worker/Node portability     | one codebase, two runtimes                     | `worker.ts` + `src/index.ts`, Node-only dynamic imports   |
-| Deterministic e2e           | offline, reproducible integration tests        | fixture mode (`APP_CLICK_TT_FIXTURES_DIR`)                |
+| Worker/Node portability     | one codebase, two runtimes                     | `worker.ts` + `src/index.ts`; Node-only modules are imported dynamically or wired by the Node entry only |
+| Deterministic e2e           | offline, reproducible integration tests        | Fixture Mode: the fixture page source, chosen at start-up (`APP_CLICK_TT_FIXTURES_DIR`) |
 
 ## 1.3 Stakeholders
 

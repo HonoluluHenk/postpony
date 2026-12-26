@@ -10,7 +10,7 @@ import {
   MAX_TUPLES,
   type ProposedDateTuple,
 } from '../../../lib/proposed-dates-generator';
-import { runScheduleCheck } from '../../../lib/schedule-check';
+import { clickTtSchedules, runScheduleCheck } from '../../../lib/schedule-check';
 import {
   formatIsoToDateOnlyLocaleTokens,
   parseLocaleDateOnly,
@@ -405,6 +405,7 @@ function handleTupleSubmit(app: App, values: Record<string, unknown>): Promise<R
       updated,
       { kind: 'dates-proposed', proposedDateIds: addedIds },
       app.clock(),
+      clickTtSchedules(app.clickTT),
     );
 
     return datesAdded(
@@ -458,6 +459,7 @@ function handleSingleSubmit(app: App, values: Record<string, unknown>): Promise<
       proposed.session,
       { kind: 'dates-proposed', proposedDateIds: [proposed.proposedDate.id] },
       app.clock(),
+      clickTtSchedules(app.clickTT),
     );
 
     return datesAdded(checked.session, app.t('proposed_date_added'), {

@@ -1,6 +1,6 @@
 # click-tt-seam: click-tt behind a port on `App`
 
-Status: ready-for-agent
+Status: done
 
 Decisions grilled with the maintainer on 2026-12-26 (ADR-0036). Every number under *Measured facts* was measured that day on `main` and will drift: the work waits for htmx 4 and for the split of the handler specs, which both edit the specs named here.
 

@@ -5,8 +5,9 @@ import {
   isDateClashing,
   type OriginalMatchIdentity,
 } from './clashes';
-import { fetchClubMeetings, fetchMatches, seasonWindow, type Match } from './click-tt-scraper';
+import { type ClickTT, seasonWindow, type Match } from './click-tt-scraper';
 import type { AppClock } from './clock';
+import { InternalError } from './errors';
 import {
   type CheckSource,
   type CheckTimes,
@@ -70,11 +71,16 @@ export interface ScheduleSource {
   homeClubMatches(clubId: string, season: Season): Promise<readonly Match[]>;
 }
 
-const clickTtSchedules: ScheduleSource = {
-  teamSchedule: ({ championship, group, teamtable }) =>
-    fetchMatches(championship, group, teamtable),
-  homeClubMatches: (clubId, { from, to }) => fetchClubMeetings(clubId, from, to),
-};
+/** The Schedule Check's view of click-tt: the two calls it needs. */
+export function clickTtSchedules(
+  clickTT: Pick<ClickTT, 'fetchMatches' | 'fetchClubMeetings'>,
+): ScheduleSource {
+  return {
+    teamSchedule: ({ championship, group, teamtable }) =>
+      clickTT.fetchMatches(championship, group, teamtable),
+    homeClubMatches: (clubId, { from, to }) => clickTT.fetchClubMeetings(clubId, from, to),
+  };
+}
 
 /**
  * Runs a Schedule Check: fetches the schedules the reason calls for and attaches Clashes,
@@ -87,7 +93,7 @@ export async function runScheduleCheck(
   session: Postponement,
   reason: ScheduleCheckReason,
   clock: AppClock,
-  source: ScheduleSource = clickTtSchedules,
+  source: ScheduleSource,
 ): Promise<ScheduleCheck> {
   requireChangesOpen(session);
   switch (reason.kind) {
@@ -303,10 +309,10 @@ function applyClashCheckResult(
   const withClashes: Postponement = {
     ...session,
     checkTimes: withCheckTimes(session.checkTimes, TEAMS, checkedAt),
-    proposedDates: session.proposedDates.map(({ clashes: _oldClashes, ...pd }) => {
-      const clashes = result.clashes[pd.id];
-      return clashes === undefined ? pd : { ...pd, clashes };
-    }),
+    proposedDates: session.proposedDates.map((pd) => ({
+      ...pd,
+      clashes: resultFor('Clashes', result.clashes, session, pd.id),
+    })),
   };
   const attached = withVenueOccupancy(withClashes, result.venueOccupancy, checkedAt);
 
@@ -412,11 +418,30 @@ function withVenueOccupancy(
   return {
     ...session,
     checkTimes: withCheckTimes(session.checkTimes, ['venueOccupancy'], checkedAt),
-    proposedDates: session.proposedDates.map((pd) => {
-      const fresh = occupancy[pd.id];
-      return fresh === undefined ? pd : { ...pd, venueOccupancy: fresh };
-    }),
+    proposedDates: session.proposedDates.map((pd) => ({
+      ...pd,
+      venueOccupancy: resultFor('Venue Occupancy', occupancy, session, pd.id),
+    })),
   };
+}
+
+/**
+ * A check's result for one Proposed Date. A check computes one for every date of the
+ * Postponement it runs on, so a missing one is a bug in the check.
+ */
+function resultFor<T>(
+  kind: 'Clashes' | 'Venue Occupancy',
+  byProposedDate: Readonly<Record<string, T>>,
+  session: Postponement,
+  proposedDateId: string,
+): T {
+  const result = byProposedDate[proposedDateId];
+  if (result === undefined) {
+    throw new InternalError(
+      `Postponement ${session.id}: Schedule Check has no ${kind} for Proposed Date ${proposedDateId}: it computes them for every date`,
+    );
+  }
+  return result;
 }
 
 /** The Postponement's Check Times with the named sources set to `checkedAt`, stored like `createdAt`. */

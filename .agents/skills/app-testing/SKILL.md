@@ -38,7 +38,10 @@ Red means broken, every time. A flaky test teaches everyone to re-run and ignore
 
 Every test runs offline: unit, browser and e2e reach only loopback (the app, the Vitest server). click-tt.ch comes from the fixtures in `src/lib/__fixtures__`:
 
-- Unit: switch the scraper to fixture mode with `config.set('click-tt-fixtures-dir', …)` and reset it in `afterEach` (`build-app.spec.ts`), or `vi.stubGlobal('fetch', …)` serving a fixture (`scrape-wizard.spec.ts`).
+- Unit: a spec that needs click-tt pages builds the real port over a page source (ADR-0036) and stubs no global:
+  - **The fixture pages**: the fixture source (`src/lib/click-tt-fixture-source.ts`). Under the port, `clickTTOver(fixturePageSource(join(__dirname, '../../../lib/__fixtures__')))`, then `createApp({ clickTT })` (`scrape-wizard.spec.ts`); through the built app, `buildApp(store, { pageSource: fixturePageSource(join(__dirname, 'lib/__fixtures__')) })` (`build-app.spec.ts`). Import it in the spec itself: lint refuses it in a `__test-utils__` helper.
+  - **One page, an odd page or a failure**: an inline source, `clickTTOver(() => Promise.resolve(html))` or `clickTTOver(() => Promise.reject(error))` (`click-tt-scraper.spec.ts`, `scrape-wizard.spec.ts`).
+  - Never write the fixtures directory or the time limit to the config at run time. Only two specs stub the global `fetch`, those of the modules that wrap it: `http-client.spec.ts` and `click-tt-http-source.spec.ts`.
 - e2e: the server runs with `APP_CLICK_TT_FIXTURES_DIR`; assets are self-hosted.
 
 Guards fail a test that tries the network, even when the code under test swallows the error:
@@ -88,6 +91,7 @@ The suite is CPU-bound in Chromium: 12 workers hold every core, so only less bro
 |--------------------------------------|---------------------------------------------------------------|
 | Model fixture builders               | `src/lib/__test-utils__/builders.ts` (+ `builders.spec.ts`)   |
 | Mock `App`/`Context` for handlers    | `src/lib/__test-utils__/create-app.ts`                        |
+| Fake click-tt for handlers           | `src/lib/__test-utils__/click-tt.ts` (`fakeClickTT`)          |
 | HTML assertions shared by specs      | `src/lib/__test-utils__/` (`expectAnnounced`)                 |
 | Helpers for one route folder's specs | `__test-utils__/` in that folder (`src/routes/captain/`)      |
 | click-tt.ch HTML fixtures            | `src/lib/__fixtures__/` (refresh: `app-update-test-fixtures`) |
@@ -131,7 +135,19 @@ expect((await app.store.get(session.id))?.session.players[0]?.name)
 
 - Import `createApp` / `MockOptions` from `src/lib/__test-utils__/create-app.ts`, or the route folder's own wrapper around it (`editApp` in `src/routes/edit/id/__test-utils__/edit-app.ts`); it creates an in-memory `SqliteSessionStore`, mocks `param`, `query`, `header`, `parseBody`, `html`, and `redirect`, and returns `'en-US'` (or `'de-CH'`) for `LOCALE_KEY` so `app.t(...)` resolves real strings. If the handler/middleware reads cookies, the mock must also provide `req.raw: {headers: new Headers(...)}` — Hono's `getCookie` reads `c.req.raw.headers`, not `c.req.header()`.
 - Assert error paths with `.rejects.toThrow(...)` — handlers signal failures by throwing `AppError`/`StateError` via `app.failure`/`app.notFound`.
-- Each test gets its own in-memory `SqliteSessionStore` instance (injected via `App.create(context, store)`), so tests are fully isolated from one another.
+- **click-tt answers come from a fake** (ADR-0036). Handlers read click-tt from `app.clickTT`; the mock `App` holds `fakeClickTT()` (`src/lib/__test-utils__/click-tt.ts`): the eight calls as `vi.fn()`. A call the spec did not answer rejects with an error that names it, so a handler that reaches click-tt by accident fails the test. Answer the calls the case needs, pass the fake, assert on it:
+
+  ```ts
+  const clickTT = fakeClickTT();
+  clickTT.fetchMatches.mockResolvedValue([]);
+  const app = editApp({params: {id: session.id}, clickTT});
+
+  await handleRefreshClashesPost(app);
+  expect(clickTT.fetchMatches).toHaveBeenCalledWith('MTTV 26/27', '219397', '1732195');
+  ```
+
+  Never `vi.mock` the scraper module. A Schedule Check catches every error and reports a failed check, so an unanswered call there does not fail the test: assert `not.toHaveBeenCalled()` where the case is "no scrape". A spec whose apps all need the same answers builds them in a spec-local helper (`clickTTWithNothing` in `match-post.spec.ts`).
+- Each test gets its own in-memory `SqliteSessionStore` instance and its own fake click-tt (injected via `App.create(context, store, clickTT, clock)`), so tests are fully isolated from one another.
 
 ## Assertion style: `toMatchObject` vs `toEqual`
 

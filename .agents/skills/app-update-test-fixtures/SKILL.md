@@ -17,8 +17,8 @@ Use this skill whenever you need to:
 
 ## The Fixtures
 
-Each fixture mirrors one live page. The scraper picks the file by URL in
-`fixtureNameForUrl` (and the unit spec mirrors it in `fixtureForUrl`), so the **file names are fixed** — only their contents change:
+Each fixture mirrors one live page. The fixture source (`src/lib/click-tt-fixture-source.ts`) picks the file by URL in
+`fixtureNameForUrl`, so the **file names are fixed** — only their contents change:
 
 | Fixture        | Mirrors          | Live URL (endpoint)                   | Scraper function |
 |----------------|------------------|---------------------------------------|------------------|
@@ -130,34 +130,22 @@ Never hand-count the HTML. Run the **real scraper** over the new fixtures with a
 
 ```ts
 // src/lib/click-tt-dump.spec.ts  (TEMPORARY — delete after use)
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, test, vi } from 'vitest';
-import { fetchGroups, fetchLeagues, fetchMatches, fetchTeams } from './click-tt-scraper';
+import { describe, test } from 'vitest';
+import { fixturePageSource } from './click-tt-fixture-source';
+import { clickTTOver } from './click-tt-scraper';
 
 describe('dump', () => {
-    const DIR = join(__dirname, '__fixtures__');
-    const forUrl = (u: string) =>
-        readFileSync(join(DIR,
-            u.includes('teamPortrait') ? (u.includes('teamtable=1732195') ? 'team-thun.html' : 'team.html')
-                : u.includes('groupPage') ? 'group.html'
-                : u.includes('leaguePage') ? 'groups.html'
-                : u.includes('clubInfoDisplay') ? 'club-venues.html'
-                : u.includes('clubMeetings') ? 'club-meetings.html' : 'leagues.html'), 'utf-8');
-    beforeEach(() => vi.stubGlobal('fetch', vi.fn((i: string | URL) =>
-        Promise.resolve({
-            ok: true, status: 200, statusText: 'OK',
-            text: () => Promise.resolve(forUrl(i.toString()))
-        } as Response))));
-    afterEach(() => vi.unstubAllGlobals());
+    // The real scraper over the fixture source: it maps each click-tt URL to its fixture file.
+    const clickTT = clickTTOver(fixturePageSource(join(__dirname, '__fixtures__')));
 
     test('dump', async () => {
         // eslint-disable-next-line no-console
         console.log('DUMP', JSON.stringify({
-            leagues: await fetchLeagues(),
-            groups: await fetchGroups('<CHAMP>'),
-            teams: await fetchTeams('<CHAMP>', '<GROUP>'),
-            matches: await fetchMatches('<CHAMP>', '<GROUP>', '<TEAMTABLE>'),
+            leagues: await clickTT.fetchLeagues(),
+            groups: await clickTT.fetchGroups('<CHAMP>'),
+            teams: await clickTT.fetchTeams('<CHAMP>', '<GROUP>'),
+            matches: await clickTT.fetchMatches('<CHAMP>', '<GROUP>', '<TEAMTABLE>'),
         }, null, 2));
     });
 });

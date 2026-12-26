@@ -108,6 +108,16 @@ smoke() {
     echo "ok    test clock not bundled"
   fi
 
+  # Nor is the fixture source of Fixture Mode (src/lib/click-tt-fixture-source.ts, ADR-0036):
+  # its e2e error marker must not appear in the bundle (so no bundled text, a config doc
+  # included, may name it).
+  if grep -rqF 'E2E_ERROR' .cloudflare/output/v1/workers/default/bundle; then
+    echo "FAIL  the fixture source is bundled into the Worker" >&2
+    failures=$((failures + 1))
+  else
+    echo "ok    fixture source not bundled"
+  fi
+
   if ((failures > 0)); then
     echo "--- preview log ---" >&2
     cat "${logs}/preview.log" >&2

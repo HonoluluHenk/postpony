@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { HTTPException } from 'hono/http-exception';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Temporal } from '@js-temporal/polyfill';
 import { buildApp, classifyError } from './build-app';
-import config from './config';
+import { fixturePageSource } from './lib/click-tt-fixture-source';
 import { fixedClock } from './lib/clock';
 import { AppError, ClickTTError, ConflictError, StateError } from './lib/errors';
 import { createApp } from './lib/__test-utils__/create-app';
@@ -13,16 +13,10 @@ import type { TranslationKeys } from './locales';
 type TestApp = ReturnType<typeof buildApp>;
 
 // Routes like /create/scrape scrape click-tt.ch: serve its pages from the fixtures, never the network.
-beforeEach(() => {
-  config.set('click-tt-fixtures-dir', join(__dirname, 'lib/__fixtures__'));
-});
-
-afterEach(() => {
-  config.set('click-tt-fixtures-dir', '');
-});
-
 function newApp(): TestApp {
-  return buildApp(new SqliteSessionStore(':memory:'));
+  return buildApp(new SqliteSessionStore(':memory:'), {
+    pageSource: fixturePageSource(join(__dirname, 'lib/__fixtures__')),
+  });
 }
 
 class RecordingStore implements SessionStore {
