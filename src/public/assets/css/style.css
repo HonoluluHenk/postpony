@@ -138,6 +138,11 @@
     background-color: var(--background);
     border-block-start: 1px solid var(--line);
     padding: var(--space-4) 0;
+
+    /* Keeps the link's focus ring off the text before it. */
+    a {
+      margin-inline-start: var(--space-1);
+    }
   }
 
   /* `.small-round` sets its radius with !important from ---round, which a
@@ -254,14 +259,14 @@
   }
 
   /* Takes the space the language select leaves, so the version sits beside the
-     logo with room and drops under it without, at any width. */
+     logo with room and drops under it without, at any width. No `min-width: 0`:
+     with enlarged text the select must wrap, not cover the logo. */
   .site-header__brand {
     display: flex;
     flex: 1 1 0;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-4);
-    min-width: 0;
   }
 
   .site-header__logo {

@@ -363,4 +363,25 @@ test.describe('Version in the header row', () => {
       await expectNoHorizontalOverflow(page);
     });
   }
+
+  test('enlarged text: the language select covers neither logo nor version on a phone', async ({
+    page,
+  }) => {
+    await setViewport(page, 'phoneSmall');
+    const startPage = await new StartPage(page).goto();
+    // Like a browser font size of 24 px instead of 16.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '150%';
+    });
+
+    await expect(async () => {
+      const select = await boxOf(startPage.languageSelect);
+      for (const locator of [startPage.logoImage, startPage.headerVersion]) {
+        const box = await boxOf(locator);
+        const apart = box.x + box.width <= select.x || box.y + box.height <= select.y;
+        expect(apart).toBe(true);
+      }
+    }).toPass({ timeout: 5000 });
+    await expectNoHorizontalOverflow(page);
+  });
 });

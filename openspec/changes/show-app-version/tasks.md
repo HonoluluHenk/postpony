@@ -26,7 +26,7 @@ Blocked by: 1, 2
 
 - [x] 3.1 Run the new and changed e2e tests in the container. — verify: `npm run e2e -- <changed spec files>` is green apart from screenshot differences
 - [x] 3.2 Regenerate the screenshot baselines with `npm run e2e-baseline` and look at each changed image. — verify: header, footer and the shift they cause are the only differences; every page baseline shows `v1.2.3-dev` twice
-- [ ] 3.3 The `ux-reviewer` agent reviews the built start page, Organizer page and error page at 360, 390 and 1280 px. — verify: no open finding
+- [x] 3.3 The `ux-reviewer` agent reviews the built start page, Organizer page and error page at 360, 390 and 1280 px. — verify: no open finding
 - [ ] 3.4 Run the full gate once. — verify: `npm run verify` is green, coverage ≥ 95 % on every metric
 
 ## Workflow follow-up

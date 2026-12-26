@@ -58,7 +58,7 @@ A version without the `-dev` suffix is a release. The repository URL is a consta
 
 ### D4. Header: a group that wraps on its own
 
-Logo and version share a flex group that takes the space the language select leaves (`flex: 1 1 0`, `min-width: 0`) and wraps inside itself. With room, the version sits beside the logo. Without room, it drops under the logo, while the language select keeps its place in the first row. No breakpoint is needed.
+Logo and version share a flex group that takes the space the language select leaves (`flex: 1 1 0`) and wraps inside itself. With room, the version sits beside the logo. Without room, it drops under the logo, while the language select keeps its place in the first row. No breakpoint is needed. The group has no `min-width: 0`: with enlarged text (browser font size 24 px on a phone) it would shrink below its content and the select would cover the logo. Without it, the select wraps to its own row.
 
 The row aligns its items to the top (`align-items: flex-start`) instead of centring them, and the language nav gets the logo's height (`min-block-size: 2.5rem`; BeerCSS already centres a nav's content). `.site-header__lang` also needs `align-self: flex-start`, because BeerCSS sets `align-self` on every nav, which overrides the row's alignment. The select therefore stays centred on the logo when the version wraps. Inside the group, items are centred, with `gap: var(--space-1) var(--space-4)`: 4 px under the logo, 16 px beside it.
 
@@ -83,7 +83,7 @@ No `target`: the link opens in the same tab.
 Existing seams only:
 
 - **Unit:** `app-version.spec.ts` for the table in D2; `config.spec.ts` for the two keys; `main.spec.tsx` for header and footer in both languages; `build-app.spec.ts` for the start page and the error page, with and without the option.
-- **e2e:** `playwright.config.ts` sets `APP_VERSION=1.2.3-dev` and a fixed `APP_COMMIT`, so neither a release nor a commit changes a baseline. The development form is the longer one, so it also tests the layout. Tests read the version in banner and footer, check the link's name and address without following it (tests run offline), and check the header row at 360, 390 and 1280 px. The header row check runs a second time with the header's version text replaced by `v1.1.0` in the page, because a release is laid out differently on a phone. No extra baseline.
+- **e2e:** `playwright.config.ts` sets `APP_VERSION=1.2.3-dev` and a fixed `APP_COMMIT`, so neither a release nor a commit changes a baseline. The development form is the longer one, so it also tests the layout. Tests read the version in banner and footer, check the link's name and address without following it (tests run offline), and check the header row at 360, 390 and 1280 px. The header row check runs a second time with the header's version text replaced by `v1.1.0` in the page, because a release is laid out differently on a phone. One more test enlarges the text at 360 px and checks that the language select covers neither logo nor version. No extra baseline.
 - **Worker:** `npm run worker:smoke` checks that the start page shows the current commit's first 7 characters while the version is a `-dev` one, and `v<version>` for a release.
 
 No new page state, so no new accessibility scan: the existing scans cover header and footer.
