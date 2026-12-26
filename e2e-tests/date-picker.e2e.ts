@@ -91,9 +91,9 @@ test.describe('Proposed date picker', () => {
       // The picker writes the locale's date-only token format (en-US MM/dd/yyyy).
       await expect(input).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
 
-      // Close the picker before opening the next one.
-      await page.keyboard.press('Escape');
+      // The choice is made: the picker closes by itself.
       await expect(picker).not.toBeVisible();
+      await expect(button).toBeFocused();
     }
   });
 

@@ -29,3 +29,4 @@ Status: done
 - If a dialog or a chip popup is open, Escape closes that one first.
 
 Tests: `ui.spec.js` with the real air-datepicker, date and time, and one journey at 320 px in `date-picker.e2e.ts`.
+- 2026-12-27, decided by the maintainer: the calendars of "From" and "To" also close when a day is picked, and the focus returns to the button. The picker of "Add one date" stays open, because the time is still to set.

@@ -443,7 +443,7 @@ The focus ring of a control SHALL be visible on all four sides, from 320 px widt
 
 ### Requirement: Date and time pickers close
 
-An open date or time picker SHALL close on Escape, on a press outside it, on a second press on its button and when another picker opens. A press on the picker or its own field SHALL NOT close it. After Escape, focus SHALL stay in the field when it was there and SHALL otherwise be on the picker's button. A press outside SHALL leave focus on what was pressed. The page SHALL NOT scroll.
+An open date or time picker SHALL close on Escape, on a press outside it, on a second press on its button and when another picker opens; a picker without a time SHALL also close when a day is picked. A press on the picker or its own field SHALL NOT close it. After Escape, focus SHALL stay in the field when it was there and SHALL otherwise be on the picker's button. A press outside SHALL leave focus on what was pressed. The page SHALL NOT scroll.
 
 #### Scenario: Escape
 
@@ -454,6 +454,16 @@ An open date or time picker SHALL close on Escape, on a press outside it, on a s
 
 - **WHEN** a picker is open and the Organizer presses another field
 - **THEN** the picker closes and that field has focus
+
+#### Scenario: A day is picked
+
+- **WHEN** the Organizer picks a day in the picker of "From" or "To", also the day already selected
+- **THEN** the picker closes and focus is on its button
+
+#### Scenario: A day with a time
+
+- **WHEN** the Organizer picks a day in the picker of "Add one date"
+- **THEN** the picker stays open, so that the time can be set
 
 #### Scenario: Another picker
 

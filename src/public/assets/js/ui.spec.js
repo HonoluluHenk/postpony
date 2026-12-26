@@ -2767,6 +2767,59 @@ describe('initDatePicker with the real air-datepicker', () => {
 
   const openPickers = () => document.querySelectorAll('.air-datepicker.-active-');
 
+  describe('picking a day', () => {
+    const day = (text) =>
+      [...document.querySelectorAll('.air-datepicker-cell.-day-:not(.-other-month-)')].find(
+        (cell) => cell.textContent === text,
+      );
+
+    it.each([
+      { what: 'another day', text: '18', value: '18.02.2027' },
+      { what: 'the day already selected', text: '11', value: '11.02.2027' },
+    ])(
+      'closes a date picker and returns the focus to its button: $what',
+      async ({ text, value }) => {
+        installFields();
+        const button = document.getElementById('fromDate-picker');
+        await userEvent.click(button);
+
+        await userEvent.click(day(text));
+
+        expect(document.getElementById('fromDate').value).toBe(value);
+        expect(openPickers()).toHaveLength(0);
+        expect(document.activeElement).toBe(button);
+      },
+    );
+
+    it('closes a date picker when Enter picks the day', async () => {
+      installFields();
+      const input = document.getElementById('fromDate');
+      const button = document.getElementById('fromDate-picker');
+      await userEvent.click(button);
+      input.focus();
+
+      await userEvent.keyboard('{ArrowRight}{Enter}');
+
+      expect(input.value).toBe('12.02.2027');
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('leaves a date and time picker open: the time is still to choose', async () => {
+      document.body.innerHTML =
+        '<input id="both" value="11.02.2027 20:00" /><button id="b"></button>';
+      const input = document.getElementById('both');
+      const button = document.getElementById('b');
+      initDatePicker(input, button, { showTime: true });
+      await userEvent.click(button);
+
+      await userEvent.click(day('18'));
+
+      expect(input.value).toBe('18.02.2027 20:00');
+      expect(openPickers()).toHaveLength(1);
+    });
+  });
+
   describe.each([
     { kind: 'date', inputId: 'fromDate', inside: '[data-action="next"]' },
     { kind: 'time', inputId: 'time-0', inside: 'input[name="hours"]' },

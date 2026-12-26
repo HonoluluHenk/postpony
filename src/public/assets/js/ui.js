@@ -271,6 +271,13 @@ function mountPicker(input, button, options) {
     },
   };
 
+  /** A day is the whole choice, unless the time is still to choose. */
+  function closeAfterPick() {
+    if (options.timepicker || !agent.isOpen()) return;
+    agent.hide();
+    button?.focus({ preventScroll: true });
+  }
+
   const build = (selectedDates) =>
     new AirDatepicker(input, {
       ...options,
@@ -278,6 +285,7 @@ function mountPicker(input, button, options) {
       // prefilled day (From opens on the Planning Window's first day) emptied the field.
       toggleSelected: false,
       onShow: () => patchTimeSliderLabels(picker),
+      onSelect: closeAfterPick,
       selectedDates,
     });
   try {
@@ -297,6 +305,10 @@ function mountPicker(input, button, options) {
     // the picker; retry without a selection so it still opens for picking.
     picker = build([]);
   }
+  // The vendor reports no selection when the day was selected already.
+  picker.$datepicker?.addEventListener('click', (event) => {
+    if (event.target.closest('.-day-.-selected-')) closeAfterPick();
+  });
 
   if (button) {
     // A press inside the picker leaves the focus in the field. Losing it closes the
