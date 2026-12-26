@@ -98,7 +98,9 @@ Two small helpers in `ui.js` cover what no attribute can:
   the waiting trigger and lose the choice. A choice still waiting when "Set all" is
   sent is never sent by its own trigger, also when the "Set all" fails.
 - `initSaveVoteOnLeaveAndStart` sends an unsaved choice as a beacon when the page
-  goes away, and submits one made before htmx was ready. A click on an unsaved option
+  goes away, or when a link that htmx follows swaps the form away
+  (`htmx:before:cleanup`; no `pagehide` fires then). It also submits one made before
+  htmx was ready. A click on an unsaved option
   that is already selected fires no `change` event, so the helper fires one: the retry
   waits in the same trigger as every other choice. A choice is unsaved when it
   differs from the last save the form sent, or when that save was refused or lost.
@@ -157,8 +159,6 @@ Known limits, open in `.scratch/htmx-4-follow-ups/`:
   from the source; ticket 02).
 - In WebKit the tap right after a refused Vote can miss, because the options are
   no longer disabled during a save (ticket 06).
-- A choice followed within 400 ms by a link that htmx swaps in is lost: the form goes
-  away, and `pagehide` does not fire (read from the code, not proved; ticket 07).
 
 ## Alternatives considered
 

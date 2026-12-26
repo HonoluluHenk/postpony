@@ -58,6 +58,32 @@ test.describe('Acting faster than the page', () => {
     }).toPass();
   });
 
+  test('a Vote is saved once when the Player follows a link inside the app right after choosing', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await page.waitForLoadState('load');
+    const voteUrl = page.url();
+    const startPage = new StartPage(page);
+    const saves: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') saves.push(request.url());
+    });
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await startPage.logoLink.click();
+    await expect(startPage.scrapeLink).toBeVisible();
+
+    // The Vote is sent while the page content goes away, so it may arrive after the next page.
+    await expect(async () => {
+      await page.goto(voteUrl);
+      await expect(joinPage.voteRadio('Yes')).toBeChecked({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    expect(saves).toHaveLength(1);
+  });
+
   test('going back to the saved Vote and leaving at once overrules the choice still being saved', async ({
     page,
   }) => {

@@ -492,8 +492,8 @@ function hasChangedSince(save, form) {
 /**
  * Saves the choice on the vote form that htmx cannot know about. htmx saves every
  * change by itself (`hx-trigger` in vote.tsx); it misses a choice still waiting in
- * the trigger delay when the page goes away, one made before it wired the form, and an
- * unsaved option that is picked again.
+ * the trigger delay when the page or the form goes away, one made before it wired the
+ * form, and an unsaved option that is picked again.
  */
 export function initSaveVoteOnLeaveAndStart() {
   // The htmx context of the newest save the vote form has sent.
@@ -525,23 +525,28 @@ export function initSaveVoteOnLeaveAndStart() {
   });
 
   // "Set all" locks the options while it saves and wins over them.
-  const unsavedForm = () => {
-    const form = document.querySelector('#vote-form:has(input[type="radio"]:enabled)');
-    return form && isUnsaved(form) ? form : undefined;
-  };
+  const needsSave = (form) => form?.matches(':has(input[type="radio"]:enabled)') && isUnsaved(form);
 
   // ponytail: htmx 4 has no hook for a save still waiting in a trigger delay. A
   // beacon outlives the page; it is the form's native POST, nobody reads the answer.
   // Upgrade: delete this once htmx can send a waiting trigger at once.
-  window.addEventListener('pagehide', () => {
-    const form = unsavedForm();
-    if (form) navigator.sendBeacon(form.action, new URLSearchParams(new FormData(form)));
+  const saveOnLeave = (form) => {
+    if (needsSave(form)) navigator.sendBeacon(form.action, new URLSearchParams(new FormData(form)));
+  };
+  window.addEventListener('pagehide', () => saveOnLeave(document.getElementById('vote-form')));
+  // A link that htmx follows swaps the form away, with its waiting trigger and no `pagehide`.
+  // The new content is in the page by then, so the form comes from the event.
+  document.addEventListener('htmx:before:cleanup', (event) => {
+    if (event.target.id === 'vote-form') saveOnLeave(event.target);
   });
 
   // DOMContentLoaded, because htmx wires the form only then. The form's
   // autocomplete="off" keeps a browser from restoring older choices on reload,
   // which would look the same here.
-  document.addEventListener('DOMContentLoaded', () => unsavedForm()?.requestSubmit());
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('vote-form');
+    if (needsSave(form)) form.requestSubmit();
+  });
 }
 
 /**

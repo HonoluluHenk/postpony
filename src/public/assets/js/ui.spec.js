@@ -668,9 +668,56 @@ describe('initSaveVoteOnLeaveAndStart', () => {
     window.dispatchEvent(new Event('pagehide'));
   }
 
+  /** htmx is about to remove `element` from the page, as when it follows a link. */
+  function swapAway(element) {
+    element.dispatchEvent(new Event('htmx:before:cleanup', { bubbles: true }));
+  }
+
   function domReady() {
     document.dispatchEvent(new Event('DOMContentLoaded'));
   }
+
+  it('sends an unsaved choice once when a link swaps the form away', () => {
+    choose(form, 'date-2', 'No');
+    swapAway(form);
+    form.remove();
+    leave();
+
+    expect(beaconBodies()).toEqual(['vote-date-1=Yes&vote-date-2=No']);
+  });
+
+  it('sends the choice of the form that goes away when the new page has a vote form too', () => {
+    const newForm = form.cloneNode(true);
+    choose(form, 'date-2', 'No');
+    form.before(newForm);
+    swapAway(form);
+
+    expect(beaconBodies()).toEqual(['vote-date-1=Yes&vote-date-2=No']);
+  });
+
+  it('sends nothing when the answer to the save of the present choices replaces the form', () => {
+    choose(form, 'date-1', 'No');
+    Object.assign(sendSave(), { status: 'response received', response: { status: 200 } });
+    swapAway(form);
+
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when "Set all" has overruled the choice and its answer replaces the form', () => {
+    choose(form, 'date-2', 'No');
+    lockOptions(form);
+    swapAway(form);
+
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when another part of the page is swapped away', () => {
+    choose(form, 'date-2', 'No');
+    const other = document.body.appendChild(document.createElement('div'));
+    swapAway(other);
+
+    expect(beacon).not.toHaveBeenCalled();
+  });
 
   it('sends the choices of the form when the page goes away with an unsaved one', () => {
     choose(form, 'date-2', 'No');
