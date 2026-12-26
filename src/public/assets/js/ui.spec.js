@@ -21,6 +21,7 @@ import {
   initSaveVoteOnLeaveAndStart,
   initNewestVoteWins,
   initVoteStatus,
+  initChangeNotSaved,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -673,6 +674,40 @@ describe('initSaveVoteOnLeaveAndStart', () => {
     expect(beaconBodies()).toEqual(['vote-date-1=No']);
   });
 
+  /** Picks an option as a user does: the browser selects it and fires `click`. */
+  function pick(date, vote) {
+    form.querySelector(`input[name="vote-${date}"][value="${vote}"]`).click();
+  }
+
+  it.each([
+    ['was refused', { status: 'swapped', response: { status: 409 } }],
+    ['was lost', { status: 'error: TypeError: Failed to fetch' }],
+  ])('saves the selected option when it is picked again after its save %s', (_, outcome) => {
+    choose(form, 'date-1', 'No');
+    Object.assign(sendSave(), outcome);
+    pick('date-1', 'No');
+
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves another option picked after a lost save to the change trigger', () => {
+    choose(form, 'date-1', 'No');
+    Object.assign(sendSave(), { status: 'error: TypeError: Failed to fetch' });
+    pick('date-1', 'Yes');
+
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the selected option of a stored or running save is picked again', () => {
+    pick('date-1', 'Yes');
+    const save = sendSave();
+    pick('date-1', 'Yes');
+    Object.assign(save, { status: 'swapped', response: { status: 200 } });
+    pick('date-1', 'Yes');
+
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it('compares a form that came with a save with its own rendering', () => {
     choose(form, 'date-1', 'No');
     sendSave();
@@ -716,6 +751,110 @@ describe('initSaveVoteOnLeaveAndStart', () => {
 
     expect(beacon).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
+  });
+});
+
+describe('initChangeNotSaved', () => {
+  let form;
+
+  beforeAll(() => {
+    initChangeNotSaved();
+  });
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div id="error-container"></div>
+      <form id="change"></form>
+      <template id="change-not-saved"><div role="alert"><p>Not saved</p></div></template>`;
+    form = document.getElementById('change');
+    // A page that nobody is leaving: the user starts a change.
+    fire('htmx:before:request', change());
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  /** The context of a change without an answer. */
+  function change() {
+    return { sourceElement: form, request: { method: 'POST' } };
+  }
+
+  function fire(name, ctx) {
+    form.dispatchEvent(
+      new CustomEvent(name, { bubbles: true, detail: { ctx, error: new Error('failed') } }),
+    );
+  }
+
+  function alerts() {
+    return [...document.querySelectorAll('#error-container > [role="alert"]')].map(
+      (alert) => alert.textContent,
+    );
+  }
+
+  it('says that a change without an answer was not saved', () => {
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual(['Not saved']);
+  });
+
+  it('shows a new alert for each failure, so each one is announced', () => {
+    fire('htmx:error', change());
+    const first = document.querySelector('[role="alert"]');
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual(['Not saved']);
+    expect(document.querySelector('[role="alert"]')).not.toBe(first);
+  });
+
+  it('closes an open dialog, which would hide the alert from screen readers', () => {
+    form.outerHTML = '<dialog><form id="change"></form></dialog>';
+    form = document.getElementById('change');
+    const dialog = document.querySelector('dialog');
+    dialog.showModal();
+    fire('htmx:error', change());
+
+    expect(dialog.open).toBe(false);
+    expect(alerts()).toEqual(['Not saved']);
+  });
+
+  it('says so when the connection is lost in the middle of the answer', () => {
+    fire('htmx:error', { ...change(), response: { status: 200 } });
+
+    expect(alerts()).toEqual(['Not saved']);
+  });
+
+  it('says nothing about an error while htmx shows an answer', () => {
+    fire('htmx:error', { ...change(), response: { status: 200 }, text: '<p>Saved</p>' });
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says nothing about an error outside a request', () => {
+    fire('htmx:error', undefined);
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says nothing when a link or the sort order fails: that is no change', () => {
+    fire('htmx:error', { ...change(), request: { method: 'GET' } });
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says nothing about a change that ends because the user leaves the page', () => {
+    window.dispatchEvent(new Event('beforeunload'));
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('reports the next change when the page stayed, as after a download', () => {
+    window.dispatchEvent(new Event('beforeunload'));
+    fire('htmx:before:request', change());
+    fire('htmx:error', change());
+
+    expect(alerts()).toEqual(['Not saved']);
   });
 });
 

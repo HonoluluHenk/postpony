@@ -55,6 +55,12 @@ htmx 4 swaps 4xx and 5xx answers by default. The app has two kinds:
 
 Only the server knows which one it is, so the server decides where it goes.
 
+A change that gets **no answer** (connection lost, or htmx's default timeout of 60
+seconds) has no server text. The page carries the alert in a `<template>`, and
+`initChangeNotSaved` in `ui.js` puts it into the error container on `htmx:error`.
+Firefox and WebKit report the same event for a request that ends because the user
+leaves the page, before `pagehide` (measured), so nothing shows after `beforeunload`.
+
 ### Second page regions
 
 Content for a region outside the main swap target travels in `<hx-partial>`. One
@@ -77,7 +83,8 @@ Two small helpers in `ui.js` cover what no attribute can:
   the waiting trigger and lose the choice. It also sends nothing from a form whose
   options are locked.
 - `initSaveVoteOnLeaveAndStart` sends an unsaved choice as a beacon when the page
-  goes away, and submits one made before htmx was ready. A choice is unsaved when it
+  goes away, and submits one made before htmx was ready, or one picked again after its
+  save failed (no `change` event fires then). A choice is unsaved when it
   differs from the last save the form sent, or when that save was refused or lost.
   Before the first save it is compared with the server's rendering. The rendering
   alone is not enough: a Participant who goes back to the rendered choice while
@@ -127,8 +134,6 @@ Known limits, open in `.scratch/htmx-4-follow-ups/`:
 - Back and then Forward while the first page still loads can leave the wrong page
   on the screen. htmx listens for these steps only from `DOMContentLoaded` (read
   from the source; ticket 02).
-- A request that gets no answer ends after 60 seconds, htmx's default, and the
-  spinner goes away, but nothing says that the change failed (ticket 04).
 - In WebKit the tap right after a refused Vote can miss, because the options are
   no longer disabled during a save (ticket 06).
 - A choice followed within 400 ms by a link that htmx swaps in is lost: the form goes

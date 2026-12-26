@@ -5,6 +5,7 @@ import type { Venue, VoteTallyItem, VoteType } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber } from '../../lib/venues';
 import type { TranslationKeys } from '../../locales/constants';
+import { ErrorContainerPartial } from '../partials/error-container';
 import { HxPartial } from '../partials/hx-partial';
 import { groupByWeek, RailGroupHeading } from '../partials/sort-control';
 import { SwitchParticipantLink } from '../partials/switch-participant';
@@ -283,6 +284,7 @@ export function VoteSaveAnswer(props: VotePageProps): JSX.Element {
       <HxPartial target="vote-status" swap="innerHTML">
         <VoteStatusMessage {...props} />
       </HxPartial>
+      <ErrorContainerPartial globalError={props.globalError} />
     </>
   );
 }

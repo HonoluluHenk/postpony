@@ -303,6 +303,10 @@ describe('handleJoinVotePost with "Set all"', () => {
     expect(html).toContain(
       '<hx-partial hx-target="#vote-status" hx-swap="innerHTML"><p>Votes saved</p></hx-partial>',
     );
+    // An error message from an earlier save goes away.
+    expect(html).toContain(
+      '<hx-partial hx-target="#error-container"><div id="error-container"></div></hx-partial>',
+    );
   });
 
   test('answers a plain request with the full page', async () => {

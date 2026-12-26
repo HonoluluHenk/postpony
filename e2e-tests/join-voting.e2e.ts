@@ -1080,6 +1080,8 @@ test.describe('Saving single choices', () => {
     await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
     await second;
     await expect(joinPage.spinner).toBeVisible();
+    // The replaced save has ended by now; that is no failure.
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeHidden();
     answers.release();
 

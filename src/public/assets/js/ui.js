@@ -32,6 +32,54 @@ export function initRequestSpinner(spinner) {
 }
 
 /**
+ * Says that a change was not saved when it got no answer: connection lost or timeout.
+ * An error answer brings its own message. The layout carries the text.
+ */
+export function initChangeNotSaved() {
+  // Firefox and WebKit end the running requests as soon as the user leaves, long before
+  // the next page shows (measured); that is no failure. `beforeunload` also fires for a
+  // download, where the page stays: the next request proves that it did.
+  // ponytail: a change still running when a download starts ends without a message there;
+  // upgrade: show it after a delay when the page is still here.
+  let leaving = false;
+  window.addEventListener('beforeunload', () => {
+    leaving = true;
+  });
+  document.addEventListener('htmx:before:request', () => {
+    leaving = false;
+  });
+
+  document.addEventListener('htmx:error', (event) => {
+    // htmx reports exceptions here too: without a request, or after the answer was read.
+    // It does not report a request that a newer one replaced.
+    const { ctx } = event.detail;
+    if (leaving || !ctx || ctx.text !== undefined) return;
+    // A followed link or a new sort order changes nothing on the server.
+    if (ctx.request.method === 'GET') return;
+    // Everything outside an open modal dialog is hidden from screen readers.
+    document.querySelector('dialog[open]')?.close();
+    const message = document.getElementById('change-not-saved').content.cloneNode(true);
+    const container = document.getElementById('error-container');
+    container.replaceChildren(message);
+    keepSetAllClear(ctx.sourceElement, container.firstElementChild);
+  });
+}
+
+/**
+ * On a scrolled vote page the alert and the "Set all" bar stick to the same place. When
+ * "Set all" failed, its bar sticks below the alert, so its buttons can be pressed again.
+ * When a single choice failed it stays: both together could cover that choice. The next
+ * saved Vote brings a new bar.
+ */
+function keepSetAllClear(failed, alert) {
+  const bar = document.querySelector('.vote-set-all');
+  if (!bar) return;
+  bar.style.insetBlockStart = failed.contains(bar)
+    ? `calc(${alert.offsetHeight}px + var(--space-3) + var(--space-2))`
+    : '';
+}
+
+/**
  * Removes the page snapshots that PostPony's former htmx version left in this
  * browser: their URLs carry Captain and Player Passwords.
  */
@@ -403,10 +451,21 @@ function chosenVotes(form) {
   return new URLSearchParams(new FormData(form)).toString();
 }
 
+/** Whether a save was refused or got no answer; `save` is its htmx context. */
+function hasFailed(save) {
+  return save.status.startsWith('error') || save.response?.status >= 400;
+}
+
+/** Whether the vote form shows other choices than the ones `save` sent. */
+function hasChangedSince(save, form) {
+  return chosenVotes(form) !== save.request.body.toString();
+}
+
 /**
  * Saves the choice on the vote form that htmx cannot know about. htmx saves every
  * change by itself (`hx-trigger` in vote.tsx); it misses a choice still waiting in
- * the trigger delay when the page goes away, and one made before it wired the form.
+ * the trigger delay when the page goes away, one made before it wired the form, and the
+ * selected option picked again after its save failed.
  */
 export function initSaveVoteOnLeaveAndStart() {
   // The htmx context of the newest save the vote form has sent.
@@ -424,10 +483,16 @@ export function initSaveVoteOnLeaveAndStart() {
         (radio) => radio.checked !== radio.defaultChecked,
       );
     }
-    const { status, response, request } = lastSave;
-    const failed = status.startsWith('error') || response?.status >= 400;
-    return failed || chosenVotes(form) !== request.body.toString();
+    return hasFailed(lastSave) || hasChangedSince(lastSave, form);
   };
+
+  // Picking the selected option again fires no `change`, so htmx would not retry a failed save.
+  document.addEventListener('click', (event) => {
+    const form = event.target.closest('#vote-form');
+    if (!form || lastSave?.sourceElement !== form || !event.target.matches('[type="radio"]'))
+      return;
+    if (hasFailed(lastSave) && !hasChangedSince(lastSave, form)) form.requestSubmit();
+  });
 
   // "Set all" locks the options while it saves and wins over them.
   const unsavedForm = () => {

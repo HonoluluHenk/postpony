@@ -20,6 +20,7 @@
   "bookmark_link_label": "Mein Organisator-Link",
   "calendar_export_needs_confirmed": "Den Kalenderexport gibt es, sobald ein Termin bestätigt ist.",
   "cancel": "Abbrechen",
+  "change_not_saved": "Deine Änderung wurde nicht gespeichert. Prüfe deine Verbindung und versuche es nochmals.",
   "check_next_step": "Nächster Schritt: Wähle «Spielplanprüfung aktualisieren».",
   "check_no_result": "Kein Ergebnis für diesen Termin.",
   "clash_check_clean": "Keine anderen Spiele",

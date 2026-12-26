@@ -1,4 +1,5 @@
 import type { JSX } from 'hono/jsx/jsx-runtime';
+import type { ViewContext } from '../../app';
 import { HxResponseHeader } from '../../lib/hx-headers';
 import { HxPartial, type SecondRegionId } from './hx-partial';
 
@@ -25,12 +26,29 @@ export interface ErrorContainerProps {
 export function ErrorContainer(props: ErrorContainerProps): JSX.Element {
   return (
     <div id={ERROR_CONTAINER_ID}>
-      {props.globalError ? (
-        <div class="error padding white-text" role="alert">
-          <p>{props.globalError}</p>
-        </div>
-      ) : null}
+      {props.globalError ? <ErrorAlert message={props.globalError} /> : null}
     </div>
+  );
+}
+
+function ErrorAlert(props: { message: string }): JSX.Element {
+  return (
+    <div class="error padding white-text" role="alert">
+      <p>{props.message}</p>
+    </div>
+  );
+}
+
+/**
+ * The alert for a change that got no answer (connection lost, timeout). No server
+ * answer can bring it, so every page carries it unseen, and `initChangeNotSaved`
+ * (ui.js) copies it into the error container.
+ */
+export function ChangeNotSavedTemplate(props: Pick<ViewContext, 't'>): JSX.Element {
+  return (
+    <template id="change-not-saved">
+      <ErrorAlert message={props.t('change_not_saved')} />
+    </template>
   );
 }
 

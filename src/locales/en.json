@@ -20,6 +20,7 @@
   "bookmark_link_label": "My organizer link",
   "calendar_export_needs_confirmed": "The calendar export is available once a date is confirmed.",
   "cancel": "Cancel",
+  "change_not_saved": "Your change was not saved. Check your connection and try again.",
   "check_next_step": "Next: choose 'Refresh schedule check'.",
   "check_no_result": "No result for this date.",
   "clash_check_clean": "No other matches",
