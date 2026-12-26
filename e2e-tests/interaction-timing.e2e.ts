@@ -187,7 +187,7 @@ test.describe('A change that gets no answer', () => {
     await expect(page.getByRole('alert')).toHaveText(NOT_SAVED);
     await expect(joinPage.voteRadio('No')).toBeChecked();
     await expect(joinPage.savedMessage).toBeHidden();
-    await expect(joinPage.spinner).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeHidden();
     await expect(page).toBeAccessible();
 
     await no.click();

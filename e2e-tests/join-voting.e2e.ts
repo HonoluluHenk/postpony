@@ -1,4 +1,4 @@
-import type { Locator, Page, Request } from '@playwright/test';
+import type { Locator, Page, Request, Route } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -1079,14 +1079,14 @@ test.describe('Saving single choices', () => {
     const second = page.waitForRequest(isSave);
     await joinPage.voteGroup(0).getByText('No', { exact: true }).click();
     await second;
-    await expect(joinPage.spinner).toBeVisible();
+    await expect(joinPage.savingIndicator).toBeVisible();
     // The replaced save has ended by now; that is no failure.
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Votes saved' })).toBeHidden();
     answers.release();
 
     await expectScreenShowsWhatIsSaved(page, joinPage);
-    await expect(joinPage.spinner).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeHidden();
     await expect(option(joinPage, 0, 'No')).toBeChecked();
   });
 
@@ -1141,7 +1141,7 @@ test.describe('Saving single choices', () => {
     await saved;
 
     await expect(option(joinPage, 0, 'If necessary')).toBeFocused();
-    await expect(joinPage.spinner).toBeHidden();
+    await expect(joinPage.savingIndicator).toBeHidden();
     await expectScreenShowsWhatIsSaved(page, joinPage);
     await expect(option(joinPage, 0, 'If necessary')).toBeChecked();
   });
@@ -1493,6 +1493,153 @@ test.describe('Where "Votes saved" shows', () => {
     });
     await expectNoOverlap(message, page.getByRole('link', { name: /^Nicht du\?/ }));
     await expect(page).toBeAccessible();
+  });
+});
+
+test.describe('While a Vote saves slowly', () => {
+  for (const width of [320, 390, 1280]) {
+    test(`${String(width)} px, German: a small indicator moves nothing and is clear of the option in use`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      const joinPage = await openPoll(page);
+      await joinPage.switchLanguage('de-CH');
+      await page.waitForLoadState('load');
+      const last = page.getByRole('radio', { name: 'Ja', exact: true }).nth(1);
+      const label = last.locator('..');
+      // The option ends just above the edge of the screen, where the indicator appears.
+      await label.evaluate((element) => {
+        window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 2);
+      });
+      const before = await label.boundingBox();
+      if (!before) throw new Error('the option has no box');
+      const answers = await holdFirstAnswers(page);
+
+      await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2);
+      await answers.firstStored;
+
+      await expect(joinPage.savingIndicator).toBeInViewport({ ratio: 1 });
+      await expect(joinPage.spinner).toBeHidden();
+      await expect(last).toBeFocused();
+      expect(await label.boundingBox()).toEqual(before);
+      await expectNoOverlap(joinPage.savingIndicator, label);
+      await expectNoOverlap(joinPage.savingIndicator, page.getByText('Fr 15. Januar').first());
+      await expect(page).toBeAccessible();
+
+      answers.release();
+      await expect(page.getByText('Stimmen gespeichert')).toBeInViewport({ ratio: 1 });
+      await expect(joinPage.savingIndicator).toBeHidden();
+      expect(await label.boundingBox()).toEqual(before);
+    });
+  }
+
+  test('"Set all" shows the small indicator too, and it stands still with reduced motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const joinPage = await openPoll(page);
+    const answers = await holdFirstAnswers(page);
+
+    await setAllButton(joinPage, 'Set all: No').click();
+    await answers.firstStored;
+
+    await expect(joinPage.savingIndicator).toBeVisible();
+    await expect(joinPage.spinner).toBeHidden();
+    const moving = await joinPage.savingIndicator.evaluate(
+      (element) => element.getAnimations({ subtree: true }).length,
+    );
+    expect(moving).toBe(0);
+    answers.release();
+    await expect(joinPage.savedMessage).toBeVisible();
+    await expect(joinPage.savingIndicator).toBeHidden();
+  });
+
+  test('the indicator does not blink when an older save ends while a newer choice waits', async ({
+    page,
+  }) => {
+    const joinPage = await openPoll(page);
+    const answers = await holdFirstAnswers(page);
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await answers.firstStored;
+    await expect(joinPage.savingIndicator).toBeVisible();
+    // Looks at every frame until the newer choice is sent.
+    const alwaysVisible = joinPage.savingIndicator.evaluate(
+      (element) =>
+        new Promise<boolean>((resolve) => {
+          let visible = true;
+          let sent = false;
+          document.addEventListener('htmx:before:request', () => {
+            sent = true;
+          });
+          const look = (): void => {
+            visible &&= element.checkVisibility({ visibilityProperty: true });
+            if (sent) resolve(visible);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+
+    const firstAnswered = page.waitForResponse((response) => isSave(response.request()));
+    await joinPage.voteGroup(1).getByText('No', { exact: true }).click();
+    answers.release();
+    await firstAnswered;
+
+    expect(await alwaysVisible).toBe(true);
+    await expect(joinPage.savedMessage).toBeVisible();
+    await expect(joinPage.savingIndicator).toBeHidden();
+  });
+
+  const FAILURES: readonly {
+    readonly name: string;
+    readonly fail: (route: Route) => Promise<void>;
+  }[] = [
+    { name: 'is refused', fail: (route) => route.fulfill({ status: 409, body: '' }) },
+    { name: 'loses the connection', fail: (route) => route.abort('connectionfailed') },
+    { name: 'gets no answer in time', fail: () => Promise.resolve() },
+  ];
+  for (const { name, fail } of FAILURES) {
+    test(`the indicator goes away when the save ${name}`, async ({ page }) => {
+      const joinPage = await openPoll(page);
+      // htmx's 60 seconds, shortened.
+      await page.evaluate('htmx.config.defaultTimeout = 2000');
+      const failNow = Promise.withResolvers<undefined>();
+      await page.route('**/vote?*', async (route) => {
+        await failNow.promise;
+        await fail(route);
+      });
+
+      await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+      await expect(joinPage.savingIndicator).toBeVisible();
+      failNow.resolve(undefined);
+
+      await expect(joinPage.savingIndicator).toBeHidden();
+      await expect(joinPage.spinner).toBeHidden();
+    });
+  }
+
+  test('a link followed meanwhile shows the page spinner', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const answers = await holdFirstAnswers(page);
+    const pageReleased = Promise.withResolvers<undefined>();
+    await page.route(/:\d+\/$/, async (route) => {
+      await pageReleased.promise;
+      await route.fallback();
+    });
+
+    await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
+    await answers.firstStored;
+    await expect(joinPage.spinner).toBeHidden();
+    await page.getByRole('banner').getByRole('link').click();
+
+    await expect(joinPage.spinner).toBeVisible();
+    // The end of the save does not end the spinner of the link.
+    answers.release();
+    await expect(joinPage.savingIndicator).toBeHidden();
+    await expect(joinPage.spinner).toBeVisible();
+    pageReleased.resolve(undefined);
+    await expect(joinPage.voteForm).toBeHidden();
+    await expect(joinPage.spinner).toBeHidden();
   });
 });
 

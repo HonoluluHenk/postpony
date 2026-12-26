@@ -2,7 +2,7 @@
 
 ### Requirement: A change without an answer says that it was not saved
 
-When a change cannot reach the server, or gets no answer within 60 seconds, the page's error area SHALL show an alert in the page's language: "Your change was not saved. Check your connection and try again." The rest of the page SHALL stay as it was, and focus SHALL stay where it was. An open dialog SHALL close, so that the alert is announced. When "Set all" failed, its buttons SHALL stay in reach beside the alert. The next successful change SHALL remove the alert, as does any other answer that updates the page. A change that a newer one replaced, and one that ends because the user leaves the page, SHALL show no alert.
+When a change gets no answer within 60 seconds or cannot reach the server, the page's error area SHALL show an alert in the page's language: "Your change was not saved. Check your connection and try again." The rest of the page SHALL stay as it was, and focus SHALL stay in place. An open dialog SHALL close. The next successful change SHALL remove the alert. A change that a newer one replaced, and one that ends because the user leaves the page, SHALL show no alert.
 
 #### Scenario: Connection lost on a captain page
 
@@ -18,6 +18,11 @@ When a change cannot reach the server, or gets no answer within 60 seconds, the 
 
 - **WHEN** a Participant changes a Vote and the connection is lost
 - **THEN** the alert is shown, "Votes saved" from an earlier save is gone, and the option they chose is still selected
+
+#### Scenario: Connection lost during "Set all"
+
+- **WHEN** a Participant chooses "Set all: No" on a scrolled page and the connection is lost
+- **THEN** the alert is in view and covers none of the "Set all" buttons
 
 #### Scenario: Trying again
 

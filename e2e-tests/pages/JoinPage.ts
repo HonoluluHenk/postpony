@@ -59,6 +59,11 @@ export class JoinPage {
     return this.page.locator('#global-spinner');
   }
 
+  /** The small loading indicator while a Vote or "Set all" saves. */
+  get savingIndicator(): Locator {
+    return this.page.getByText(/^(Saving|Wird gespeichert)…$/);
+  }
+
   get savedMessage(): Locator {
     return this.page.getByRole('status').filter({ hasText: 'Votes saved' });
   }
