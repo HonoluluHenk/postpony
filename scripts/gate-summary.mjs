@@ -7,9 +7,12 @@ import { createInterface } from 'node:readline';
 import { stripVTControlCharacters } from 'node:util';
 
 const RESULTS = [
+  ['failed spec', /^FAIL +(.*)/],
   ['specs', /^Tests +(.*)/],
   ['coverage', /^All files *\|(.*)/],
   ['e2e', /^(\d+ (?:passed|failed|flaky|skipped|interrupted|did not run)\b.*)/],
+  // The tests Playwright lists under "1 failed" and "1 flaky".
+  ['e2e test', /^\[\w+\] › (.*)/],
   ['failed', /^ERROR: (.*)/],
 ];
 
