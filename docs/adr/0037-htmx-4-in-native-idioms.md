@@ -166,3 +166,16 @@ Known limits, open in `.scratch/htmx-4-follow-ups/`:
   Participant has not seen.
 - **A 400 for an unknown "Set all" value.** Rejected: it needs a new message, and
   an unknown single Vote is dropped without one.
+- **View transitions** (`transitions`). Rejected: a fade on every change is
+  decoration, which the UX guidelines rule out on task pages. htmx runs the
+  transitions one after the other (read from the source), so quick actions such as
+  saving Votes would wait for each other.
+- **The `hx-preload` extension.** Rejected: it saves only the time between press and
+  release, on links that are nearly all in the create wizard. It also starts on
+  `touchstart` (read from the source), so a finger that only scrolls a list of
+  leagues, groups or teams can cause a request to click-tt.ch.
+- **The `hx-browser-indicator` extension.** Rejected: the page spinner already shows
+  for every request except Vote saves, which have their own. The extension starts a
+  navigation to the same page for each request (read from the source), next to the
+  history handling the back button relies on. Without the Navigation API it does
+  nothing, so the spinner would have to stay.

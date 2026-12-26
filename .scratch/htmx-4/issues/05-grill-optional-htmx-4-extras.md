@@ -1,7 +1,7 @@
 # 05: Grill: optional htmx 4 extras
 
 Type: grilling
-Status: needs-triage
+Status: wontfix
 
 **Blocked by:** 01 (PostPony runs on htmx 4 as before)
 
@@ -18,3 +18,4 @@ Not part of this question: morph swaps. They were measured and rejected on 2026-
 ## Comments
 
 - Raised while grilling the htmx 4 migration on 2026-12-25. The maintainer asked for this ticket.
+- 2026-12-26, decided by the maintainer: none of the three is adopted. The reasons are in `docs/adr/0037-htmx-4-in-native-idioms.md`, *Alternatives considered*. The extensions were judged from their source code; none was tried in the app.

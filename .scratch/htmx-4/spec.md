@@ -1,6 +1,6 @@
 # htmx-4: migrate from htmx 1.9.12 to 4.0.2
 
-Status: ready-for-agent
+Status: done
 
 Decisions grilled with the maintainer on 2026-12-25. Every fact under *Measured facts* was measured that day in a throwaway prototype against htmx 4.0.2, not taken from the docs alone.
 
