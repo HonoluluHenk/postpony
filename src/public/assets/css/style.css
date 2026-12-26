@@ -64,6 +64,11 @@
     box-sizing: border-box;
   }
 
+  /* Only forced colours show it; they drop the background. */
+  .tooltip {
+    border: 1px solid transparent;
+  }
+
   /* Escape dismissed this control's tooltip (initTooltipDismiss in ui.js).
      !important so it wins over every page's :hover / :focus-within reveal. */
   [data-tooltip-dismissed] > [role='tooltip'] {

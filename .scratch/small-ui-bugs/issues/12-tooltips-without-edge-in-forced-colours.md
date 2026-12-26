@@ -1,6 +1,6 @@
 # 12: Tooltips have an edge in forced colours
 
-Status: needs-triage
+Status: done
 
 **What to build:** In forced colours (Windows high contrast), a tooltip has a visible border.
 
@@ -12,6 +12,10 @@ Status: needs-triage
 
 **Blocked by:** None.
 
-- [ ] In forced colours, every tooltip shows a border.
+- [x] In forced colours, every tooltip shows a border.
 
 ## Comments
+
+- Done on 2026-12-27 with one rule for all tooltips in `style.css`: availability band heading, "Refresh schedule check", vote options and "Set all".
+- Evidence: `layout.e2e.ts`, "every kind of tooltip has an edge in forced colours", was red for the band heading and the refresh button, where it stopped; green now for these and the vote page. The layout check on every page stays green. Looked at in forced and normal colours at 320, 390 and 1280 px.
+- Found on the way, not part of this ticket: the tooltip of an availability band ("Not playable (2)", sorted by availability) starts 23 px left of the screen at 320 and 390 px. The border does not move it.

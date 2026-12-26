@@ -158,6 +158,36 @@ test('every chip popup of both captain pages is fully on the smallest screen, in
   }
 });
 
+/** The open or closed tooltips that forced colours, which drop the background, leave without an edge. */
+async function tooltipsWithoutEdge(tooltips: Locator): Promise<readonly string[]> {
+  return tooltips.evaluateAll((all) =>
+    all
+      .filter((tooltip) => {
+        const { borderStyle, borderWidth, borderColor } = getComputedStyle(tooltip);
+        return (
+          borderStyle !== 'solid' || borderWidth !== '1px' || borderColor === 'rgba(0, 0, 0, 0)'
+        );
+      })
+      .map((tooltip) => tooltip.textContent),
+  );
+}
+
+test('every kind of tooltip has an edge in forced colours', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  const { session, editPage } = await EditPage.createSession(page, DATES);
+  const tooltips = page.getByRole('tooltip', { includeHidden: true });
+
+  await editPage.sortBy('Availability');
+  await expect(tooltips.filter({ hasText: 'Not enough available players' })).toHaveCount(1);
+  await expect(tooltips.filter({ hasText: "Re-check both teams' schedules" })).toHaveCount(1);
+  expect(await tooltipsWithoutEdge(tooltips)).toEqual([]);
+
+  const joinPage = await new JoinPage(page).goto(session.homeHref);
+  await joinPage.join('Alice');
+  await expect(tooltips.filter({ hasText: 'Yes, I have time' })).not.toHaveCount(0);
+  expect(await tooltipsWithoutEdge(tooltips)).toEqual([]);
+});
+
 /** The words of the elements' text that a line break splits; a hyphen may end a line. */
 async function splitWords(texts: Locator): Promise<readonly string[]> {
   return texts.evaluateAll((elements) =>
