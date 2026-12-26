@@ -36,7 +36,6 @@ export interface VotePageProps extends ViewContext {
   proposedDates: readonly VotePageDate[];
   venues: readonly Venue[];
   updated?: boolean;
-  globalError?: string;
 }
 
 interface VoteOption {
@@ -90,9 +89,10 @@ function weekVenue(
 }
 
 /**
- * The swap target of an HTMX vote save: the calendar export link, the two vote forms and the shared tally. Rendered inside `VotePage` on a full
- * load and on its own for the partial swap, so an AJAX save replaces exactly
- * what changes without touching the page heading.
+ * The swap target of an HTMX vote save: the calendar export link, the two vote forms and
+ * the shared tally. Rendered inside `VotePage` on a full load and on its own for the
+ * partial swap, so an AJAX save replaces exactly what changes without touching the page
+ * heading.
  */
 export function VoteRegion(props: VotePageProps): JSX.Element {
   const action = `/join/${props.sessionId}/${props.team}/vote?playerId=${props.playerId}&token=${props.token}`;
@@ -137,7 +137,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
             <form
               id="set-all-form"
               {...saveAttributes}
-              // A choice made or still waiting during "Set all" must not overtake it (ui.js).
+              // No choice can be made during "Set all"; ui.js drops one that still waits.
               hx-disable="#vote-form input"
             >
               {props.proposedDates.map((pd) => (
@@ -286,7 +286,7 @@ export function VoteSaveAnswer(props: VotePageProps): JSX.Element {
       <HxPartial target="vote-status" swap="innerHTML">
         <VoteStatusMessage {...props} />
       </HxPartial>
-      <ErrorContainerPartial globalError={props.globalError} />
+      <ErrorContainerPartial />
     </>
   );
 }

@@ -96,9 +96,9 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
     updated,
   };
 
-  // ponytail: a vote save is an HTMX swap of #vote-region, so a partial request
-  // gets just that fragment and the status message; a full navigation (calendar link, reload) gets the
-  // whole page with the same region inside.
+  // ponytail: a vote save is an HTMX swap of #vote-region, so a partial request gets just
+  // that fragment and the status message; a full navigation (calendar link, reload) gets
+  // the whole page with the same region inside.
   return app.html(
     app.isPartial
       ? app.render(<VoteSaveAnswer {...pageProps} />)
