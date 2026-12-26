@@ -3,6 +3,7 @@ import type { HtmxConfig } from 'htmx.org';
 import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
+import { setViewport } from './viewports';
 
 /** Holds back every response for `glob` until the returned function is called. */
 async function holdBack(page: Page, glob: string): Promise<() => void> {
@@ -292,7 +293,7 @@ test.describe('A change that gets no answer', () => {
   test('"Set all" on a scrolled page: its buttons stay usable below the message', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setViewport(page, 'phone');
     const { session } = await EditPage.createSession(page, [
       '2027-01-14T20:00',
       '2027-01-15T20:00',

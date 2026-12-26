@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import type { SessionFixture } from './test-session';
+import { setViewport } from './viewports';
 
 /** Two Proposed Dates, the first Accepted by the Opponent Captain so the Organizer may confirm it. */
 async function sessionWithAcceptedDate(
@@ -102,7 +103,7 @@ test.describe('Refused partial updates in a stale tab', () => {
   }) => {
     const { session, editPage } = await sessionWithAcceptedDate(page);
     const staleTab = await context.newPage();
-    await staleTab.setViewportSize({ width: 390, height: 844 });
+    await setViewport(staleTab, 'phone');
     const stalePage = await new EditPage(staleTab).goto(session.editUrl);
     await stalePage.addPlayer('Anna Meier');
     await expect(stalePage.playerItem('Anna Meier')).toBeVisible();
@@ -124,7 +125,7 @@ test.describe('Refused partial updates in a stale tab', () => {
   }) => {
     const { session, editPage } = await sessionWithAcceptedDate(page);
     const staleTab = await context.newPage();
-    await staleTab.setViewportSize({ width: 390, height: 844 });
+    await setViewport(staleTab, 'phone');
     const stalePage = await new OpponentPage(staleTab).goto(session.opponentCaptainHref);
     await confirmFirstDate(editPage, 'Status: Confirmed');
 

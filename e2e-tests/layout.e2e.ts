@@ -2,14 +2,13 @@ import type { Page } from '@playwright/test';
 import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
+import { setViewport, type ViewportName } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
-// Why these widths: 320 px is the smallest supported one (WCAG 2.2 AA, reflow), so it
-// overflows first; 640 px is the tablet layout at its tightest; from 1280 px on the
-// column no longer grows. English only at 320 px: it is not always shorter than German.
+// English on the smallest phone too: it is not always shorter than German.
 const CHECKS = [
-  { locale: 'de-CH', widths: [320, 640, 1280] },
-  { locale: 'en-US', widths: [320] },
+  { locale: 'de-CH', sizes: ['phoneSmall', 'tablet', 'desktop'] },
+  { locale: 'en-US', sizes: ['phoneSmall'] },
 ] as const;
 
 const DATES = ['2027-01-23T18:00', '2027-01-30T12:00', '2027-02-08T20:00'] as const;
@@ -25,7 +24,7 @@ async function expectLayoutFits(
   url = page.url(),
   prepare?: () => Promise<void>,
 ): Promise<void> {
-  for (const { locale, widths } of CHECKS) {
+  for (const { locale, sizes } of CHECKS) {
     const localized = new URL(url, page.url());
     localized.searchParams.set('lang', locale);
     await page.goto(localized.href);
@@ -37,9 +36,9 @@ async function expectLayoutFits(
       });
     });
     await waitForIdle(page);
-    for (const width of widths) {
-      await test.step(`${locale}, ${String(width)} px`, async () => {
-        await page.setViewportSize({ width, height: 800 });
+    for (const size of sizes) {
+      await test.step(`${locale}, ${size}`, async () => {
+        await setViewport(page, size);
         // Soft: one run names the problems of every width.
         await expect.soft(page).toFitTheLayout();
       });
@@ -139,7 +138,7 @@ test('every chip popup of both captain pages is fully on the smallest screen, in
   page,
 }) => {
   const { session } = await EditPage.createSession(page, DATES);
-  await page.setViewportSize({ width: 320, height: 800 });
+  await setViewport(page, 'phoneSmall');
   for (const href of [session.editUrl, session.opponentCaptainHref]) {
     const url = new URL(href, page.url());
     url.searchParams.set('lang', 'de-CH');
@@ -258,27 +257,27 @@ test.describe('The pinned "Set all" bar', () => {
   /** Without a clash, so all of them are on the vote page and it is long enough to scroll. */
   const FREE_DATES = ['2027-01-14T20:00', '2027-01-21T18:30', '2027-01-23T18:00'] as const;
 
-  async function openVotePage(page: Page, width: number): Promise<JoinPage> {
+  async function openVotePage(page: Page, size: ViewportName): Promise<JoinPage> {
     const { session } = await EditPage.createSession(page, FREE_DATES);
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
-    await page.setViewportSize({ width, height: 320 });
+    await setViewport(page, size, { height: 320 });
     await waitForIdle(page);
     return joinPage;
   }
 
-  for (const width of [320, 390, 1280]) {
-    test(`${String(width)} px: no part of a date shows on it, behind its label or above it`, async ({
+  for (const size of ['phoneSmall', 'phone', 'desktop'] as const) {
+    test(`${size}: no part of a date shows on it, behind its label or above it`, async ({
       page,
     }) => {
-      const joinPage = await openVotePage(page, width);
+      const joinPage = await openVotePage(page, size);
 
       expect(await datesThatShowThroughTheBar(page, joinPage)).toEqual([]);
     });
   }
 
   test('no part of a date shows around the alert of a failed "Set all"', async ({ page }) => {
-    const joinPage = await openVotePage(page, 320);
+    const joinPage = await openVotePage(page, 'phoneSmall');
     await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
     await joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
@@ -288,7 +287,7 @@ test.describe('The pinned "Set all" bar', () => {
 
   test('scrolls away with the page with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const joinPage = await openVotePage(page, 390);
+    const joinPage = await openVotePage(page, 'phone');
 
     await joinPage.voteGroup(2).scrollIntoViewIfNeeded();
     await expect(joinPage.voteGroup(2)).toBeInViewport();

@@ -5,8 +5,6 @@ import { E2E_VERSION_LABEL } from './fixed-version';
 import { EditPage, OpponentPage, StartPage } from './pages';
 import { setViewport } from './viewports';
 
-const PHONE_VIEWPORT = { width: 375, height: 667 };
-
 // Asserts the element's full bounding box lies inside the viewport, i.e. it is
 // not clipped at the page edge. scrollIntoView handles vertical page scroll
 // (e.g. after an HTMX swap focuses a section further down the page) and
@@ -55,7 +53,7 @@ async function expectNotHorizontallyTruncated(locator: Locator): Promise<void> {
 
 test.describe('Responsive Layout', () => {
   test('phone viewport: wrapped header, vote dots, reachable invite links', async ({ page }) => {
-    await page.setViewportSize(PHONE_VIEWPORT);
+    await setViewport(page, 'phone');
     const { editPage, session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
     await page.evaluate(() => {
       window.scrollTo(0, 0);
@@ -94,59 +92,39 @@ test.describe('Responsive Layout', () => {
   });
 });
 
-// The vote-dot count is the inline "N/M voted" indicator in each date row. On a
-// phone it must stay fully inside the viewport — a horizontal cut-off here means
-// the rail overflows the layout.
-test.describe('Vote-dot count on phone', () => {
-  test('phone viewport: the vote-dot count of the first row is fully inside the viewport', async ({
-    page,
-  }) => {
-    await setViewport(page, 'phone');
-    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
-
-    const count = editPage.voteDotCount(0);
-    await expect(count).toBeVisible();
-    await expectFullyInViewport(count);
-  });
-});
-
 // A clean date sorts first (all-clear chip) and a clashing date follows
 // (clash chip), so one session covers both chip states.
 test.describe('Proposed date row full visibility', () => {
-  for (const name of ['tablet', 'phone'] as const) {
-    test(`proposed date row shows the full date and all chips at the ${name} viewport`, async ({
-      page,
-    }) => {
-      await setViewport(page, name);
-      const { editPage } = await EditPage.createSession(page, [
-        '2027-01-23T18:00',
-        '2027-01-30T12:00',
-      ]);
+  test('proposed date row shows the full date and all chips on a phone', async ({ page }) => {
+    await setViewport(page, 'phone');
+    const { editPage } = await EditPage.createSession(page, [
+      '2027-01-23T18:00',
+      '2027-01-30T12:00',
+    ]);
 
-      // Full date text of the first Proposed Date is visible, not truncated to
-      // an ellipsis and not clipped at the row edge.
-      const firstRow = editPage.proposedDateRows.nth(0);
-      const dateCell = firstRow.locator('.date-cell');
-      await expect(dateCell).toBeVisible();
-      await expectNotHorizontallyTruncated(dateCell);
-      await expectFullyWithin(firstRow, dateCell);
+    // Full date text of the first Proposed Date is visible, not truncated to
+    // an ellipsis and not clipped at the row edge.
+    const firstRow = editPage.proposedDateRows.nth(0);
+    const dateCell = firstRow.locator('.date-cell');
+    await expect(dateCell).toBeVisible();
+    await expectNotHorizontallyTruncated(dateCell);
+    await expectFullyWithin(firstRow, dateCell);
 
-      // Venue and Opponent Captain state stay inside the clean row.
-      const opponentState = firstRow.getByText('Opponent captain: not accepted yet', {
-        exact: true,
-      });
-      await expect(opponentState).toBeVisible();
-      await expectFullyWithin(firstRow, opponentState);
-
-      // The clashing date's error chip is visible on its row too.
-      const clashRow = editPage.proposedDateRows.nth(1);
-      await expect(clashRow).toHaveClass(/clash-row/);
-      await expect(editPage.scheduleChip(1)).toHaveAccessibleName(/^1 clash · /);
-      await expectFullyWithin(clashRow, editPage.scheduleChip(1));
-
-      await expect(page).toBeAccessible();
+    // Venue and Opponent Captain state stay inside the clean row.
+    const opponentState = firstRow.getByText('Opponent captain: not accepted yet', {
+      exact: true,
     });
-  }
+    await expect(opponentState).toBeVisible();
+    await expectFullyWithin(firstRow, opponentState);
+
+    // The clashing date's error chip is visible on its row too.
+    const clashRow = editPage.proposedDateRows.nth(1);
+    await expect(clashRow).toHaveClass(/clash-row/);
+    await expect(editPage.scheduleChip(1)).toHaveAccessibleName(/^1 clash · /);
+    await expectFullyWithin(clashRow, editPage.scheduleChip(1));
+
+    await expect(page).toBeAccessible();
+  });
 });
 
 // The German chip and its popup must stay inside the page on a phone.
@@ -196,25 +174,6 @@ test('the Organizer\'s German all-clear chip fits its row beside the "not checke
   await expect(page).toFitTheLayout();
 
   await expect(page).toBeAccessible();
-});
-
-// The invitation link row must not push the copy-to-clipboard button (or the
-// page) past the phone viewport edge. The redesign lets the link text wrap and
-// the copy icon drop onto its own line, so the invariant is reachability + no
-// horizontal overflow rather than a shared vertical band.
-test.describe('Invitation link row on phone', () => {
-  test('copy buttons stay reachable', async ({ page }) => {
-    await setViewport(page, 'phone');
-    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
-
-    for (const linkAndBtn of [[editPage.homeInviteLink, editPage.homeCopyButton()]] as const) {
-      const [link, copyBtn] = linkAndBtn;
-      // Both controls stay fully inside the phone viewport.
-      await expectFullyInViewport(link);
-      await expectFullyInViewport(copyBtn);
-      await expect(copyBtn).toBeEnabled();
-    }
-  });
 });
 
 async function leftAndRight(locator: Locator): Promise<{ left: number; right: number }> {

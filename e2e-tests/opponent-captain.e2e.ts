@@ -276,7 +276,7 @@ test.describe('Opponent Captain', () => {
     await expect(page).toBeAccessible();
 
     // Phones keep the year, as on the Organizer page.
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setViewport(page, 'phone');
     await expect(opponentPage.dateRows.first().getByText('2027', { exact: true })).toBeVisible();
     await expect(page).toBeAccessible();
   });

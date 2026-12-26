@@ -113,7 +113,7 @@ test.describe('Join and Voting', () => {
   test('restores focus to the changed radio after the save swap without scrolling', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1024, height: 400 });
+    await setViewport(page, 'desktop', { height: 400 });
     const dates: [string, ...string[]] = [
       '2027-01-14T20:00',
       '2027-01-15T20:00',
@@ -273,7 +273,7 @@ test.describe('Join and Voting', () => {
   test('phone, German: dates read like the head, Set all fits one line, tooltips stay on screen, a compact summary', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setViewport(page, 'phone');
     const { session } = await EditPage.createSession(page, [
       '2027-01-14T20:00',
       '2027-01-15T20:00',
@@ -313,7 +313,7 @@ test.describe('Join and Voting', () => {
     await expect(tooltip).toHaveCSS('opacity', '1');
     const box = await tooltip.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewports.phone.width);
 
     // The summary stays a real table, one row per date (it stacked to ~850 px).
     await expect(summary.getByRole('columnheader')).toHaveText([
@@ -1098,7 +1098,7 @@ test.describe('"Set all" beside the single choices', () => {
   });
 
   test('"Set all" keeps focus and the scroll position', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 500 });
+    await setViewport(page, 'phone', { height: 500 });
     const joinPage = await openPoll(page);
     const noButton = setAllButton(joinPage, 'Set all: No');
     // The bar is pinned: the dates scroll under it.
@@ -1431,20 +1431,18 @@ const TOOLTIP_TEXTS = {
 
 test.describe('Vote tooltips sit by their option', () => {
   const cases = [
-    { width: 360, locale: 'de-CH' },
-    { width: 360, locale: 'en-US' },
-    { width: 390, locale: 'de-CH' },
-    { width: 390, locale: 'en-US' },
-    { width: 1280, locale: 'de-CH' },
-    { width: 1280, locale: 'en-US' },
+    { viewport: 'phoneSmall', locale: 'de-CH' },
+    { viewport: 'phoneSmall', locale: 'en-US' },
+    { viewport: 'desktop', locale: 'de-CH' },
   ] as const;
 
   for (const c of cases) {
-    test(`${String(c.width)} px, ${c.locale}: a focused option's tooltip opens by it, on screen, clear of its date`, async ({
+    test(`${c.viewport}, ${c.locale}: a focused option's tooltip opens by it, on screen, clear of its date`, async ({
       page,
     }) => {
       const text = TOOLTIP_TEXTS[c.locale];
-      await page.setViewportSize({ width: c.width, height: 800 });
+      const { width } = viewports[c.viewport];
+      await setViewport(page, c.viewport);
       const { session } = await EditPage.createSession(page, [
         '2027-01-14T20:00',
         '2027-01-15T20:00',
@@ -1482,7 +1480,7 @@ test.describe('Vote tooltips sit by their option', () => {
           throw new Error(`no box for ${option}`);
         }
         expect(tip.x, `${option} tooltip starts on screen`).toBeGreaterThanOrEqual(0);
-        expect(tip.x + tip.width, `${option} tooltip ends on screen`).toBeLessThanOrEqual(c.width);
+        expect(tip.x + tip.width, `${option} tooltip ends on screen`).toBeLessThanOrEqual(width);
         expect(
           tip.x < label.x + label.width && label.x < tip.x + tip.width,
           `${option} tooltip opens by its option`,
@@ -1505,7 +1503,7 @@ test.describe('Vote tooltips sit by their option', () => {
         expect(
           allTip.x + allTip.width,
           `set-all ${option} tooltip ends on screen`,
-        ).toBeLessThanOrEqual(c.width);
+        ).toBeLessThanOrEqual(width);
         expect(overlaps(allTip, setAllBox), `set-all ${option} tooltip covers its label`).toBe(
           false,
         );
@@ -1517,11 +1515,11 @@ test.describe('Vote tooltips sit by their option', () => {
 
 // Ticket 39: Escape dismisses a visible tooltip without moving focus (WCAG 1.4.13).
 test.describe('Escape hides a vote tooltip', () => {
-  for (const width of [390, 1280]) {
-    test(`${String(width)} px: Escape hides a date card's and the Set-all bar's tooltip, focus stays, coming back shows it`, async ({
+  for (const viewport of ['phone', 'desktop'] as const) {
+    test(`${viewport}: Escape hides a date card's and the Set-all bar's tooltip, focus stays, coming back shows it`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 800 });
+      await setViewport(page, viewport);
       const { session } = await EditPage.createSession(page, [
         '2027-01-14T20:00',
         '2027-01-15T20:00',
@@ -1628,7 +1626,7 @@ test.describe('Where "Votes saved" shows', () => {
     readonly message: Locator;
     readonly before: Box;
   }> {
-    await page.setViewportSize({ width: 320, height: 640 });
+    await setViewport(page, 'phoneSmall', { height: 640 });
     const joinPage = await openPoll(page, MANY_DATES);
     await joinPage.switchLanguage('de-CH');
     await page.waitForLoadState('load');
@@ -1679,11 +1677,11 @@ test.describe('Where "Votes saved" shows', () => {
 });
 
 test.describe('While a Vote saves slowly', () => {
-  for (const width of [320, 390, 1280]) {
-    test(`${String(width)} px, German: a small indicator moves nothing and is clear of the option in use`, async ({
+  for (const viewport of ['phoneSmall', 'phone', 'desktop'] as const) {
+    test(`${viewport}, German: a small indicator moves nothing and is clear of the option in use`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 640 });
+      await setViewport(page, viewport, { height: 640 });
       const joinPage = await openPoll(page);
       await joinPage.switchLanguage('de-CH');
       await page.waitForLoadState('load');
@@ -1700,8 +1698,8 @@ test.describe('While a Vote saves slowly', () => {
       expect(await label.boundingBox()).toEqual(before);
       await expectNoOverlap(joinPage.savingIndicator, label);
       await expectNoOverlap(joinPage.savingIndicator, day);
-      // 320 and 390 px are one page state, the phone layout.
-      if (width !== 390) await expect(page).toBeAccessible();
+      // Both phones are one page state, the phone layout.
+      if (viewport !== 'phone') await expect(page).toBeAccessible();
 
       answers.release();
       await expect(page.getByText('Stimmen gespeichert')).toBeInViewport({ ratio: 1 });

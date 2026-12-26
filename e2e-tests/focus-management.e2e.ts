@@ -184,7 +184,7 @@ test.describe('Focus management after HTMX swaps', () => {
   });
 
   test('should keep focus on the chosen sort option on the Organizer page', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 600 });
+    await setViewport(page, 'desktop', { height: 600 });
     const { editPage } = await EditPage.createSession(page, DATES_TO_SORT);
 
     await expectFocusStaysOnChosenSortOption(page, editPage);
@@ -193,7 +193,7 @@ test.describe('Focus management after HTMX swaps', () => {
   test('should keep focus on the chosen sort option on the Opponent Captain page', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1024, height: 600 });
+    await setViewport(page, 'desktop', { height: 600 });
     const { session } = await EditPage.createSession(page, DATES_TO_SORT);
     const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
 
@@ -213,7 +213,7 @@ test.describe('Focus management after HTMX swaps', () => {
   }
 
   test('should not scroll the page when hiding a date', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 600 });
+    await setViewport(page, 'desktop', { height: 600 });
     const { editPage } = await EditPage.createSession(page, [
       '2027-01-14T20:00',
       '2027-01-15T18:00',

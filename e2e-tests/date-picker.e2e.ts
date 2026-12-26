@@ -1,6 +1,7 @@
-import { devices, type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
+import { viewports } from './viewports';
 
 test.describe('Proposed date picker', () => {
   test('opens via the explicit button and writes locale-format tokens', async ({ page }) => {
@@ -98,8 +99,7 @@ test.describe('Proposed date picker', () => {
 });
 
 test.describe('Proposed date picker on touch devices', () => {
-  const { defaultBrowserType: _defaultBrowserType, ...touchDevice } = devices['Pixel 5'];
-  test.use({ ...touchDevice });
+  test.use({ viewport: viewports.phone, isMobile: true, hasTouch: true });
 
   test('also uses the text input with a button-opened picker', async ({ page }) => {
     await EditPage.createSession(page);

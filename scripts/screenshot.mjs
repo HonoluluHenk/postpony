@@ -1,20 +1,20 @@
 // `node scripts/screenshot.mjs <url | html-file> <out-dir> [name]` — full-page
-// screenshots at 390 px and 1280 px wide, for looking at a page or prototype.
+// screenshots at 320, 390 and 1280 px wide, for looking at a page or prototype.
+// 320 px: is anything cut off? 390 and 1280 px: does it look right?
 //
-// Writes `<out-dir>/<name>-390.png` and `<name>-1280.png` and prints both
-// paths. `name` defaults to the file's basename or the URL path. Certificate
+// Writes `<out-dir>/<name>-<width>.png` per width and prints the paths. `name` defaults to the file's basename or the URL path. Certificate
 // errors are ignored so the dev server's locally generated cert works.
 //
-// ponytail: two fixed widths and a fixed 844 px viewport height; take widths
-// from the command line if a third one is ever needed.
+// ponytail: fixed widths; take them from the command line if another set is ever needed.
 
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { viewports } from '../e2e-tests/viewports.ts';
 
-const widths = [390, 1280];
+const sizes = [viewports.phoneSmall, viewports.phone, viewports.desktop];
 
 function fail(message) {
   console.error(`screenshot: ${message}`);
@@ -39,13 +39,13 @@ async function main() {
 
   const browser = await chromium.launch();
   try {
-    for (const width of widths) {
+    for (const viewport of sizes) {
       const page = await browser.newPage({
-        viewport: { width, height: 844 },
+        viewport,
         ignoreHTTPSErrors: true,
       });
       await page.goto(url.href, { waitUntil: 'networkidle' });
-      const file = path.join(outDir, `${prefix}-${width}.png`);
+      const file = path.join(outDir, `${prefix}-${viewport.width}.png`);
       await page.screenshot({ path: file, fullPage: true });
       console.log(file);
     }

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_FIXED_NOW } from './e2e-tests/fixed-now';
 import { E2E_COMMIT, E2E_VERSION } from './e2e-tests/fixed-version';
+import { viewports } from './e2e-tests/viewports';
 
 // Centralises env reads for this config file; keeps a single place to add
 // defaults or validation if needed later.
@@ -63,10 +64,6 @@ export default defineConfig({
     contextOptions: { reducedMotion: 'no-preference' },
     locale: 'en-US',
     timezoneId: 'UTC',
-    // Explicit desktop default so the committed screenshot baselines have a
-    // documented, stable width dependency. Keep in sync with `desktop` in
-    // e2e-tests/viewports.ts.
-    viewport: { width: 1280, height: 720 },
     trace: 'on-first-retry',
     ignoreHTTPSErrors: E2E_IGNORE_HTTPS_ERRORS,
   },
@@ -79,7 +76,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      // The preset brings a viewport of its own: ours goes last.
+      use: { ...devices['Desktop Chrome'], viewport: viewports.desktop },
     },
   ],
   webServer: {
