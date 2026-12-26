@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -95,9 +96,9 @@ test.describe('Organizer page: votes and players', () => {
     const players = editPage.playersDisclosure;
 
     await expect(players).not.toHaveAttribute('open');
-    const playersBox = await players.boundingBox();
-    const votesBox = await editPage.votesByPlayer.boundingBox();
-    expect(playersBox?.y).toBeGreaterThan(votesBox?.y ?? Infinity);
+    const playersBox = await boxOf(players);
+    const votesBox = await boxOf(editPage.votesByPlayer);
+    expect(playersBox.y).toBeGreaterThan(votesBox.y);
 
     await editPage.openDisclosure(players);
     // Named and ordered like "Votes by player": the own team first.

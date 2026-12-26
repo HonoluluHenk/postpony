@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
@@ -162,9 +163,9 @@ test.describe('Opponent Captain', () => {
       await expect(block).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     }
     // One left edge: the unboxed status chip starts where main does.
-    const chipBox = await statusChip.boundingBox();
-    const mainBox = await page.getByRole('main').boundingBox();
-    expect(chipBox?.x).toBeCloseTo(mainBox?.x ?? Number.NaN, 0);
+    const chipBox = await boxOf(statusChip);
+    const mainBox = await boxOf(page.getByRole('main'));
+    expect(chipBox.x).toBeCloseTo(mainBox.x, 0);
 
     // Collapse; the closed state survives a reload.
     await instructions.locator('summary').click();

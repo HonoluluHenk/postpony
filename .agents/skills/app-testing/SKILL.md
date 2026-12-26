@@ -255,6 +255,24 @@ e2e files are type-checked separately under `tsconfig.e2e.json`; a full
 - Judge per-file coverage from a **full** `npm run test` (v8/lcov/HTML report). The istanbul **text** reporter silently drops subdirectory groups that are fully covered in a single file (e.g. `src/lib/middleware/language.ts` at 100% vanished from the text table but shows in `coverage/lcov.info` and the HTML report). The `lcov` and `html` reporters are authoritative.
 - A `--coverage` run limited to one spec reports a misleading global percentage (coverage `all` semantics) — don't infer per-file coverage from it.
 
+### Positions and sizes
+
+Measure with `boxOf(locator)` (`e2e-tests/box-of.ts`): it waits until the element stands still (lint bans `boundingBox()`). To compare before and after a click, `hover()` the control first and measure then: `click()` may scroll before it presses.
+
+### Other browsers
+
+The gate and CI run Chromium only. For a change to scrolling, focus, touch or history, or a bug seen in one browser, run the affected specs in Chromium, Firefox and WebKit on the host:
+
+```bash
+npm run e2e:browsers -- e2e-tests/back-button.e2e.ts
+npm run e2e:browsers -- e2e-tests/back-button.e2e.ts --project webkit
+```
+
+- `npx playwright install firefox webkit` once per Playwright version.
+- **Compare with `main`.** The suite is written for Chromium and is not green in the other two; a failure counts when the same test passes on `main` and fails again on a repeat (`--repeat-each 5`): some WebKit failures change from run to run.
+- **A WebKit failure in a test that uses `page.route`** can come from the interception itself: confirm it with a real slow or failing server (a small proxy in front of the app) before you change the app.
+- Screenshots are not compared: the baselines are Chromium's. Playwright's WebKit is close to Safari, not Safari.
+
 ## Screenshot (visual regression) tests
 
 Visual regression via `toHaveScreenshot()` guards against unintended UI/CSS drift.

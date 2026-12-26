@@ -6,6 +6,7 @@ set -euo pipefail
 # local-settings template, generate TLS certs, install deps, migrate the DB,
 # build this worktree's own CodeGraph index (.codegraph/, never shared).
 # Usage: ./scripts/setup-worktree.sh [--quick]
+#   --quick: app on https://localhost, /etc/hosts is not checked
 
 QUICK=false
 if [[ "${1:-}" == "--quick" ]]; then
@@ -29,11 +30,12 @@ E2E_APP_PORT=$((3100 + OFFSET))
 WORKER_DEV_PORT=$((8800 + OFFSET))
 WORKER_DEV_DB_PORT=$((8900 + OFFSET))
 
+# The host 'npm run e2e:host' serves on, whatever APP_HOSTNAME is (playwright.config.ts).
+E2E_HOSTNAME=game-scheduler.localhost
+
 if [[ "${QUICK}" == "true" ]]; then
-  TLS_ENABLED=false
   APP_HOSTNAME=localhost
 else
-  TLS_ENABLED=true
   if ! grep -qE "^[^#]*\b${APP_HOSTNAME}\b" /etc/hosts; then
     echo "error: ${APP_HOSTNAME} not in /etc/hosts; add '127.0.0.1 ${APP_HOSTNAME}' (sudo) and re-run" >&2
     exit 1
@@ -54,7 +56,7 @@ APP_HOSTNAME=${APP_HOSTNAME}
 APP_DB_URL=file:./developer-local-settings/data/postpony-${SAFE_REF}.db
 APP_DB_AUTH_TOKEN=unused-for-file-urls
 # Set to false to serve plain HTTP behind Cloudflare edge TLS / a reverse proxy.
-APP_TLS_ENABLED=${TLS_ENABLED}
+APP_TLS_ENABLED=true
 # Dev server port for this worktree (derived from the branch, parallel-safe).
 APP_PORT=${APP_PORT}
 # E2E server port for host runs. Playwright loads .env itself (see playwright.config.ts),
@@ -67,8 +69,9 @@ WORKER_DEV_PORT=${WORKER_DEV_PORT}
 WORKER_DEV_DB_PORT=${WORKER_DEV_DB_PORT}
 EOF
 
-if [[ "${QUICK}" == "false" ]]; then
-  "${SCRIPT_DIR}/create-certs.sh" "${APP_HOSTNAME}"
+"${SCRIPT_DIR}/create-certs.sh" "${APP_HOSTNAME}"
+if [[ "${APP_HOSTNAME}" != "${E2E_HOSTNAME}" ]]; then
+  "${SCRIPT_DIR}/create-certs.sh" "${E2E_HOSTNAME}"
 fi
 
 npm install
@@ -80,7 +83,7 @@ codegraph init --yes
 
 echo
 echo "Worktree configured for '${REF}'."
-echo "  app:  $([ "${QUICK}" == "true" ] && echo "http://localhost:${APP_PORT}" || echo "https://${APP_HOSTNAME}:${APP_PORT}")"
+echo "  app:  https://${APP_HOSTNAME}:${APP_PORT}"
 echo "  db:   developer-local-settings/data/postpony-${SAFE_REF}.db"
 echo "  e2e:  E2E_APP_PORT=${E2E_APP_PORT}   (used by 'npm run e2e:host'; the 'npm run e2e' container ignores it)"
 echo "  worker: WORKER_DEV_PORT=${WORKER_DEV_PORT}, local DB WORKER_DEV_DB_PORT=${WORKER_DEV_DB_PORT}"

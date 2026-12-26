@@ -1,3 +1,4 @@
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -94,9 +95,9 @@ test.describe('Organizer page: Proposed Date row', () => {
       await expect(page.getByText(CONFIRM_REASON, { exact: true })).toHaveCount(1);
 
       // The reason sits above the list, not under a row.
-      const reasonBox = await page.getByText(CONFIRM_REASON, { exact: true }).boundingBox();
-      const firstRowBox = await editPage.proposedDateRows.nth(0).boundingBox();
-      expect(reasonBox?.y).toBeLessThan(firstRowBox?.y ?? 0);
+      const reasonBox = await boxOf(page.getByText(CONFIRM_REASON, { exact: true }));
+      const firstRowBox = await boxOf(editPage.proposedDateRows.nth(0));
+      expect(reasonBox.y).toBeLessThan(firstRowBox.y);
 
       // One filled Confirm per confirmable row; the disabled one is outlined.
       expect(await filledButtonNames(page)).toEqual(['Confirm date']);

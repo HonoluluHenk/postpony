@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Locator } from '@playwright/test';
 import { expect } from './fixtures';
 
@@ -8,12 +9,31 @@ export interface Box {
   readonly height: number;
 }
 
-/** The element's bounding box; throws when it is not rendered. */
-export async function boxOf(locator: Locator): Promise<Box> {
+async function currentBox(locator: Locator): Promise<Box> {
   const box = await locator.boundingBox();
   if (!box) {
     throw new Error(`no bounding box: ${locator.toString()}`);
   }
+  return box;
+}
+
+/**
+ * The element's bounding box once it stands still: styles and fonts that load late move it.
+ * Throws when it is not rendered.
+ */
+export async function boxOf(locator: Locator): Promise<Box> {
+  const page = locator.page();
+  await page.waitForLoadState('load');
+  let box = await currentBox(locator);
+  // Readings from outside the page, no `requestAnimationFrame`: without JavaScript, Firefox and
+  // WebKit never call it.
+  await expect(async () => {
+    const previous = box;
+    await setTimeout(50);
+    box = await currentBox(locator);
+    expect(await page.evaluate(() => document.fonts.status)).toBe('loaded');
+    expect(box, `${locator.toString()} still moves`).toEqual(previous);
+  }).toPass({ timeout: 5000 });
   return box;
 }
 

@@ -80,6 +80,14 @@ const viewportSyntax = [
     message: 'Take the size from viewports.<name> in e2e-tests/viewports.ts.',
   },
 ];
+// A raw reading can fall between two layouts: styles and fonts that load late move the element.
+const boundingBoxSyntax = [
+  {
+    selector: "MemberExpression[property.name='boundingBox']",
+    message:
+      'Measure with boxOf(locator) from e2e-tests/box-of.ts: it waits until the box stands still.',
+  },
+];
 // Not in `playwright.config.ts`: the project there overrides the preset's viewport.
 const deviceSyntax = [
   {
@@ -241,6 +249,7 @@ export default tseslint.config(
         ...newContextSyntax,
         ...viewportSyntax,
         ...deviceSyntax,
+        ...boundingBoxSyntax,
       ],
     },
   },
@@ -248,11 +257,31 @@ export default tseslint.config(
     // The one file with sizes. Repeats the e2e list without the viewport bans.
     files: ['e2e-tests/viewports.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax, ...newContextSyntax],
+      'no-restricted-syntax': [
+        'error',
+        ...clockSyntax,
+        ...randomSyntax,
+        ...newContextSyntax,
+        ...boundingBoxSyntax,
+      ],
     },
   },
   {
-    files: ['playwright.config.ts'],
+    // The one file that measures. Repeats the e2e list without the bounding box ban.
+    files: ['e2e-tests/box-of.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...clockSyntax,
+        ...randomSyntax,
+        ...newContextSyntax,
+        ...viewportSyntax,
+        ...deviceSyntax,
+      ],
+    },
+  },
+  {
+    files: ['playwright*.config.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...clockSyntax, ...randomSyntax, ...viewportSyntax],
     },
