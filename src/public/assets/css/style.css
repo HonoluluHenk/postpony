@@ -304,6 +304,18 @@
     background: var(--surface);
   }
 
+  /* An error that comes while the page is in use lies over it: pushed down, the next
+     tap would miss its control. Over the header, not under it, where it would cover the
+     start page's only button. As wide as the content of `.container`. */
+  #error-container:not(:empty, :has(> .part-of-page)) {
+    position: fixed;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: calc(min(100%, var(--page-width)) - 2 * var(--space-4-5));
+    /* A press closes it (initErrorDismiss in ui.js). */
+    cursor: pointer;
+  }
+
   /* The page error sits under the header title, not on it. */
   #error-container > [role='alert'] {
     margin-block-start: var(--space-3);

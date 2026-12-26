@@ -1,3 +1,4 @@
+import { expectNoOverlap } from './box-of';
 import { expect, test } from './fixtures';
 import { E2E_VERSION_LABEL } from './fixed-version';
 import { EditPage, StartPage } from './pages';
@@ -15,7 +16,10 @@ test.describe('Error Handling', () => {
     await expect(page.getByRole('heading', { name: 'Error', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading')).toHaveCount(1);
     await expect(page.getByRole('alert')).toContainText('Session not found');
-    await expect(page.getByRole('link', { name: 'Return to home' })).toBeVisible();
+    const returnLink = page.getByRole('link', { name: 'Return to home' });
+    await expect(returnLink).toBeVisible();
+    // The error came with the page, so it takes its own room.
+    await expectNoOverlap(page.getByRole('alert'), returnLink);
 
     // A screenshot of an error names its build.
     const site = new StartPage(page);

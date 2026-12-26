@@ -327,6 +327,37 @@ test.describe('Join and Voting', () => {
     await expect(page).toBeAccessible();
   });
 
+  test('smallest phone, touch: a tap on "No" right after "Yes" goes through the open tooltip', async ({
+    newContext,
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const context = await newContext({
+      viewport: viewports.phoneSmall,
+      hasTouch: true,
+      isMobile: true,
+    });
+    const touchPage = await context.newPage();
+    const joinPage = await new JoinPage(touchPage).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await touchPage.waitForLoadState('load');
+    // At a point, like a finger: `tap()` would wait until nothing covers the option.
+    const tap = async (vote: string): Promise<void> => {
+      const box = await boxOf(joinPage.voteGroup(0).getByText(vote, { exact: true }));
+      await touchPage.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    await tap('Yes');
+    await expect(touchPage.getByRole('tooltip', { name: 'Yes, I have time' })).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await tap('No');
+
+    await expect(joinPage.voteRadio('No')).toBeChecked();
+    await expect(joinPage.savedMessage).toBeVisible();
+  });
+
   test("keyboard focus reveals a date choice's tooltip", async ({ page }) => {
     const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
 
@@ -921,6 +952,27 @@ test.describe('Scriptless vote submission', () => {
       await expect(joinPage.voteGroup(index).getByRole('radio', { name: 'No' })).toBeChecked();
     }
   });
+
+  for (const size of ['phoneSmall', 'phone', 'desktop'] as const) {
+    test(`"Save votes" starts at the left edge of the date cards (${size})`, async ({
+      newContext,
+      page,
+    }) => {
+      const { session } = await EditPage.createSession(page, ['2027-01-11T20:00']);
+      const context = await newContext({
+        javaScriptEnabled: false,
+        viewport: viewports[size],
+      });
+      const joinPage = await new JoinPage(await context.newPage()).goto(session.homeHref);
+      await joinPage.identify('Joy');
+
+      const saveButton = joinPage.voteForm.getByRole('button', { name: 'Save votes' });
+      // The styles may still be loading.
+      await expect(async () => {
+        expect((await boxOf(saveButton)).x).toBe((await boxOf(joinPage.voteGroup(0))).x);
+      }).toPass({ timeout: 5000 });
+    });
+  }
 
   test('likely error path: submitting as an unknown player routes back to identify', async ({
     newContext,

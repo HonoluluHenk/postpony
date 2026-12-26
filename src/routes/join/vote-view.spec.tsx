@@ -424,7 +424,7 @@ describe('renderVoteStep', () => {
       'action="/join/test-session/home/vote?playerId=player-1&amp;token=token"',
     );
     expect(body).toContain('<noscript>');
-    expect(body).toContain('<button type="submit" class="button">Save votes</button>');
+    expect(body).toContain('<button type="submit" class="button no-margin">Save votes</button>');
     // The control sits inside the vote form, after the htmx wiring and before </form>.
     expect(body.indexOf('<noscript>')).toBeGreaterThan(
       body.indexOf('hx-post="/join/test-session/home/vote'),

@@ -143,7 +143,7 @@ The result of an action SHALL be announced as a short status message. A validati
 
 ### Requirement: Refused partial updates show their error
 
-When the server refuses or fails a partial page update, its message SHALL appear as an alert in the page's error area, in the page's language, and the rest of the page SHALL stay as it was. The error area SHALL exist in the initial render of every page. Focus SHALL stay where it was, and the page SHALL NOT scroll. A field validation error SHALL still show at its field.
+When the server refuses or fails a partial page update, its message SHALL appear as an alert in the page's error area, in the page's language, and the rest of the page SHALL stay as it was. The error area SHALL exist in the initial render of every page. The alert SHALL lie over the page: focus SHALL stay where it was, and nothing on the page SHALL move or scroll. A press on the alert SHALL close it. A field validation error SHALL still show at its field.
 
 #### Scenario: Organizer in a stale tab after a confirm
 
@@ -185,6 +185,11 @@ When the server refuses or fails a partial page update, its message SHALL appear
 
 - **WHEN** the Organizer submits the single-date form with a date after the Planning Window
 - **THEN** the date field is marked invalid and its error is shown at the field, not in the page's error area
+
+#### Scenario: The next tap hits
+
+- **WHEN** the server refuses a Vote and the Participant at once taps another vote option of the same date
+- **THEN** that option is selected and its Vote is saved
 
 ### Requirement: Accessible contrast and focus
 

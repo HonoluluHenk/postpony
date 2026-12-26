@@ -44,6 +44,10 @@ pickers would have to survive that swap; this was not tested. The default would 
 bring a fragment: in htmx 4.0.2 its history request carries no `HX-Request` header,
 so the server answers with the full page (measured).
 
+htmx listens for these steps only from `DOMContentLoaded` (read from the source). A step
+before that changed the address and left the old page, in Chromium, Firefox and WebKit
+(measured). A small inline script in the head reloads the page on such a step.
+
 ### Error answers
 
 htmx 4 swaps 4xx and 5xx answers by default. The app has two kinds:
@@ -54,6 +58,10 @@ htmx 4 swaps 4xx and 5xx answers by default. The app has two kinds:
   `HX-Retarget`, `HX-Reswap` and `HX-Push-Url`, set by the central `onError`.
 
 Only the server knows which one it is, so the server decides where it goes.
+
+An error that comes while the page is in use lies over the page. When it pushed the
+content down, the next tap on a vote option missed (measured: always in WebKit, at the
+top of the page in Chromium too), because the options stay usable during a save.
 
 A request that gets **no answer** (connection lost, or htmx's default timeout of 60
 seconds) has no server text. The page carries two alerts in `<template>` elements, one
@@ -151,14 +159,6 @@ Accepted cases on the vote page:
   Vote until the next load.
 - When "Set all" fails, a choice it dropped stays selected but unsaved until it is
   picked again, until the next change, or until the page is left.
-
-Known limits, open in `.scratch/htmx-4-follow-ups/`:
-
-- Back and then Forward while the first page still loads can leave the wrong page
-  on the screen. htmx listens for these steps only from `DOMContentLoaded` (read
-  from the source; ticket 02).
-- In WebKit the tap right after a refused Vote can miss, because the options are
-  no longer disabled during a save (ticket 06).
 
 ## Alternatives considered
 

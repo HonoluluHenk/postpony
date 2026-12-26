@@ -22,6 +22,7 @@ import {
   initNewestVoteWins,
   initVoteStatus,
   initNoAnswerMessage,
+  initErrorDismiss,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -172,6 +173,36 @@ describe('initDisclosureButtons', () => {
     button.click();
 
     expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('initErrorDismiss', () => {
+  beforeAll(() => {
+    initErrorDismiss();
+  });
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('closes an error over the page on a press, and puts the "Set all" bar back', () => {
+    document.body.innerHTML =
+      '<div id="error-container"><div role="alert"><p>Lost</p></div></div>'
+      + '<div id="vote-region" style="--page-alert-height: 80px"></div>';
+
+    document.querySelector('p').click();
+
+    expect(document.getElementById('error-container').childElementCount).toBe(0);
+    const region = document.getElementById('vote-region');
+    expect(region.style.getPropertyValue('--page-alert-height')).toBe('');
+  });
+
+  it('leaves an error that came with the page', () => {
+    document.body.innerHTML =
+      '<div id="error-container"><div class="part-of-page" role="alert"><p>Not found</p></div></div>';
+
+    document.querySelector('p').click();
+
+    expect(document.querySelector('[role="alert"]')).not.toBeNull();
   });
 });
 

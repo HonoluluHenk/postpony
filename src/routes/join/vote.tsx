@@ -252,7 +252,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
               race a fallback request. */}
               <noscript>
                 <div class="vote-save-actions">
-                  <button type="submit" class="button">
+                  <button type="submit" class="button no-margin">
                     {props.t('vote_save')}
                   </button>
                 </div>

@@ -25,6 +25,20 @@ const HTMX_CONFIG = {
   history: 'reload',
 } as const satisfies Partial<HtmxConfig>;
 
+/**
+ * Back and Forward while the page still loads. htmx listens for these steps only from
+ * `DOMContentLoaded` on; before that, a step between two of its entries changed the
+ * address and left the old page. Inline and in the head, so no download delays it.
+ */
+// ponytail: covers a gap in htmx 4.0.2; delete it once htmx listens from its start.
+const RELOAD_ON_EARLY_HISTORY_STEP = `<script>
+    {
+      const reload = (event) => { if (event.state?.htmx) location.reload(); };
+      addEventListener('popstate', reload);
+      document.addEventListener('DOMContentLoaded', () => removeEventListener('popstate', reload));
+    }
+  </script>`;
+
 export interface LayoutProps extends ViewContext {
   title: string;
   headingTitle?: Child | typeof HEADING_IN_CONTENT;
@@ -46,6 +60,7 @@ export function Layout(props: LayoutProps): JSX.Element {
           <title>{props.title}</title>
           <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg" />
           <meta name="htmx-config" content={JSON.stringify(HTMX_CONFIG)} />
+          {raw(RELOAD_ON_EARLY_HISTORY_STEP)}
           <script src="/assets/vendor/js/htmx.min.js"></script>
           {raw(`<style>
     @import url('/assets/vendor/css/beer.min.css') layer(vendor);
@@ -80,7 +95,14 @@ export function Layout(props: LayoutProps): JSX.Element {
               <div class="site-header__inner">
                 <div class="site-header__brand">
                   <a href="/" class="site-header__logo" aria-label={props.t('logo_home_label')}>
-                    <img src="/assets/logos/wordmark.svg" alt="PostPony" height="40" width="155" />
+                    {/* Lazy: WebKit draws nothing of the page while it waits for an eager image. */}
+                    <img
+                      src="/assets/logos/wordmark.svg"
+                      alt="PostPony"
+                      height="40"
+                      width="155"
+                      loading="lazy"
+                    />
                   </a>
                   <span class="site-header__version">{props.appVersion.label}</span>
                 </div>
@@ -105,7 +127,7 @@ export function Layout(props: LayoutProps): JSX.Element {
                 </nav>
               </div>
             </header>
-            <ErrorContainer globalError={props.globalError} />
+            <ErrorContainer globalError={props.globalError} partOfPage />
             <main id="main-content" class="responsive">
               <article>{props.children}</article>
             </main>
@@ -179,7 +201,7 @@ export function PartialLayout(props: PartialLayoutProps): JSX.Element {
       <HxPartial target="site-title">
         <SiteTitle headingTitle={props.headingTitle} />
       </HxPartial>
-      <ErrorContainerPartial globalError={props.globalError} />
+      <ErrorContainerPartial globalError={props.globalError} partOfPage />
       <main id="main-content" class="responsive">
         <article>{props.children}</article>
       </main>

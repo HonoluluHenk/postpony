@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 import type { HtmxConfig } from 'htmx.org';
-import { boxOf } from './box-of';
+import { boxOf, expectNoOverlap } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
 import { setViewport } from './viewports';
+import { waitForIdle } from './wait-for-idle';
 
 /** Holds back every response for `glob` until the returned function is called. */
 async function holdBack(page: Page, glob: string): Promise<() => void> {
@@ -17,8 +18,22 @@ async function holdBack(page: Page, glob: string): Promise<() => void> {
   };
 }
 
-// An image in the page header: while it is missing, the page is usable but its load event has not fired.
-const HEADER_IMAGE = '**/wordmark.svg';
+/**
+ * Every page from now on is usable, but its load event waits until the returned function
+ * is called. For an image outside the page, because the logo loads lazily.
+ */
+async function holdBackLoadEvent(page: Page): Promise<() => void> {
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      new Image().src = '/assets/logos/icon.svg?held-back';
+    });
+  });
+  return holdBack(page, '**/icon.svg?held-back');
+}
+
+async function expectStillLoading(page: Page): Promise<void> {
+  expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+}
 
 const NOT_SAVED = 'Your change was not saved. Check your connection and try again.';
 const NOT_LOADED = 'The page could not be loaded. Check your connection and try again.';
@@ -164,7 +179,7 @@ test.describe('Acting faster than the page', () => {
 
   test('Delete and Copy work before the page has fully loaded', async ({ page }) => {
     const { session, editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
-    const releaseImage = await holdBack(page, HEADER_IMAGE);
+    const releaseLoadEvent = await holdBackLoadEvent(page);
     await page.goto(session.editUrl, { waitUntil: 'domcontentloaded' });
 
     await editPage.deleteButton(0).click();
@@ -174,7 +189,8 @@ test.describe('Acting faster than the page', () => {
 
     await page.getByRole('button', { name: /^Copy/ }).first().click();
     await expect(editPage.clipboardStatus).toHaveText('Copied to clipboard');
-    releaseImage();
+    await expectStillLoading(page);
+    releaseLoadEvent();
   });
 
   test('the generator keeps a Venue chosen before the page has fully loaded', async ({ page }) => {
@@ -184,11 +200,12 @@ test.describe('Acting faster than the page', () => {
     await editPage.generateProposedDates([{ weekday: 6, time: '08:00 pm' }]);
     await expect(page.getByRole('paragraph').filter({ hasText: /\d+ dates? added/ })).toBeVisible();
 
-    const releaseImage = await holdBack(page, HEADER_IMAGE);
+    const releaseLoadEvent = await holdBackLoadEvent(page);
     await page.goto(session.editUrl, { waitUntil: 'domcontentloaded' });
     await editPage.openAddDates();
     await editPage.generateVenueSelect.selectOption('3');
-    releaseImage();
+    await expectStillLoading(page);
+    releaseLoadEvent();
 
     // The remembered time shows that the prefill has run.
     await expect(editPage.generateTimeInput(5)).toHaveValue('08:00 pm');
@@ -210,6 +227,65 @@ test.describe('Acting faster than the page', () => {
     await expect(editPage.spinner).toBeHidden();
     await expect(editPage.proposedDateRows).toHaveCount(1);
   });
+});
+
+test.describe('A Vote that was refused', () => {
+  for (const { place, dateIndex } of [
+    { place: 'at the top of the page', dateIndex: 0 },
+    { place: 'on a scrolled page', dateIndex: 3 },
+  ]) {
+    test(`the message moves nothing, so the next tap hits its option (${place})`, async ({
+      page,
+    }) => {
+      await setViewport(page, 'phone');
+      const { session } = await EditPage.createSession(page, [
+        '2027-01-14T20:00',
+        '2027-01-15T20:00',
+        '2027-01-16T20:00',
+        '2027-01-17T20:00',
+        '2027-01-18T20:00',
+        '2027-01-19T20:00',
+      ]);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
+      await joinPage.join('Alice');
+      await page.waitForLoadState('load');
+      const group = joinPage.voteGroup(dateIndex);
+      if (dateIndex > 0) {
+        await group.evaluate((element) => {
+          element.scrollIntoView({ block: 'center' });
+        });
+      }
+      // An unknown Postponement: the server refuses the save and names the reason.
+      await page.route(
+        '**/vote?*',
+        (route) =>
+          route.continue({
+            url: route
+              .request()
+              .url()
+              .replace(/join\/[^/]+/, 'join/unknown'),
+          }),
+        { times: 1 },
+      );
+      const alert = page.getByRole('alert');
+      const yes = group.getByText('Yes', { exact: true });
+      // `hover()` waits until the layout is settled and may scroll: before measuring, not after.
+      await waitForIdle(page);
+      await yes.hover();
+      const no = await boxOf(group.getByText('No', { exact: true }));
+
+      await yes.click();
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      // At a point, like a finger: `click()` would look for the option's new place.
+      await page.mouse.click(no.x + no.width / 2, no.y + no.height / 2);
+
+      await expect(group.getByRole('radio', { name: 'No', exact: true })).toBeChecked();
+      await expect(joinPage.savedMessage).toBeVisible();
+      await expect(alert).toHaveCount(0);
+      // Within 5 px: the message is at least 68 px high.
+      expect((await boxOf(group.getByText('No', { exact: true }))).y).toBeCloseTo(no.y, -1);
+    });
+  }
 });
 
 test.describe('A change that gets no answer', () => {
@@ -394,12 +470,40 @@ test.describe('A link or a new sort order that gets no answer', () => {
     expect(page.url()).toBe(editUrl);
     await expect(page).toBeAccessible();
 
+    // The message lies on the logo; a press closes it.
+    await page.getByRole('alert').click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await startPage.logoLink.click();
 
     await expect(startPage.scrapeLink).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page).toHaveURL('/');
   });
+
+  for (const size of ['phoneSmall', 'phone', 'desktop'] as const) {
+    test(`the message leaves the button under the header free to press again (${size})`, async ({
+      page,
+    }) => {
+      await setViewport(page, size);
+      const startPage = await new StartPage(page).goto();
+      await waitForIdle(page);
+      await page.route('**/create/scrape', (route) => route.abort('internetdisconnected'), {
+        times: 1,
+      });
+      const button = await boxOf(startPage.scrapeLink);
+      // At a point, like a finger: `click()` would wait until nothing covers the button.
+      const press = (): Promise<void> =>
+        page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+
+      await press();
+      await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+      await expectNoOverlap(page.getByRole('alert'), startPage.scrapeLink);
+      await press();
+
+      await expect(new ScrapePage(page).heading).toBeVisible();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+  }
 
   test('a link without an answer in time: the message shows', async ({ page }) => {
     const startPage = await new StartPage(page).goto();
