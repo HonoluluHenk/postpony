@@ -469,6 +469,9 @@ test.describe('A link or a new sort order that gets no answer', () => {
     expect(page.url()).toBe(editUrl);
     await expect(page).toBeAccessible();
 
+    // The message lies on the logo; a press closes it.
+    await page.getByRole('alert').click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await startPage.logoLink.click();
 
     await expect(startPage.scrapeLink).toBeVisible();

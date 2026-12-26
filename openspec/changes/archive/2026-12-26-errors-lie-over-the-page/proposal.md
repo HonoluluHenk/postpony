@@ -7,6 +7,7 @@ An error message that comes while a page is in use pushes the content down. Afte
 ## What Changes
 
 - An error that comes while the page is in use lies over the page and moves nothing.
+- A press on it closes it, because it can cover the control to use again.
 - An error the page arrives with, for example "not found", takes its own room as before.
 
 ## Capabilities
@@ -21,7 +22,7 @@ None.
 
 ## Non-goals
 
-- New texts, or a button that closes the message.
+- New texts, or a visible close button.
 - Errors at a form field.
 
 ## Impact

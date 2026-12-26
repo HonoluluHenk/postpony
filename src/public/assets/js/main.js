@@ -4,6 +4,7 @@ import {
   initLanguage,
   initRequestSpinner,
   initNoAnswerMessage,
+  initErrorDismiss,
   removeOldPageSnapshots,
   initClipboard,
   initDeleteDialogs,
@@ -29,6 +30,7 @@ const spinner = new Spinner();
 // (DOMContentLoaded), so no request starts unseen.
 initRequestSpinner(spinner);
 initNoAnswerMessage();
+initErrorDismiss();
 
 // Same for the swaps: focus and the pickers of new content.
 initFocusManagement();

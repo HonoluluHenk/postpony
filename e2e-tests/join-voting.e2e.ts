@@ -966,9 +966,11 @@ test.describe('Scriptless vote submission', () => {
       const joinPage = await new JoinPage(await context.newPage()).goto(session.homeHref);
       await joinPage.identify('Joy');
 
-      const button = await boxOf(joinPage.voteForm.getByRole('button', { name: 'Save votes' }));
-
-      expect(button.x).toBe((await boxOf(joinPage.voteGroup(0))).x);
+      const saveButton = joinPage.voteForm.getByRole('button', { name: 'Save votes' });
+      // The styles may still be loading.
+      await expect(async () => {
+        expect((await boxOf(saveButton)).x).toBe((await boxOf(joinPage.voteGroup(0))).x);
+      }).toPass({ timeout: 5000 });
     });
   }
 

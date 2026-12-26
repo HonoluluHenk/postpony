@@ -76,6 +76,19 @@ export function initNoAnswerMessage() {
   });
 }
 
+/**
+ * A press on an error that lies over the page closes it: it may cover the control to use
+ * again, such as the header logo. By keyboard that control stays in reach.
+ */
+export function initErrorDismiss() {
+  document.addEventListener('click', (event) => {
+    const alert = event.target.closest('#error-container > :not(.part-of-page)');
+    if (!alert) return;
+    alert.remove();
+    document.querySelector('.vote-set-all')?.style.removeProperty('--page-alert-height');
+  });
+}
+
 /** A followed link or a new sort order: it changes nothing on the server. */
 function isLoad(ctx) {
   return ctx.request.method === 'GET';

@@ -4,7 +4,7 @@
 
 ### Requirement: Refused partial updates show their error
 
-When the server refuses or fails a partial page update, its message SHALL appear as an alert in the page's error area, in the page's language, and the rest of the page SHALL stay as it was. The error area SHALL exist in the initial render of every page. The alert SHALL lie over the page: focus SHALL stay where it was, and nothing on the page SHALL move or scroll. A field validation error SHALL still show at its field.
+When the server refuses or fails a partial page update, its message SHALL appear as an alert in the page's error area, in the page's language, and the rest of the page SHALL stay as it was. The error area SHALL exist in the initial render of every page. The alert SHALL lie over the page: focus SHALL stay where it was, and nothing on the page SHALL move or scroll. A press on the alert SHALL close it. A field validation error SHALL still show at its field.
 
 #### Scenario: Organizer in a stale tab after a confirm
 

@@ -302,6 +302,8 @@
     inset-inline: 0;
     margin-inline: auto;
     inline-size: calc(min(100%, var(--page-width)) - 2 * var(--space-4-5));
+    /* A press closes it (initErrorDismiss in ui.js). */
+    cursor: pointer;
   }
 
   /* The page error sits under the header title, not on it. */
