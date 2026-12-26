@@ -1273,6 +1273,12 @@
     border-radius: var(--radius-card);
     padding: var(--space-2) var(--space-4);
 
+    /* After a failed "Set all" ui.js sets the height of the page alert, which sticks to
+       the same place: the bar goes below it and its margin. */
+    &[style*='--page-alert-height'] {
+      inset-block-start: calc(var(--page-alert-height) + var(--space-3) + var(--space-2));
+    }
+
     > legend {
       padding: 0;
       font-weight: 600;
@@ -1329,17 +1335,16 @@
   }
 
   /* The loading indicator of a save, in the place of "Votes saved". htmx sets the
-     class while a save runs. The indicator comes 300 ms late, or it would flash on a
-     fast save. It goes away 400 ms late (the delay in the vote form's hx-trigger), so
-     it does not blink when an older save ends while a newer choice waits; the message
-     replaces it at once. */
+     class while a save runs. The indicator comes and goes late (why: the tokens); the
+     message replaces it at once. Reduced motion needs no override: the transition only
+     delays a switch, nothing moves. */
   .vote-saving {
     visibility: hidden;
-    transition: visibility 0s 400ms;
+    transition: visibility 0s var(--saving-hide-delay);
 
     &.htmx-request {
       visibility: visible;
-      transition-delay: 300ms;
+      transition-delay: var(--saving-show-delay);
     }
 
     .vote-status:not(:empty) + & {

@@ -79,9 +79,9 @@ export function initChangeNotSaved() {
 function keepSetAllClear(failed, alert) {
   const bar = document.querySelector('.vote-set-all');
   if (!bar) return;
-  bar.style.insetBlockStart = failed.contains(bar)
-    ? `calc(${alert.offsetHeight}px + var(--space-3) + var(--space-2))`
-    : '';
+  // Placed by `.vote-set-all` (schedule.css); an empty value removes the property.
+  const height = failed.contains(bar) ? `${alert.offsetHeight}px` : '';
+  bar.style.setProperty('--page-alert-height', height);
 }
 
 /**

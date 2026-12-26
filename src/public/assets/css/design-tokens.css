@@ -163,6 +163,12 @@
     --spinner-size: 2.5rem;
     --spinner-border-width: 4px;
     --spinner-speed: 0.8s;
+    /* The loading indicator of a Vote. It shows late, or it would flash on a fast save.
+       It hides as late as the vote form saves a choice (the delay in `hx-trigger`,
+       vote.tsx: change both), so it does not blink when an older save ends while a newer
+       choice waits. */
+    --saving-show-delay: 300ms;
+    --saving-hide-delay: 400ms;
 
     /* ------------------------------------------------------------------
        Icons drawn by CSS (as a mask, so they take the text colour)

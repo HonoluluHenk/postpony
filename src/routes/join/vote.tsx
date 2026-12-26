@@ -174,6 +174,7 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
               // The browser finishes a running save when the page goes away; ui.js then sends no second one.
               hx-config='{"keepalive": true}'
               // Moving through the options with the arrow keys saves once, on settling.
+              // The same delay: --saving-hide-delay (design-tokens.css).
               hx-trigger="change delay:400ms, submit"
               // A choice restored on reload would look unsaved to ui.js and be saved again.
               autocomplete="off"
