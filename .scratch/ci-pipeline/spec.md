@@ -1,6 +1,6 @@
 # ci-pipeline: GitHub Actions Verify Gate + Tag-Driven Workers Deploy
 
-Status: done — code and docs shipped; only the human end-to-end checks in tickets 05 (staging) and 06 (production tag, incl. guard refusal) remain
+Status: done
 
 ## Problem Statement
 

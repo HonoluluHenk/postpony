@@ -4,13 +4,13 @@
 
 **Blocked by:** 01 (Manual GitHub & Cloudflare setup), 02 (Gate-only workflow)
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Staging Worker configuration exists: separate env block with name `postpony-staging`, workers.dev URL, no custom-domain route, and the staged `TURSO_DB_URL` var; production config untouched.
 - [x] A `deploy-staging` job in the same workflow deploys on `main` merges (needs `unit` + `e2e` first) and on `workflow_dispatch`.
 - [x] The staging auth token is injected from the GitHub secret, not committed; the Cloudflare API token and account id come from GitHub secrets.
 - [x] No migration step in the pipeline: the worker migrates the store lazily on first request, so a deploy is just a deploy.
-- [ ] End-to-end verified: after a merge (or dispatch), the staging workers.dev URL serves the new build and returns 200.
+- [x] End-to-end verified: after a merge (or dispatch), the staging workers.dev URL serves the new build and returns 200.
 
 **Comments:** Staging exists to be the closest automated proxy for production (see ADR). Refuses to auto-promote to prod — that is ticket 06.
 
@@ -23,3 +23,4 @@
 - ADR-0028 amended in `e53cec7`: the Secrets decision + rationale now record staging's CI-per-deploy `wrangler secret put` (fed from the GitHub secret, fail-loud if empty) and production's human one-time put, resolving the review's spec-vs-ADR contradiction.
 - Heads-up on the shared worktree: uncommitted ticket-03 artifacts (`scripts/release.mjs`, `eslint.config.js`, `package.json` `release` script, docs edits) were present and untouched by this ticket; the parallel writer also touched `docs/arc42/07-deployment-view.md`, `.agents/skills/app-npm-scripts/SKILL.md`, and `issues/01-manual-github-setup.md` — all out of this ticket's scope, left for their owners.
 - 2026-12-19: code done; status `ready-for-human` — only AC-5 (staging URL serves the new build after a merge/dispatch) remains, a human check.
+- 2026-12-26: maintainer confirmed the manual end-to-end check (AC-5): staging URL serves the new build. Status `done`.
