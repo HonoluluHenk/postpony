@@ -38,7 +38,10 @@ Red means broken, every time. A flaky test teaches everyone to re-run and ignore
 
 Every test runs offline: unit, browser and e2e reach only loopback (the app, the Vitest server). click-tt.ch comes from the fixtures in `src/lib/__fixtures__`:
 
-- Unit: a spec through the built app passes it the fixture source, `buildApp(store, { pageSource: fixturePageSource(join(__dirname, 'lib/__fixtures__')) })` (`src/lib/click-tt-fixture-source.ts`; `build-app.spec.ts`). Never write the fixtures directory or the time limit to the config at run time. The other way is `vi.stubGlobal('fetch', …)` serving a fixture, under the real port `clickTTOver(httpPageSource(…))` (`scrape-wizard.spec.ts`).
+- Unit: a spec that needs click-tt pages builds the real port over a page source (ADR-0036) and stubs no global:
+  - **The fixture pages**: the fixture source (`src/lib/click-tt-fixture-source.ts`). Under the port, `clickTTOver(fixturePageSource(join(__dirname, '../../../lib/__fixtures__')))`, then `createApp({ clickTT })` (`scrape-wizard.spec.ts`); through the built app, `buildApp(store, { pageSource: fixturePageSource(join(__dirname, 'lib/__fixtures__')) })` (`build-app.spec.ts`). Import it in the spec itself: lint refuses it in a `__test-utils__` helper.
+  - **One page, an odd page or a failure**: an inline source, `clickTTOver(() => Promise.resolve(html))` or `clickTTOver(() => Promise.reject(error))` (`click-tt-scraper.spec.ts`, `scrape-wizard.spec.ts`).
+  - Never write the fixtures directory or the time limit to the config at run time. Only two specs stub the global `fetch`, those of the modules that wrap it: `http-client.spec.ts` and `click-tt-http-source.spec.ts`.
 - e2e: the server runs with `APP_CLICK_TT_FIXTURES_DIR`; assets are self-hosted.
 
 Guards fail a test that tries the network, even when the code under test swallows the error:

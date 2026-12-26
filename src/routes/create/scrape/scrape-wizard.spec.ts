@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import type { App } from '../../../app';
 import { type AppClock, serverClock } from '../../../lib/clock';
 import { zurichClockAt } from '../../../lib/__test-utils__/clock';
@@ -8,89 +7,43 @@ import {
   createApp as createMockApp,
   type MockOptions,
 } from '../../../lib/__test-utils__/create-app';
-import { hangUntilAborted } from '../../../lib/__test-utils__/hanging-fetch';
-import { httpPageSource } from '../../../lib/click-tt-http-source';
-import { clickTTOver } from '../../../lib/click-tt-scraper';
-import { ClickTTError } from '../../../lib/errors';
+import { fixturePageSource } from '../../../lib/click-tt-fixture-source';
+import { type ClickTT, clickTTOver } from '../../../lib/click-tt-scraper';
+import { ClickTTError, ClickTTTimeoutError } from '../../../lib/errors';
 import { handleScrapeGroupsGet } from './groups-get';
 import { handleScrapeLeaguesGet } from './leagues-get';
 import { handleScrapeMatchesGet } from './matches-get';
 import { handleScrapeTeamsGet } from './teams-get';
 
-const FIXTURES_DIR = join(__dirname, '../../../lib/__fixtures__');
+const EMPTY_PAGE = '<html><body></body></html>';
 
-function fixture(name: string): string {
-  return readFileSync(join(FIXTURES_DIR, name), 'utf-8');
+const fixturePages = fixturePageSource(join(__dirname, '../../../lib/__fixtures__'));
+
+// The real port over the fixture source: the downloaded click-tt.ch pages.
+const clickTT = clickTTOver(fixturePages);
+
+/** A click-tt with one page for every request; the default is empty, so the wizard's lists are too. */
+function clickTTWithPage(page = EMPTY_PAGE): ClickTT {
+  return clickTTOver(() => Promise.resolve(page));
 }
 
-/**
- * Routes a requested click-tt.ch URL to the matching fixture, mirroring the
- * scraper's own fixture-name mapping so the handlers can render offline.
- */
-function fixtureForUrl(url: string): string {
-  if (url.includes('teamPortrait')) {
-    return url.includes('teamtable=1732195') ? fixture('team-thun.html') : fixture('team.html');
-  }
-  if (url.includes('groupPage')) {
-    return fixture('group.html');
-  }
-  if (url.includes('leaguePage')) {
-    return fixture('groups.html');
-  }
-  if (url.includes('index.htm')) {
-    return fixture('leagues.html');
-  }
-  throw new Error(`No fixture for URL: ${url}`);
+/** A click-tt whose every request fails with `error`. */
+function failingClickTT(error: Error): ClickTT {
+  return clickTTOver(() => Promise.reject(error));
 }
-
-function stubClickTtFetch(): void {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((input: string | URL) => {
-      const url = typeof input === 'string' ? input : input.toString();
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        text: () => Promise.resolve(fixtureForUrl(url)),
-      } as Response);
-    }),
-  );
-}
-
-/** Serves one page for every request; the default is empty, so the wizard's lists are too. */
-function stubClickTtPage(page = '<html><body></body></html>'): void {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        text: () => Promise.resolve(page),
-      } as Response),
-    ),
-  );
-}
-
-// The real port: its HTTP source sits over the stubbed global `fetch`.
-const clickTT = clickTTOver(httpPageSource(10_000));
 
 let clock: AppClock = serverClock;
 
-/** The spec's apps read `clock`, which a test pins to a day, and scrape the stubbed click-tt pages. */
+/**
+ * The spec's apps read `clock`, which a test pins to a day, and scrape the fixture pages.
+ * A case that needs an odd page or a failure passes its own `clickTT`.
+ */
 function createApp(options: MockOptions = {}): App {
   return createMockApp({ clock, clickTT, ...options });
 }
 
 beforeEach(() => {
-  stubClickTtFetch();
   clock = serverClock;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('scrape wizard GET handlers', () => {
@@ -113,8 +66,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message when no leagues are loadable', async () => {
-      stubClickTtPage();
-      const app = createApp();
+      const app = createApp({ clickTT: clickTTWithPage() });
 
       const response = await handleScrapeLeaguesGet(app);
       const html = await response.text();
@@ -147,8 +99,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message and ignores leftover change parameters (mint back link)', async () => {
-      stubClickTtPage();
       const app = createApp({
+        clickTT: clickTTWithPage(),
         queries: {
           championship: 'MTTV 26/27',
           sessionId: 'sess-1',
@@ -202,8 +154,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message and ignores leftover change parameters (mint back link)', async () => {
-      stubClickTtPage();
       const app = createApp({
+        clickTT: clickTTWithPage(),
         queries: {
           championship: 'MTTV 26/27',
           group: '219397',
@@ -382,22 +334,10 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('leaves the opponent teamtable empty when the opponent is missing from the group table', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn((input: string | URL) => {
-          const url = typeof input === 'string' ? input : input.toString();
-          const html = url.includes('groupPage')
-            ? '<html><body></body></html>'
-            : fixtureForUrl(url);
-          return Promise.resolve({
-            ok: true,
-            status: 200,
-            statusText: 'OK',
-            text: () => Promise.resolve(html),
-          } as Response);
-        }),
-      );
       const app = createApp({
+        clickTT: clickTTOver((url) =>
+          url.includes('groupPage') ? Promise.resolve(EMPTY_PAGE) : fixturePages(url),
+        ),
         queries: {
           championship: 'MTTV 26/27',
           group: '219397',
@@ -412,8 +352,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('shows the empty message when the team has no matches', async () => {
-      stubClickTtPage('<table class="result-set"><tr><th>Club info</th></tr></table>');
       const app = createApp({
+        clickTT: clickTTWithPage('<table class="result-set"><tr><th>Club info</th></tr></table>'),
         queries: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
       });
 
@@ -453,16 +393,11 @@ describe('scrape wizard GET handlers', () => {
     const WIZARD_URL =
       'https://game-scheduler.localhost:3000/create/scrape/groups?championship=MTTV%2026%2F27';
 
-    function stubFailedScrape(error: Error): void {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(() => Promise.reject(error)),
-      );
-    }
-
     test('leagues step: an upstream click-tt error renders an inline alert with a retry to the same URL', async () => {
-      stubFailedScrape(new ClickTTError('click-tt.ch returned 503'));
-      const app = createApp({ headers: { 'HX-Current-URL': WIZARD_URL } });
+      const app = createApp({
+        clickTT: failingClickTT(new ClickTTError('click-tt.ch returned 503')),
+        headers: { 'HX-Current-URL': WIZARD_URL },
+      });
 
       const response = await handleScrapeLeaguesGet(app);
       const html = await response.text();
@@ -477,12 +412,10 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('leagues step: a host that does not answer in time renders the unreachable alert with a retry to the same URL', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn((_url: string, init?: RequestInit) => hangUntilAborted(init)),
-      );
       const app = createApp({
-        clickTT: clickTTOver(httpPageSource(10)),
+        clickTT: failingClickTT(
+          new ClickTTTimeoutError('https://www.click-tt.ch/index.htm.de', 10),
+        ),
         headers: { 'HX-Current-URL': WIZARD_URL },
       });
 
@@ -497,8 +430,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('groups step: a transport failure renders the unreachable message and the wizard back link', async () => {
-      stubFailedScrape(new TypeError('fetch failed'));
       const app = createApp({
+        clickTT: failingClickTT(new TypeError('fetch failed')),
         queries: { championship: 'MTTV 26/27' },
         headers: { 'HX-Current-URL': WIZARD_URL },
       });
@@ -511,8 +444,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('teams step: a failed scrape links back to the groups step', async () => {
-      stubFailedScrape(new ClickTTError('click-tt.ch returned 503'));
       const app = createApp({
+        clickTT: failingClickTT(new ClickTTError('click-tt.ch returned 503')),
         queries: { championship: 'MTTV 26/27', group: '219397', leagueName: 'MTTV 2026/27' },
         headers: { 'HX-Current-URL': 'https://game-scheduler.localhost:3000/create/scrape/teams' },
       });
@@ -526,8 +459,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('matches step: a failed scrape links back to the teams step', async () => {
-      stubFailedScrape(new ClickTTError('click-tt.ch returned 503'));
       const app = createApp({
+        clickTT: failingClickTT(new ClickTTError('click-tt.ch returned 503')),
         queries: {
           championship: 'MTTV 26/27',
           group: '219397',
@@ -549,8 +482,8 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('matches step: an unreadable team page with status 200 shows the retry message, not an empty list', async () => {
-      stubClickTtPage('<html><body>Access denied</body></html>');
       const app = createApp({
+        clickTT: clickTTWithPage('<html><body>Access denied</body></html>'),
         queries: { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' },
         headers: { 'HX-Current-URL': WIZARD_URL },
       });
@@ -566,8 +499,7 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('rethrows a non-transient failure to the generic error path', async () => {
-      stubFailedScrape(new Error('boom'));
-      const app = createApp();
+      const app = createApp({ clickTT: failingClickTT(new Error('boom')) });
 
       await expect(handleScrapeLeaguesGet(app)).rejects.toThrow('boom');
     });

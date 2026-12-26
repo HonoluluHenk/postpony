@@ -34,9 +34,6 @@ function fixtureNameForUrl(url: string): string {
   if (url.includes('clubMeetings')) {
     return 'club-meetings.html';
   }
-  // The port builds no URL without a fixture, so no spec reaches the error below. In this
-  // small module that one path is more than 5% of the branches: the hint keeps it out of the count.
-  /* v8 ignore else -- @preserve */
   if (url.includes('index.htm')) {
     return 'leagues.html';
   }

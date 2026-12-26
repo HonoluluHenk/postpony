@@ -8,7 +8,6 @@ import {
   aProposedDate,
   aSession,
 } from './__test-utils__/builders';
-import { httpPageSource } from './click-tt-http-source';
 import { clickTTOver, type Match } from './click-tt-scraper';
 import { type AppClock, fixedClock } from './clock';
 import { ClickTTError, ClickTTTimeoutError, ConfirmedLockError } from './errors';
@@ -21,9 +20,6 @@ import {
   type ScheduleCheckReason,
   type ScheduleSource,
 } from './schedule-check';
-
-// The real port, for the cases that serve click-tt pages through a stub of the global `fetch`.
-const clickTT = clickTTOver(httpPageSource(10_000));
 
 const HOME_IDENTITY = { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' };
 const AWAY_IDENTITY = { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' };
@@ -142,16 +138,12 @@ function fixture(name: string): string {
 /** A page with status 200 that is not click-tt's (bot protection). */
 const ACCESS_DENIED = '<html><body>Access denied</body></html>';
 
-/** click-tt answers every request with status 200 and the page `pageFor` returns. */
-function stubClickTtPages(pageFor: (url: string) => string): void {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((url: string) => Promise.resolve(new Response(pageFor(url)))),
-  );
+/** The real port over an inline page source: click-tt answers every request with the page `pageFor` returns. */
+function clickTtPages(pageFor: (url: string) => string): ScheduleSource {
+  return clickTtSchedules(clickTTOver((url) => Promise.resolve(pageFor(url))));
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -387,7 +379,7 @@ describe('runScheduleCheck', () => {
 
     it('an unreadable team page with status 200 fails the check: stored results and Check Times stay', async () => {
       const { warn } = silenceLogger();
-      stubClickTtPages((url) =>
+      const source = clickTtPages((url) =>
         url.includes(`teamtable=${HOME_IDENTITY.teamtable}`)
           ? ACCESS_DENIED
           : fixture(url.includes('clubMeetings') ? 'club-meetings.html' : 'team.html'),
@@ -402,7 +394,7 @@ describe('runScheduleCheck', () => {
         checkTimes: EARLIER_CHECK_TIMES,
       });
 
-      const checked = await runScheduleCheck(session, RECHECK, clock, clickTtSchedules(clickTT));
+      const checked = await runScheduleCheck(session, RECHECK, clock, source);
 
       expect(checked.session).toBe(session);
       expect(checked.report).toEqual({ fetched: false, notice: 'refresh-failed' });
@@ -411,7 +403,7 @@ describe('runScheduleCheck', () => {
 
     it('an unreadable club page with status 200 keeps the Venue Occupancy and its Check Time', async () => {
       silenceLogger();
-      stubClickTtPages((url) =>
+      const source = clickTtPages((url) =>
         url.includes('clubMeetings') ? ACCESS_DENIED : fixture('team.html'),
       );
       const session = checkable({
@@ -421,7 +413,7 @@ describe('runScheduleCheck', () => {
         checkTimes: EARLIER_CHECK_TIMES,
       });
 
-      const checked = await runScheduleCheck(session, RECHECK, clock, clickTtSchedules(clickTT));
+      const checked = await runScheduleCheck(session, RECHECK, clock, source);
 
       expect(checked.report).toMatchObject({ fetched: true, notice: 'occupancy-kept' });
       expect(checked.session).toMatchObject({
