@@ -6,7 +6,7 @@ UI conventions are the rules every page of PostPony follows and a test can obser
 
 ### Requirement: One page column and one left edge
 
-Every page SHALL lay its content out in one column, designed for a 390 px wide phone and centred at one shared page width on wider screens, with no sidebar. The site header and footer SHALL sit in that column: the logo, the page title, the content and the footer text start on the same left edge, and the language select ends on the content's right edge. No page SHALL scroll horizontally at 390 px.
+Every page SHALL lay its content out in one column, designed for a 390 px wide phone and centred at one shared page width on wider screens, with no sidebar. The site header and footer SHALL sit in that column: the logo, the page title, the content and the footer text start on the same left edge, and the language select ends on the content's right edge. No page SHALL scroll horizontally from 320 px width.
 
 #### Scenario: Desktop
 
@@ -16,7 +16,7 @@ Every page SHALL lay its content out in one column, designed for a 390 px wide p
 
 #### Scenario: Phone
 
-- **WHEN** any page is shown at 390 px width
+- **WHEN** any page is shown at 320 px or 390 px width
 - **THEN** it does not scroll horizontally
 
 ### Requirement: One page title
@@ -226,7 +226,7 @@ Every chip SHALL be a button that opens a popup with more details than its text.
 
 ### Requirement: Chip popups close and stay on screen
 
-A chip's popup SHALL open and close with the keyboard and without JavaScript, SHALL close on Escape and on a click outside it, and SHALL leave or return focus to its chip. It SHALL stay fully on screen from 360 px width on. It SHALL be closed after a partial update that replaces its chip, with focus on the new chip.
+A chip's popup SHALL open and close with the keyboard and without JavaScript, SHALL close on Escape and on a click outside it, and SHALL leave or return focus to its chip. It SHALL stay fully on screen from 320 px width on. It SHALL be closed after a partial update that replaces its chip, with focus on the new chip.
 
 #### Scenario: Escape
 
@@ -245,7 +245,7 @@ A chip's popup SHALL open and close with the keyboard and without JavaScript, SH
 
 #### Scenario: Phone
 
-- **WHEN** any chip is opened at 390 px width
+- **WHEN** any chip is opened at 320 px or 390 px width
 - **THEN** its popup is fully visible and the page does not scroll horizontally
 
 ### Requirement: The Status chip lists the next steps
@@ -407,3 +407,26 @@ When a page that an older build rendered sends its next request inside the app, 
 
 - **WHEN** a captain chooses another sort order on a page of the running build
 - **THEN** only the list changes and the page does not reload
+
+### Requirement: Nothing is cut off from 320 px width
+
+320 px SHALL be the smallest supported screen width (WCAG 2.2 AA, reflow). From that width on, text, controls and open tooltips SHALL stay inside the page column, and the content of a card SHALL stay inside the card. A table in its own scroll area MAY be wider than the area.
+
+#### Scenario: Smallest phone in German
+
+- **WHEN** any page is shown in German at 320 px width, in any Status
+- **THEN** no text or control reaches over the edge of its card or of the page column
+
+#### Scenario: Long team name
+
+- **WHEN** the opponent page of a team with a long name is shown at 320 px width
+- **THEN** the team's tally wraps inside its card, and the counts stay together on one line
+
+### Requirement: Focus rings are visible on every side
+
+The focus ring of a control SHALL be visible on all four sides, from 320 px width. This includes "Skip to main content", which SHALL stay hidden until it has focus.
+
+#### Scenario: First press of Tab
+
+- **WHEN** a keyboard user presses Tab on a freshly loaded page
+- **THEN** "Skip to main content" is shown with its whole focus ring on the screen

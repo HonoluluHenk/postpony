@@ -1,6 +1,6 @@
 # 07: Four screen widths, each with one purpose
 
-Status: needs-triage
+Status: done
 
 **What to build:** The e2e tests use four widths instead of seven, every width has a stated purpose, and the skills and guidelines name the same four. A lint rule rejects any other width. Tests that check the same page at the same width twice are merged.
 
@@ -52,7 +52,7 @@ Part 4 of 06 brings 320 px into the guidelines and the specs. This ticket adds t
 - [x] Every removed test is listed in the comments with the check that covers it now.
 - [x] A search for 360, 375, 393, 820 and 1024 px in the tests, skills, guidelines and the `ux-reviewer` agent finds no screen width.
 - [x] The guidelines hold the only full explanation of the widths.
-- [ ] `npm run verify` passes. The number of e2e tests and the run time before and after are in the comments.
+- [x] `npm run verify` passes. The number of e2e tests and the run time before and after are in the comments.
 
 ## Comments
 
@@ -76,3 +76,5 @@ Part 4 of 06 brings 320 px into the guidelines and the specs. This ticket adds t
 - "Select stays on the teams' line" in German does not hold at 320 px, so it runs at `phone`.
 - The touch date picker keeps `isMobile` and `hasTouch`; the preset's user agent is gone, the picker's code does not read it.
 - Lint, each tried with a temporary violation: `setViewportSize`, a `viewport` object (in a spec and in `playwright.config.ts`) and `devices[…]` in a spec fail; `viewport: viewports.phone` passes; the `newContext` rule still reports.
+- The UX review of the built pages added 5 tests: 291 became 296.
+- 2026-12-26, one container run each, same machine: `main` 288 tests in 50.4 s, this branch (tickets 01 to 07) 296 tests in 1.1 min. `npm run verify` is green.

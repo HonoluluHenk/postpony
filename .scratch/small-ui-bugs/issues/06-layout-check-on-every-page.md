@@ -1,6 +1,6 @@
 # 06: One layout check on every page, from 320 px
 
-Status: needs-triage
+Status: done
 
 **What to build:** An automatic check that fails when a page cuts off content or a focus ring. It runs on every page and status, at the smallest supported width and in German. 320 px becomes the smallest supported width (decided with the user, 2026-12-26; WCAG 2.2 AA reflow, ADR-0004).
 
@@ -39,8 +39,8 @@ English stays at 320 px because German is not always the worst case: ticket 04 s
 - [x] The spec covers every page and status listed above and passes.
 - [x] The bar test fails before the fix for ticket 01 and passes after it.
 - [x] The sideways-scroll assertions that the matcher replaces are removed.
-- [ ] The guidelines, the `ux-reviewer` agent and the specs name 320 px.
-- [ ] The e2e run time before and after is noted in the comments.
+- [x] The guidelines, the `ux-reviewer` agent and the specs name 320 px.
+- [x] The e2e run time before and after is noted in the comments.
 
 ## Comments
 
@@ -68,3 +68,5 @@ Removed sideways-scroll assertions and what covers them now:
 | `scraping-flow.e2e.ts`: matches on a phone | `layout.e2e.ts`, wizard |
 
 The German test "Select stays on the teams' line" moved from 360 to 390 px: at 320 px Select takes a line of its own, which the layout check accepts.
+
+- 2026-12-26, one container run each, same machine: `main` 288 tests in 50.4 s, this branch (tickets 01 to 07) 296 tests in 1.1 min. `npm run verify` is green.
