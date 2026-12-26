@@ -202,7 +202,7 @@ Proposed Dates SHALL be placeable only within the Planning Window, a league rule
 
 ### Requirement: Ended Planning Window
 
-The Planning Window has ended once its last day is today or earlier. From then on the Organizer page SHALL NOT render the generator or the single-date form; it SHALL show one sentence in their place that names its last day in the page's date format and why the window ends there: the 4-week window after the original Match, or the original Match's half-year. The server SHALL refuse both forms' requests. The note SHALL appear in the initial render and in every partial update that would otherwise render the forms.
+The Planning Window has ended once its last day is today or earlier. From then on the Organizer page SHALL NOT render the generator or the single-date form; it SHALL show one sentence in their place. This note SHALL appear in the initial render and in every partial update that would otherwise render the forms.
 
 #### Scenario: Ended window in Draft
 
@@ -230,6 +230,25 @@ The Planning Window has ended once its last day is today or earlier. From then o
 
 - **WHEN** the Planning Window's last day is 4 weeks after the original Match and that day is today or earlier
 - **THEN** the note keeps the 4-week sentence naming that day
+
+### Requirement: The note of an ended Planning Window names its last day and the reason
+
+The sentence shown in place of the generator and the single-date form SHALL name the Planning Window's last day in the page's date format and why the window ends there: the 4-week window after the original Match, or the original Match's half-year.
+
+#### Scenario: Last day and reason
+
+- **WHEN** the Organizer page shows the note of an ended Planning Window
+- **THEN** the note names the window's last day in the page's date format
+- **AND** it says whether the 4-week window after the original Match or the original Match's half-year ends the window there
+
+### Requirement: Add requests are refused once the Planning Window has ended
+
+Once the Planning Window has ended, the server SHALL refuse the requests of both the generator and the single-date form.
+
+#### Scenario: Request of either form
+
+- **WHEN** the server receives a request of the generator or of the single-date form after the Planning Window has ended
+- **THEN** it refuses the request
 
 ### Requirement: Delete a Proposed Date cascades
 
