@@ -24,8 +24,11 @@ export function decideLanguageRedirect(queryString, path, currentLang, storedLan
 export function initRequestSpinner(spinner) {
   const running = new Set();
   document.addEventListener('htmx:before:request', (event) => {
-    if (event.target.matches('[hx-indicator]')) return;
-    running.add(event.detail.ctx);
+    // Not `event.target`: htmx reports a queued request on the document when the answer
+    // before it has replaced the element.
+    const { ctx } = event.detail;
+    if (ctx.sourceElement.matches('[hx-indicator]')) return;
+    running.add(ctx);
     spinner.show();
   });
   document.addEventListener('htmx:finally:request', (event) => {
@@ -473,7 +476,8 @@ export function initSaveVoteOnLeaveAndStart() {
   // The htmx context of the newest save the vote form has sent.
   let lastSave;
   document.addEventListener('htmx:before:request', (event) => {
-    if (event.target.id === 'vote-form') lastSave = event.detail.ctx;
+    const { ctx } = event.detail;
+    if (ctx.sourceElement.id === 'vote-form') lastSave = ctx;
   });
 
   // Whether the server lacks the form's choices. Once the form has sent a save, that
@@ -564,7 +568,7 @@ export function initVoteStatus() {
   };
 
   document.addEventListener('htmx:before:request', (event) => {
-    if (!event.target.matches('#vote-form, #set-all-form')) return;
+    if (!event.detail.ctx.sourceElement.matches('#vote-form, #set-all-form')) return;
     empty();
     placeVoteStatus();
   });

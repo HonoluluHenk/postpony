@@ -465,9 +465,15 @@ describe('resyncSortRadios', () => {
 describe('initRequestSpinner', () => {
   const spinner = { show: vi.fn(), hide: vi.fn() };
 
-  /** Fires a request event as htmx does: on the element that sends, with the request's context. */
+  /**
+   * Fires a request event as htmx does: with the request's context, on the element that
+   * sends, or on the document once a swap has removed that element.
+   */
   function fire(name, ctx, element = document.body) {
-    element.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { ctx } }));
+    ctx.sourceElement = element;
+    (element.isConnected ? element : document).dispatchEvent(
+      new CustomEvent(name, { bubbles: true, detail: { ctx } }),
+    );
   }
 
   // Delegated on `document`: wired once, or every test would stack listeners.
@@ -505,6 +511,15 @@ describe('initRequestSpinner', () => {
     expect(spinner.hide).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the spinner for a queued request whose element the first answer replaced', () => {
+    const request = {};
+    fire('htmx:before:request', request, document.createElement('form'));
+    expect(spinner.show).toHaveBeenCalledTimes(1);
+
+    fire('htmx:finally:request', request, document.createElement('form'));
+    expect(spinner.hide).toHaveBeenCalledTimes(1);
+  });
+
   describe('beside a request that names its own indicator', () => {
     let form;
 
@@ -529,8 +544,8 @@ describe('initRequestSpinner', () => {
       fire('htmx:before:request', link);
       expect(spinner.show).toHaveBeenCalledTimes(1);
 
-      // htmx reports the end on the document when the swap has removed the form.
-      fire('htmx:finally:request', save, document);
+      form.remove();
+      fire('htmx:finally:request', save, form);
       expect(spinner.hide).not.toHaveBeenCalled();
 
       fire('htmx:finally:request', link);
@@ -924,11 +939,10 @@ describe('initVoteStatus', () => {
   });
 
   function startRequest(formId) {
-    document
-      .getElementById(formId)
-      .dispatchEvent(
-        new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: {} } }),
-      );
+    const sourceElement = document.getElementById(formId);
+    sourceElement.dispatchEvent(
+      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: { sourceElement } } }),
+    );
   }
 
   it('empties the message when a save starts, so the next one is announced again', () => {
@@ -940,6 +954,20 @@ describe('initVoteStatus', () => {
   it('keeps the message when another request starts', () => {
     startRequest('other-form');
 
+    expect(status.textContent).toContain('Votes saved');
+  });
+
+  it('keeps the message when a queued request starts whose element is gone', () => {
+    const failed = vi.fn((event) => event.preventDefault());
+    window.addEventListener('error', failed);
+    document.dispatchEvent(
+      new CustomEvent('htmx:before:request', {
+        detail: { ctx: { sourceElement: document.createElement('form') } },
+      }),
+    );
+    window.removeEventListener('error', failed);
+
+    expect(failed).not.toHaveBeenCalled();
     expect(status.textContent).toContain('Votes saved');
   });
 
