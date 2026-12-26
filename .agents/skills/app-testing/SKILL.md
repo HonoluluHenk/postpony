@@ -117,7 +117,7 @@ Model test data comes from the deep-merge partial builders in
 ## Route-handler unit tests
 
 Handlers take an `App` (see the `app-route-handlers` skill), so unit tests build a minimal mock `Context`, wrap it with `App.create`, and inject sessions into an in-memory `SqliteSessionStore`. This is the established pattern in
-`src/routes/edit/id/edit-handlers.spec.ts`:
+`src/routes/edit/id/players-post.spec.ts`:
 
 ```ts
 const session = aSession();
@@ -129,7 +129,7 @@ expect((await app.store.get(session.id))?.session.players[0]?.name)
     .toBe('Alice');
 ```
 
-- Copy the `createApp` / `MockOptions` helper from `edit-handlers.spec.ts`; it creates an in-memory `SqliteSessionStore`, mocks `param`, `query`, `header`, `parseBody`, `html`, and `redirect`, and returns `'en-US'` (or `'de-CH'`) for `LOCALE_KEY` so `app.t(...)` resolves real strings. If the handler/middleware reads cookies, the mock must also provide `req.raw: {headers: new Headers(...)}` — Hono's `getCookie` reads `c.req.raw.headers`, not `c.req.header()`.
+- Import `createApp` / `MockOptions` from `src/lib/__test-utils__/create-app.ts`, or the route folder's own wrapper around it (`editApp` in `src/routes/edit/id/__test-utils__/edit-app.ts`); it creates an in-memory `SqliteSessionStore`, mocks `param`, `query`, `header`, `parseBody`, `html`, and `redirect`, and returns `'en-US'` (or `'de-CH'`) for `LOCALE_KEY` so `app.t(...)` resolves real strings. If the handler/middleware reads cookies, the mock must also provide `req.raw: {headers: new Headers(...)}` — Hono's `getCookie` reads `c.req.raw.headers`, not `c.req.header()`.
 - Assert error paths with `.rejects.toThrow(...)` — handlers signal failures by throwing `AppError`/`StateError` via `app.failure`/`app.notFound`.
 - Each test gets its own in-memory `SqliteSessionStore` instance (injected via `App.create(context, store)`), so tests are fully isolated from one another.
 
