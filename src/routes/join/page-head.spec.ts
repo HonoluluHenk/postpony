@@ -178,7 +178,7 @@ describe('page head', () => {
     expect(body).toContain(VOTE_STEPS);
     expect(body).toContain('<span id="site-title" hidden=""></span>');
     expect(body).not.toContain(HEADER_H1);
-    expect(body).toContain('<h2>Your availability</h2>');
+    expect(body).toContain('<h2>Availability of Test Player</h2>');
     onlyH1(body);
   });
 

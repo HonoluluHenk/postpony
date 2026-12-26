@@ -1,6 +1,6 @@
 # vote-view-identity: the vote view names the Participant
 
-Status: ready-for-agent
+Status: done
 
 Blocked by: the htmx-4 integration branch on `main` (maintainer decision, 2026-12-25). The visible change (ticket 03) does not start before. Ticket 02, the literal insert of translation parameters, is free of the block and can start at once.
 

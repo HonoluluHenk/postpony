@@ -19,7 +19,7 @@ export function SwitchParticipantLink(props: {
   const href = `/join/${props.sessionId}/${props.team}?token=${encodeURIComponent(props.token)}`;
 
   return (
-    <p class="right-align">
+    <>
       <a id="switch-participant" class="button border no-margin" href={href} hx-boost="false">
         {props.t('vote_switch_player')}
       </a>
@@ -34,6 +34,6 @@ export function SwitchParticipantLink(props: {
     });
   })();
 </script>`)}
-    </p>
+    </>
   );
 }

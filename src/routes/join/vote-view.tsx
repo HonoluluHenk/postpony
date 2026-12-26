@@ -90,6 +90,7 @@ export function renderVoteStep(app: App, options: VoteViewOptions): Response {
     team,
     token,
     playerId: player.id,
+    playerName: player.name,
     planningWindowEnded: planningWindowOf(session, app.clock().today()).ended,
     proposedDates,
     venues: session.venues,

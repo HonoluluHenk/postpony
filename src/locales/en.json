@@ -229,7 +229,7 @@
   "venue_occupancy_your_limit": "Your venue occupancy limit: <%= it.limit %>",
   "venue_unknown": "Venue <%= it.number %>",
   "vote_action_label": "Vote",
-  "vote_availability_heading": "Your availability",
+  "vote_availability_heading": "Availability of <%= it.name %>",
   "vote_dots_text": "<%= it.yes %> yes, <%= it.ifNecessary %> if necessary, <%= it.no %> no",
   "vote_if_necessary": "If necessary",
   "vote_if_necessary_tooltip": "I'll make it work if needed",

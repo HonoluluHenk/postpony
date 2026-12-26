@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { expectNoSkippedHeadings } from './semantic-asserts';
@@ -15,14 +16,6 @@ const ORIGINAL_DATE = /^(Originally )?Th January 14 2027$/;
 // A week after the original match, so the two date lines differ.
 const CONFIRMED_DATE = 'Th January 21 8:00 PM 2027';
 
-async function box(locator: Locator): Promise<{ x: number; y: number; height: number }> {
-  const found = await locator.boundingBox();
-  if (found === null) {
-    throw new Error('expected a visible element');
-  }
-  return found;
-}
-
 /**
  * The single-column Organizer page at the current viewport: the match-up is
  * the only h1, date and status sit beneath it, the bookmark reminder follows,
@@ -37,8 +30,8 @@ async function expectSingleColumnPage(
   await expect(editPage.heading).toHaveText(status === 'Confirmed' ? CONFIRMED_DATE : MATCHUP);
   if (status === 'Confirmed') {
     const matchUp = page.getByText(MATCHUP, { exact: true });
-    expect((await box(matchUp)).y).toBeGreaterThanOrEqual(
-      (await box(editPage.heading)).y + (await box(editPage.heading)).height - 1,
+    expect((await boxOf(matchUp)).y).toBeGreaterThanOrEqual(
+      (await boxOf(editPage.heading)).y + (await boxOf(editPage.heading)).height - 1,
     );
   }
   const date = page.getByText(ORIGINAL_DATE);
@@ -47,10 +40,10 @@ async function expectSingleColumnPage(
   await expect(editPage.bookmarkReminder).toBeVisible();
   await expect(editPage.bookmarkCopyButton).toBeVisible();
 
-  const heading = await box(editPage.heading);
-  const dateBox = await box(date);
-  const statusBox = await box(editPage.status);
-  const reminder = await box(editPage.bookmarkReminder);
+  const heading = await boxOf(editPage.heading);
+  const dateBox = await boxOf(date);
+  const statusBox = await boxOf(editPage.status);
+  const reminder = await boxOf(editPage.bookmarkReminder);
   expect(dateBox.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
   expect(statusBox.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
   expect(reminder.y).toBeGreaterThan(dateBox.y);
@@ -74,7 +67,7 @@ async function expectSingleColumnPage(
           // Confirmed has no "Players": "Votes by player" names everyone.
           ...(status === 'Confirmed' ? [] : [editPage.playersDisclosure]),
         ];
-  const boxes = await Promise.all(sections.map(box));
+  const boxes = await Promise.all(sections.map(boxOf));
   for (const [index, current] of boxes.entries()) {
     expect(Math.abs(current.x - heading.x)).toBeLessThanOrEqual(1);
     if (index > 0) {
