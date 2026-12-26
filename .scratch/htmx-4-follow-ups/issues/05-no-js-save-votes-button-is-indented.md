@@ -1,6 +1,6 @@
 # 05: "Save votes" lines up with the date cards without JavaScript
 
-Status: needs-triage
+Status: done
 
 **What to build:** On the vote page without JavaScript, the "Save votes" button starts at the same left edge as the date cards above it. Today it starts 8 px further right.
 
@@ -10,8 +10,10 @@ Status: needs-triage
 
 **Blocked by:** None.
 
-- [ ] Without JavaScript, the left edge of "Save votes" matches the left edge of the date cards at 320, 390 and 1280 px.
-- [ ] The button's focus ring shows in full.
-- [ ] The page with JavaScript looks as before.
+- [x] Without JavaScript, the left edge of "Save votes" matches the left edge of the date cards at 320, 390 and 1280 px.
+- [x] The button's focus ring shows in full.
+- [x] The page with JavaScript looks as before.
 
 ## Comments
+
+- 2026-12-26, implemented: the button has the class `no-margin`, like the calendar export. Cause confirmed: the side margin of BeerCSS. One e2e test per width.
