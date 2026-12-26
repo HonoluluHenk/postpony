@@ -5,6 +5,7 @@ import type { Venue, VoteTallyItem, VoteType } from '../../lib/models';
 import type { VenueOccupancy } from '../../lib/venue-occupancy';
 import { defaultVenueNumber } from '../../lib/venues';
 import type { TranslationKeys } from '../../locales/constants';
+import { HxPartial } from '../partials/hx-partial';
 import { groupByWeek, RailGroupHeading } from '../partials/sort-control';
 import { SwitchParticipantLink } from '../partials/switch-participant';
 import { VenueChip } from '../partials/venues';
@@ -88,8 +89,7 @@ function weekVenue(
 }
 
 /**
- * The swap target of an HTMX vote save: the saved-toast, the calendar export
- * link, the two vote forms and the shared tally. Rendered inside `VotePage` on a full
+ * The swap target of an HTMX vote save: the calendar export link, the two vote forms and the shared tally. Rendered inside `VotePage` on a full
  * load and on its own for the partial swap, so an AJAX save replaces exactly
  * what changes without touching the page heading.
  */
@@ -109,12 +109,6 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
 
   return (
     <div id="vote-region">
-      {props.updated ? (
-        <div role="status">
-          <p>{props.t('vote_updated')}</p>
-        </div>
-      ) : null}
-
       {props.proposedDates.length > 0 ? (
         <a
           id="export-calendar"
@@ -274,6 +268,25 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
   );
 }
 
+function VoteStatusMessage(props: Pick<VotePageProps, 't' | 'updated'>): JSX.Element | null {
+  return props.updated ? <p>{props.t('vote_updated')}</p> : null;
+}
+
+/**
+ * The answer to an HTMX vote save. The status element stays in the page and gets
+ * new content: a live region that is itself replaced may not be announced.
+ */
+export function VoteSaveAnswer(props: VotePageProps): JSX.Element {
+  return (
+    <>
+      <VoteRegion {...props} />
+      <HxPartial target="vote-status" swap="innerHTML">
+        <VoteStatusMessage {...props} />
+      </HxPartial>
+    </>
+  );
+}
+
 export function VotePage(props: VotePageProps): JSX.Element {
   const content = (
     <>
@@ -282,6 +295,11 @@ export function VotePage(props: VotePageProps): JSX.Element {
       </header>
 
       <VoteRegion {...props} />
+
+      {/* Outside #vote-region, so a save does not replace it; ui.js empties it when a save starts. */}
+      <div id="vote-status" class="vote-status" role="status">
+        <VoteStatusMessage {...props} />
+      </div>
 
       <SwitchParticipantLink
         sessionId={props.sessionId}

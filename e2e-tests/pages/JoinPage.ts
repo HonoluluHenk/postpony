@@ -59,6 +59,10 @@ export class JoinPage {
     return this.page.locator('#global-spinner');
   }
 
+  get savedMessage(): Locator {
+    return this.page.getByRole('status').filter({ hasText: 'Votes saved' });
+  }
+
   get noDatesMessage(): Locator {
     return this.page.getByText('No dates have been proposed yet');
   }

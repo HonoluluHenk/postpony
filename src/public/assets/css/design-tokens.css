@@ -173,6 +173,7 @@
        Layer order (z-index)
        ------------------------------------------------------------------ */
     --z-header: 20;
+    --z-status: 30; /* the vote page's "Votes saved" bar */
     --z-tooltip: 40;
     --z-dialog: 100;
     --z-spinner: 1000;

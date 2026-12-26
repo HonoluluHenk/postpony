@@ -11,6 +11,7 @@ import {
   initSortRadios,
   initSaveVoteOnLeaveAndStart,
   initNewestVoteWins,
+  initVoteStatus,
   initGeneratorTimePickers,
   initGeneratorDatePickers,
   initProposedDateTimePicker,
@@ -33,6 +34,7 @@ initFocusManagement();
 // Before DOMContentLoaded: a Vote chosen before htmx was ready is saved then.
 initSaveVoteOnLeaveAndStart();
 initNewestVoteWins();
+initVoteStatus();
 
 // Delegated on document too: an "Add dates" click right after the page appears
 // must not depend on the load event having run.

@@ -870,8 +870,8 @@ describe('join handlers', () => {
       expect(response.status).toBe(200);
       // No HX header: the native fallback gets a full page, not a region fragment.
       expect(body).toContain('<!DOCTYPE html>');
-      expect(body).toContain('<div role="status"');
-      expect(body).toContain('Votes saved');
+      expect(body).toContain('role="status"><p>Votes saved</p></div>');
+      expect(body).not.toContain('<hx-partial');
     });
 
     test('ignores a malformed vote value instead of failing the no-JS submission', async () => {
@@ -952,7 +952,10 @@ describe('join handlers', () => {
       ]);
       expect(response.status).toBe(200);
       expect(html).toMatch(/^<div id="vote-region">/);
-      expect(html).toContain('Votes saved');
+      // Into the status the page already has: a replaced live region may stay silent.
+      expect(html).toContain(
+        '<hx-partial hx-target="#vote-status" hx-swap="innerHTML"><p>Votes saved</p></hx-partial>',
+      );
     });
 
     test('answers a plain request with the full page', async () => {

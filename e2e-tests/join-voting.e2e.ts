@@ -2,6 +2,7 @@ import type { Locator, Page, Request } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
+import { setViewport } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
 // The match every EditPage.createSession session is about.
@@ -810,7 +811,7 @@ test.describe('Scriptless vote submission', () => {
     // Toggle the first date's choice by label, then submit the raw form.
     await joinPage.voteGroup(0).getByText('Yes', { exact: true }).click();
     await joinPage.voteForm.getByRole('button', { name: 'Save votes' }).click();
-    await expect(noJsPage.getByRole('status').filter({ hasText: 'Votes saved' })).toBeVisible();
+    await expect(joinPage.savedMessage).toBeInViewport({ ratio: 1 });
 
     // The choice is stored: still checked after a plain reload.
     await noJsPage.reload();
@@ -1392,3 +1393,116 @@ test.describe('Escape hides a vote tooltip', () => {
     });
   }
 });
+
+test.describe('Where "Votes saved" shows', () => {
+  const MANY_DATES: [string, ...string[]] = [
+    '2027-01-11T20:00',
+    '2027-01-12T20:00',
+    '2027-01-13T20:00',
+    '2027-01-14T20:00',
+    '2027-01-15T20:00',
+    '2027-01-16T20:00',
+    '2027-01-17T20:00',
+    '2027-01-18T20:00',
+  ];
+  const LAST = MANY_DATES.length - 1;
+
+  async function openLongPoll(page: Page): Promise<JoinPage> {
+    const { session } = await EditPage.createSession(page, MANY_DATES);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Alice');
+    await page.waitForLoadState('load');
+    return joinPage;
+  }
+
+  for (const viewport of ['phone', 'desktop'] as const) {
+    test(`the first save moves no vote option (${viewport})`, async ({ page }) => {
+      await setViewport(page, viewport);
+      const joinPage = await openPoll(page);
+      const before = await joinPage.voteGroup(1).boundingBox();
+
+      await joinPage.castVote(0, 'Yes');
+
+      await expect(joinPage.savedMessage).toBeInViewport({ ratio: 1 });
+      expect(await joinPage.voteGroup(1).boundingBox()).toEqual(before);
+    });
+  }
+
+  test('every save is announced: the page keeps its status and fills it anew', async ({ page }) => {
+    const joinPage = await openPoll(page);
+    const announced = await page
+      .getByRole('status')
+      .filter({ hasNotText: 'Loading' })
+      .evaluateHandle((status) => {
+        const texts: string[] = [];
+        new MutationObserver(() => texts.push(status.textContent)).observe(status, {
+          childList: true,
+          subtree: true,
+        });
+        return texts;
+      });
+
+    await joinPage.castVote(0, 'Yes');
+    await joinPage.castVote(1, 'No');
+    await joinPage.setAllVotes('IfNecessary');
+
+    await expect(joinPage.savedMessage).toBeVisible();
+    expect((await announced.jsonValue()).join('|')).toBe('Votes saved||Votes saved||Votes saved');
+  });
+
+  test('a Vote at the bottom edge in German at 320 px: message in view, option not covered', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const joinPage = await openLongPoll(page);
+    await joinPage.switchLanguage('de-CH');
+    await page.waitForLoadState('load');
+    const last = page.getByRole('radio', { name: 'Ja', exact: true }).nth(LAST);
+    const label = last.locator('..');
+    const day = page.getByText('Mo 18. Januar').first();
+    // The option ends just above the edge of the screen, where the bar appears.
+    await label.evaluate((element) => {
+      window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 2);
+    });
+    const before = await label.boundingBox();
+    if (!before) throw new Error('the option has no box');
+
+    const saved = joinPage.waitForVoteSave();
+    // Not `click()`: Playwright would scroll the option clear of the edge first.
+    await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2);
+    await saved;
+
+    const message = page.getByText('Stimmen gespeichert');
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await expect(last).toBeFocused();
+    expect(await label.boundingBox()).toEqual(before);
+    await expectNoOverlap(message, label);
+    await expectNoOverlap(message, day);
+
+    // The same when the option is reached with the keyboard.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(last).toBeFocused();
+    await expectNoOverlap(message, label);
+    await expectNoOverlap(message, day);
+
+    await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await expectNoOverlap(message, page.getByRole('link', { name: /^Nicht du\?/ }));
+    await expect(page).toBeAccessible();
+  });
+});
+
+async function expectNoOverlap(first: Locator, second: Locator): Promise<void> {
+  await expect(async () => {
+    const [a, b] = [await first.boundingBox(), await second.boundingBox()];
+    if (!a || !b) throw new Error('element has no box');
+    const apart =
+      a.x + a.width <= b.x
+      || b.x + b.width <= a.x
+      || a.y + a.height <= b.y
+      || b.y + b.height <= a.y;
+    expect(apart, JSON.stringify({ a, b })).toBe(true);
+  }).toPass({ timeout: 5000 });
+}

@@ -475,6 +475,66 @@ export function initNewestVoteWins() {
   });
 }
 
+/** How long "Votes saved" stays: long enough to read, then the bar stops covering a date. */
+const VOTE_STATUS_MS = 5000;
+
+/**
+ * Runs the status bar of the vote page. A save empties it at its start: the message
+ * is then new text each time, so a screen reader announces every save, and "Votes
+ * saved" never stands beside a save that is still running or has failed.
+ * The bar moves up when it would cover the focused control.
+ */
+export function initVoteStatus() {
+  let timer;
+  const empty = () => {
+    clearTimeout(timer);
+    document.getElementById('vote-status')?.replaceChildren();
+  };
+  const emptyLater = () => {
+    clearTimeout(timer);
+    timer = setTimeout(empty, VOTE_STATUS_MS);
+  };
+
+  document.addEventListener('htmx:before:request', (event) => {
+    if (event.target.matches('#vote-form, #set-all-form')) empty();
+  });
+  document.addEventListener('htmx:after:swap', () => {
+    placeVoteStatus();
+    emptyLater();
+  });
+  // A page that arrives with the message: a Vote from a calendar link.
+  emptyLater();
+
+  // A frame later: the browser has then scrolled to the newly focused control.
+  const placeNextFrame = () => requestAnimationFrame(placeVoteStatus);
+  document.addEventListener('focusin', placeNextFrame);
+  window.addEventListener('scroll', placeNextFrame, { passive: true });
+}
+
+/**
+ * Puts the status bar at the bottom of the screen, or above the focused control when
+ * it would cover that control or, for a vote option, the day or an option of its date.
+ */
+function placeVoteStatus() {
+  const bar = document.getElementById('vote-status');
+  if (!bar) return;
+  bar.style.translate = '';
+  const focused = document.activeElement;
+  if (!focused.matches('main *')) return;
+
+  const group = focused.closest('fieldset');
+  const box = bar.getBoundingClientRect();
+  const isCovered = (element) => {
+    const { top, bottom, left, right } = element.getBoundingClientRect();
+    return box.top < bottom && box.bottom > top && box.left < right && box.right > left;
+  };
+  if (![focused, ...(group?.querySelectorAll('legend, label') ?? [])].some(isCovered)) return;
+
+  // 8 px leave room for a focus ring.
+  const { top } = (group ?? focused).getBoundingClientRect();
+  bar.style.translate = `0 ${top - box.bottom - 8}px`;
+}
+
 /**
  * Re-asserts the edit rail's sort radio group from the URL's `?sort` param.
  * The server already renders the matching `checked`, but Firefox restores form

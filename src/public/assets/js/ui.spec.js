@@ -20,6 +20,7 @@ import {
   initThemeColor,
   initSaveVoteOnLeaveAndStart,
   initNewestVoteWins,
+  initVoteStatus,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -715,6 +716,133 @@ describe('initSaveVoteOnLeaveAndStart', () => {
 
     expect(beacon).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
+  });
+});
+
+describe('initVoteStatus', () => {
+  const BAR_HEIGHT = 40;
+  let status;
+  let option;
+
+  beforeAll(() => {
+    initVoteStatus();
+  });
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <main><form id="vote-form"><button id="option" type="button"
+        style="position: fixed; left: 0; bottom: 0; width: 100px; height: 30px">Yes</button></form></main>
+      <form id="other-form"></form>
+      <div id="vote-status" style="position: fixed; left: 0; bottom: 0; width: 100px">
+        <p style="margin: 0; height: ${BAR_HEIGHT}px">Votes saved</p></div>`;
+    status = document.getElementById('vote-status');
+    option = document.getElementById('option');
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  function startRequest(formId) {
+    document
+      .getElementById(formId)
+      .dispatchEvent(
+        new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: {} } }),
+      );
+  }
+
+  it('empties the message when a save starts, so the next one is announced again', () => {
+    startRequest('vote-form');
+
+    expect(status.childNodes).toHaveLength(0);
+  });
+
+  it('keeps the message when another request starts', () => {
+    startRequest('other-form');
+
+    expect(status.textContent).toContain('Votes saved');
+  });
+
+  it('moves the bar above the focused option it would cover, and back', async () => {
+    option.focus({ preventScroll: true });
+    await expect
+      .poll(() => status.getBoundingClientRect().bottom)
+      .toBeLessThan(option.getBoundingClientRect().top);
+
+    option.style.bottom = '200px';
+    fireAfterSwap(document.getElementById('vote-form'));
+    await expect.poll(() => status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('moves the bar back down when the page scrolls the option away', async () => {
+    option.focus({ preventScroll: true });
+    await expect
+      .poll(() => status.getBoundingClientRect().bottom)
+      .toBeLessThan(option.getBoundingClientRect().top);
+
+    option.style.bottom = '200px';
+    window.dispatchEvent(new Event('scroll'));
+
+    await expect.poll(() => status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('keeps the date of the focused option readable, its other options too', () => {
+    option.outerHTML = `
+      <fieldset style="position: fixed; left: 0; bottom: 0; margin: 0; width: 300px; height: 90px">
+        <label style="position: absolute; left: 150px; top: 40px"><input id="far" type="radio" />Yes</label>
+        <label style="position: absolute; left: 0; bottom: 0">No</label>
+      </fieldset>`;
+    document.getElementById('far').focus({ preventScroll: true });
+    fireAfterSwap(document.getElementById('vote-form'));
+
+    expect(status.getBoundingClientRect().bottom).toBeLessThan(window.innerHeight - 90);
+  });
+
+  describe('after a while', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('removes the message', () => {
+      fireAfterSwap(document.getElementById('vote-form'));
+      vi.advanceTimersByTime(4900);
+      expect(status.textContent).toContain('Votes saved');
+      vi.advanceTimersByTime(200);
+
+      expect(status.childNodes).toHaveLength(0);
+    });
+
+    it('gives the message of a newer save its full time', () => {
+      fireAfterSwap(document.getElementById('vote-form'));
+      vi.advanceTimersByTime(4000);
+      startRequest('vote-form');
+      status.innerHTML = '<p>Votes saved</p>';
+      fireAfterSwap(document.getElementById('vote-form'));
+      vi.advanceTimersByTime(4000);
+
+      expect(status.textContent).toContain('Votes saved');
+    });
+  });
+
+  it('leaves the bar in place beside the focused option', async () => {
+    option.style.left = '150px';
+    option.focus({ preventScroll: true });
+    await new Promise(requestAnimationFrame);
+
+    expect(status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('does nothing on a page without the bar', async () => {
+    status.remove();
+    startRequest('vote-form');
+    option.focus();
+    await new Promise(requestAnimationFrame);
+
+    expect(document.activeElement).toBe(option);
   });
 });
 

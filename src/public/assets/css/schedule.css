@@ -1301,6 +1301,33 @@
     }
   }
 
+  /* "Votes saved" in a small bar at the bottom of the screen. The empty element
+     stays rendered (only its text has a box), or a screen reader would not know
+     it when the text arrives. Taps go through it to the option beneath.
+     ui.js moves it off a focused control. No scroll-padding for that: Chromium
+     then scrolls the page on a tap near the bottom edge. */
+  .vote-status {
+    position: fixed;
+    inset-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    inset-inline: 0;
+    z-index: var(--z-status);
+    inline-size: fit-content;
+    margin-inline: auto;
+    pointer-events: none;
+
+    > p {
+      margin: 0;
+      padding: var(--space-2) var(--space-4);
+      /* Only forced colours show it; they drop the background. */
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      /* Dark like a tooltip: white with a border would look like a button. */
+      background: var(--inverse-surface);
+      color: var(--inverse-on-surface);
+      box-shadow: var(--shadow-pop);
+    }
+  }
+
   /* Vote summary: a card with a clean, aligned table. Numeric columns are
      right-aligned (via .num) for at-a-glance comparison. */
   .vote-summary {
