@@ -1,14 +1,11 @@
 import type { Locator } from '@playwright/test';
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage } from './pages';
 import { setViewport } from './viewports';
 
 async function top(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox();
-  if (box === null) {
-    throw new Error('expected a visible element');
-  }
-  return box.y;
+  return (await boxOf(locator)).y;
 }
 
 test.describe('Voting: sharing row and "Add dates"', () => {

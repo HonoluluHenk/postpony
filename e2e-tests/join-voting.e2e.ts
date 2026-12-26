@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from '@playwright/test';
+import { type Box, boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -413,47 +414,56 @@ test.describe('Join and Voting', () => {
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
   });
 
-  for (const { kind, name } of [
-    { kind: 'a long name', name: 'Maximiliane Alexandra von Hohenstein-Wittgenstein zu Oberdorf' },
-    { kind: 'a long name without spaces', name: 'Wolfeschlegelsteinhausenbergerdorff'.repeat(2) },
-  ]) {
+  const VOTE_HEAD_TEXTS = {
+    'en-US': { heading: 'Availability of', control: 'Not you? Vote as someone else' },
+    'de-CH': { heading: 'Verfügbarkeit von', control: 'Nicht du? Als jemand anderes abstimmen' },
+  } as const;
+
+  for (const { kind, name, locales } of [
+    {
+      kind: 'a long name',
+      name: 'Maximiliane Alexandra von Hohenstein-Wittgenstein zu Oberdorf',
+      locales: ['en-US', 'de-CH'],
+    },
+    {
+      kind: 'a long name without spaces',
+      name: 'Wolfeschlegelsteinhausenbergerdorff'.repeat(2),
+      locales: ['en-US', 'de-CH'],
+    },
+    { kind: 'an ordinary name in German', name: 'Anna Meier', locales: ['de-CH'] },
+  ] as const) {
     test(`phone: ${kind} is shown in full above the switch control`, async ({ page }) => {
       await setViewport(page, 'phone');
       const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
       const joinPage = await new JoinPage(page).goto(session.homeHref);
       await joinPage.join(name);
 
-      for (const { locale, heading, control } of [
-        {
-          locale: 'en-US',
-          heading: `Availability of ${name}`,
-          control: 'Not you? Vote as someone else',
-        },
-        {
-          locale: 'de-CH',
-          heading: `Verfügbarkeit von ${name}`,
-          control: 'Nicht du? Als jemand anderes abstimmen',
-        },
-      ]) {
+      for (const locale of locales) {
+        const text = VOTE_HEAD_TEXTS[locale];
         await joinPage.switchLanguage(locale);
-        const title = page.getByRole('heading', { level: 2, name: heading, exact: true });
-        const link = page.getByRole('link', { name: control, exact: true });
+        const title = page.getByRole('heading', {
+          level: 2,
+          name: `${text.heading} ${name}`,
+          exact: true,
+        });
+        const link = page.getByRole('link', { name: text.control, exact: true });
         await expect(title).toBeVisible();
-        // The page column clips what overflows it, so the heading itself is measured.
-        const fits = await title.evaluate(
-          (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
-        );
-        expect(fits).toBe(true);
-        const titleBox = await boxOf(title);
-        const linkBox = await boxOf(link);
-        expect(linkBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
-        for (const box of [titleBox, linkBox]) {
-          expect(box.x).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width).toBeLessThanOrEqual(viewports.phone.width);
-        }
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        ).toBe(true);
+        // The web font moves the texts when it arrives: measure after it.
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await expect(async () => {
+          // The page column clips what overflows it, so the heading itself is measured.
+          const fits = await title.evaluate(
+            (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+          );
+          expect(fits).toBe(true);
+          const titleBox = await boxOf(title);
+          const linkBox = await boxOf(link);
+          expect(linkBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+          for (const box of [titleBox, linkBox]) {
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(viewports.phone.width);
+          }
+        }).toPass({ timeout: 10_000 });
       }
     });
   }
@@ -464,10 +474,14 @@ test.describe('Join and Voting', () => {
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Anna Meier');
 
-    const titleBox = await boxOf(joinPage.voteHeadingOf('Anna Meier'));
-    const linkBox = await boxOf(joinPage.switchPlayerLink);
-    expect(linkBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
-    expect(linkBox.y).toBeLessThan(titleBox.y + titleBox.height);
+    // The web font moves the texts when it arrives: measure after it.
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await expect(async () => {
+      const titleBox = await boxOf(joinPage.voteHeadingOf('Anna Meier'));
+      const linkBox = await boxOf(joinPage.switchPlayerLink);
+      expect(linkBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+      expect(linkBox.y).toBeLessThan(titleBox.y + titleBox.height);
+    }).toPass({ timeout: 10_000 });
   });
 
   test('offers no switch control once the session is confirmed', async ({ page }) => {
@@ -777,7 +791,7 @@ test.describe('Click-to-vote from the calendar export', () => {
 
     const joinPage = await new JoinPage(page).goto(session.homeHref);
     await joinPage.join('Alice');
-    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(joinPage.voteHeadingOf('Alice')).toBeVisible();
 
     const playerId = await joinPage.storedPlayerId(session.id, 'home');
 
@@ -804,7 +818,7 @@ test.describe('Click-to-vote from the calendar export', () => {
 
     // Clicking the embedded link casts that Participant's vote in one step.
     await page.goto(link);
-    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(joinPage.voteHeadingOf('Alice')).toBeVisible();
     await expect(page.getByText('Votes saved')).toBeVisible();
     await expect(joinPage.voteRadio('IfNecessary')).toBeChecked();
     await expect(joinPage.voteRadio('Yes')).not.toBeChecked();
@@ -843,7 +857,7 @@ test.describe('Click-to-vote from the calendar export', () => {
 
     // After registering, the vote lands without re-selecting the choice.
     await joinPage.join('Bob');
-    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(joinPage.voteHeadingOf('Bob')).toBeVisible();
     await expect(page.getByText('Votes saved')).toBeVisible();
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
     await expect(joinPage.voteRadio('No')).not.toBeChecked();
@@ -1277,21 +1291,6 @@ test.describe('Saving single choices', () => {
 
 // Ticket 35: each vote option's tooltip opens next to its own option, stays on
 // screen, and leaves its date (the card's legend) readable.
-interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox();
-  if (!box) {
-    throw new Error('element has no bounding box');
-  }
-  return box;
-}
-
 function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

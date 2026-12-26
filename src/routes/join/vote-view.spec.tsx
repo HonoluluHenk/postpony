@@ -744,7 +744,7 @@ describe('renderVoteStep removal test', () => {
       ['Verfügbarkeit von Alice', 'Nicht du? Als jemand anderes abstimmen'],
     ],
   ] as const)(
-    '%s: no intro, glossary or hint text, and the set-all legend ends without a colon',
+    '%s: no intro, glossary or hint text, only Switch Participant between the heading and the vote region, and the set-all legend ends without a colon',
     async (locale, gone, between) => {
       const player = aPlayer({ id: 'player-1', name: 'Alice' });
       const session = aSession({

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, OpponentPage, StartPage } from './pages';
 import { setViewport, viewportNames } from './viewports';
@@ -253,10 +254,7 @@ test.describe('Invitation link row on phone', () => {
 });
 
 async function leftAndRight(locator: Locator): Promise<{ left: number; right: number }> {
-  const box = await locator.boundingBox();
-  if (!box) {
-    throw new Error('element has no bounding box');
-  }
+  const box = await boxOf(locator);
   return { left: box.x, right: box.x + box.width };
 }
 
