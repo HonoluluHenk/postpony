@@ -227,7 +227,7 @@ export class EditPage {
   }
 
   get proposedDateTimeInput(): Locator {
-    return this.page.getByLabel('Proposed date & time');
+    return this.page.getByLabel('Date & time', { exact: true });
   }
 
   get addProposedDateButton(): Locator {

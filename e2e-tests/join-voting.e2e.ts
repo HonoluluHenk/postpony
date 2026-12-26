@@ -317,7 +317,7 @@ test.describe('Join and Voting', () => {
 
     // The summary stays a real table, one row per date (it stacked to ~850 px).
     await expect(summary.getByRole('columnheader')).toHaveText([
-      'Vorgeschlagenes Datum & Uhrzeit',
+      'Datum & Uhrzeit',
       'Ja',
       'Notfalls',
       'Nein',

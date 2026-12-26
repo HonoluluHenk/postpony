@@ -56,7 +56,7 @@ describe('VoteTally component', () => {
     const node = VoteTally({ proposedDates: sampleDates, t });
     const html = renderToString(node);
 
-    expect(html).toContain('<th scope="col">Proposed date &amp; time</th>');
+    expect(html).toContain('<th scope="col">Date &amp; time</th>');
     expect(html).toContain('<th scope="col" class="num">Yes</th>');
     expect(html).toContain('<th scope="col" class="num">If necessary</th>');
     expect(html).toContain('<th scope="col" class="num">No</th>');

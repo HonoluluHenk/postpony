@@ -1548,14 +1548,6 @@
     }
   }
 
-  /* The German label ends before the calendar button at 320 px. */
-  @media (max-width: 399px) {
-    .add-date-form .field > input:placeholder-shown:not(:focus) ~ label {
-      font-size: var(--font-size-sm);
-      letter-spacing: 0;
-    }
-  }
-
   /* The From/To/Venue generator grid is 3 columns wide (~504px). Stack the
      fields full-width whenever the edit column is too narrow for the row
      (container query on .edit-grid). */

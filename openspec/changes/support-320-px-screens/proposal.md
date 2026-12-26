@@ -13,6 +13,7 @@ PostPony is used on phones. At 320 px several pages cut off content or run it ov
 - The tooltips of the vote options stay on the screen.
 - "Skip to main content" shows its whole focus ring.
 - The language select stays on the logo's row, and the forms that add dates fit the page.
+- The label "Proposed date & time" becomes "Date & time" ("Datum & Uhrzeit").
 - An automated check fails when a page cuts off content or a focus ring.
 
 ## Capabilities
@@ -29,7 +30,7 @@ None.
 
 ## Non-goals
 
-- New or changed UI text.
+- New UI text, or changed UI text other than the label "Date & time".
 - A new layout for any page, or a new breakpoint.
 - Fewer test widths (`.scratch/small-ui-bugs/issues/07-fewer-test-widths.md`).
 

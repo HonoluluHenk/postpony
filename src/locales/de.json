@@ -134,7 +134,7 @@
   "proposed_date_deleted": "Vorgeschlagener Termin gelöscht",
   "proposed_date_invalid": "Gib das Datum als <%= it.format %> ein",
   "proposed_date_time_invalid": "Gib Datum und Uhrzeit als <%= it.format %> ein",
-  "proposed_date_time_label": "Vorgeschlagenes Datum & Uhrzeit",
+  "proposed_date_time_label": "Datum & Uhrzeit",
   "proposed_date_time_picker_label": "Kalender öffnen",
   "proposed_date_venue_invalid": "Wähle eine Halle aus der Liste",
   "proposed_date_venue_label": "Halle",

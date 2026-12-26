@@ -16,7 +16,7 @@ Values from the UX review of this plan (2026-12-26), tried in the browser at 320
 - **Skip link**: on focus it sits 8 px from the corner; its ring reaches 6 px out.
 - **Header**: a 12 px column gap keeps the language select on the logo's row at 320 px.
 - **"Generate proposed dates"**: below 400 px, narrower columns and field paddings, so "No limit" and the time stay readable. The German column header may break at its syllables.
-- **"Add one date"**: below 400 px the label of the empty field is smaller, so it ends before the calendar button. Not done: a shorter label, which changes UI text.
+- **"Add one date"**: the label is shorter (decided by the maintainer, 2026-12-26), so it ends before the calendar button at 320 px. The heading above it already says what the date is for.
 - **No ADR**: ADR-0004 already names the level; the width follows from it.
 
 ## Test seams
@@ -26,4 +26,8 @@ Values from the UX review of this plan (2026-12-26), tried in the browser at 320
 
 ## UI text
 
-None added or changed. The German column header "Hallenbelegungslimit" gets two soft hyphens (`Hallen-belegungs-limit`); its words stay the same.
+| Key | de | en | Page and state |
+|---|---|---|---|
+| `proposed_date_time_label` | Datum & Uhrzeit | Date & time | Organizer page: field of "Add one date" (Draft, Voting), column header of "Votes by player"; vote view: first column of the vote summary |
+
+The German column header "Hallenbelegungslimit" gets two soft hyphens (`Hallen-belegungs-limit`); its words stay the same.

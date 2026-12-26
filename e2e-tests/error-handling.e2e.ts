@@ -83,7 +83,7 @@ test.describe('Error Handling', () => {
 
     await expect(page.getByRole('alert')).toHaveText('Session not found');
     // The swap target keeps the Draft page: its add-date form is still there.
-    await expect(page.getByRole('main').getByLabel('Proposed date & time')).toBeVisible();
+    await expect(page.getByRole('main').getByLabel('Date & time', { exact: true })).toBeVisible();
     await expect(editPage.heading).toHaveText('Ostermundigen vs Thun');
     await expect(page).toBeAccessible();
   });
