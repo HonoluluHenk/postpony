@@ -18,7 +18,7 @@ Blocked by: 1
 
 - [x] 2.1 Node: config keys `app-version` and `commit` with their formats, passed to `buildApp` in `src/index.ts`; `scripts/dev.sh` exports `APP_COMMIT` unless it is set (design D1). Add both variables to `.env-template` and to the config table of arc42 §7.3. — verify: unit cases in `config.spec.ts` (defaults, valid values, refused malformed version and commit); `npm run dev` shows the first 7 characters of `git rev-parse HEAD` in header and footer
 - [x] 2.2 Worker: text binding `APP_COMMIT` in `cloudflare.config.ts`, empty when git fails; `Env` and `buildApp` call in `worker.ts`; a version check in `scripts/worker-local.sh` (design D1, D6); arc42 §7 names the binding. — verify: `npm run worker:smoke` is green and prints the version check as ok
-- [ ] 2.3 e2e: `playwright.config.ts` sets `APP_VERSION=1.2.3-dev` and a fixed `APP_COMMIT`. Tests: the version in banner and footer on the start page, after a boosted navigation and on the error page; the footer link's name and address, not followed; the header row at 360, 390 and 1280 px, for the development text and for `v1.1.0` (design D6). Locators live in the Page Objects. No new accessibility scan: no page state is new. — verify: `npm run lint` is green; the tests run in 3.1
+- [x] 2.3 e2e: `playwright.config.ts` sets `APP_VERSION=1.2.3-dev` and a fixed `APP_COMMIT`. Tests: the version in banner and footer on the start page, after a boosted navigation and on the error page; the footer link's name and address, not followed; the header row at 360, 390 and 1280 px, for the development text and for `v1.1.0` (design D6). Locators live in the Page Objects. No new accessibility scan: no page state is new. — verify: `npm run lint` is green; the tests run in 3.1
 
 ## 3. Integration
 

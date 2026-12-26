@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
-import { EditPage } from './pages';
+import { E2E_VERSION_LABEL } from './fixed-version';
+import { EditPage, StartPage } from './pages';
 
 /** The slice of the page's vendored htmx global the tests call inside `page.evaluate`. */
 declare const htmx: {
@@ -15,6 +16,11 @@ test.describe('Error Handling', () => {
     await expect(page.getByRole('heading')).toHaveCount(1);
     await expect(page.getByRole('alert')).toContainText('Session not found');
     await expect(page.getByRole('link', { name: 'Return to home' })).toBeVisible();
+
+    // A screenshot of an error names its build.
+    const site = new StartPage(page);
+    await expect(site.headerVersion).toHaveText(E2E_VERSION_LABEL);
+    await expect(site.footerVersionLink).toHaveText(E2E_VERSION_LABEL);
   });
 
   test('should show validation error for a scrape submission without match details', async ({

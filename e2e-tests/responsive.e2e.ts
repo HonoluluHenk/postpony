@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
+import { E2E_VERSION_LABEL } from './fixed-version';
 import { EditPage, OpponentPage, StartPage } from './pages';
 import { setViewport, viewportNames } from './viewports';
 
@@ -307,4 +308,59 @@ test.describe('One left edge', () => {
     await setViewport(page, 'phone');
     await expectNoHorizontalOverflow(page);
   });
+});
+
+type VersionPlace = 'beside the logo' | 'under the logo';
+
+// The version sits beside the logo where the row has room, else under it. Either way the
+// language select stays on the logo's row, centred on the logo.
+async function expectHeaderRow(startPage: StartPage, place: VersionPlace): Promise<void> {
+  // Polls: the version's width changes when the web font arrives.
+  await expect(async () => {
+    const logo = await boxOf(startPage.logoImage);
+    const version = await boxOf(startPage.headerVersion);
+    const select = await boxOf(startPage.languageSelect);
+    const logoCentre = logo.y + logo.height / 2;
+
+    expect(Math.abs(select.y + select.height / 2 - logoCentre)).toBeLessThanOrEqual(1);
+    if (place === 'under the logo') {
+      expect(version.y).toBeGreaterThanOrEqual(logo.y + logo.height);
+      expect(version.x).toBeCloseTo(logo.x, 0);
+    } else {
+      expect(Math.abs(version.y + version.height / 2 - logoCentre)).toBeLessThanOrEqual(1);
+      expect(version.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+      expect(version.x + version.width).toBeLessThanOrEqual(select.x);
+    }
+  }).toPass({ timeout: 5000 });
+}
+
+test.describe('Version in the header row', () => {
+  const places = [
+    { viewport: 'phoneSmall', development: 'under the logo', release: 'under the logo' },
+    { viewport: 'phone', development: 'under the logo', release: 'beside the logo' },
+    { viewport: 'desktop', development: 'beside the logo', release: 'beside the logo' },
+  ] as const;
+
+  for (const { viewport, development, release } of places) {
+    test(`leaves logo and language select in place at the ${viewport} viewport`, async ({
+      page,
+    }) => {
+      await setViewport(page, viewport);
+      const startPage = await new StartPage(page).goto();
+
+      await expect(startPage.headerVersion).toHaveText(E2E_VERSION_LABEL);
+      await expectHeaderRow(startPage, development);
+      await expectNotHorizontallyTruncated(startPage.headerVersion);
+      await expectNoHorizontalOverflow(page);
+
+      // A release's text is shorter, so a phone lays it out differently.
+      await startPage.headerVersion.evaluate((el) => {
+        el.textContent = 'v1.1.0';
+      });
+      await expect(startPage.headerVersion).toHaveText('v1.1.0');
+      await expectHeaderRow(startPage, release);
+      await expectNotHorizontallyTruncated(startPage.headerVersion);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
 });

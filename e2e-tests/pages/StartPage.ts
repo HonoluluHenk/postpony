@@ -44,6 +44,19 @@ export class StartPage {
     return this.page.getByRole('contentinfo');
   }
 
+  /** The site header's version; header and footer are the same on every page. */
+  get headerVersion(): Locator {
+    return this.banner.getByText(/^v\d/);
+  }
+
+  get footerVersionLink(): Locator {
+    return this.contentinfo.getByRole('link', { name: /^v\d/ });
+  }
+
+  get languageSelect(): Locator {
+    return this.banner.getByRole('combobox', { name: 'Language selection' });
+  }
+
   languageNav(name: string): Locator {
     return this.page.getByRole('navigation', { name });
   }

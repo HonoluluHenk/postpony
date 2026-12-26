@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { E2E_COMMIT, E2E_VERSION_LABEL } from './fixed-version';
 import { StartPage } from './pages';
 import { waitForIdle } from './wait-for-idle';
 
@@ -48,6 +49,28 @@ test.describe('Start Page', () => {
       'Find a date both teams can make for your postponed match.',
     );
     await expect(startPage.main).toHaveCount(1);
+  });
+
+  test('names the running build in header and footer, also after a boosted navigation', async () => {
+    await expect(startPage.headerVersion).toHaveText(E2E_VERSION_LABEL);
+    await expect(startPage.footerVersionLink).toHaveText(E2E_VERSION_LABEL);
+
+    await startPage.scrapeLink.click();
+    await expect(startPage.heading).toHaveText('Choose your league');
+
+    await expect(startPage.headerVersion).toHaveText(E2E_VERSION_LABEL);
+    await expect(startPage.footerVersionLink).toHaveText(E2E_VERSION_LABEL);
+  });
+
+  test('links the version in the footer to its commit on GitHub', async () => {
+    await expect(startPage.footerVersionLink).toHaveAccessibleName(
+      `${E2E_VERSION_LABEL} on GitHub`,
+    );
+    // Tests run offline: read the address instead of following the link.
+    await expect(startPage.footerVersionLink).toHaveAttribute(
+      'href',
+      `https://github.com/HonoluluHenk/postpony/commit/${E2E_COMMIT}`,
+    );
   });
 
   test('should render an accessible, initially-hidden loading overlay', async () => {
