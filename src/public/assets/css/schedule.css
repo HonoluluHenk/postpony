@@ -717,11 +717,15 @@
     }
   }
 
-  /* The opponent page's one-line tally. */
+  /* The opponent page's tally: wraps in its card, a name without spaces mid-word;
+     the counts stay together. */
   .team-tally {
-    white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  .team-tally__counts {
+    white-space: nowrap;
   }
 
   /* ------------------------------------------------------------------

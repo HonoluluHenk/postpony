@@ -105,8 +105,10 @@ function TeamTally(props: {
   const { date } = props;
   return (
     <span class="team-tally">
-      {props.t('opponent_team_votes', { team: props.teamName })}: {date.yes + date.ifNecessary} (
-      {date.yes}/{date.ifNecessary}/{date.no})
+      {props.t('opponent_team_votes', { team: props.teamName })}:{' '}
+      <span class="team-tally__counts">
+        {date.yes + date.ifNecessary} ({date.yes}/{date.ifNecessary}/{date.no})
+      </span>
     </span>
   );
 }

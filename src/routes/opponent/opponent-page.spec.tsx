@@ -298,10 +298,10 @@ describe('OpponentPage team tally label', () => {
     });
 
     expect(renderToString(OpponentPage(pageProps(session)))).toContain(
-      'Votes team Thun: 0 (0/0/1)',
+      'Votes team Thun: <span class="team-tally__counts">0 (0/0/1)</span>',
     );
     expect(renderToString(OpponentPage(pageProps(session, 'de-CH')))).toContain(
-      'Stimmen der Mannschaft Thun: 0 (0/0/1)',
+      'Stimmen der Mannschaft Thun: <span class="team-tally__counts">0 (0/0/1)</span>',
     );
   });
 });
