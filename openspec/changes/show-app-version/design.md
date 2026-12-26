@@ -50,7 +50,7 @@ The full hash travels and the display cuts it to 7 characters: a shallow CI clon
 | `1.1.0-dev`, commit | `v1.1.0-dev (878b182)` | `…/commit/<full hash>` |
 | `1.1.0-dev`, no commit | `v1.1.0-dev` | repository start page |
 
-A version without the `-dev` suffix is a release. The repository URL is a constant in this module. A malformed commit on the Worker counts as not known: a wrong label must not take the site down.
+A version without the `-dev` suffix is a release. The repository URL is a constant in this module. `appVersion` itself treats a malformed commit as not known. A running server never gets that far: the config (D1) refuses a malformed `APP_COMMIT` at start, on the Worker too, because convict reads the binding there. Only a hand-edited binding can cause this: the build writes a full hash or an empty string.
 
 ### D3. The value reaches the views through `buildApp`
 
