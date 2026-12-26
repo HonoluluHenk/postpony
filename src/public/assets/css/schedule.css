@@ -1232,9 +1232,19 @@
       min-height: 24px;
     }
 
-    /* The three options stay on one line at 320 px. Not less room before a label:
-       the focus circle would touch it. */
-    @media (max-width: 399px) {
+    /* Shift+Tab stops below the pinned "Set all" (7rem: the bar and the option's own
+       half height), not behind it. Only keyboard focus: a tap must not scroll the page. */
+    input:focus-visible {
+      scroll-margin-block-start: 7rem;
+    }
+
+    [style*='--page-alert-height'] & input:focus-visible {
+      scroll-margin-block-start: calc(var(--page-alert-height) + var(--space-3) + 7rem);
+    }
+
+    /* The three options stay on one line at 320 px; from 360 px there is room. Not less
+       room before a label: the focus circle would touch it. */
+    @media (max-width: 359px) {
       column-gap: var(--space-2-5);
       padding-inline: var(--space-3);
 
@@ -1344,7 +1354,7 @@
 
     /* After a failed "Set all" ui.js sets the height of the page alert, which sticks to
        the same place: the bar goes below it and its margin. */
-    &[style*='--page-alert-height'] {
+    [style*='--page-alert-height'] & {
       inset-block-start: calc(var(--page-alert-height) + var(--space-3) + var(--space-2));
     }
 

@@ -97,14 +97,15 @@ function undoSortChoice() {
  * On a scrolled vote page the alert and the "Set all" bar stick to the same place. When
  * "Set all" failed, its bar sticks below the alert, so its buttons can be pressed again.
  * When a single choice failed it stays: both together could cover that choice. The next
- * saved Vote brings a new bar.
+ * saved Vote brings a new region.
  */
 function keepSetAllClear(failed, alert) {
   const bar = document.querySelector('.vote-set-all');
   if (!bar) return;
   // Placed by `.vote-set-all` (schedule.css); an empty value removes the property.
   const height = failed.contains(bar) ? `${alert.offsetHeight}px` : '';
-  bar.style.setProperty('--page-alert-height', height);
+  // On the region, not the bar: the vote options keep clear of both.
+  document.getElementById('vote-region')?.style.setProperty('--page-alert-height', height);
 }
 
 /**
@@ -388,7 +389,8 @@ export function initGeneratorTimePickers() {
       // instead of the wall clock. startDate never writes into the field.
       startDate: defaultTime,
       showEvent: 'adp-never-fire',
-      position: 'top center',
+      // Centred on the narrow field, it would start left of a 320 px screen.
+      position: 'top left',
     });
   });
 }

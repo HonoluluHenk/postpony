@@ -162,6 +162,11 @@
     outline-offset: 0.125rem;
   }
 
+  /* Tab scrolls a control in up to its box: leave room for its ring (6 px). */
+  :focus-visible {
+    scroll-margin-block: var(--space-2);
+  }
+
   /* BeerCSS `all: unset`s a field's select, which drops the native arrow;
      draw a chevron so a select reads as a dropdown. */
   .field:has(> select) {

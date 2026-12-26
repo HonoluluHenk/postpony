@@ -24,5 +24,5 @@ Blocked by: 2
 
 - [x] 3.1 Remove the sideways-scroll assertions the matcher replaces — verify: `npm run lint`
 - [x] 3.2 The guidelines and the `ux-reviewer` agent name 320 px, "Tab through the page" and "scroll halfway" — verify: read
-- [ ] 3.3 UX review of the built pages — verify: no open finding
+- [x] 3.3 UX review of the built pages — verify: no open finding
 - [ ] 3.4 `npm run verify` is green

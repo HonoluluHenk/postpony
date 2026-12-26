@@ -18,3 +18,5 @@ Status: done
 - Done on 2026-12-26. Below 400 px the three options stay on one line in English and German: less gap, less card padding and 2 px less before each label. A smaller gap alone was not enough in English. With enlarged text the last option can still wrap; it then fills the line, so its tooltip ends inside the card.
 - Side effect: the empty space beside "No" also opens its tooltip on hover, below 400 px.
 - Evidence: `layout.e2e.ts` was red by 53.5 px at 320 px in English. Green now.
+
+- 2026-12-26: the tighter vote options apply below 360 px only (UX review of the built pages). From 360 px they look as before.

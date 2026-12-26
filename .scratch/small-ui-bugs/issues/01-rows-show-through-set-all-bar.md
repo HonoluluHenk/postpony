@@ -22,3 +22,5 @@ Status: done
 - Done on 2026-12-26. The bar has `z-index: 2`: above the radio circles, below the tooltips of the rows (3). A layer in the page's colour covers the label and 8 px above it, and a ring in the same colour fills the round corners. The bar keeps its look and size.
 - Also fixed: with the alert of a failed "Set all" pinned above the bar, dates showed in the strip above the alert. The page alert now has the page's background.
 - Evidence: `layout.e2e.ts` compares pictures of the bar with the dates visible and hidden, at every 12 px of scrolling. Red before the fix at 320, 390 and 1280 px (up to 11650 pixels of a date), and red for the alert without its background. Two new tests: the alert, and reduced motion (the bar scrolls away with the page).
+
+- 2026-12-26: the solid bar hid the option that Shift+Tab reached. The page now scrolls it below the bar, and below the alert of a failed "Set all" (`layout.e2e.ts`).

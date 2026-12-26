@@ -16,6 +16,15 @@ While the Participant scrolls, "Set all" SHALL stay in view at the top of the sc
 - **WHEN** a Participant who prefers reduced motion scrolls the vote view
 - **THEN** "Set all" scrolls away with the page
 
+### Requirement: "Set all" does not hide the option in focus
+
+A vote option that a keyboard user moves to SHALL be visible below the pinned "Set all", and below the alert of a failed "Set all". A tap on an option SHALL NOT scroll the page.
+
+#### Scenario: Moving back through the dates
+
+- **WHEN** a Participant presses Shift+Tab and the option before is under the pinned "Set all"
+- **THEN** the page scrolls until that option is fully below "Set all"
+
 ## MODIFIED Requirements
 
 ### Requirement: Vote-option tooltips sit by their option

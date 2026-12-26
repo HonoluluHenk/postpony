@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
-import { setViewport, type ViewportName } from './viewports';
+import { setViewport, type ViewportName, viewports } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
 // English on the smallest phone too: it is not always shorter than German.
@@ -157,6 +157,55 @@ test('every chip popup of both captain pages is fully on the smallest screen, in
   }
 });
 
+test('every open picker is fully between the edges of the smallest screen', async ({ page }) => {
+  await EditPage.createSession(page);
+  await setViewport(page, 'phoneSmall');
+  const buttons = page.getByRole('button', { name: /^Open (calendar|time picker)/ });
+  // The generator's From and To, its seven weekdays, and the single date.
+  await expect(buttons).toHaveCount(10);
+  for (const button of await buttons.all()) {
+    await button.click();
+    const picker = page.locator('.air-datepicker.-active-');
+    await expect(picker).toHaveCount(1);
+    // It slides in: wait for its place.
+    await expect
+      .poll(async () => {
+        const { x, width } = await boxOf(picker);
+        return x >= 0 && x + width <= viewports.phoneSmall.width;
+      })
+      .toBe(true);
+    await page.reload();
+  }
+});
+
+test('the focus ring of a control that Tab scrolls into view is whole', async ({ page }) => {
+  const { editPage } = await EditPage.createSession(page, DATES);
+  await setViewport(page, 'phoneSmall', { height: 400 });
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  const ring = 6;
+  const cut: string[] = [];
+  await editPage.heading.click();
+  for (let step = 0; step < 25; step += 1) {
+    await page.keyboard.press('Tab');
+    const result = await page.evaluate((reach) => {
+      const { activeElement } = document;
+      if (activeElement === null || activeElement === document.body) {
+        return undefined;
+      }
+      const { top, bottom } = activeElement.getBoundingClientRect();
+      return top - reach < 0 || bottom + reach > window.innerHeight
+        ? `${activeElement.outerHTML.slice(0, 80)}: ${String(top)} to ${String(bottom)}`
+        : undefined;
+    }, ring);
+    if (result !== undefined) {
+      cut.push(result);
+    }
+  }
+  expect(cut).toEqual([]);
+});
+
 /**
  * How many pixels of two equally large PNG pictures (base64) visibly differ; the browser
  * decodes them. Visibly: a colour channel by more than 8 of 255. The white of a date's card
@@ -283,6 +332,52 @@ test.describe('The pinned "Set all" bar', () => {
     await expect(page.getByRole('alert')).toBeVisible();
 
     expect(await datesThatShowThroughTheBar(page, joinPage)).toEqual([]);
+  });
+
+  /** At every scroll step, Shift+Tab from the second date to the first: where is its option? */
+  async function optionsHiddenByTheBar(page: Page, joinPage: JoinPage): Promise<readonly string[]> {
+    const last = joinPage.voteGroup(1).getByRole('radio').first();
+    const hidden: string[] = [];
+    // From "below the bar" to "scrolled past": in between, the bar lies over the first date.
+    const { y: card } = await boxOf(joinPage.voteGroup(0));
+    const start = card + (await page.evaluate(() => window.scrollY)) - 240;
+    for (let y = start; y <= start + 400; y += 20) {
+      await last.evaluate((radio, top) => {
+        radio.focus({ preventScroll: true });
+        window.scrollTo(0, top);
+      }, y);
+      await page.keyboard.press('Shift+Tab');
+      const option = joinPage.voteGroup(0).locator('label:has(:focus)');
+      // Without a chip between them, the first date's option comes right before.
+      await expect(option).toHaveCount(1);
+      const box = await boxOf(option);
+      const bar = await boxOf(joinPage.setAllControls);
+      if (box.y < bar.y + bar.height && box.y + box.height > bar.y) {
+        hidden.push(
+          `scrolled by ${String(Math.round(y - start))} px: the option starts at ${String(Math.round(box.y))}, the bar ends at ${String(Math.round(bar.y + bar.height))}`,
+        );
+      }
+    }
+    return hidden;
+  }
+
+  for (const size of ['phoneSmall', 'desktop'] as const) {
+    test(`${size}: never hides the option that Shift+Tab reaches`, async ({ page }) => {
+      const joinPage = await openVotePage(page, size);
+
+      expect(await optionsHiddenByTheBar(page, joinPage)).toEqual([]);
+    });
+  }
+
+  test('never hides the option that Shift+Tab reaches after a failed "Set all"', async ({
+    page,
+  }) => {
+    const joinPage = await openVotePage(page, 'phoneSmall');
+    await page.route('**/vote?*', (route) => route.abort('internetdisconnected'), { times: 1 });
+    await joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    expect(await optionsHiddenByTheBar(page, joinPage)).toEqual([]);
   });
 
   test('scrolls away with the page with reduced motion', async ({ page }) => {
