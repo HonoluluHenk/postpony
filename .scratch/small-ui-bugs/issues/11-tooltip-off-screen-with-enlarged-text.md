@@ -1,6 +1,6 @@
 # 11: The "No" tooltip stays on the screen with enlarged text
 
-Status: needs-triage
+Status: done
 
 **What to build:** With 200 % text, the tooltip of a wrapped last vote option is visible in full.
 
@@ -12,6 +12,12 @@ Status: needs-triage
 
 **Blocked by:** None.
 
-- [ ] At 320, 390 and 640 px with 200 % text, all three tooltips are fully on the screen.
+- [x] At 320, 390 and 640 px with 200 % text, all three tooltips are fully on the screen.
 
 ## Comments
+
+- Done on 2026-12-27 with one rule for every width instead of an alignment that depends on wrapping: the last option takes the room beside it, up to 8rem (a bit more than its tooltip), and its tooltip still ends at the option's end edge. It replaces the rule for widths below 360 px.
+- The empty space beside "No" does not react to the pointer, now also below 360 px (the side effect noted in 04 is gone).
+- At 390 and 1280 px with normal text the tooltip of "No" now opens below and to the right of its option, over less of "If necessary" than before.
+- Tooltips of a vote option are at most 75 % of the screen wide (before: 80 %): at 320 px with 200 % text, "If necessary" ended up to 9 px past the right edge.
+- Evidence: `join-voting.e2e.ts`, "Vote tooltips at the edges of the screen", all three tooltips of a date and of "Set all", German and English. Red at 320, 390 and 640 px with the root font size at 200 % (up to 61 px past the left edge), green now.

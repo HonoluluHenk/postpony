@@ -1,5 +1,6 @@
 import type { Locator, Page, Request } from '@playwright/test';
 import { type Box, boxOf, expectNoOverlap, overlaps } from './box-of';
+import { enlargeText } from './enlarge-text';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
@@ -1561,6 +1562,73 @@ test.describe('Vote tooltips sit by their option', () => {
         );
       }
       await expect(page).toBeAccessible();
+    });
+  }
+});
+
+test.describe('Vote tooltips at the edges of the screen', () => {
+  for (const viewport of ['phoneSmall', 'phone', 'tablet'] as const) {
+    test(`${viewport}, text size doubled: every tooltip is fully on screen`, async ({ page }) => {
+      await setViewport(page, viewport);
+      const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
+      await joinPage.join('Alice');
+
+      for (const locale of ['en-US', 'de-CH'] as const) {
+        const text = TOOLTIP_TEXTS[locale];
+        await joinPage.switchLanguage(locale);
+        await enlargeText(page);
+        await waitForIdle(page);
+        const card = page.getByRole('group', { name: text.date });
+        const setAll = page.getByRole('group', { name: text.setAll, exact: true });
+        for (const [option, tipText] of text.options) {
+          for (const [group, control] of [
+            [card, card.getByRole('radio', { name: option, exact: true })],
+            [setAll, setAll.getByRole('button', { name: `${text.all}: ${option}`, exact: true })],
+          ] as const) {
+            await control.focus();
+            const tooltip = group.getByRole('tooltip', { name: tipText });
+            await expect(tooltip).toHaveCSS('opacity', '1');
+            const { x, width } = await boxOf(tooltip);
+            const name = `${locale}, ${group === card ? 'date' : 'Set all'}, ${option}`;
+            expect.soft(x, `${name}: starts on screen`).toBeGreaterThanOrEqual(0);
+            expect
+              .soft(x + width, `${name}: ends on screen`)
+              .toBeLessThanOrEqual(viewports[viewport].width);
+          }
+        }
+      }
+    });
+  }
+
+  for (const viewport of ['phoneSmall', 'phone', 'desktop'] as const) {
+    test(`${viewport}: the tooltip of "No" is by its option, and only the option opens it`, async ({
+      page,
+    }) => {
+      await setViewport(page, viewport);
+      const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
+      await joinPage.join('Alice');
+      await waitForIdle(page);
+
+      for (const [group, control] of [
+        [joinPage.voteGroup(0), joinPage.voteGroup(0).getByText('No', { exact: true })],
+        [
+          joinPage.setAllControls,
+          joinPage.setAllControls.getByRole('button', { name: 'Set all: No', exact: true }),
+        ],
+      ] as const) {
+        const tooltip = group.getByRole('tooltip', { name: "I don't have time" });
+        await control.hover();
+        await expect(tooltip).toHaveCSS('opacity', '1');
+        const tip = await boxOf(tooltip);
+        const option = await boxOf(control);
+        expect(tip.x).toBeLessThan(option.x + option.width);
+        expect(tip.x + tip.width).toBeGreaterThan(option.x);
+
+        await page.mouse.move(option.x + option.width + 8, option.y + option.height / 2);
+        await expect(tooltip).toBeHidden();
+      }
     });
   }
 });

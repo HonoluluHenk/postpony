@@ -1262,12 +1262,6 @@
       .radio > span {
         padding-inline-start: var(--space-2-5);
       }
-
-      /* Enlarged text wraps the last option: its box then still ends at the card's
-         end edge, and so does its tooltip. */
-      > .vote-option:last-child {
-        flex-grow: 1;
-      }
     }
   }
 
@@ -1275,13 +1269,27 @@
      :focus-within shows it for keyboard users too. Each tooltip opens below
      its own option: above it would cover the card's legend (the date, or the
      Set-all label) and run off the top of the pinned Set-all bar. It starts at
-     the option's start edge, and the last option's ends at its end edge, so
-     a tooltip never leaves the card at 320 px. The option's block padding
-     (.radio, the button's height) keeps it clear of the focus ring; below the
-     card it fits in the gap before the next date. */
+     the option's start edge, the last option's ends at its end edge. The
+     option's block padding (.radio, the button's height) keeps it clear of the
+     focus ring; below the card it fits in the gap before the next date. */
   .vote-option {
     position: relative;
     display: inline-block;
+
+    /* As wide as its tooltip where the line has room (8rem: a bit more than the longest
+       "No" tooltip), so the tooltip stays on screen whether the option ends the line or
+       wraps to a new one. Only the control and the tooltip react to the pointer, not the
+       empty space beside them. */
+    &:last-child {
+      flex: 1 1 auto;
+      max-inline-size: 8rem;
+      pointer-events: none;
+    }
+
+    /* `:where`, so that the touch rule below still wins. */
+    &:where(:last-child) > * {
+      pointer-events: auto;
+    }
 
     > .tooltip,
     &:hover > .tooltip,
@@ -1292,7 +1300,8 @@
       transform: translateY(calc(-1 * var(--space-1)));
       white-space: normal;
       inline-size: max-content;
-      max-inline-size: min(16rem, 80vw);
+      /* 75vw: a tooltip that starts inside the card ends on screen with enlarged text. */
+      max-inline-size: min(16rem, 75vw);
       background-color: var(--inverse-surface);
       color: var(--inverse-on-surface);
     }

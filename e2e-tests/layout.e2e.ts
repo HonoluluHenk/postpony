@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { boxOf } from './box-of';
+import { enlargeText } from './enlarge-text';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
 import { setViewport, type ViewportName, viewports } from './viewports';
@@ -206,13 +207,6 @@ test('a roster name of one very long word breaks instead of running out of its r
 
   await expect(page).toFitTheLayout();
 });
-
-/** Doubles the text size, as a browser's font size setting does: `rem` follows the root. */
-async function enlargeText(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%';
-  });
-}
 
 /** The room between a button's border and its text, above and below. */
 async function roomAroundText(button: Locator): Promise<{ above: number; below: number }> {

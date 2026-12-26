@@ -84,7 +84,8 @@ describe('Escape dismisses a tooltip', () => {
 
   it("hides the hovered option's tooltip until the pointer leaves and comes back", async () => {
     const { noTip, elsewhere } = render();
-    const no = noTip.parentElement;
+    // The label: the empty space beside the last option does not react to the pointer.
+    const no = noTip.previousElementSibling;
     await userEvent.hover(no);
     expect(isShown(noTip)).toBe(true);
 
