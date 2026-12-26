@@ -464,9 +464,9 @@ describe('resyncSortRadios', () => {
 describe('initRequestSpinner', () => {
   const spinner = { show: vi.fn(), hide: vi.fn() };
 
-  /** Fires a request event as htmx does: on the document, with the request's context. */
-  function fire(name, ctx) {
-    document.dispatchEvent(new CustomEvent(name, { detail: { ctx } }));
+  /** Fires a request event as htmx does: on the element that sends, with the request's context. */
+  function fire(name, ctx, element = document.body) {
+    element.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { ctx } }));
   }
 
   // Delegated on `document`: wired once, or every test would stack listeners.
@@ -502,6 +502,47 @@ describe('initRequestSpinner', () => {
 
     fire('htmx:finally:request', replacing);
     expect(spinner.hide).toHaveBeenCalledTimes(1);
+  });
+
+  describe('beside a request that names its own indicator', () => {
+    let form;
+
+    beforeEach(() => {
+      form = document.createElement('form');
+      form.setAttribute('hx-indicator', '#own');
+      document.body.append(form);
+    });
+
+    afterEach(() => form.remove());
+
+    it('stays away', () => {
+      fire('htmx:before:request', {}, form);
+
+      expect(spinner.show).not.toHaveBeenCalled();
+    });
+
+    it('shows for a link followed meanwhile, until that request ends', () => {
+      const save = {};
+      const link = {};
+      fire('htmx:before:request', save, form);
+      fire('htmx:before:request', link);
+      expect(spinner.show).toHaveBeenCalledTimes(1);
+
+      // htmx reports the end on the document when the swap has removed the form.
+      fire('htmx:finally:request', save, document);
+      expect(spinner.hide).not.toHaveBeenCalled();
+
+      fire('htmx:finally:request', link);
+      expect(spinner.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not hidden by its end when a page load shows it', () => {
+      const save = {};
+      fire('htmx:before:request', save, form);
+      fire('htmx:finally:request', save, form);
+
+      expect(spinner.hide).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -772,6 +813,24 @@ describe('initVoteStatus', () => {
     option.style.bottom = '200px';
     fireAfterSwap(document.getElementById('vote-form'));
     await expect.poll(() => status.getBoundingClientRect().bottom).toBe(window.innerHeight);
+  });
+
+  it('moves the loading indicator above the focused option when a save starts, and the message with it', () => {
+    status.insertAdjacentHTML(
+      'afterend',
+      `<div id="vote-saving" style="position: fixed; left: 0; bottom: 0; width: 200px; height: ${BAR_HEIGHT}px"></div>`,
+    );
+    // Only the wider indicator would cover the option.
+    option.style.left = '150px';
+    option.focus({ preventScroll: true });
+
+    startRequest('vote-form');
+    const { bottom } = document.getElementById('vote-saving').getBoundingClientRect();
+    expect(bottom).toBeLessThan(option.getBoundingClientRect().top);
+
+    status.innerHTML = '<p>Votes saved</p>';
+    fireAfterSwap(document.getElementById('vote-form'));
+    expect(status.getBoundingClientRect().bottom).toBe(bottom);
   });
 
   it('moves the bar back down when the page scrolls the option away', async () => {

@@ -1328,6 +1328,46 @@
     }
   }
 
+  /* The loading indicator of a save, in the place of "Votes saved". htmx sets the
+     class while a save runs. The indicator comes 300 ms late, or it would flash on a
+     fast save. It goes away 400 ms late (the delay in the vote form's hx-trigger), so
+     it does not blink when an older save ends while a newer choice waits; the message
+     replaces it at once. */
+  .vote-saving {
+    visibility: hidden;
+    transition: visibility 0s 400ms;
+
+    &.htmx-request {
+      visibility: visible;
+      transition-delay: 300ms;
+    }
+
+    .vote-status:not(:empty) + & {
+      visibility: hidden;
+      transition: none;
+    }
+
+    > p {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .vote-saving__circle {
+      inline-size: 1em;
+      block-size: 1em;
+      border: 2px solid var(--inverse-on-surface);
+      border-block-start-color: transparent;
+      border-radius: 50%;
+      animation: global-spinner-rotate var(--spinner-speed) linear infinite;
+
+      /* Forced colours paint a transparent border: keep the gap that shows the turning. */
+      @media (forced-colors: active) {
+        border-block-start-color: Canvas;
+      }
+    }
+  }
+
   /* Vote summary: a card with a clean, aligned table. Numeric columns are
      right-aligned (via .num) for at-a-glance comparison. */
   .vote-summary {
@@ -1435,6 +1475,10 @@
   @media (prefers-reduced-motion: reduce) {
     .vote-set-all {
       position: static;
+    }
+
+    .vote-saving .vote-saving__circle {
+      animation: none;
     }
 
     .vote-option > .tooltip,

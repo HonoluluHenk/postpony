@@ -87,6 +87,13 @@ A save still running when the page goes away is not sent again, so the form sets
 `keepalive` on its requests (`hx-config`): without it the browser drops the request
 with the page and the Vote is lost (red e2e test).
 
+Both forms name a small indicator (`hx-indicator="#vote-saving"`), because the page
+stays usable during a save. htmx counts overlapping requests on it and hides it
+after the last one. `initRequestSpinner`, which shows the page spinner for all other
+requests, leaves out a request whose element has `hx-indicator`. CSS shows the
+indicator 300 ms late, so it does not flash on a fast save, and hides it 400 ms late,
+so it does not blink when an older save ends while a choice still waits.
+
 ### "Set all"
 
 "Set all" is a form of its own. As submit buttons inside the vote form, Enter on a
@@ -117,8 +124,6 @@ Accepted cases on the vote page:
 - After a failed save the unsaved choice is still selected. A reload sends it as a
   beacon, and the server can render the page first: the page then shows the old
   Vote until the next load.
-- When the answer to an older save arrives while a choice waits, the spinner goes
-  off until the choice is sent.
 - When "Set all" fails, a choice it dropped stays selected but unsaved until the
   next change, or until the page is left.
 

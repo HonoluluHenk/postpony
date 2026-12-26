@@ -165,6 +165,25 @@ describe('renderVoteStep', () => {
     );
   });
 
+  test('both vote forms show the small loading indicator, which a screen reader does not announce', async () => {
+    const player = aPlayer();
+    const session = aSession({
+      status: 'Voting',
+      players: [player],
+      proposedDates: [aProposedDate({ votable: true })],
+    });
+    const app = createApp();
+    await app.store.create(session);
+
+    const response = renderVoteStep(app, { session, team: 'home', token: 'token', player });
+    const body = await response.text();
+
+    expect(body.match(/<form[^>]* hx-indicator="#vote-saving"/g)).toHaveLength(2);
+    expect(body).toContain(
+      '<div id="vote-saving" class="vote-status vote-saving" aria-hidden="true">',
+    );
+  });
+
   test('names the match in the page heading and leads the section with "Your availability"', async () => {
     const player = aPlayer({ id: 'player-1', name: 'Alice' });
     const session = aSession({

@@ -17,17 +17,19 @@ export function decideLanguageRedirect(queryString, path, currentLang, storedLan
  * enough: when a request replaces a running one, htmx reports the end of the
  * aborted one after the start of the new one. `htmx:finally:request` fires however
  * a request ends (answer, network failure, abort, timeout).
+ * A request whose element names its own indicator (`hx-indicator`) shows that one
+ * instead; htmx counts and hides it.
  * @param {import('./spinner-module.js').Spinner} spinner
  */
 export function initRequestSpinner(spinner) {
   const running = new Set();
   document.addEventListener('htmx:before:request', (event) => {
+    if (event.target.matches('[hx-indicator]')) return;
     running.add(event.detail.ctx);
     spinner.show();
   });
   document.addEventListener('htmx:finally:request', (event) => {
-    running.delete(event.detail.ctx);
-    if (running.size === 0) spinner.hide();
+    if (running.delete(event.detail.ctx) && running.size === 0) spinner.hide();
   });
 }
 
@@ -482,7 +484,8 @@ const VOTE_STATUS_MS = 5000;
  * Runs the status bar of the vote page. A save empties it at its start: the message
  * is then new text each time, so a screen reader announces every save, and "Votes
  * saved" never stands beside a save that is still running or has failed.
- * The bar moves up when it would cover the focused control.
+ * While a save runs, htmx shows the loading indicator (`hx-indicator`) in the place
+ * of the message. Both move up when they would cover the focused control.
  */
 export function initVoteStatus() {
   let timer;
@@ -496,7 +499,9 @@ export function initVoteStatus() {
   };
 
   document.addEventListener('htmx:before:request', (event) => {
-    if (event.target.matches('#vote-form, #set-all-form')) empty();
+    if (!event.target.matches('#vote-form, #set-all-form')) return;
+    empty();
+    placeVoteStatus();
   });
   document.addEventListener('htmx:after:swap', () => {
     placeVoteStatus();
@@ -512,27 +517,31 @@ export function initVoteStatus() {
 }
 
 /**
- * Puts the status bar at the bottom of the screen, or above the focused control when
- * it would cover that control or, for a vote option, the day or an option of its date.
+ * Puts the message and the loading indicator at the bottom of the screen, or above the
+ * focused control when one of them would cover that control or, for a vote option, the
+ * day or an option of its date. Both move together: the message takes the indicator's place.
  */
 function placeVoteStatus() {
-  const bar = document.getElementById('vote-status');
-  if (!bar) return;
-  bar.style.translate = '';
+  const bars = [...document.querySelectorAll('#vote-status, #vote-saving')];
+  for (const bar of bars) bar.style.translate = '';
   const focused = document.activeElement;
   if (!focused.matches('main *')) return;
 
   const group = focused.closest('fieldset');
-  const box = bar.getBoundingClientRect();
+  const boxes = bars.map((bar) => bar.getBoundingClientRect());
   const isCovered = (element) => {
     const { top, bottom, left, right } = element.getBoundingClientRect();
-    return box.top < bottom && box.bottom > top && box.left < right && box.right > left;
+    return boxes.some(
+      (box) => box.top < bottom && box.bottom > top && box.left < right && box.right > left,
+    );
   };
   if (![focused, ...(group?.querySelectorAll('legend, label') ?? [])].some(isCovered)) return;
 
   // 8 px leave room for a focus ring.
   const { top } = (group ?? focused).getBoundingClientRect();
-  bar.style.translate = `0 ${top - box.bottom - 8}px`;
+  bars.forEach((bar, index) => {
+    bar.style.translate = `0 ${top - boxes[index].bottom - 8}px`;
+  });
 }
 
 /**

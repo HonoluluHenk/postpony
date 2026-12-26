@@ -104,6 +104,8 @@ export function VoteRegion(props: VotePageProps): JSX.Element {
     // Both forms share the region's queue: the newest save replaces a running one,
     // so the last action is the one that is saved and shown.
     'hx-sync': '#vote-region:replace',
+    // The options stay usable during a save, so no spinner over the page.
+    'hx-indicator': '#vote-saving',
   } as const;
   const groups = groupByWeek(props.proposedDates, props.locale, props.t);
 
@@ -299,6 +301,13 @@ export function VotePage(props: VotePageProps): JSX.Element {
       {/* Outside #vote-region, so a save does not replace it; ui.js empties it when a save starts. */}
       <div id="vote-status" class="vote-status" role="status">
         <VoteStatusMessage {...props} />
+      </div>
+      {/* Beside the status, not in it: a screen reader hears the result of a save, not its start. */}
+      <div id="vote-saving" class="vote-status vote-saving" aria-hidden="true">
+        <p>
+          <span class="vote-saving__circle"></span>
+          {props.t('vote_saving')}
+        </p>
       </div>
 
       <SwitchParticipantLink
