@@ -25,6 +25,20 @@ const HTMX_CONFIG = {
   history: 'reload',
 } as const satisfies Partial<HtmxConfig>;
 
+/**
+ * Back and Forward while the page still loads. htmx listens for these steps only from
+ * `DOMContentLoaded` on; before that, a step between two of its entries changed the
+ * address and left the old page. Inline and in the head, so no download delays it.
+ */
+// ponytail: covers a gap in htmx 4.0.2; delete it once htmx listens from its start.
+const RELOAD_ON_EARLY_HISTORY_STEP = `<script>
+    {
+      const reload = (event) => { if (event.state?.htmx) location.reload(); };
+      addEventListener('popstate', reload);
+      document.addEventListener('DOMContentLoaded', () => removeEventListener('popstate', reload));
+    }
+  </script>`;
+
 export interface LayoutProps extends ViewContext {
   title: string;
   headingTitle?: Child | typeof HEADING_IN_CONTENT;
@@ -46,6 +60,7 @@ export function Layout(props: LayoutProps): JSX.Element {
           <title>{props.title}</title>
           <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg" />
           <meta name="htmx-config" content={JSON.stringify(HTMX_CONFIG)} />
+          {raw(RELOAD_ON_EARLY_HISTORY_STEP)}
           <script src="/assets/vendor/js/htmx.min.js"></script>
           {raw(`<style>
     @import url('/assets/vendor/css/beer.min.css') layer(vendor);

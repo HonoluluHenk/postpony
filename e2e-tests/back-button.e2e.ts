@@ -27,17 +27,12 @@ async function followLogoWithoutPageLoad(page: Page): Promise<StartPage> {
   return startPage;
 }
 
-/**
- * What only a full page has: a fragment brings no header, language choice or footer.
- * Waits until the page has loaded: htmx listens for Back and Forward only from
- * `DOMContentLoaded` on, so an earlier step changes the URL and not the page.
- */
+/** What only a full page has: a fragment brings no header, language choice or footer. */
 async function expectFullPage(page: Page): Promise<void> {
   const startPage = new StartPage(page);
   await expect(startPage.logoLink).toBeVisible();
   await expect(startPage.languageNav('Language selection')).toBeVisible();
   await expect(startPage.contentinfo).toBeVisible();
-  await page.waitForLoadState('load');
 }
 
 test.describe('Back and forward', () => {
@@ -88,5 +83,38 @@ test.describe('Back and forward', () => {
     await stepWithPageLoad(page, 'goForward');
     await expect(startPage.scrapeLink).toBeVisible();
     await expectFullPage(page);
+  });
+
+  test('Forward while the page of the Back step still loads shows the page the address names', async ({
+    page,
+  }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    await page.waitForLoadState('load');
+    const startPage = await followLogoWithoutPageLoad(page);
+    // htmx starts at `DOMContentLoaded`, which waits for this script.
+    const released = Promise.withResolvers<undefined>();
+    await page.route('**/assets/js/main.js', async (route) => {
+      await released.promise;
+      await route.fallback();
+    });
+    await page.goBack({ waitUntil: 'commit' });
+    await expect(editPage.heading).toHaveText('Ostermundigen vs Thun');
+
+    await page.goForward({ waitUntil: 'commit' });
+    released.resolve(undefined);
+
+    await expect(page).toHaveURL('/');
+    await expect(startPage.scrapeLink).toBeVisible();
+
+    // Once the page has loaded, a step loads it once: htmx does it alone.
+    await page.waitForLoadState('load');
+    const pageLoads: string[] = [];
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) pageLoads.push(request.url());
+    });
+    await stepWithPageLoad(page, 'goBack');
+    await expect(editPage.heading).toHaveText('Ostermundigen vs Thun');
+    await page.waitForLoadState('load');
+    expect(pageLoads).toHaveLength(1);
   });
 });
