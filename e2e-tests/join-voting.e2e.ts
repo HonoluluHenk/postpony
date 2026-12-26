@@ -2,6 +2,7 @@ import type { Locator, Page, Request } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage, JoinPage, OpponentPage } from './pages';
 import { filledButtonNames } from './semantic-asserts';
+import { setViewport, viewports } from './viewports';
 import { waitForIdle } from './wait-for-idle';
 
 // The match every EditPage.createSession session is about.
@@ -77,6 +78,8 @@ test.describe('Join and Voting', () => {
 
     await joinPage.join('anna meier');
 
+    // The heading shows the roster's spelling, not what was typed.
+    await expect(joinPage.voteHeadingOf('Anna Meier')).toBeVisible();
     expect(await joinPage.storedPlayerId(session.id, 'home')).toBe(playerId);
     await joinPage.switchPlayerLink.click();
     await expect(page.getByRole('radio', { name: 'Anna Meier' })).toHaveCount(1);
@@ -96,8 +99,8 @@ test.describe('Join and Voting', () => {
 
     await expect(joinPage.voteRadio('Yes')).toBeChecked();
 
-    // A vote save swaps only #vote-region, so the section heading stays in place.
-    await expect(joinPage.voteHeading).toBeVisible();
+    // A vote save swaps only #vote-region, so the heading still names the Participant.
+    await expect(joinPage.voteHeadingOf('Alice')).toBeVisible();
 
     // Change the vote; the new radio click submits again.
     await joinPage.castVote(0, 'No');
@@ -377,7 +380,7 @@ test.describe('Join and Voting', () => {
     // Revisiting the plain join link auto-redirects to the vote step for the stored player.
     await page.goto(session.homeHref);
     await page.waitForURL(/\/vote\?playerId=.+/);
-    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(joinPage.voteHeadingOf('Bob')).toBeVisible();
   });
 
   test('lets a participant switch to vote as someone else', async ({ page }) => {
@@ -394,6 +397,7 @@ test.describe('Join and Voting', () => {
 
     // A second player registers from the same device and votes differently.
     await joinPage.join('Bob');
+    await expect(joinPage.voteHeadingOf('Bob')).toBeVisible();
     await joinPage.castVote(0, 'IfNecessary');
 
     // Both participants' votes count in the shared tally.
@@ -401,8 +405,69 @@ test.describe('Join and Voting', () => {
     await expect(tally.getByRole('cell').nth(1)).toHaveText('1'); // Alice's yes
     await expect(tally.getByRole('cell').nth(2)).toHaveText('1'); // Bob's if necessary
 
-    // After the vote save the switch control is still offered below the region.
-    await expect(joinPage.switchPlayerLink).toBeVisible();
+    // After the vote save the switch control is still offered; a picked name is in the
+    // heading, above that Participant's own Vote.
+    await joinPage.switchPlayerLink.click();
+    await joinPage.pick('Alice');
+    await expect(joinPage.voteHeadingOf('Alice')).toBeVisible();
+    await expect(joinPage.voteRadio('Yes')).toBeChecked();
+  });
+
+  for (const { kind, name } of [
+    { kind: 'a long name', name: 'Maximiliane Alexandra von Hohenstein-Wittgenstein zu Oberdorf' },
+    { kind: 'a long name without spaces', name: 'Wolfeschlegelsteinhausenbergerdorff'.repeat(2) },
+  ]) {
+    test(`phone: ${kind} is shown in full above the switch control`, async ({ page }) => {
+      await setViewport(page, 'phone');
+      const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+      const joinPage = await new JoinPage(page).goto(session.homeHref);
+      await joinPage.join(name);
+
+      for (const { locale, heading, control } of [
+        {
+          locale: 'en-US',
+          heading: `Availability of ${name}`,
+          control: 'Not you? Vote as someone else',
+        },
+        {
+          locale: 'de-CH',
+          heading: `Verfügbarkeit von ${name}`,
+          control: 'Nicht du? Als jemand anderes abstimmen',
+        },
+      ]) {
+        await joinPage.switchLanguage(locale);
+        const title = page.getByRole('heading', { level: 2, name: heading, exact: true });
+        const link = page.getByRole('link', { name: control, exact: true });
+        await expect(title).toBeVisible();
+        // The page column clips what overflows it, so the heading itself is measured.
+        const fits = await title.evaluate(
+          (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+        );
+        expect(fits).toBe(true);
+        const titleBox = await boxOf(title);
+        const linkBox = await boxOf(link);
+        expect(linkBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+        for (const box of [titleBox, linkBox]) {
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(viewports.phone.width);
+        }
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+      }
+    });
+  }
+
+  test('desktop: the switch control shares the line of a short name', async ({ page }) => {
+    await setViewport(page, 'desktop');
+    const { session } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const joinPage = await new JoinPage(page).goto(session.homeHref);
+    await joinPage.join('Anna Meier');
+
+    const titleBox = await boxOf(joinPage.voteHeadingOf('Anna Meier'));
+    const linkBox = await boxOf(joinPage.switchPlayerLink);
+    expect(linkBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+    expect(linkBox.y).toBeLessThan(titleBox.y + titleBox.height);
   });
 
   test('offers no switch control once the session is confirmed', async ({ page }) => {
@@ -435,6 +500,8 @@ test.describe('Join and Voting', () => {
     await joinPage.join('Carol');
 
     await expect(joinPage.noDatesMessage).toBeVisible();
+    await expect(joinPage.voteHeadingOf('Carol')).toBeVisible();
+    await expect(joinPage.switchPlayerLink).toBeVisible();
     await expect(joinPage.setAllControls).toHaveCount(0);
 
     await expect(page).toBeAccessible();
@@ -797,7 +864,7 @@ test.describe('Scriptless vote submission', () => {
     // Registration is a plain form POST, so it works without the runtime.
     await joinPage.goto(session.homeHref);
     await joinPage.identify('Joy');
-    await expect(joinPage.voteHeading).toBeVisible();
+    await expect(joinPage.voteHeadingOf('Joy')).toBeVisible();
 
     // The browser opens a chip's popup on its own: the week's Venue chip shows the address.
     const address = noJsPage.getByText('Dennigkofenweg 169');
@@ -815,6 +882,9 @@ test.describe('Scriptless vote submission', () => {
     // The choice is stored: still checked after a plain reload.
     await noJsPage.reload();
     await expect(joinPage.voteGroup(0).getByRole('radio', { name: 'Yes' })).toBeChecked();
+
+    await joinPage.switchPlayerLink.click();
+    await expect(noJsPage.getByRole('group', { name: 'Select your name' })).toBeVisible();
   });
 
   test('"Set all: No" saves every listed date and shows it on the returned page', async ({
@@ -1212,6 +1282,14 @@ interface Box {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+async function boxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error('element has no bounding box');
+  }
+  return box;
 }
 
 function overlaps(a: Box, b: Box): boolean {
