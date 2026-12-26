@@ -4,9 +4,9 @@ import { raw } from 'hono/utils/html';
 import type { HtmxConfig } from 'htmx.org';
 import type { ViewContext } from '../../app';
 import {
-  ChangeNotSavedTemplate,
   ErrorContainer,
   ErrorContainerPartial,
+  NoAnswerTemplates,
 } from '../partials/error-container';
 import { HxPartial } from '../partials/hx-partial';
 
@@ -105,7 +105,7 @@ export function Layout(props: LayoutProps): JSX.Element {
               <p>&copy; {props.year} PostPony</p>
             </footer>
           </div>
-          <ChangeNotSavedTemplate t={props.t} />
+          <NoAnswerTemplates t={props.t} />
           <div
             id="global-spinner"
             class="global-spinner"

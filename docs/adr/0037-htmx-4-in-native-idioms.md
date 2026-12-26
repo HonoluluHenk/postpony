@@ -55,9 +55,10 @@ htmx 4 swaps 4xx and 5xx answers by default. The app has two kinds:
 
 Only the server knows which one it is, so the server decides where it goes.
 
-A change that gets **no answer** (connection lost, or htmx's default timeout of 60
-seconds) has no server text. The page carries the alert in a `<template>`, and
-`initChangeNotSaved` in `ui.js` puts it into the error container on `htmx:error`.
+A request that gets **no answer** (connection lost, or htmx's default timeout of 60
+seconds) has no server text. The page carries two alerts in `<template>` elements, one
+for a change and one for a link or a new sort order, and `initNoAnswerMessage` in
+`ui.js` puts the right one into the error container on `htmx:error`.
 Firefox and WebKit report the same event for a request that ends because the user
 leaves the page, before `pagehide` (measured), so nothing shows after `beforeunload`.
 

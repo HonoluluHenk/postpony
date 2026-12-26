@@ -37,21 +37,26 @@ export function initRequestSpinner(spinner) {
 }
 
 /**
- * Says that a change was not saved when it got no answer: connection lost or timeout.
- * An error answer brings its own message. The layout carries the text.
+ * Says so when a request got no answer (connection lost or timeout): a change was not
+ * saved, a followed link or a new sort order could not be loaded.
+ * An error answer brings its own message. The layout carries the texts.
  */
-export function initChangeNotSaved() {
+export function initNoAnswerMessage() {
   // Firefox and WebKit end the running requests as soon as the user leaves, long before
   // the next page shows (measured); that is no failure. `beforeunload` also fires for a
   // download, where the page stays: the next request proves that it did.
-  // ponytail: a change still running when a download starts ends without a message there;
+  // ponytail: a request still running when a download starts ends without a message there;
   // upgrade: show it after a delay when the page is still here.
   let leaving = false;
+  // The user waits only for the page or sort order they asked for last. Each link and
+  // sort option has its own request queue in htmx, so an older request keeps running.
+  let newestLoad;
   window.addEventListener('beforeunload', () => {
     leaving = true;
   });
-  document.addEventListener('htmx:before:request', () => {
+  document.addEventListener('htmx:before:request', (event) => {
     leaving = false;
+    if (isLoad(event.detail.ctx)) newestLoad = event.detail.ctx;
   });
 
   document.addEventListener('htmx:error', (event) => {
@@ -59,15 +64,33 @@ export function initChangeNotSaved() {
     // It does not report a request that a newer one replaced.
     const { ctx } = event.detail;
     if (leaving || !ctx || ctx.text !== undefined) return;
-    // A followed link or a new sort order changes nothing on the server.
-    if (ctx.request.method === 'GET') return;
+    if (isLoad(ctx) && ctx !== newestLoad) return;
     // Everything outside an open modal dialog is hidden from screen readers.
     document.querySelector('dialog[open]')?.close();
-    const message = document.getElementById('change-not-saved').content.cloneNode(true);
+    const templateId = isLoad(ctx) ? 'page-not-loaded' : 'change-not-saved';
+    const message = document.getElementById(templateId).content.cloneNode(true);
     const container = document.getElementById('error-container');
     container.replaceChildren(message);
     keepSetAllClear(ctx.sourceElement, container.firstElementChild);
+    if (isLoad(ctx)) undoSortChoice();
   });
+}
+
+/** A followed link or a new sort order: it changes nothing on the server. */
+function isLoad(ctx) {
+  return ctx.request.method === 'GET';
+}
+
+/**
+ * The list kept its order. The focus goes back with the selection: from an option that is
+ * not selected, the same arrow key would not choose the new order again.
+ */
+function undoSortChoice() {
+  resyncSortRadios();
+  document.activeElement
+    .closest('.sort-control')
+    ?.querySelector('input:checked')
+    .focus({ preventScroll: true });
 }
 
 /**

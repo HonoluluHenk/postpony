@@ -21,7 +21,7 @@ import {
   initSaveVoteOnLeaveAndStart,
   initNewestVoteWins,
   initVoteStatus,
-  initChangeNotSaved,
+  initNoAnswerMessage,
   parseTimeToken,
   readGeneratorSlate,
   removeOldPageSnapshots,
@@ -471,6 +471,7 @@ describe('initRequestSpinner', () => {
    */
   function fire(name, ctx, element = document.body) {
     ctx.sourceElement = element;
+    ctx.request = { method: 'POST' };
     (element.isConnected ? element : document).dispatchEvent(
       new CustomEvent(name, { bubbles: true, detail: { ctx } }),
     );
@@ -682,7 +683,7 @@ describe('initSaveVoteOnLeaveAndStart', () => {
     const ctx = {
       sourceElement: form,
       status: 'issuing',
-      request: { body: new URLSearchParams(new FormData(form)) },
+      request: { method: 'POST', body: new URLSearchParams(new FormData(form)) },
     };
     form.dispatchEvent(new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx } }));
     return ctx;
@@ -832,18 +833,23 @@ describe('initSaveVoteOnLeaveAndStart', () => {
   });
 });
 
-describe('initChangeNotSaved', () => {
+describe('initNoAnswerMessage', () => {
   let form;
 
   beforeAll(() => {
-    initChangeNotSaved();
+    initNoAnswerMessage();
   });
 
   beforeEach(() => {
     document.body.innerHTML = `
       <div id="error-container"></div>
       <form id="change"></form>
-      <template id="change-not-saved"><div role="alert"><p>Not saved</p></div></template>`;
+      <div class="sort-control">
+        <input type="radio" name="sort" value="date" checked>
+        <input type="radio" name="sort" value="availability">
+      </div>
+      <template id="change-not-saved"><div role="alert"><p>Not saved</p></div></template>
+      <template id="page-not-loaded"><div role="alert"><p>Not loaded</p></div></template>`;
     form = document.getElementById('change');
     // A page that nobody is leaving: the user starts a change.
     fire('htmx:before:request', change());
@@ -856,6 +862,11 @@ describe('initChangeNotSaved', () => {
   /** The context of a change without an answer. */
   function change() {
     return { sourceElement: form, request: { method: 'POST' } };
+  }
+
+  /** The context of a followed link or a new sort order without an answer. */
+  function load() {
+    return { sourceElement: form, request: { method: 'GET' } };
   }
 
   function fire(name, ctx) {
@@ -914,8 +925,49 @@ describe('initChangeNotSaved', () => {
     expect(alerts()).toEqual([]);
   });
 
-  it('says nothing when a link or the sort order fails: that is no change', () => {
-    fire('htmx:error', { ...change(), request: { method: 'GET' } });
+  it('says that a page could not be loaded when a link or the sort order gets no answer', () => {
+    const ctx = load();
+    fire('htmx:before:request', ctx);
+    fire('htmx:error', ctx);
+
+    expect(alerts()).toEqual(['Not loaded']);
+  });
+
+  it('puts the sort order and its focus back to the one the list shows', () => {
+    const radio = (value) => document.querySelector(`input[value="${value}"]`);
+    radio('availability').checked = true;
+    radio('availability').focus();
+    const ctx = load();
+    fire('htmx:before:request', ctx);
+    fire('htmx:error', ctx);
+
+    expect(radio('date').checked).toBe(true);
+    expect(document.activeElement).toBe(radio('date'));
+  });
+
+  it('says nothing about a page the user no longer waits for: they chose another one', () => {
+    const [first, second] = [load(), load()];
+    fire('htmx:before:request', first);
+    fire('htmx:before:request', second);
+    fire('htmx:error', first);
+
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says that a page could not be loaded when a change started meanwhile', () => {
+    const ctx = load();
+    fire('htmx:before:request', ctx);
+    fire('htmx:before:request', change());
+    fire('htmx:error', ctx);
+
+    expect(alerts()).toEqual(['Not loaded']);
+  });
+
+  it('says nothing about a page that ends because the user leaves', () => {
+    const ctx = load();
+    fire('htmx:before:request', ctx);
+    window.dispatchEvent(new Event('beforeunload'));
+    fire('htmx:error', ctx);
 
     expect(alerts()).toEqual([]);
   });
@@ -963,7 +1015,10 @@ describe('initVoteStatus', () => {
   function startRequest(formId) {
     const sourceElement = document.getElementById(formId);
     sourceElement.dispatchEvent(
-      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: { sourceElement } } }),
+      new CustomEvent('htmx:before:request', {
+        bubbles: true,
+        detail: { ctx: { sourceElement, request: { method: 'POST' } } },
+      }),
     );
   }
 
@@ -984,7 +1039,9 @@ describe('initVoteStatus', () => {
     window.addEventListener('error', failed);
     document.dispatchEvent(
       new CustomEvent('htmx:before:request', {
-        detail: { ctx: { sourceElement: document.createElement('form') } },
+        detail: {
+          ctx: { sourceElement: document.createElement('form'), request: { method: 'POST' } },
+        },
       }),
     );
     window.removeEventListener('error', failed);
@@ -1166,7 +1223,7 @@ describe('initNewestVoteWins', () => {
     return {
       sourceElement: form,
       target,
-      request: { body: new URLSearchParams(new FormData(form)) },
+      request: { method: 'POST', body: new URLSearchParams(new FormData(form)) },
     };
   }
 
@@ -1207,7 +1264,10 @@ describe('initNewestVoteWins', () => {
     sourceElement.id = 'set-all-form';
     form.before(sourceElement);
     sourceElement.dispatchEvent(
-      new CustomEvent('htmx:before:request', { bubbles: true, detail: { ctx: { sourceElement } } }),
+      new CustomEvent('htmx:before:request', {
+        bubbles: true,
+        detail: { ctx: { sourceElement, request: { method: 'POST' } } },
+      }),
     );
   }
 

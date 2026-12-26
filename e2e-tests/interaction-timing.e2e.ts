@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { HtmxConfig } from 'htmx.org';
 import { boxOf } from './box-of';
 import { expect, test } from './fixtures';
-import { EditPage, JoinPage } from './pages';
+import { EditPage, JoinPage, OpponentPage, ScrapePage, StartPage } from './pages';
 
 /** Holds back every response for `glob` until the returned function is called. */
 async function holdBack(page: Page, glob: string): Promise<() => void> {
@@ -20,6 +20,7 @@ async function holdBack(page: Page, glob: string): Promise<() => void> {
 const HEADER_IMAGE = '**/wordmark.svg';
 
 const NOT_SAVED = 'Your change was not saved. Check your connection and try again.';
+const NOT_LOADED = 'The page could not be loaded. Check your connection and try again.';
 
 /** Opens a poll with one date for Alice; "Yes" is saved and "Votes saved" shows. */
 async function openPollWithSavedYes(page: Page): Promise<JoinPage> {
@@ -293,5 +294,118 @@ test.describe('A change that gets no answer', () => {
 
     await expect(joinPage.savedMessage).toBeVisible();
     await expect(alert).toHaveCount(0);
+  });
+});
+
+test.describe('A link or a new sort order that gets no answer', () => {
+  test('a link: the message shows until the page loads, and typed text stays', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page, ['2027-01-14T20:00']);
+    const editUrl = page.url();
+    await editPage.openAddDates();
+    await editPage.proposedDateTimeInput.fill('16.01.2027 20:00');
+    const startPage = new StartPage(page);
+    await page.route('/', (route) => route.abort('internetdisconnected'), { times: 1 });
+
+    await startPage.logoLink.click();
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_LOADED);
+    await expect(startPage.logoLink).toBeFocused();
+    await expect(startPage.spinner).toBeHidden();
+    await expect(editPage.proposedDateTimeInput).toHaveValue('16.01.2027 20:00');
+    expect(page.url()).toBe(editUrl);
+    await expect(page).toBeAccessible();
+
+    await startPage.logoLink.click();
+
+    await expect(startPage.scrapeLink).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page).toHaveURL('/');
+  });
+
+  test('a link without an answer in time: the message shows', async ({ page }) => {
+    const startPage = await new StartPage(page).goto();
+    await setHtmxTimeout(page, 2000);
+    const release = await holdBack(page, '**/create/scrape');
+
+    await startPage.scrapeLink.click();
+    await expect(startPage.spinner).toBeVisible();
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_LOADED);
+    await expect(startPage.spinner).toBeHidden();
+    await expect(page).toHaveURL('/');
+    release();
+  });
+
+  test('a page the user no longer waits for: no message on the page they chose instead', async ({
+    page,
+  }) => {
+    const startPage = await new StartPage(page).goto();
+    const connectionLost = Promise.withResolvers<undefined>();
+    await page.route('/', async (route) => {
+      await connectionLost.promise;
+      await route.abort('internetdisconnected');
+    });
+
+    await startPage.logoLink.click();
+    await expect(startPage.spinner).toBeVisible();
+    await startPage.scrapeLink.click();
+    await expect(new ScrapePage(page).heading).toBeVisible();
+    connectionLost.resolve(undefined);
+
+    // The spinner goes when the lost request has ended, after its error was reported.
+    await expect(startPage.spinner).toBeHidden();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('the sort order on the Organizer page: the message shows, and the choice matches the list', async ({
+    page,
+  }) => {
+    const { editPage } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-16T18:00',
+    ]);
+    const heads = await editPage.groupHeads.allTextContents();
+    const editUrl = page.url();
+    await page.route('**/edit/**', (route) => route.abort('internetdisconnected'), { times: 1 });
+
+    await editPage.sortBy('Availability');
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_LOADED);
+    await expect(editPage.sortRadio('Date')).toBeChecked();
+    await expect(editPage.groupHeads).toHaveText(heads);
+    expect(page.url()).toBe(editUrl);
+
+    await editPage.sortBy('Availability');
+
+    await expect(page).toHaveURL(/sort=availability/);
+    await expect(editPage.sortRadio('Availability')).toBeChecked();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('the sort order by keyboard on the Opponent Captain page: no answer in time, then the same key again', async ({
+    page,
+  }) => {
+    const { session } = await EditPage.createSession(page, [
+      '2027-01-14T20:00',
+      '2027-01-16T18:00',
+    ]);
+    const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+    await opponentPage.sortBy('Availability');
+    await expect(page).toHaveURL(/sort=availability/);
+    await setHtmxTimeout(page, 500);
+    const release = await holdBack(page, '**/opponent/**');
+
+    await opponentPage.sortRadio('Availability').press('ArrowLeft');
+
+    await expect(page.getByRole('alert')).toHaveText(NOT_LOADED);
+    await expect(opponentPage.sortRadio('Availability')).toBeChecked();
+
+    await setHtmxTimeout(page, 60_000);
+    release();
+    await page.keyboard.press('ArrowLeft');
+
+    await expect(page).toHaveURL(/sort=date/);
+    await expect(opponentPage.sortRadio('Date')).toBeChecked();
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

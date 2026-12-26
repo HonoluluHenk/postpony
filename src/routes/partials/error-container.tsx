@@ -40,15 +40,20 @@ function ErrorAlert(props: { message: string }): JSX.Element {
 }
 
 /**
- * The alert for a change that got no answer (connection lost, timeout). No server
- * answer can bring it, so every page carries it unseen, and `initChangeNotSaved`
- * (ui.js) copies it into the error container.
+ * The alerts for a request that got no answer (connection lost, timeout): a change, and
+ * a link or a new sort order. No server answer can bring them, so every page carries
+ * them unseen, and `initNoAnswerMessage` (ui.js) copies one into the error container.
  */
-export function ChangeNotSavedTemplate(props: Pick<ViewContext, 't'>): JSX.Element {
+export function NoAnswerTemplates(props: Pick<ViewContext, 't'>): JSX.Element {
   return (
-    <template id="change-not-saved">
-      <ErrorAlert message={props.t('change_not_saved')} />
-    </template>
+    <>
+      <template id="change-not-saved">
+        <ErrorAlert message={props.t('change_not_saved')} />
+      </template>
+      <template id="page-not-loaded">
+        <ErrorAlert message={props.t('page_not_loaded')} />
+      </template>
+    </>
   );
 }
 

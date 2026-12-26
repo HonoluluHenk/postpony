@@ -3,7 +3,7 @@ import {
   initThemeColor,
   initLanguage,
   initRequestSpinner,
-  initChangeNotSaved,
+  initNoAnswerMessage,
   removeOldPageSnapshots,
   initClipboard,
   initDeleteDialogs,
@@ -28,7 +28,7 @@ const spinner = new Spinner();
 // Delegated on document. The module runs before htmx wires the page
 // (DOMContentLoaded), so no request starts unseen.
 initRequestSpinner(spinner);
-initChangeNotSaved();
+initNoAnswerMessage();
 
 // Same for the swaps: focus and the pickers of new content.
 initFocusManagement();

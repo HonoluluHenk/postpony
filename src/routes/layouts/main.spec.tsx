@@ -54,21 +54,39 @@ describe('Layout page shell', () => {
   });
 
   it.each([
-    ['en-US', 'Your change was not saved. Check your connection and try again.'],
+    [
+      'en-US',
+      'change-not-saved',
+      'Your change was not saved. Check your connection and try again.',
+    ],
     [
       'de-CH',
+      'change-not-saved',
       'Deine Änderung wurde nicht gespeichert. Prüfe deine Verbindung und versuche es nochmals.',
     ],
-  ] as const)('carries the message for a change without an answer (%s)', (locale, message) => {
-    const html = renderToString(
-      Layout({ ...baseProps(), locale, t: (key, params) => getTranslation(locale, key, params) }),
-    );
+    [
+      'en-US',
+      'page-not-loaded',
+      'The page could not be loaded. Check your connection and try again.',
+    ],
+    [
+      'de-CH',
+      'page-not-loaded',
+      'Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es nochmals.',
+    ],
+  ] as const)(
+    'carries the message for a request without an answer (%s, %s)',
+    (locale, id, message) => {
+      const html = renderToString(
+        Layout({ ...baseProps(), locale, t: (key, params) => getTranslation(locale, key, params) }),
+      );
 
-    expect(html).toContain('<div id="error-container"></div>');
-    expect(html).toContain(
-      `<template id="change-not-saved"><div class="error padding white-text" role="alert"><p>${message}</p></div></template>`,
-    );
-  });
+      expect(html).toContain('<div id="error-container"></div>');
+      expect(html).toContain(
+        `<template id="${id}"><div class="error padding white-text" role="alert"><p>${message}</p></div></template>`,
+      );
+    },
+  );
 
   it('shows the given year in the footer', () => {
     const html = renderToString(Layout({ ...baseProps(), year: 2031 }));
