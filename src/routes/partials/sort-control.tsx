@@ -245,7 +245,8 @@ function urlSort(url: string): string | null {
  * The Date / Availability radiogroup that re-sorts a proposed-dates list. Each
  * radio hx-gets `selectUrl` — the page URL with its captain password — and HTMX
  * appends the radio's `sort` value; `target` names the fragment the list
- * belongs to.
+ * belongs to. The swap replaces the radios; htmx puts the focus back by their
+ * `id`, so a page holds one sort control only.
  */
 export function SortControl(props: {
   sort: DateSort;
@@ -256,6 +257,7 @@ export function SortControl(props: {
   const option = (value: DateSort, label: string): JSX.Element => (
     <label class="sort-option">
       <input
+        id={`sort-${value}`}
         type="radio"
         name="sort"
         value={value}

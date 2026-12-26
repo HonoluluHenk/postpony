@@ -26,6 +26,48 @@ async function expectFocusRingOnBothSides(page: Page, control: Locator): Promise
   expect(focusedRight).not.toEqual(await strip(rightX));
 }
 
+/** Sorts with the arrow keys on a scrolled page: focus stays on the chosen option, the page where it is. */
+async function expectFocusStaysOnChosenSortOption(
+  page: Page,
+  captainPage: EditPage | OpponentPage,
+): Promise<void> {
+  const [date, availability] = [
+    captainPage.sortRadio('Date'),
+    captainPage.sortRadio('Availability'),
+  ];
+  const notPlayable = captainPage.groupHeads.filter({ hasText: 'Not playable' });
+  await date.focus();
+  await captainPage.sortControl.evaluate((control) => {
+    control.scrollIntoView({ block: 'center' });
+  });
+  const scrollYBefore = await page.evaluate(() => window.scrollY);
+  expect(scrollYBefore).toBeGreaterThan(0);
+
+  await page.keyboard.press('ArrowRight');
+
+  // The group heads show that the new order has loaded.
+  await expect(notPlayable).toHaveCount(1);
+  await expect(availability).toBeChecked();
+  await expect(availability).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollYBefore);
+
+  await page.keyboard.press('ArrowLeft');
+
+  await expect(notPlayable).toHaveCount(0);
+  await expect(date).toBeChecked();
+  await expect(date).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollYBefore);
+}
+
+// Enough dates for a page that still scrolls when they are sorted by availability.
+const DATES_TO_SORT = [
+  '2027-01-14T20:00',
+  '2027-01-15T18:00',
+  '2027-01-21T20:00',
+  '2027-01-22T18:00',
+  '2027-01-28T20:00',
+] as const;
+
 test.describe('Focus management after HTMX swaps', () => {
   test('should keep focus on "Add player" after adding a player', async ({ page }) => {
     // Players are listed once a Proposed Date exists.
@@ -139,6 +181,23 @@ test.describe('Focus management after HTMX swaps', () => {
     // Deleting removes the row and its control, so focus falls back to the
     // section heading (the rail h2) rather than <body>.
     await expect(page.locator('#proposed-dates-management h2')).toBeFocused();
+  });
+
+  test('should keep focus on the chosen sort option on the Organizer page', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const { editPage } = await EditPage.createSession(page, DATES_TO_SORT);
+
+    await expectFocusStaysOnChosenSortOption(page, editPage);
+  });
+
+  test('should keep focus on the chosen sort option on the Opponent Captain page', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const { session } = await EditPage.createSession(page, DATES_TO_SORT);
+    const opponentPage = await new OpponentPage(page).goto(session.opponentCaptainHref);
+
+    await expectFocusStaysOnChosenSortOption(page, opponentPage);
   });
 
   for (const viewport of ['phone', 'desktop'] as const) {
