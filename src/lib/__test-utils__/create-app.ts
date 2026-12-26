@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { App } from '../../app';
 import { type AppLocale, LOCALE_KEY } from '../../locales';
+import { appVersion } from '../app-version';
 import type { ClickTT } from '../click-tt-scraper';
 import { type AppClock, serverClock } from '../clock';
 import { type SessionStore, SqliteSessionStore } from '../session-store';
@@ -70,5 +71,5 @@ export function createApp(options: MockOptions = {}): App {
     },
   } as unknown as Context;
 
-  return App.create(context, store, clickTT, clock);
+  return App.create(context, store, clickTT, clock, appVersion({ version: '1.1.0' }));
 }

@@ -87,6 +87,23 @@ smoke() {
   # test clock wired, this malformed value would answer 400.
   check / 200 text/html 'postpony-test-now=not-an-instant'
 
+  # The start page names this build (src/lib/app-version.ts): a -dev version with its commit,
+  # a release by its number alone. `<` closes the match: a release label must end there.
+  local version commit label page
+  version="$(node -p "require('./package.json').version")"
+  label="v${version}"
+  if [[ "${version}" == *-dev ]]; then
+    commit="$(git rev-parse HEAD)"
+    label+=" (${commit:0:7})"
+  fi
+  page="$(curl -s "${base}/")"
+  if [[ "${page}" == *">${label}</span>"* && "${page}" == *">${label}</a>"* ]]; then
+    echo "ok    / shows version ${label} in header and footer"
+  else
+    echo "FAIL  / does not show version ${label} in header and footer" >&2
+    failures=$((failures + 1))
+  fi
+
   # What the store relies on the database to refuse, over HTTP as on Turso. The page
   # requests above made the Worker migrate this database.
   node_modules/.bin/tsx scripts/smoke-db.ts "http://127.0.0.1:${WORKER_DEV_DB_PORT}" || failures=$((failures + 1))

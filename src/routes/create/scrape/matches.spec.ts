@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { appVersion } from '../../../lib/app-version';
 import type { ViewContext } from '../../../app';
 import { type AppLocale, getTranslation } from '../../../locales';
 import { ScrapeMatchesPage, type ScrapeMatchRow } from './matches';
@@ -11,6 +12,7 @@ function view(locale: AppLocale): ViewContext {
     baseUrl: 'https://example.test',
     languageOptions: [],
     year: 2026,
+    appVersion: appVersion({ version: '1.1.0' }),
   };
 }
 

@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_FIXED_NOW } from './e2e-tests/fixed-now';
+import { E2E_COMMIT, E2E_VERSION } from './e2e-tests/fixed-version';
 
 // Centralises env reads for this config file; keeps a single place to add
 // defaults or validation if needed later.
@@ -90,6 +91,9 @@ export default defineConfig({
       APP_CLICK_TT_FIXTURES_DIR: './src/lib/__fixtures__',
       // Pin the server clock: the fixture dates are fixed, so "today" must be too.
       APP_FIXED_NOW: E2E_FIXED_NOW,
+      // Pin the shown version, so no release or commit changes a screenshot baseline.
+      APP_VERSION: E2E_VERSION,
+      APP_COMMIT: E2E_COMMIT,
       // Let a test move "today" for its own browser context (e2e-tests/test-clock.ts, ADR-0034).
       APP_TEST_CLOCK: 'true',
       // Cheap password hashes: at production's 100 000 PBKDF2 iterations, hashing is most of the server's CPU time.

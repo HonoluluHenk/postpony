@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import convict from 'convict';
+import { FULL_COMMIT } from './lib/app-version';
 
 // ponytail: .env loading is Node-only. It is kept out of the static import graph
 // (via a dynamic, non-literal import) so the Cloudflare Worker bundle never pulls
@@ -117,6 +118,26 @@ const config = convict({
     format: 'positive-int',
     default: PRODUCTION_PASSWORD_HASH_ITERATIONS,
     env: 'APP_PASSWORD_HASH_ITERATIONS',
+  },
+  'app-version': {
+    doc: 'The version every page shows, X.Y.Z or X.Y.Z-dev. Empty: the number in package.json. e2e pins it, so a release changes no screenshot.',
+    format: (value: unknown): void => {
+      if (value !== '' && !/^\d+\.\d+\.\d+(-dev)?$/.test(String(value))) {
+        throw new Error('must be X.Y.Z or X.Y.Z-dev');
+      }
+    },
+    default: '',
+    env: 'APP_VERSION',
+  },
+  commit: {
+    doc: 'The full hash of the running commit; a development build shows its first 7 characters. Empty: not known.',
+    format: (value: unknown): void => {
+      if (value !== '' && !FULL_COMMIT.test(String(value))) {
+        throw new Error('must be a full 40-character lowercase hex commit hash');
+      }
+    },
+    default: '',
+    env: 'APP_COMMIT',
   },
 });
 

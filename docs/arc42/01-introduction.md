@@ -21,6 +21,7 @@ The following capabilities describe the system **as built** (each is traceable t
 11. **Opponent-captain scoped view** — the opposing captain manages their own team's roster, shares their team's player invitation link, turns a date's Votable off (which also takes it out of their own team's poll), and marks dates accepted, seeing only their own team's tallies but both teams' Clashes (the Organizer page's schedule chip), and re-checks their own side's schedule on demand. Once Confirmed the page shows the result instead: the confirmed date with its venue and their team's votes by name, the calendar export, their team's invitation link and the other dates as history. (`/opponent/:id`, ADR-0025, ADR-0026)
 12. **Restrict crawling and indexing to the start page** — `robots.txt` and `ai.txt` express the policy, a request filter 403s known bot/AI user-agents off every non-start route, and non-start pages carry `X-Robots-Tag: noindex`. (`/robots.txt`, `/ai.txt`, §8.10)
 13. **Share and add dates on a long phone page** — in Voting the two sharing links sit in a compact row above the Proposed Dates, and an "Add dates" button at the "Proposed dates" heading reveals the generator and the single-date form inline, so neither needs scrolling past the list. (`/edit/:id`, §6.2.1)
+14. **Name the running build** — every page shows the version in the header and, as a link to its code on GitHub, in the footer; a development build also shows its commit. (every page, §5)
 
 ### 1.1.1 Explicitly not built
 

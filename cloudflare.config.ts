@@ -1,7 +1,18 @@
 // Outside tsconfig.json: reference the Node types for the node:process import below.
 /// <reference types="node" />
 import { bindings, defineConfig } from '@cloudflare/config/public';
+import { execFileSync } from 'node:child_process';
 import { env } from 'node:process';
+
+/** The checked-out commit; empty when git fails, so that a missing label never breaks a build. */
+function currentCommit(): string {
+  try {
+    return execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch (error) {
+    console.warn('APP_COMMIT stays empty, the pages show no commit: git rev-parse failed', error);
+    return '';
+  }
+}
 
 // Static assets: Vite copies `publicDir` (src/public, see vite.config.ts) into the
 // client build; Workers Assets serves those files before the Worker runs.
@@ -37,6 +48,8 @@ export default defineConfig((ctx) => {
               ? 'libsql://einsatzplan-staging-honoluluhenk.aws-eu-west-1.turso.io'
               : 'libsql://einsatzplaan-honoluluhenk.aws-eu-west-1.turso.io',
         ),
+        // A development build names it in every page's version (src/lib/app-version.ts).
+        APP_COMMIT: bindings.text(currentCommit()),
         // Uploaded with each deploy via `cf deploy --secrets-file` (CI); never committed.
         TURSO_DB_AUTH_TOKEN: bindings.secret(),
       },

@@ -4,9 +4,12 @@ import { App, type ViewContext } from './app';
 import { Temporal } from '@js-temporal/polyfill';
 import config from './config';
 import { fakeClickTT } from './lib/__test-utils__/click-tt';
+import { appVersion } from './lib/app-version';
 import { fixedClock, serverClock } from './lib/clock';
 import { SqliteSessionStore } from './lib/session-store';
 import { defaultLocale } from './locales';
+
+const VERSION = appVersion({ version: '1.1.0' });
 
 function createMockContext(locale = 'en-US', isPartial = false): any {
   return {
@@ -29,6 +32,7 @@ describe('App.prototype.render JSX seam', () => {
       new SqliteSessionStore(':memory:'),
       fakeClickTT(),
       serverClock,
+      VERSION,
     );
 
     function TestComponent(): JSX.Element {
@@ -46,6 +50,7 @@ describe('App.prototype.render JSX seam', () => {
       new SqliteSessionStore(':memory:'),
       fakeClickTT(),
       serverClock,
+      VERSION,
     );
 
     function ViewConsumer(props: ViewContext & { extra: string }): JSX.Element {
@@ -82,6 +87,7 @@ describe('App.prototype.render JSX seam', () => {
       new SqliteSessionStore(':memory:'),
       fakeClickTT(),
       serverClock,
+      VERSION,
     );
 
     function UserGreeting(props: { name: string }): JSX.Element {
@@ -102,7 +108,13 @@ describe('App.prototype.render JSX seam', () => {
     const context = createMockContext();
     context.get = vi.fn().mockReturnValue(undefined);
 
-    const app = App.create(context, new SqliteSessionStore(':memory:'), fakeClickTT(), serverClock);
+    const app = App.create(
+      context,
+      new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
+      serverClock,
+      VERSION,
+    );
 
     expect(app.locale).toBe(defaultLocale);
   });
@@ -115,6 +127,7 @@ describe('App.prototype.render JSX seam', () => {
         new SqliteSessionStore(':memory:'),
         fakeClickTT(),
         serverClock,
+        VERSION,
       );
       expect(app.view.baseUrl).toBe('https://app.example.test');
     } finally {
@@ -130,9 +143,22 @@ describe('App.prototype.render JSX seam', () => {
       new SqliteSessionStore(':memory:'),
       fakeClickTT(),
       clock,
+      VERSION,
     );
 
     expect(app.clock()).toBe(clock);
     expect(app.view.year).toBe(2027);
+  });
+
+  it('hands the version of the running build to the views', () => {
+    const app = App.create(
+      createMockContext(),
+      new SqliteSessionStore(':memory:'),
+      fakeClickTT(),
+      serverClock,
+      VERSION,
+    );
+
+    expect(app.view.appVersion).toBe(VERSION);
   });
 });

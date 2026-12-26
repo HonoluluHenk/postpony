@@ -230,6 +230,7 @@
   "venue_occupancy_refresh_failed": "Couldn't refresh venue occupancy — the previous counts are kept.",
   "venue_occupancy_your_limit": "Your venue occupancy limit: <%= it.limit %>",
   "venue_unknown": "Venue <%= it.number %>",
+  "version_link_label": "<%= it.version %> on GitHub",
   "vote_action_label": "Vote",
   "vote_availability_heading": "Availability of <%= it.name %>",
   "vote_dots_text": "<%= it.yes %> yes, <%= it.ifNecessary %> if necessary, <%= it.no %> no",

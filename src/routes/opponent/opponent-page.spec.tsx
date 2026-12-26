@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { appVersion } from '../../lib/app-version';
 import {
   aConfirmedSession,
   aPlayer,
@@ -36,6 +37,7 @@ function pageProps(
     baseUrl: BASE_URL,
     languageOptions: languageOptions(),
     year: 2026,
+    appVersion: appVersion({ version: '1.1.0' }),
     ...buildOpponentViewData(session, locale),
     session,
     planningWindowEnded: false,

@@ -6,6 +6,7 @@ import path from 'path';
 import config from './config';
 import { buildApp } from './build-app';
 import { loadDotEnv } from './config';
+import { appVersion } from './lib/app-version';
 import { fixturePageSource } from './lib/click-tt-fixture-source';
 import { logger } from './lib/logger';
 import { SqliteSessionStore } from './lib/session-store';
@@ -32,6 +33,7 @@ const testClock = config.get('test-clock');
 // Fixture Mode is Node-only too: with a fixtures directory, click-tt's pages come from its files.
 const fixturesDir = config.get('click-tt-fixtures-dir');
 const app = buildApp(sessionStore, {
+  appVersion: appVersion({ version: config.get('app-version'), commit: config.get('commit') }),
   ...(testClock ? { clockFor: testClockFor } : {}),
   ...(fixturesDir ? { pageSource: fixturePageSource(fixturesDir) } : {}),
 });

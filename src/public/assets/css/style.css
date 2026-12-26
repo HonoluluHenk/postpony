@@ -138,6 +138,11 @@
     background-color: var(--background);
     border-block-start: 1px solid var(--line);
     padding: var(--space-4) 0;
+
+    /* Keeps the link's focus ring off the text before it. */
+    a {
+      margin-inline-start: var(--space-1);
+    }
   }
 
   /* `.small-round` sets its radius with !important from ---round, which a
@@ -239,7 +244,9 @@
   .site-header__inner {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    /* Not centred: the version may wrap under the logo, and the language
+       select stays on the logo's row. */
+    align-items: flex-start;
     gap: var(--space-4);
     padding-block-start: var(--space-3);
 
@@ -251,8 +258,25 @@
     }
   }
 
+  /* Takes the space the language select leaves, so the version sits beside the
+     logo with room and drops under it without, at any width. No `min-width: 0`:
+     with enlarged text the select must wrap, not cover the logo. */
+  .site-header__brand {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+
   .site-header__logo {
     flex: 0 0 auto;
+  }
+
+  .site-header__version {
+    color: var(--ink-soft);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
   }
 
   .site-header__title {
@@ -281,6 +305,10 @@
        sibling a top margin). */
     margin-block: 0;
     margin-inline-start: auto;
+    /* The logo's height, from the row's top: BeerCSS stretches a nav, which
+       would centre the select on logo and wrapped version together. */
+    align-self: flex-start;
+    min-block-size: 2.5rem;
   }
 
   /* ------------------------------------------------------------------
