@@ -18,6 +18,7 @@ import {
   initGeneratorDatePickers,
   initProposedDateTimePicker,
   initPersistedDetails,
+  initPickerClose,
   initGeneratorMemory,
   initTooltipDismiss,
 } from './ui.js';
@@ -50,6 +51,9 @@ initClipboard();
 
 // Delegated on document: Escape hides a visible tooltip (WCAG 1.4.13).
 initTooltipDismiss();
+
+// Delegated on document: Escape and a press outside close an open date or time picker.
+initPickerClose();
 
 // Registered before the load/pageshow events so the sort radio group is
 // re-synced after Firefox's form-state restore on reload.

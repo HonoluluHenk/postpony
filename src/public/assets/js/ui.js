@@ -245,8 +245,25 @@ function mountPicker(input, button, options) {
 
   let picker = null;
   const agent = {
+    isOpen: () => Boolean(picker?.visible),
+    /** A press here belongs to the picker: on itself, its field or its button. */
+    owns: (target) =>
+      [picker?.$datepicker, input, button].some((element) => element?.contains(target)),
     show() {
+      openPickers().forEach((other) => other.hide());
       picker?.show();
+    },
+    hide() {
+      // Hiding a hidden picker makes the vendor remove its DOM twice, which throws.
+      if (agent.isOpen()) picker.hide();
+    },
+    /** Hides the picker and keeps the focus where the user works. */
+    close() {
+      const focused = document.activeElement;
+      const onPicker = focused === document.body || picker.$datepicker.contains(focused);
+      agent.hide();
+      // The vendor's hide() blurs the field, so a user who was typing there gets it back.
+      (onPicker ? button : focused).focus({ preventScroll: true });
     },
     destroy() {
       picker?.destroy();
@@ -282,9 +299,19 @@ function mountPicker(input, button, options) {
   }
 
   if (button) {
+    // A press inside the picker leaves the focus in the field. Losing it closes the
+    // picker (vendor), and the click would then open it again instead of closing it.
+    button.onmousedown = (e) => {
+      if (agent.isOpen()) e.preventDefault();
+    };
     button.onclick = (e) => {
       e.preventDefault();
-      agent.show();
+      if (!agent.isOpen()) {
+        agent.show();
+        return;
+      }
+      agent.hide();
+      button.focus({ preventScroll: true });
     };
   }
   pickerInstances.set(input, agent);
@@ -432,6 +459,45 @@ export function initGeneratorDatePickers() {
     if (!input) return;
     initDatePicker(input, document.getElementById(buttonId), { showTime: false });
   });
+}
+
+function openPickers() {
+  return [...pickerInstances.values()].filter((agent) => agent.isOpen());
+}
+
+/**
+ * Closes an open picker on Escape and on a press outside it. The vendor listens only on
+ * the field, for blur and (not in a time-only picker) Escape, but here the button opens
+ * the picker and keeps the focus. Delegated on `document`, so re-mounted pickers work too.
+ */
+export function initPickerClose() {
+  // Capture: before the vendor's own Escape, which would drop the focus from the field.
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape') return;
+      // A dialog or chip popup lies over the page: this Escape closes that one.
+      if (document.querySelector('dialog[open], :popover-open')) return;
+      openPickers().forEach((agent) => agent.close());
+    },
+    true,
+  );
+
+  // Where the press starts decides, so a slider may be dragged past the picker's edge. It
+  // closes on release: a touch that scrolls the page ends in `pointercancel` and closes nothing.
+  let pressedOutside = [];
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      pressedOutside = openPickers().filter((agent) => !agent.owns(event.target));
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerup',
+    () => pressedOutside.forEach((agent) => agent.hide()),
+    true,
+  );
 }
 
 // ponytail: air-datepicker ships no ARIA labels on its time sliders; patch

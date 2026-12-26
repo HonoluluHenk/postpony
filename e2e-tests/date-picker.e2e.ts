@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { EditPage } from './pages';
-import { viewports } from './viewports';
+import { setViewport, viewports } from './viewports';
 
 test.describe('Proposed date picker', () => {
   test('opens via the explicit button and writes locale-format tokens', async ({ page }) => {
@@ -95,6 +95,46 @@ test.describe('Proposed date picker', () => {
       await page.keyboard.press('Escape');
       await expect(picker).not.toBeVisible();
     }
+  });
+
+  test('closes on Escape, on a press outside and when another picker opens', async ({ page }) => {
+    const { editPage } = await EditPage.createSession(page);
+    await setViewport(page, 'phoneSmall');
+    const pickers = page.locator('.air-datepicker');
+    const fromButton = editPage.fromDatePickerButton;
+    const timeButton = editPage.generateTimePickerButton(0);
+
+    for (const button of [fromButton, timeButton]) {
+      await button.click();
+      await expect(pickers).toHaveCount(1);
+      const scrollY = await page.evaluate(() => window.scrollY);
+
+      await page.keyboard.press('Escape');
+      await expect(pickers).toHaveCount(0);
+      await expect(button).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    }
+
+    // The month arrow is drawn anew by the press on it: that press is still inside.
+    await fromButton.click();
+    const month = pickers.locator('.air-datepicker-nav--title');
+    const firstMonth = await month.innerText();
+    await pickers.locator('[data-action="next"]').click();
+    await expect(month).not.toHaveText(firstMonth);
+    await expect(pickers).toHaveCount(1);
+    await fromButton.click();
+    await expect(pickers).toHaveCount(0);
+
+    // Opened by keyboard, so no press outside closes the first one.
+    await fromButton.press('Enter');
+    await expect(pickers).toHaveCount(1);
+    await timeButton.press('Enter');
+    await expect(pickers.locator('input[name="hours"]')).toHaveCount(1);
+    await expect(pickers).toHaveCount(1);
+
+    await editPage.generateTimeInput(4).click();
+    await expect(pickers).toHaveCount(0);
+    await expect(editPage.generateTimeInput(4)).toBeFocused();
   });
 });
 

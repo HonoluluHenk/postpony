@@ -14,6 +14,7 @@ import {
   initGeneratorTimePickers,
   initLanguage,
   initPersistedDetails,
+  initPickerClose,
   initProposedDateTimePicker,
   initRequestSpinner,
   initSortRadios,
@@ -2726,6 +2727,7 @@ describe('initDatePicker with the real air-datepicker', () => {
       document.head.appendChild(script);
     }
     document.documentElement.lang = 'de-CH';
+    initPickerClose();
   });
 
   afterAll(() => {
@@ -2750,5 +2752,151 @@ describe('initDatePicker with the real air-datepicker', () => {
     await userEvent.click(selectedDay);
 
     expect(input.value).toBe('11.02.2027');
+  });
+
+  /** A date field and a time field with their buttons, and another field after them. */
+  function installFields() {
+    document.body.innerHTML = `
+      <input id="fromDate" value="11.02.2027" /><button id="fromDate-picker">Open calendar</button>
+      <input id="time-0" name="time[]" /><button id="time-0-picker">Open time picker</button>
+      <input id="other" />`;
+    initGeneratorDatePickers();
+    initGeneratorTimePickers();
+    return document.getElementById('other');
+  }
+
+  const openPickers = () => document.querySelectorAll('.air-datepicker.-active-');
+
+  describe.each([
+    { kind: 'date', inputId: 'fromDate', inside: '[data-action="next"]' },
+    { kind: 'time', inputId: 'time-0', inside: 'input[name="hours"]' },
+  ])('an open $kind picker', ({ inputId, inside }) => {
+    let input;
+    let button;
+    let other;
+
+    beforeEach(async () => {
+      other = installFields();
+      input = document.getElementById(inputId);
+      button = document.getElementById(`${inputId}-picker`);
+      await userEvent.click(button);
+      expect(openPickers()).toHaveLength(1);
+    });
+
+    it('closes on Escape and keeps the focus on its button', async () => {
+      await userEvent.keyboard('{Escape}');
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('returns the focus to its button when the browser did not focus it on the press', async () => {
+      // Safari leaves the focus on the page when a button is pressed.
+      button.blur();
+      await userEvent.keyboard('{Escape}');
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('returns the focus to its button from a time slider or arrow inside it', async () => {
+      const control = openPickers()[0].querySelector(inside);
+      control.tabIndex = 0;
+      control.focus();
+      await userEvent.keyboard('{Escape}');
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('leaves the focus in its field when the user was typing there', async () => {
+      await userEvent.click(input);
+      expect(openPickers()).toHaveLength(1);
+      await userEvent.keyboard('{Escape}');
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(input);
+    });
+
+    it('leaves Escape to a dialog that lies over the page', async () => {
+      const dialog = document.createElement('dialog');
+      document.body.append(dialog);
+      dialog.showModal();
+
+      await userEvent.keyboard('{Escape}');
+      expect(dialog.open).toBe(false);
+      expect(openPickers()).toHaveLength(1);
+
+      await userEvent.keyboard('{Escape}');
+      expect(openPickers()).toHaveLength(0);
+    });
+
+    it('stays open on another key', async () => {
+      await userEvent.keyboard('{Shift}');
+
+      expect(openPickers()).toHaveLength(1);
+    });
+
+    it('closes on a press outside, which gets the focus', async () => {
+      await userEvent.click(other);
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(other);
+    });
+
+    it('stays open on a press inside it', async () => {
+      await userEvent.click(openPickers()[0].querySelector(inside));
+
+      expect(openPickers()).toHaveLength(1);
+    });
+
+    it('stays open when a drag that starts inside it ends outside', () => {
+      const press = (type, on) => on.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+      press('pointerdown', openPickers()[0].querySelector(inside));
+      press('pointerup', other);
+
+      expect(openPickers()).toHaveLength(1);
+    });
+
+    it('closes on a second press on its button', async () => {
+      await userEvent.click(button);
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('closes on a press on its button after a press inside put the focus in the field', async () => {
+      await userEvent.click(openPickers()[0].querySelector(inside));
+      expect(document.activeElement).toBe(input);
+      await userEvent.click(button);
+
+      expect(openPickers()).toHaveLength(0);
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
+  it('opening a picker with the keyboard closes the other one', async () => {
+    installFields();
+    document.getElementById('fromDate-picker').focus();
+    await userEvent.keyboard('{Enter}');
+    const first = openPickers()[0];
+
+    document.getElementById('time-0-picker').focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(openPickers()).toHaveLength(1);
+    expect(openPickers()[0]).not.toBe(first);
+  });
+
+  it('opens and closes a picker that an htmx swap brought in', async () => {
+    installFields();
+    await userEvent.click(document.getElementById('time-0-picker'));
+    installFields();
+    expect(openPickers()).toHaveLength(0);
+
+    await userEvent.click(document.getElementById('time-0-picker'));
+    expect(openPickers()).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    expect(openPickers()).toHaveLength(0);
   });
 });
