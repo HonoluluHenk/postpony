@@ -1,7 +1,9 @@
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { App } from './app';
-import { clickTT } from './lib/click-tt-scraper';
+import config from './config';
+import { httpPageSource } from './lib/click-tt-http-source';
+import { clickTTOver, type PageSource } from './lib/click-tt-scraper';
 import { type AppClock, serverClock } from './lib/clock';
 import { aiTxt, isBotUserAgent, isCrawlerAllowedPath, robotsTxt } from './lib/crawl-policy';
 import { AppError, ClickTTError, ConflictError } from './lib/errors';
@@ -59,11 +61,22 @@ export interface BuildAppOptions {
    * (`src/test-clock.ts`, ADR-0034); the Worker never does.
    */
   clockFor?: (request: Request) => AppClock;
+  /**
+   * Where click-tt's pages come from. Absent, they come from click-tt.ch over HTTP,
+   * within the configured time limit. Only the Node entry passes one, the fixture
+   * source of Fixture Mode (`src/lib/click-tt-fixture-source.ts`, ADR-0036); the
+   * Worker never does.
+   */
+  pageSource?: PageSource;
 }
 
 export function buildApp(sessionStore: SessionStore, options: BuildAppOptions = {}): BuiltApp {
   const app = factory.createApp();
   const { clockFor } = options;
+  // One click-tt per app, like the store. The time limit is read here, once.
+  const clickTT = clickTTOver(
+    options.pageSource ?? httpPageSource(config.get('click-tt-fetch-timeout-ms')),
+  );
 
   app.use('*', languageMiddleware);
   app.use('*', async (c, next) => {

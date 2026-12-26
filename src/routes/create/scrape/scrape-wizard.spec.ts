@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { App } from '../../../app';
-import config from '../../../config';
 import { type AppClock, serverClock } from '../../../lib/clock';
 import { zurichClockAt } from '../../../lib/__test-utils__/clock';
 import {
@@ -10,7 +9,8 @@ import {
   type MockOptions,
 } from '../../../lib/__test-utils__/create-app';
 import { hangUntilAborted } from '../../../lib/__test-utils__/hanging-fetch';
-import { clickTT } from '../../../lib/click-tt-scraper';
+import { httpPageSource } from '../../../lib/click-tt-http-source';
+import { clickTTOver } from '../../../lib/click-tt-scraper';
 import { ClickTTError } from '../../../lib/errors';
 import { handleScrapeGroupsGet } from './groups-get';
 import { handleScrapeLeaguesGet } from './leagues-get';
@@ -72,6 +72,9 @@ function stubClickTtPage(page = '<html><body></body></html>'): void {
     ),
   );
 }
+
+// The real port: its HTTP source sits over the stubbed global `fetch`.
+const clickTT = clickTTOver(httpPageSource(10_000));
 
 let clock: AppClock = serverClock;
 
@@ -474,25 +477,23 @@ describe('scrape wizard GET handlers', () => {
     });
 
     test('leagues step: a host that does not answer in time renders the unreachable alert with a retry to the same URL', async () => {
-      config.set('click-tt-fetch-timeout-ms', 10);
-      try {
-        vi.stubGlobal(
-          'fetch',
-          vi.fn((_url: string, init?: RequestInit) => hangUntilAborted(init)),
-        );
-        const app = createApp({ headers: { 'HX-Current-URL': WIZARD_URL } });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: string, init?: RequestInit) => hangUntilAborted(init)),
+      );
+      const app = createApp({
+        clickTT: clickTTOver(httpPageSource(10)),
+        headers: { 'HX-Current-URL': WIZARD_URL },
+      });
 
-        const response = await handleScrapeLeaguesGet(app);
-        const html = await response.text();
+      const response = await handleScrapeLeaguesGet(app);
+      const html = await response.text();
 
-        expect(response.status).toBe(400);
-        expect(html).toContain('role="alert"');
-        expect(html).toContain('click-tt.ch could not be reached.');
-        expect(html).toContain('Try again');
-        expect(html).toContain(`href="${WIZARD_URL}"`);
-      } finally {
-        config.reset('click-tt-fetch-timeout-ms');
-      }
+      expect(response.status).toBe(400);
+      expect(html).toContain('role="alert"');
+      expect(html).toContain('click-tt.ch could not be reached.');
+      expect(html).toContain('Try again');
+      expect(html).toContain(`href="${WIZARD_URL}"`);
     });
 
     test('groups step: a transport failure renders the unreachable message and the wizard back link', async () => {

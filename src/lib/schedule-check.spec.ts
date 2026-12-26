@@ -8,7 +8,8 @@ import {
   aProposedDate,
   aSession,
 } from './__test-utils__/builders';
-import { clickTT, type Match } from './click-tt-scraper';
+import { httpPageSource } from './click-tt-http-source';
+import { clickTTOver, type Match } from './click-tt-scraper';
 import { type AppClock, fixedClock } from './clock';
 import { ClickTTError, ClickTTTimeoutError, ConfirmedLockError } from './errors';
 import { logger } from './logger';
@@ -20,6 +21,9 @@ import {
   type ScheduleCheckReason,
   type ScheduleSource,
 } from './schedule-check';
+
+// The real port, for the cases that serve click-tt pages through a stub of the global `fetch`.
+const clickTT = clickTTOver(httpPageSource(10_000));
 
 const HOME_IDENTITY = { championship: 'MTTV 26/27', group: '219397', teamtable: '1732195' };
 const AWAY_IDENTITY = { championship: 'MTTV 26/27', group: '219397', teamtable: '1732193' };

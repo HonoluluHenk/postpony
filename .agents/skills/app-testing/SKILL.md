@@ -38,7 +38,7 @@ Red means broken, every time. A flaky test teaches everyone to re-run and ignore
 
 Every test runs offline: unit, browser and e2e reach only loopback (the app, the Vitest server). click-tt.ch comes from the fixtures in `src/lib/__fixtures__`:
 
-- Unit: switch the scraper to fixture mode with `config.set('click-tt-fixtures-dir', …)` and reset it in `afterEach` (`build-app.spec.ts`), or `vi.stubGlobal('fetch', …)` serving a fixture (`scrape-wizard.spec.ts`).
+- Unit: a spec through the built app passes it the fixture source, `buildApp(store, { pageSource: fixturePageSource(join(__dirname, 'lib/__fixtures__')) })` (`src/lib/click-tt-fixture-source.ts`; `build-app.spec.ts`). Never write the fixtures directory or the time limit to the config at run time. The other way is `vi.stubGlobal('fetch', …)` serving a fixture, under the real port `clickTTOver(httpPageSource(…))` (`scrape-wizard.spec.ts`).
 - e2e: the server runs with `APP_CLICK_TT_FIXTURES_DIR`; assets are self-hosted.
 
 Guards fail a test that tries the network, even when the code under test swallows the error:

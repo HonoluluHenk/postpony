@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { createClient } from '@libsql/client';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { buildApp } from './build-app';
-import config from './config';
 import { aConfirmedSession, aPlayer, aProposedDate, aSession } from './lib/__test-utils__/builders';
 import { zurichClockAt } from './lib/__test-utils__/clock';
+import { fixturePageSource } from './lib/click-tt-fixture-source';
 import { hashPassword } from './lib/crypto-utils';
 import { SqliteSessionStore } from './lib/session-store';
 
@@ -105,12 +105,9 @@ function routeOf({ method, path }: { method: string; path: string }): string {
 // write outside the handlers and are not counted here.
 describe('one write batch per request', () => {
   // The create and re-check routes scrape click-tt.ch: serve its pages from the fixtures.
-  beforeEach(() => {
-    config.set('click-tt-fixtures-dir', join(__dirname, 'lib/__fixtures__'));
-  });
+  const pageSource = fixturePageSource(join(__dirname, 'lib/__fixtures__'));
 
   afterEach(() => {
-    config.set('click-tt-fixtures-dir', '');
     vi.restoreAllMocks();
   });
 
@@ -131,7 +128,10 @@ describe('one write batch per request', () => {
         awayPlayerPasswordHash: passwordHash,
       }),
     );
-    const app = buildApp(store, { clockFor: () => zurichClockAt('2026-08-25T08:00') });
+    const app = buildApp(store, {
+      clockFor: () => zurichClockAt('2026-08-25T08:00'),
+      pageSource,
+    });
     const batch = vi.spyOn(client, 'batch');
     const outsideBatch = [
       vi.spyOn(client, 'execute'),

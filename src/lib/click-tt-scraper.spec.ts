@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'node-html-parser';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import config from '../config';
-import { clickTT, E2E_ERROR_MARKER, extractClubId, seasonWindow } from './click-tt-scraper';
+import { E2E_ERROR_MARKER, fixturePageSource } from './click-tt-fixture-source';
+import { httpPageSource } from './click-tt-http-source';
+import { clickTTOver, extractClubId, seasonWindow } from './click-tt-scraper';
 import { ClickTTError, ClickTTTimeoutError } from './errors';
 import { hangUntilAborted } from './__test-utils__/hanging-fetch';
 
+// The cases stub the global `fetch`, which sits under the HTTP source; no stub hangs here.
 const {
   fetchClubId,
   fetchClubMeetings,
@@ -16,7 +18,7 @@ const {
   fetchPlayers,
   fetchTeams,
   fetchVenues,
-} = clickTT;
+} = clickTTOver(httpPageSource(10_000));
 
 describe('click-tt-scraper', () => {
   const FIXTURES_DIR = join(__dirname, '__fixtures__');
@@ -724,13 +726,8 @@ describe('click-tt-scraper', () => {
     });
 
     describe('time limit', () => {
-      beforeEach(() => {
-        config.set('click-tt-fetch-timeout-ms', 10);
-      });
-
-      afterEach(() => {
-        config.reset('click-tt-fetch-timeout-ms');
-      });
+      // A short time limit for the stubs that hang; it replaces the spec's port in this block.
+      const { fetchLeagues } = clickTTOver(httpPageSource(10));
 
       async function expectTimeout(): Promise<void> {
         const err: unknown = await fetchLeagues().catch((e: unknown) => e);
@@ -786,13 +783,17 @@ describe('click-tt-scraper', () => {
   });
 
   describe('fixture-backed loading', () => {
-    beforeEach(() => {
-      config.set('click-tt-fixtures-dir', FIXTURES_DIR);
-    });
-
-    afterEach(() => {
-      config.set('click-tt-fixtures-dir', '');
-    });
+    // The port over the fixture source; it replaces the spec's port in this block.
+    const {
+      fetchClubId,
+      fetchClubMeetings,
+      fetchGroups,
+      fetchLeagues,
+      fetchMatches,
+      fetchPlayers,
+      fetchTeams,
+      fetchVenues,
+    } = clickTTOver(fixturePageSource(FIXTURES_DIR));
 
     test('reads every page type from the on-disk fixtures', async () => {
       expect(await fetchLeagues()).toBeInstanceOf(Array);
@@ -813,13 +814,8 @@ describe('click-tt-scraper', () => {
     });
 
     test('has no time limit and never fetches', async () => {
-      config.set('click-tt-fetch-timeout-ms', 1);
-      try {
-        expect(await fetchLeagues()).not.toHaveLength(0);
-        expect(fetch).not.toHaveBeenCalled();
-      } finally {
-        config.reset('click-tt-fetch-timeout-ms');
-      }
+      expect(await fetchLeagues()).not.toHaveLength(0);
+      expect(fetch).not.toHaveBeenCalled();
     });
 
     test('throws a ClickTTError when the URL carries the e2e error marker', async () => {

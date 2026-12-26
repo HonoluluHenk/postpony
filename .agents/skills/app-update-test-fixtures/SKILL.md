@@ -130,26 +130,14 @@ Never hand-count the HTML. Run the **real scraper** over the new fixtures with a
 
 ```ts
 // src/lib/click-tt-dump.spec.ts  (TEMPORARY — delete after use)
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, test, vi } from 'vitest';
-import { clickTT } from './click-tt-scraper';
+import { describe, test } from 'vitest';
+import { fixturePageSource } from './click-tt-fixture-source';
+import { clickTTOver } from './click-tt-scraper';
 
 describe('dump', () => {
-    const DIR = join(__dirname, '__fixtures__');
-    const forUrl = (u: string) =>
-        readFileSync(join(DIR,
-            u.includes('teamPortrait') ? (u.includes('teamtable=1732195') ? 'team-thun.html' : 'team.html')
-                : u.includes('groupPage') ? 'group.html'
-                : u.includes('leaguePage') ? 'groups.html'
-                : u.includes('clubInfoDisplay') ? 'club-venues.html'
-                : u.includes('clubMeetings') ? 'club-meetings.html' : 'leagues.html'), 'utf-8');
-    beforeEach(() => vi.stubGlobal('fetch', vi.fn((i: string | URL) =>
-        Promise.resolve({
-            ok: true, status: 200, statusText: 'OK',
-            text: () => Promise.resolve(forUrl(i.toString()))
-        } as Response))));
-    afterEach(() => vi.unstubAllGlobals());
+    // The real scraper over the fixture source: it maps each click-tt URL to its fixture file.
+    const clickTT = clickTTOver(fixturePageSource(join(__dirname, '__fixtures__')));
 
     test('dump', async () => {
         // eslint-disable-next-line no-console

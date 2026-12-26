@@ -1,22 +1,9 @@
 import { type HTMLElement, parse } from 'node-html-parser';
-import config from '../config';
-import { ClickTTError, ClickTTTimeoutError, InternalError } from './errors';
-import { fetchText, HttpStatusError, HttpTimeoutError } from './http-client';
+import { ClickTTError, InternalError } from './errors';
 import type { Venue } from './models';
 import { withUniqueVenueNumbers } from './venues';
 
-// ponytail: fixture loading is dev/E2E-only and uses `node:fs`. The import is
-// dynamic with a non-literal specifier so the Cloudflare Worker bundle never
-// pulls in `node:fs` / `node:path` — this branch never runs on the Worker
-// (no fixtures dir configured there).
-
 export type ClickTTLanguage = 'English' | 'German' | 'French' | 'Italian';
-
-/**
- * Marker embedded in a click-tt URL to force a transient ClickTTError in Fixture
- * Mode. E2E-only: it exercises the scrape-failure path without a live outage.
- */
-export const E2E_ERROR_MARKER = 'E2E_ERROR';
 
 const BASE_URL = 'https://www.click-tt.ch';
 const WA_URL = `${BASE_URL}/cgi-bin/WebObjects/nuLigaTTCH.woa/wa`;
@@ -119,6 +106,16 @@ export interface ClickTT {
 }
 
 /**
+ * Where the port gets its pages: a click-tt.ch URL in, the page's HTML out. A source
+ * throws the click-tt errors itself. Two exist: `httpPageSource` (production) and
+ * `fixturePageSource` (Fixture Mode, Node-only). ADR-0036.
+ */
+export type PageSource = (url: string) => Promise<string>;
+
+/** One page of the port's source, parsed. */
+type FetchHtml = (url: string) => Promise<HTMLElement>;
+
+/**
  * Fills `{placeholder}` tokens in a URL template with URL-encoded values.
  */
 function buildUrl(template: string, params: Record<string, string>): string {
@@ -149,75 +146,6 @@ function queryParam(href: string, name: string): string | null {
   }
 }
 
-/**
- * Maps a requested click-tt.ch URL to the name of the local HTML fixture that
- * mirrors that page. Mirrors the routing used by the unit-test fixtures so the
- * full scraping flow can run end-to-end without hitting the live site.
- */
-function fixtureNameForUrl(url: string): string {
-  if (url.includes('teamPortrait')) {
-    const teamtable = queryParam(url, 'teamtable');
-    if (teamtable === '1732195') {
-      return 'team-thun.html';
-    }
-    return 'team.html';
-  }
-  if (url.includes('groupPage')) {
-    return 'group.html';
-  }
-  if (url.includes('leaguePage')) {
-    return 'groups.html';
-  }
-  if (url.includes('clubInfoDisplay')) {
-    return 'club-venues.html';
-  }
-  if (url.includes('clubMeetings')) {
-    return 'club-meetings.html';
-  }
-  if (url.includes('index.htm')) {
-    return 'leagues.html';
-  }
-  throw new Error(`No fixture for URL: ${url}`);
-}
-
-async function fetchHtml(url: string): Promise<HTMLElement> {
-  // Offline/E2E mode: serve downloaded HTML fixtures instead of live requests.
-  const fixturesDir = config.get('click-tt-fixtures-dir');
-  if (fixturesDir) {
-    if (url.includes(E2E_ERROR_MARKER)) {
-      // ponytail: E2E-only failure seam — lets e2e force a ClickTTError on any
-      // scrape step without touching the network or the fixture files.
-      throw new ClickTTError(`click-tt.ch returned 503 (e2e error marker) on url ${url}`);
-    }
-    // ponytail: dynamic, non-literal import — keeps node:fs out of the Worker bundle.
-    const fsMod = 'node:fs';
-    const pathMod = 'node:path';
-    // A non-literal import() is typed `any`; the specifiers above name the modules.
-    const [fsNs, pathNs] = await Promise.all([
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-      import(fsMod) as Promise<typeof import('node:fs')>,
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-      import(pathMod) as Promise<typeof import('node:path')>,
-    ]);
-    const html = fsNs.readFileSync(pathNs.join(fixturesDir, fixtureNameForUrl(url)), 'utf-8');
-    return parse(html);
-  }
-  try {
-    return parse(await fetchText(url, { timeoutMs: config.get('click-tt-fetch-timeout-ms') }));
-  } catch (err) {
-    if (err instanceof HttpTimeoutError) {
-      throw new ClickTTTimeoutError(err.url, err.timeoutMs, { cause: err.cause });
-    }
-    if (err instanceof HttpStatusError) {
-      throw new ClickTTError(
-        `click-tt.ch returned ${err.status} ${err.statusText} on url ${err.url}`,
-        { cause: err },
-      );
-    }
-    throw err;
-  }
-}
-
 /** click-tt answered with status 200, but not with the expected page (bot protection, unknown team, changed markup). */
 function unreadablePage(url: string, page: HTMLElement): ClickTTError {
   // The title tells a bot-protection page from a click-tt page in the log.
@@ -231,7 +159,7 @@ function unreadablePage(url: string, page: HTMLElement): ClickTTError {
  * Scrapes the click-tt.ch start page and returns every championship (league)
  * the user can drill down into.
  */
-async function fetchLeagues(): Promise<League[]> {
+async function fetchLeagues(fetchHtml: FetchHtml): Promise<League[]> {
   const root = await fetchHtml(START_URL);
   const links = root.querySelectorAll('a[href*="leaguePage"]');
   const seen = new Set<string>();
@@ -260,6 +188,7 @@ async function fetchLeagues(): Promise<League[]> {
  * of the given championship.
  */
 async function fetchGroups(
+  fetchHtml: FetchHtml,
   championship: string,
   preferredLanguage: ClickTTLanguage = 'German',
 ): Promise<Group[]> {
@@ -338,6 +267,7 @@ function postponedOf(cell: HTMLElement): boolean {
  * the `teamtable` id needed to open its team page.
  */
 async function fetchTeams(
+  fetchHtml: FetchHtml,
   championship: string,
   group: string,
   preferredLanguage: ClickTTLanguage = 'German',
@@ -373,6 +303,7 @@ async function fetchTeams(
  * Throws a `ClickTTError` for a page without any result table: not a team page.
  */
 async function fetchMatches(
+  fetchHtml: FetchHtml,
   championship: string,
   group: string,
   teamtable: string,
@@ -434,6 +365,7 @@ async function fetchMatches(
  * the page does not include a roster table.
  */
 async function fetchPlayers(
+  fetchHtml: FetchHtml,
   championship: string,
   group: string,
   teamtable: string,
@@ -525,6 +457,7 @@ export function extractClubId(root: HTMLElement, identity: MatchIdentity): strin
  * so callers never touch the raw page HTML.
  */
 async function fetchClubId(
+  fetchHtml: FetchHtml,
   championship: string,
   group: string,
   teamtable: string,
@@ -577,7 +510,7 @@ function parseVenueAddress(line: string): {
  * one number the first is kept. Returns an empty
  * array when the page lists no venues.
  */
-async function fetchVenues(clubId: string): Promise<Venue[]> {
+async function fetchVenues(fetchHtml: FetchHtml, clubId: string): Promise<Venue[]> {
   const root = await fetchHtml(buildUrl(CLUB_URL, { club: clubId }));
 
   const venues: Venue[] = [];
@@ -656,7 +589,12 @@ function isClubHomeMeeting(ortCell: HTMLElement, clubId: string): boolean {
  *
  * Throws a `ClickTTError` for a page that shows neither a schedule nor click-tt's empty search result.
  */
-async function fetchClubMeetings(clubId: string, from: string, to: string): Promise<Match[]> {
+async function fetchClubMeetings(
+  fetchHtml: FetchHtml,
+  clubId: string,
+  from: string,
+  to: string,
+): Promise<Match[]> {
   const url = buildUrl(CLUB_MEETINGS_URL, { club: clubId, from, to });
   const root = await fetchHtml(url);
 
@@ -730,14 +668,22 @@ async function fetchClubMeetings(clubId: string, from: string, to: string): Prom
   return matches;
 }
 
-/** The real click-tt: scrapes click-tt.ch, or reads the fixtures in Fixture Mode. */
-export const clickTT: ClickTT = {
-  fetchLeagues,
-  fetchGroups,
-  fetchTeams,
-  fetchMatches,
-  fetchPlayers,
-  fetchClubId,
-  fetchVenues,
-  fetchClubMeetings,
-};
+/**
+ * The real click-tt: scrapes the pages of `pageSource`. Over the HTTP source that is
+ * click-tt.ch, over the fixture source it is Fixture Mode.
+ */
+export function clickTTOver(pageSource: PageSource): ClickTT {
+  async function fetchHtml(url: string): Promise<HTMLElement> {
+    return parse(await pageSource(url));
+  }
+  return {
+    fetchLeagues: () => fetchLeagues(fetchHtml),
+    fetchGroups: (...args) => fetchGroups(fetchHtml, ...args),
+    fetchTeams: (...args) => fetchTeams(fetchHtml, ...args),
+    fetchMatches: (...args) => fetchMatches(fetchHtml, ...args),
+    fetchPlayers: (...args) => fetchPlayers(fetchHtml, ...args),
+    fetchClubId: (...args) => fetchClubId(fetchHtml, ...args),
+    fetchVenues: (...args) => fetchVenues(fetchHtml, ...args),
+    fetchClubMeetings: (...args) => fetchClubMeetings(fetchHtml, ...args),
+  };
+}
