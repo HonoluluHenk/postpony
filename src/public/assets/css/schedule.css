@@ -1183,6 +1183,14 @@
     margin-block: var(--space-4);
   }
 
+  /* BeerCSS fixes a button at one line's height. These two texts wrap on a small phone;
+     with this padding one line still makes 2.5rem. */
+  :is(.vote-head, #vote-region) > a.button {
+    block-size: auto;
+    min-block-size: 2.5rem;
+    padding-block: 0.4375rem;
+  }
+
   #vote-region {
     /* A save replaces the region. Chromium would then scroll to keep the content
        below it in place, and jump to the end of the page. */

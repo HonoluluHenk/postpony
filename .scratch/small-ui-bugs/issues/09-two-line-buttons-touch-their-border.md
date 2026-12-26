@@ -1,6 +1,6 @@
 # 09: Two-line buttons on the vote page have room for their text
 
-Status: needs-triage
+Status: done
 
 **What to build:** A button of the vote page whose text wraps grows with its text.
 
@@ -12,7 +12,10 @@ Status: needs-triage
 
 **Blocked by:** None.
 
-- [ ] At 320 px in German, the text of both buttons keeps clear of the border.
-- [ ] A one-line button stays 40 px high.
+- [x] At 320 px in German, the text of both buttons keeps clear of the border.
+- [x] A one-line button stays 40 px high.
 
 ## Comments
+
+- Done on 2026-12-27, for these two buttons only.
+- Evidence: `layout.e2e.ts`, "a button grows with a text that wraps, and only then", was red in German at 320 px: 1 px between text and border, and 36 px outside the button with the text size doubled. Green now with at least 6 px. The same test holds the one-line height at 40 px at 1280 px.

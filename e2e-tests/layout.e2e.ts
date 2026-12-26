@@ -207,6 +207,59 @@ test('a roster name of one very long word breaks instead of running out of its r
   await expect(page).toFitTheLayout();
 });
 
+/** Doubles the text size, as a browser's font size setting does: `rem` follows the root. */
+async function enlargeText(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+}
+
+/** The room between a button's border and its text, above and below. */
+async function roomAroundText(button: Locator): Promise<{ above: number; below: number }> {
+  return button.evaluate((element) => {
+    const text = Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE);
+    const range = document.createRange();
+    range.selectNodeContents(text ?? element);
+    const { top, bottom } = range.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    return {
+      above: top - box.top - element.clientTop,
+      below: box.bottom - element.clientTop - bottom,
+    };
+  });
+}
+
+test('vote page, German: a button grows with a text that wraps, and only then', async ({
+  page,
+}) => {
+  const { session } = await EditPage.createSession(page, DATES);
+  const joinPage = await new JoinPage(page).goto(session.homeHref);
+  await joinPage.join('Alice');
+  await joinPage.switchLanguage('de-CH');
+  await waitForIdle(page);
+  const buttons = ['Nicht du? Als jemand anderes abstimmen', 'Als Kalender exportieren (.ics)'].map(
+    (name) => page.getByRole('link', { name }),
+  );
+  const MIN_ROOM = 6;
+
+  await setViewport(page, 'desktop');
+  for (const button of buttons) {
+    expect((await boxOf(button)).height, 'height with one line').toBe(40);
+  }
+
+  await setViewport(page, 'phoneSmall');
+  for (const size of ['normal', 'enlarged'] as const) {
+    if (size === 'enlarged') {
+      await enlargeText(page);
+    }
+    for (const button of buttons) {
+      const { above, below } = await roomAroundText(button);
+      expect.soft(above, `${size} text, above`).toBeGreaterThanOrEqual(MIN_ROOM);
+      expect.soft(below, `${size} text, below`).toBeGreaterThanOrEqual(MIN_ROOM);
+    }
+  }
+});
+
 test('every open picker is fully between the edges of the smallest screen', async ({ page }) => {
   await EditPage.createSession(page);
   await setViewport(page, 'phoneSmall');
