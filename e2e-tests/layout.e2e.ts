@@ -93,6 +93,11 @@ test.describe('Nothing is cut off, from the smallest phone to the desktop', () =
     const { editPage } = await EditPage.createSession(page, DATES);
     await expectLayoutFits(page);
     await expectLayoutFits(page, page.url(), async () => editPage.openAddDates());
+    // The availability bands have tooltips of their own.
+    await expectLayoutFits(page, page.url(), async () => {
+      await page.getByText(/^(Verfügbarkeit|Availability)$/).click();
+      await expect(page.getByRole('tooltip', { includeHidden: true })).not.toHaveCount(1);
+    });
   });
 
   test('Organizer: Confirmed', async ({ page }) => {

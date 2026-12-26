@@ -250,16 +250,20 @@
   .week-head-label {
     position: relative;
 
+    /* From the label's left edge: centred on it, the tooltip would start left of a phone's screen. */
     > .tooltip {
+      inset: 0 auto auto 0;
       white-space: normal;
       inline-size: max-content;
-      max-inline-size: min(16rem, 80vw);
+      max-inline-size: min(16rem, 75vw);
+      transform: translate(0, -100%) scale(0.9);
     }
 
+    &:hover > .tooltip,
     &:focus-within > .tooltip {
       visibility: visible;
       opacity: 1;
-      transform: translate(-50%, -100%) scale(1);
+      transform: translate(0, -100%) scale(1);
     }
   }
 
