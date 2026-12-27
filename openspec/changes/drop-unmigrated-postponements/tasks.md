@@ -25,8 +25,8 @@ Blocked by: none
 
 Blocked by: 1, 2
 
-- [ ] 3.1 The Worker applies three steps against `turso dev`. — verify: `npm run worker:smoke` is green and prints "the Worker applied 3 schema steps"
-- [ ] 3.2 Run the full gate once on the integration branch. — verify: `npm run verify` is green, coverage ≥ 95 % on every metric, and no screenshot baseline changed
+- [x] 3.1 The Worker applies three steps against `turso dev`. — verify: `npm run worker:smoke` is green and prints "the Worker applied 3 schema steps"
+- [x] 3.2 Run the full gate once on the integration branch. — verify: `npm run verify` is green, coverage ≥ 95 % on every metric, and no screenshot baseline changed
 
 ## Workflow follow-up
 
