@@ -18,16 +18,25 @@ usage() {
   exit 2
 }
 
-# A truncated or failed dump lacks the final COMMIT.
+# Loads a dump into memory and runs a query on it.
+query_dump() {
+  { cat "$1"; echo "$2"; } | sqlite3 -safe -bail :memory:
+}
+
+# A truncated or failed dump lacks the final COMMIT. A dump from before the tables of ADR-0033
+# holds only `sessions`, which the app drops on its next request.
 check_dump() {
-  local file="$1" result
+  local file="$1" result count
   [[ "$(head -n 2 "${file}" | tr -d '\0')" == $'PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;' ]] ||
     die "${file} is not a SQL dump made by db-backup:backup-*"
   [[ "$(tail -n 1 "${file}")" == 'COMMIT;' ]] || die "${file} is incomplete: no final COMMIT"
-  result="$({ cat "${file}"; echo 'SELECT count(*) FROM sessions; PRAGMA integrity_check;'; } | sqlite3 -safe -bail :memory:)" ||
-    die "${file} does not load into SQLite"
-  [[ "${result}" == *$'\nok' ]] || die "${file} fails the integrity check: ${result}"
-  echo "${file}: valid, ${result%%$'\n'*} sessions"
+  result="$(query_dump "${file}" 'PRAGMA integrity_check;')" || die "${file} does not load into SQLite"
+  [[ "${result}" == 'ok' ]] || die "${file} fails the integrity check: ${result}"
+  result="$(query_dump "${file}" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'postponement';")"
+  [[ "${result}" == 1 ]] ||
+    die "${file} has no table postponement: it is from before the Postponement tables, and the app would delete what it holds"
+  count="$(query_dump "${file}" 'SELECT count(*) FROM postponement;')"
+  echo "${file}: valid, ${count} Postponements"
 }
 
 # Sets backup_file.
