@@ -6,11 +6,11 @@
 
 The organizer-captain password is verified on the edit page GET and on every edit POST (`openAsCaptain`, `src/routes/captain/open-as-captain.ts`), but not on the Organizer's calendar export (R8), closing the former gap where the session URL alone granted edit access. The old `.scratch/edit-authorization/` ticket is superseded by the two-captain work (ADR-0025). Kept here as history: the risk was that `handleEditGet` only displayed `?organizerPassword=` and never verified it.
 
-### R2 — Single-tenant, but multi-tenancy scaffolding lingers
+### R2 — Single-tenant, but `club_id` looks like a tenant key
 
-The system is single-club by design (`DEFAULT_CLUB_ID`). `club_id` is retained as a forward-compatible column, and ADR-0001 (multi-tenancy) is withdrawn. Risk: someone re-introduces tenant assumptions without a tenant model.
+The system has no tenants: ADR-0001 (multi-tenancy) is withdrawn. `club_id` holds the click-tt id of the home club, which a Schedule Check needs for Venue Occupancy; `DEFAULT_CLUB_ID` means that club is unknown. Risk: someone takes the column for a tenant key and filters by it, or for a leftover and drops it, which ends Venue Occupancy.
 
-- **Evidence:** `src/lib/models.ts` `DEFAULT_CLUB_ID`; `session-store.ts` `get()` filters by `id` only.
+- **Evidence:** `src/lib/models.ts` `DEFAULT_CLUB_ID`; `schedule-check.ts` `fetchHomeClubMatches()` reads `clubId`; `session-store.ts` `get()` filters by `id` only.
 
 ### R3 — Resolved: no CI (verify gate was manual)
 

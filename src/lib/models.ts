@@ -1,8 +1,7 @@
 import type { DateClashes } from './clashes';
 import type { VenueOccupancy } from './venue-occupancy';
 
-// ponytail: single-club by design (multi-tenancy withdrawn, ADR-0001);
-// club_id is retained as a forward-compatible column only.
+/** The `clubId` of a Postponement whose home club is unknown: it gets no Venue Occupancy. */
 export const DEFAULT_CLUB_ID = 'default-club';
 
 /** How many players a side must field for a match: `maxPlayers` is full strength, `minPlayers` the smallest side that can still play (ADR-0027). */
@@ -66,6 +65,7 @@ export interface Venue {
 
 export interface Postponement {
   id: string;
+  /** The home club's click-tt id, or `DEFAULT_CLUB_ID`; not a tenant key (ADR-0001 withdrawn). */
   clubId: string;
   name: string;
   matchFormat: MatchFormat;

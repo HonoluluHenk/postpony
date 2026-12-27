@@ -63,7 +63,7 @@ A per-team secret — **home** or **away** — that grants vote access to that t
 
 ## Club
 
-The tenant a Postponement belongs to. Every Postponement carries a `clubId`, defaulting to `DEFAULT_CLUB_ID`. Multi-tenancy was planned (ADR-0001) but withdrawn — the system is single-club; `club_id` is retained as a forward-compatible column. _Avoid_: tenant, organisation
+A club on click-tt.ch. A Postponement carries one: its **home club**, the club of the home team, as `clubId` (the club's click-tt id). The Venues are read from that club's page at creation, and a Schedule Check fetches its schedule for Venue Occupancy. `DEFAULT_CLUB_ID` means the home club is unknown: no Venues, no Venue Occupancy. A Club is not a tenant: multi-tenancy was planned (ADR-0001) but withdrawn. _Avoid_: tenant, organisation
 
 ## Player
 

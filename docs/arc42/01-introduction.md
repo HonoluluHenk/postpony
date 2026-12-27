@@ -33,7 +33,7 @@ These appeared in earlier planning documents and were dropped (see §11 and the 
 - Participant-side date proposals (only the organizer proposes).
 - In-app gating of the voting phases or an "opponent is ready" handshake (the opponent captain accepts dates in-app, but sequencing stays out-of-app).
 - WhatsApp / Email message template generation (only raw-link clipboard copy).
-- Multi-tenancy (single club; `club_id` is retained as a forward-compatible column).
+- Multi-tenancy (withdrawn, ADR-0001). `club_id` is no tenant key: it holds the home club's click-tt id.
 
 ## 1.2 Quality Goals
 

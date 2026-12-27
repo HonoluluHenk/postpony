@@ -106,7 +106,7 @@ npm run verify
 
 - **Accessibility**: All UI changes must adhere to **WCAG 2.2 AA**. Automated checks are integrated into Playwright tests.
 - **Security**: Players join via a token-gated invitation link (invitation password). No traditional user accounts are required.
-- **Tenancy**: Single club. `club_id` is retained as a forward-compatible column (multi-tenancy was withdrawn — see ADR-0001).
+- **Tenancy**: None (multi-tenancy was withdrawn — see ADR-0001). `club_id` is the home club's click-tt id, used for Venue Occupancy.
 - **Code Style**:
     - Prettier formats the code (`.prettierrc.json`, version pinned in `package.json`). Markdown is not formatted.
     - Use 2-space indentation (4 for Markdown).
