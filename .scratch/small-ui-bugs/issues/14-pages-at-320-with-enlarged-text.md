@@ -1,6 +1,6 @@
 # 14: The vote page works at 320 px with 200 % text
 
-Status: needs-triage
+Status: wontfix
 
 **What to build:** Nothing on the vote page is cut off or hidden at 320 px with 200 % text.
 
@@ -21,3 +21,5 @@ Status: needs-triage
 - [ ] If it is: every point above is fixed, and the layout check covers it.
 
 ## Comments
+
+- 2026-12-27, closed by the maintainer as `wontfix`. PostPony does not promise 320 px together with 200 % text. Each alone is supported.

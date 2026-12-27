@@ -1,6 +1,6 @@
 # 13: The vote page and the keyboard focus work in Firefox at 320 px too
 
-Status: needs-triage
+Status: wontfix
 
 **What to build:** The layout check passes in Firefox at 320 px, and Shift+Tab never lands on a vote option behind the pinned "Set all" there.
 
@@ -20,3 +20,5 @@ Status: needs-triage
 - [ ] `layout.e2e.ts` passes in Firefox. The check also reports each tooltip there as 1 px wider than itself: a fault of the check.
 
 ## Comments
+
+- 2026-12-27, closed by the maintainer as `wontfix`. Firefox at 320 px stays as it is. The findings above are kept for reference.
