@@ -10,11 +10,11 @@ import {
   VOTE_TYPES,
 } from './models';
 
-export const TeamSchema = v.picklist(TEAMS);
-export const StatusSchema = v.picklist(POSTPONEMENT_STATUSES);
-export const VoteTypeSchema = v.picklist(VOTE_TYPES);
-export const VenueOccupancyLimitSchema = v.picklist(VENUE_OCCUPANCY_LIMITS);
-export const CheckTimeSchema = v.pipe(v.string(), v.isoTimestamp());
+const TeamSchema = v.picklist(TEAMS);
+const StatusSchema = v.picklist(POSTPONEMENT_STATUSES);
+const VoteTypeSchema = v.picklist(VOTE_TYPES);
+const VenueOccupancyLimitSchema = v.picklist(VENUE_OCCUPANCY_LIMITS);
+const CheckTimeSchema = v.pipe(v.string(), v.isoTimestamp());
 // `satisfies` makes a new source a compile error here. The transform names the output type:
 // nested in `PostponementSchema`, `v.readonly()` fails the exact match with the model below.
 const CheckTimesSchema = v.pipe(
@@ -57,8 +57,8 @@ const ProposedDateSchema = v.object({
 });
 
 /**
- * Stored data is untrusted (anti-corruption at the adapter): every read, from the tables or
- * from an old blob, parses it into a `Postponement`. Unknown keys (retired legacy fields) are dropped.
+ * Stored data is untrusted (anti-corruption at the adapter): every read parses it into a
+ * `Postponement`.
  */
 const PostponementSchema = v.object({
   id: v.string(),

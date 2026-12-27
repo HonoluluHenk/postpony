@@ -12,7 +12,7 @@ export interface MatchFormat {
   maxPlayers: number;
 }
 
-/** The format every new Postponement gets (ADR-0027); the single declaration `create`, read-time normalization, and the test fixture read so they cannot drift. `name` is stored but read by no UI or logic yet. */
+/** The format every new Postponement gets (ADR-0027); the single declaration `create` and the test fixture read so they cannot drift. `name` is stored but read by no UI or logic yet. */
 export const DEFAULT_MATCH_FORMAT: MatchFormat = {
   name: 'STT Mannschaft',
   minPlayers: 2,

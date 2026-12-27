@@ -1,7 +1,6 @@
 import { type Client, LibsqlBatchError } from '@libsql/client/web';
 import { logger } from './logger';
 import { POSTPONEMENT_STATUSES, TEAMS, VENUE_OCCUPANCY_LIMITS, VOTE_TYPES } from './models';
-import { CURRENT_SCHEMA_VERSION } from './session-store-legacy';
 
 /** The members of a closed set as the list of an SQL `IN (…)`. */
 function sqlList(values: readonly (string | number)[]): string {
@@ -16,7 +15,7 @@ const SESSIONS_TABLE: readonly string[] = [
     id TEXT PRIMARY KEY,
     club_id TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 0,
-    schema_version INTEGER NOT NULL DEFAULT ${CURRENT_SCHEMA_VERSION},
+    schema_version INTEGER NOT NULL DEFAULT 3,
     data TEXT NOT NULL
   )`,
 ];
@@ -111,11 +110,21 @@ const POSTPONEMENT_TABLES: readonly string[] = [
 ];
 
 /**
+ * Step 3: ends the move out of the blobs. A Postponement nobody opened since step 2 exists only
+ * in `sessions` and is deleted with it, on purpose (ADR-0033).
+ */
+const DROP_SESSIONS: readonly string[] = ['DROP TABLE sessions'];
+
+/**
  * Schema changes, numbered from 1 and each applied once per database. An applied step never
  * runs again, so a schema change (a new member of a closed set in a `CHECK` too) is a new
  * step, never an edit of an old one.
  */
-const SCHEMA_STEPS: readonly (readonly string[])[] = [SESSIONS_TABLE, POSTPONEMENT_TABLES];
+const SCHEMA_STEPS: readonly (readonly string[])[] = [
+  SESSIONS_TABLE,
+  POSTPONEMENT_TABLES,
+  DROP_SESSIONS,
+];
 
 export async function applyMigrations(client: Client): Promise<void> {
   await client.execute('CREATE TABLE IF NOT EXISTS schema_migration (step INTEGER PRIMARY KEY)');
@@ -126,8 +135,7 @@ export async function applyMigrations(client: Client): Promise<void> {
     if (applied.has(step)) {
       continue;
     }
-    const repairs = step === 1 ? await missingVersionColumns(client) : [];
-    await applyStep(client, step, [...statements, ...repairs]);
+    await applyStep(client, step, statements);
   }
 }
 
@@ -161,21 +169,4 @@ function isMarkerTaken(error: unknown): error is LibsqlBatchError {
     && error.statementIndex === 0
     && error.code.startsWith('SQLITE_CONSTRAINT')
   );
-}
-
-/**
- * Statements that add the version columns to a `sessions` table that predates them (SQLite has
- * no ADD COLUMN IF NOT EXISTS); none when the table is missing or complete. Existing rows get
- * schema_version 0 so the migrate-once read path picks them up (CURRENT would skip
- * `normalize()` on legacy blobs).
- */
-async function missingVersionColumns(client: Client): Promise<string[]> {
-  const { rows } = await client.execute('PRAGMA table_info(sessions)');
-  if (rows.length === 0) {
-    return [];
-  }
-  const existing = new Set(rows.map((row) => row['name']));
-  return ['version', 'schema_version']
-    .filter((column) => !existing.has(column))
-    .map((column) => `ALTER TABLE sessions ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
 }

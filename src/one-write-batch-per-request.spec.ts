@@ -101,8 +101,7 @@ function routeOf({ method, path }: { method: string; path: string }): string {
 }
 
 // A request commits all of its changes or none only when it sends them in one write batch
-// (ADR-0033). The import of an old blob on a first read and the schema steps of a cold start
-// write outside the handlers and are not counted here.
+// (ADR-0033). The schema steps of a cold start write outside the handlers and are not counted here.
 describe('one write batch per request', () => {
   // The create and re-check routes scrape click-tt.ch: serve its pages from the fixtures.
   const pageSource = fixturePageSource(join(__dirname, 'lib/__fixtures__'));

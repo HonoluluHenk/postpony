@@ -4,10 +4,9 @@ import {
   type InStatement,
   LibsqlError,
 } from '@libsql/client/web';
-import { ConflictError, InternalError } from './errors';
+import { ConflictError } from './errors';
 import { logger } from './logger';
 import type { Postponement } from './models';
-import { type ImportRepair, readBlob, repairForTables } from './session-store-legacy';
 import {
   changeStatements,
   insertStatements,
@@ -83,7 +82,7 @@ function isRefusal(error: unknown): error is LibsqlError {
  * constraint; a libSQL constraint message holds table and column names, never the values.
  */
 function conflictOf(
-  operation: 'create' | 'save' | 'import',
+  operation: 'create' | 'save',
   sessionId: string,
   refusal: LibsqlError,
 ): ConflictError {
@@ -110,64 +109,6 @@ async function writeBatch(
   } catch (error) {
     throw isRefusal(error) ? conflictOf(operation, sessionId, error) : error;
   }
-}
-
-/** A Postponement moved from its blob into the tables, as they hold it now. */
-export interface ImportedPostponement {
-  readonly found: LoadedPostponement;
-  readonly repairs: readonly ImportRepair[];
-}
-
-/**
- * Copies a Postponement stored as a blob by an older release into the tables, repaired where
- * they would refuse it; the blob stays as it is. `undefined` when there is none. Exported for
- * the dry run (`import-dry-run.ts`) only.
- */
-export async function importBlob(
-  client: Client,
-  id: string,
-): Promise<ImportedPostponement | undefined> {
-  const stored = await readBlob(client, id);
-  if (!stored) {
-    return undefined;
-  }
-  const { session, repairs } = repairForTables(stored);
-  try {
-    await client.batch(insertStatements(session), 'write');
-  } catch (error) {
-    if (!isRefusal(error)) {
-      throw error;
-    }
-    // Refused because a simultaneous first read imported it meanwhile? Then the tables hold it.
-    const rival = await readPostponement(client, id);
-    if (!rival) {
-      throw conflictOf('import', id, error);
-    }
-    logger.info(
-      { operation: 'import', sessionId: id, error: error.message },
-      'Postponement already imported by a simultaneous read',
-    );
-    return { found: rival, repairs: [] };
-  }
-  const found = await readPostponement(client, id);
-  if (!found) {
-    throw new InternalError(
-      `Postponement ${id}: not in the tables after its import; its blob holds the id ${session.id}`,
-    );
-  }
-  return { found, repairs };
-}
-
-/** Imports a Postponement on its first read and logs what had to be repaired. */
-async function firstRead(client: Client, id: string): Promise<LoadedPostponement | undefined> {
-  const imported = await importBlob(client, id);
-  for (const repair of imported?.repairs ?? []) {
-    logger.warn(
-      { operation: 'import', sessionId: id, ...repair },
-      'Stored Postponement repaired on import',
-    );
-  }
-  return imported?.found;
 }
 
 export class SqliteSessionStore implements SessionStore {
@@ -204,7 +145,7 @@ export class SqliteSessionStore implements SessionStore {
 
   async get(id: string): Promise<StoredSession | undefined> {
     const client = await this.migratedClient();
-    const found = (await readPostponement(client, id)) ?? (await firstRead(client, id));
+    const found = await readPostponement(client, id);
     return found && { session: found.session, loaded: new LoadedState(found) };
   }
 

@@ -8,7 +8,9 @@ import { appVersion } from './lib/app-version';
 import { fixturePageSource } from './lib/click-tt-fixture-source';
 import { fixedClock } from './lib/clock';
 import { AppError, ClickTTError, ConflictError, StateError } from './lib/errors';
+import { aSession } from './lib/__test-utils__/builders';
 import { createApp } from './lib/__test-utils__/create-app';
+import { previousReleaseDatabase } from './lib/__test-utils__/previous-release';
 import { type SessionStore, SqliteSessionStore } from './lib/session-store';
 import type { TranslationKeys } from './locales';
 
@@ -48,6 +50,33 @@ class RecordingStore implements SessionStore {
   // eslint-disable-next-line @typescript-eslint/no-empty-function -- mock impl
   async save(): Promise<void> {}
 }
+
+describe('a Postponement nobody opened before the old storage was dropped', () => {
+  const session = aSession({ id: 'unmoved-1' });
+
+  it.each([
+    ['Organizer', '/edit/unmoved-1'],
+    ['opponent', `/opponent/unmoved-1?token=${session.opponentCaptainPassword}`],
+    ['home join', `/join/unmoved-1/home?token=${session.homePlayerPassword}`],
+    ['away join', `/join/unmoved-1/away?token=${session.awayPlayerPassword}`],
+  ])('answers its %s link with 404 in the language of the visitor', async (_link, path) => {
+    const app = buildApp(
+      new SqliteSessionStore(await previousReleaseDatabase({ unmoved: [session] })),
+    );
+
+    for (const [language, message] of [
+      ['en-US', 'Session not found'],
+      ['de-CH', 'Sitzung nicht gefunden'],
+    ] as const) {
+      const res = await app.request(path, {
+        headers: { Accept: 'text/html', 'Accept-Language': language },
+      });
+
+      expect(res.status).toBe(404);
+      expect(await res.text()).toContain(`role="alert"><p>${message}</p>`);
+    }
+  });
+});
 
 describe('buildApp seam', () => {
   it('wires the home route and returns HTML', async () => {
