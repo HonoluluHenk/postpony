@@ -1,6 +1,6 @@
 {
   "name": "game-scheduler",
-  "version": "1.2.0-dev",
+  "version": "1.2.0",
   "description": "PostPony - postponing matches as quick and easy as the Pony Express",
   "main": "src/index.ts",
   "type": "module",
